@@ -3,12 +3,12 @@
 
 -- Whole functions that are proved by hand with the typing rules: calls, recursion and a panic.
 --
---   #[total] fn check(ok: bool) -> u8
+--   #[total] fn check(ok: bol) -> u8
 --       panics_only_if { ok ≡ false }
 --       ensures { result ≡ 3 }
 --   { if ok { 3 } else { panic!() } }
 --
---   #[total] fn settle(again: bool) -> u8
+--   #[total] fn settle(again: bol) -> u8
 --       ensures { result ≡ 3 }
 --   { if again { settle(false) } else { check(true) } }
 --
@@ -28,19 +28,19 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Value use Value
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleOwnership.Source {𝓁} use SourceType, bool_source, unsigned_source
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Effects {𝓁} use only_panics
+from RattleOwnership.Source {𝓁} use SourceType, bol_source, unsigned_source
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Effects {𝓁} use only_panics
 from RattleStatements.Use {𝓁} use calls_function, recurs_to
 from RattleTyping.Entry {𝓁} use GoalOf, Subject, by_entry, givens
 from RattleTyping.Givens {𝓁} use a_callee, a_recursive_callee, no_constraints
-from RattleTyping.Proofs.Loans {𝓁} use not_both
+from RattleTyping.Profs.Loans {𝓁} use not_both
 from RattleTyping.Rules.Calls {𝓁} use leave_function
 from RattleTyping.Rules.Calls.Callees {𝓁} use by_invoke
 from RattleTyping.Rules.Control {𝓁} use by_branch
 from RattleTyping.Rules.Goals {𝓁} use by_abort, by_result
 from RattleTyping.Rules.Variables {𝓁} use by_constant
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use Lift
 from std.Option use none, some
@@ -57,9 +57,9 @@ not_generic_contract id c = record {
   at_generics = λ _ _. record { generic_args = []; constraints = []; callable = c };
 }
 
-abbrev gives_three : (panics : Bool → Type 𝓁) → Callable
+abbrev gives_three : (panics : Bol → Type 𝓁) → Callable
 gives_three panics =
-    callable as_a_value 0 (λ _. []) (λ _. [ bool_source ]) (λ _. byte_source) (Unit {𝓁})
+    callable as_a_value 0 (λ _. []) (λ _. [ bol_source ]) (λ _. byte_source) (Unit {𝓁})
       λ _ _. record {
         requires = λ _ _. Unit {𝓁};
         ensures = λ _ _ result. Lift {0, 𝓁} (result ≡ 3);
@@ -72,7 +72,7 @@ check-subject = record {
   uses = [];
   mir = record {
     generics = record { parameter_count = 0; terms = [] };
-    parameters = [ Ty.bool ];
+    parameters = [ Ty.bol ];
     result = int u8;
     variables = [];
     body =
@@ -90,7 +90,7 @@ settle-contract = not_generic_contract 2 (gives_three λ _. Lift {0, 𝓁} ⊥)
 
 abbrev pub settle-size : Size settle-contract
 settle-size = record {
-  of = λ _. on_models [ bool_source ] ℕ λ again. cond again 1 0;
+  of = λ _. on_models [ bol_source ] ℕ λ again. cond again 1 0;
   is_settled = λ _ _ _. refl;
 }
 
@@ -99,13 +99,13 @@ settle-subject = record {
   uses = [ calls_function check-subject.contract, recurs_to settle-contract settle-size ];
   mir = record {
     generics = record { parameter_count = 0; terms = [] };
-    parameters = [ Ty.bool ];
+    parameters = [ Ty.bol ];
     result = int u8;
     variables = [ int u8 ];
     body =
         Statement.cond (copy 0)
-          (call 1 (function 2 []) [ constant Ty.bool 0 ] ⨾ return (copy 1) ⨾ skip)
-          (call 1 (function 1 []) [ constant Ty.bool 1 ] ⨾ return (copy 1) ⨾ skip)
+          (call 1 (function 2 []) [ constant Ty.bol 0 ] ⨾ return (copy 1) ⨾ skip)
+          (call 1 (function 1 []) [ constant Ty.bol 1 ] ⨾ return (copy 1) ⨾ skip)
         ⨾ skip;
   };
   contract = settle-contract;
@@ -121,7 +121,7 @@ main-subject = record {
     parameters = [];
     result = int u8;
     variables = [ int u8 ];
-    body = call 0 (function 2 []) [ constant Ty.bool 1 ] ⨾ return (copy 0) ⨾ skip;
+    body = call 0 (function 2 []) [ constant Ty.bol 1 ] ⨾ return (copy 0) ⨾ skip;
   };
   contract = not_generic_contract 3 (
       callable as_a_value 0 (λ _. []) (λ _. []) (λ _. byte_source) (Unit {𝓁})
@@ -136,8 +136,8 @@ main-subject = record {
 }
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  pub check-proof : GoalOf check-subject
-  check-proof =
+  pub check-prof : GoalOf check-subject
+  check-prof =
       by_entry check-subject (λ _. (refl, refl, tt))
         (record {
           it = λ e. do
@@ -145,16 +145,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               by_constant (Ty.int u8) (Value.int u8 (pos 3))
               leave_function refl
               by_result e refl refl λ _ _. record { lower = refl }
-            by_abort (givens e) refl λ π f. record { lower = ap (bool_source.decode π) f.1 };
+            by_abort (givens e) refl λ π f. record { lower = ap (bol_source.decode π) f.1 };
         })
 
-  pub settle-proof : GoalOf settle-subject
-  settle-proof =
+  pub settle-prof : GoalOf settle-subject
+  settle-prof =
       by_entry settle-subject (λ _. (refl, refl, tt))
         (record {
           it = λ e. do
             by_branch refl refl do
-              by_constant Ty.bool (Value.bool false)
+              by_constant Ty.bol (Value.bol false)
               _ ←
                   by_invoke (givens e)
                     (a_recursive_callee settle-contract settle-size tt [] (0, refl) tt refl)
@@ -166,11 +166,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       is_total = λ _ _ _ _. tt;
                       allowed = λ _ _. only_panics _ _ λ h. absurd h.lower;
                       smaller = λ π f _.
-                          subst (λ m. 0 < cond (bool_source.decode π m) 1 0) (sym f.1) omega;
+                          subst (λ m. 0 < cond (bol_source.decode π m) 1 0) (sym f.1) omega;
                     })
               leave_function refl
               by_result e refl refl λ _ f. f.1
-            by_constant Ty.bool (Value.bool true)
+            by_constant Ty.bol (Value.bol true)
             _ ←
                 by_invoke (givens e)
                   (a_callee check-subject.contract tt (0, refl) tt no_constraints) (λ _. [], tt)
@@ -187,12 +187,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             by_result e refl refl λ _ f. f.1;
         })
 
-  pub main-proof : GoalOf main-subject
-  main-proof =
+  pub main-prof : GoalOf main-subject
+  main-prof =
       by_entry main-subject (λ _. (refl, refl, tt))
         (record {
           it = λ e. do
-            by_constant Ty.bool (Value.bool true)
+            by_constant Ty.bol (Value.bol true)
             _ ←
                 by_invoke (givens e) (a_callee settle-contract tt (0, refl) tt no_constraints)
                   (λ _. [], tt) refl refl refl

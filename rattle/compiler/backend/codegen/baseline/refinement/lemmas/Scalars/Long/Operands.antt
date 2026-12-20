@@ -17,7 +17,7 @@ from Rattle.x64_refinement.specs.Internal.Codegen use
     FindLocal, IsScalar, LoadScalar, as_scalar, has_sign, is_scalar, local_address, operand_repr,
     word_at
 from Rattle.x64_refinement.specs.Internal.Frame use
-    IsHoused, Plan, Repr, Scalar, ShapeId, a_bool, an_int, fixed_repr, home, is_kept, is_long,
+    IsHoused, Plan, Repr, Scalar, ShapeId, a_bol, an_int, fixed_repr, home, is_kept, is_long,
     is_signed_long, local_repr, local_ty, no_repr, open_repr, plus, repr_of, scalar_kind,
     scalar_repr, unit_repr
 from Rattle.x64_refinement.specs.Internal.Long use
@@ -37,7 +37,7 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     kept, kept_for, local_place, stays_in
 from Rattle.x64_refinement.specs.Lemmas.Operands use
     can_read_private, can_write_private, constant_cases, effective-home, found_is_housed,
-    has_encoding, local_place-as, place_has_room, place_is_own, repr_of_operand, run_load_scalar,
+    has_encoding, local_place-as, place_has_rom, place_is_own, repr_of_operand, run_load_scalar,
     run_load_word, run_store_scalar
 from Rattle.x64_refinement.specs.Lemmas.Places.Buffers use run_find_local
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use ◌&◌
@@ -53,18 +53,18 @@ from Rattle.x64_refinement.specs.Lemmas.Values use
 from RattleDenotation.Context use Context, has_type
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, update
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use ℤ
-from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-lt
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Layout use Layout, scalar_layout
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use IntTy, Local, Operand, Ty, constant, copy, i128, u128
 from RattleLanguage.Types use Declarations, scalar
 from RattleLanguage.Value use
-    Provenance, Value, aggregate, any_bytes, bool, fits, int, is_signed, to_bits, width
+    Provenance, Value, aggregate, any_bytes, bol, fits, int, is_signed, to_bits, width
 from RattleMachine.Thread use Computation
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -155,21 +155,21 @@ long_operand {this} frame (copy local) value is_read =
 long_operand {this} _ (constant ty bits) value is_read =
     long_value this ty value (constant_cases (the_context this) ty bits value is_read).0
 
-long_size : (declarations : Declarations) (signed : Bool) (n : ℤ)
+long_size : (declarations : Declarations) (signed : Bol) (n : ℤ)
     → value_size declarations (int (long signed) n) ≡ 16
 long_size _ true _ = refl
 long_size _ false _ = refl
 
 pub long_is_no_scalar :
-    (signed : Bool) (n : ℤ) (kind : Scalar) → ¬ (scalar_of (int (long signed) n) ≡ some kind)
+    (signed : Bol) (n : ℤ) (kind : Scalar) → ¬ (scalar_of (int (long signed) n) ≡ some kind)
 long_is_no_scalar true _ _ same = cc only same
 long_is_no_scalar false _ _ same = cc only same
 
-pub long_sign : (signed : Bool) → is_signed (long signed) ≡ signed
+pub long_sign : (signed : Bol) → is_signed (long signed) ≡ signed
 long_sign true = refl
 long_sign false = refl
 
-long_words : (signed : Bool) (n : ℤ) (low high : ℕ)
+long_words : (signed : Bol) (n : ℤ) (low high : ℕ)
     → (low < 2 ^ 64) × (high < 2 ^ 64)
     → let ty = long signed in
       ((low + 2 ^ 64 * high) % 256 ^ (width ty / 8) ≡ to_bits ty n % 256 ^ (width ty / 8))
@@ -182,7 +182,7 @@ long_words false n _ _ are_words =
       λ same. omega only (same, joined n))
 
 pub holds_long :
-    {linked : Linked} (this : Activation linked) (shared : Shared) (signed : Bool) (n : ℤ)
+    {linked : Linked} (this : Activation linked) (shared : Shared) (signed : Bol) (n : ℤ)
     (low high : ℕ)
     → (low < 2 ^ 64) × (high < 2 ^ 64)
     → HoldsIn this shared (int (long signed) n) (word_bytes (low + 2 ^ 64 * high))
@@ -195,7 +195,7 @@ holds_long this shared signed n low high are_words =
     (λ holds. ((number.0 holds).0, words.0 (number.0 holds).1),
       λ (does_fit, has_words). number.1 (does_fit, words.1 has_words))
 
-half_of : (is_high : Bool) (low high : ℕ) (n : ℤ)
+half_of : (is_high : Bol) (low high : ℕ) (n : ℤ)
     → HasWords low high n
     → cond is_high high low ≡ word n (bit is_high)
 half_of true _ _ _ has_words = has_words.1
@@ -219,7 +219,7 @@ scalar_in_pair _ _ _ (int i128 _) _ has_kind _ = absurd (cc only has_kind)
 scalar_in_pair _ _ _ (int _ _) _ _ in_pair = in_pair
 scalar_in_pair _ _ _ _ _ _ in_pair = in_pair
 
-words_in_pair : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bool) (n : ℤ)
+words_in_pair : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bol) (n : ℤ)
     → InPair Public low high (int (long signed) n)
     → (fits (long signed) n ≡ true) × HasWords low high n
 words_in_pair _ _ _ true _ in_pair = in_pair
@@ -227,7 +227,7 @@ words_in_pair _ _ _ false _ in_pair = in_pair
 
 long_is_kept :
     {linked : Linked} {this : Activation linked} (scope : Scope this) (local : Local)
-    (signed : Bool) (n : ℤ)
+    (signed : Bol) (n : ℤ)
     → CanHold this local (int (long signed) n)
     → IsHoused this.plan local
     → is_kept this.plan local ≡ true
@@ -239,7 +239,7 @@ long_is_kept scope local false _ can_hold is_housed =
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {rsp : ℕ}
     (ready : Ready scope rsp locals h.shared (kept s)) where
-  run_local_word : (r : Register) (local : Local) (is_high signed : Bool) (n : ℤ)
+  run_local_word : (r : Register) (local : Local) (is_high signed : Bol) (n : ℤ)
       → (FindLocal this.plan r local
             ▹ Is (Mov r (Mem (plus (local_address this.plan r local) (cond is_high 8 0)))))
           at from to
@@ -254,7 +254,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let offset : ℕ = cond is_high 8 0 in
       let has_value = ready.frame.has_values local _ is_read in
       let limits =
-        place_has_room ready.frame local _ has_value.can_hold (found_is_housed code.first)
+        place_has_rom ready.frame local _ has_value.can_hold (found_is_housed code.first)
         & long_size (the_declarations this) signed n
         & bounds this in
       let is_near : offset ≤ 8 = grind_qf only in
@@ -299,7 +299,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                       ∙ half_of is_high low high n has_words)))
               (rest flags does_fit))
 
-  pub run_long_word : (r : Register) (source : Operand) (is_high signed : Bool) (n : ℤ)
+  pub run_long_word : (r : Register) (source : Operand) (is_high signed : Bol) (n : ℤ)
       → WordOf this.plan r source (cond is_high 8 0) at from to
       → IsSpare r
       → Expressions.read (the_context this) locals source ≡ some (int (long signed) n)
@@ -423,20 +423,20 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               run_sign_of at to {s = t} high low _ extends.code λ flags.
                 at_core (rw (is_second, is_first)) (rest flags (does_fit, rw is_not is_sign))
 
-  pub run_load_bool : (source : Operand) (b : Bool)
+  pub run_load_bol : (source : Operand) (b : Bol)
       → LoadLong this.plan Rax Rdx source at from to
-      → Expressions.read (the_context this) locals source ≡ some (bool b)
+      → Expressions.read (the_context this) locals source ≡ some (bol b)
       → ((flags : Flags)
           → At aim tree h to (set_flags flags (set_register Rdx 0 (set_register Rax (bit b) s))))
       → At aim tree h from s
-  run_load_bool source b code is_read rest =
+  run_load_bol source b code is_read rest =
       by_choice (is_long_operand this.plan source) _ _ at code.middle to code.rest
         (λ is _. absurd (cc only (long_operand ready.frame source _ is_read is).1))
         λ _ extends.
           let has_kind =
-            subst (λ repr. HasRepr this repr (bool b)) extends.fact
+            subst (λ repr. HasRepr this repr (bol b)) extends.fact
               (repr_of_operand ready.frame source _ is_read) in
-          let is_kind : as_scalar (operand_repr this.plan source) ≡ a_bool = cc only has_kind in
+          let is_kind : as_scalar (operand_repr this.plan source) ≡ a_bol = cc only has_kind in
           run_load_scalar at _ ready Rax source _
             (scalar_word this.plan Rax source at from _ extends.fact code.first) is_read
             λ first is_first.
@@ -445,7 +445,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   extends.code)
                 λ flags. at_core (rw is_first) (rest flags)
 
-  run_store_pair : (target : Local) (size : ℕ) (shape : ShapeId) (signed : Bool) (n : ℤ)
+  run_store_pair : (target : Local) (size : ℕ) (shape : ShapeId) (signed : Bol) (n : ℤ)
       → StorePair (home this.plan target) at from to
       → local_repr this.plan target ≡ fixed_repr size shape
       → CanHold this target (int (long signed) n)
@@ -464,7 +464,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         let is_start : place.start ≡ start =
           ap (λ (it : Range). it.start) (local_place-as scope target _ is_repr) in
         let limits =
-          place_has_room ready.frame target _ can_hold (λ never. cc only (is_repr, never))
+          place_has_rom ready.frame target _ can_hold (λ never. cc only (is_repr, never))
           & long_size (the_declarations this) signed n
           & bounds this
           & is_start in

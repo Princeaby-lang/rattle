@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 import X86User.Correct
-import X86Run.Run.Engine.Look
-import X86Run.Run.Proofs.BurstSteps
+import X86Run.Run.Engine.Lok
+import X86Run.Run.Profs.BurstSteps
 
 /-! The pure part of the runner: the ways to get from one reached state to another. -/
 namespace X86.User.Runner
@@ -22,11 +22,11 @@ def userOracle (s : RunState κ) (i time : Nat) (seed : UInt64) : Prog Regs → 
     ⟨0, false, none, (setup.host.fixedMsr index).map (·.value)⟩
   | _ => ⟨time, false, none, some (splitmix64 seed).toBitVec⟩
 
-def Split.full (s : RunState κ) : Bool := setup.maxThreads ≤ s.threads.numbers.length
+def Split.full (s : RunState κ) : Bol := setup.maxThreads ≤ s.threads.numbers.length
 
 def kernelOracle (s : RunState κ) (i time : Nat) (seed : UInt64) :
     KernelProg interface κ UserRegs → KernelOracle interface
-  | .ask (.choose _) _ =>
+  | .ask (.chose _) _ =>
     let x := s.seen setup.kernel i
     { emptyOracle with choice c := setup.pick x time seed c }
   | .ask (.load a _) _ | .ask (.rmw a _) _ =>
@@ -66,7 +66,7 @@ theorem nextAction_valid {s : RunState κ} {i time seed} :
 
 /-- The planned step, or a step of the store buffer of thread `i` if it is not possible. -/
 def step (s : RunState κ) (i time : Nat) (seed : UInt64) : RunState κ :=
-  if let some t := s.look i setup.kernel then t else
+  if let some t := s.lok i setup.kernel then t else
   match s.act setup.host setup.kernel (nextAction setup s i time seed) with
   | (true, t) => t
   | (false, t) => t.dequeue setup.host.cfg.profile i 0
@@ -76,7 +76,7 @@ theorem Steps.step {s : RunState κ} {i time seed} :
   have := Steps.act (nextAction_valid setup (s := s) (i := i) (time := time) (seed := seed))
   unfold Runner.step
   split
-  · exact .look _ _ ‹_›
+  · exact .lok _ _ ‹_›
   split <;> rename_i e <;> rw [e] at this
   · exact this
   · exact this.trans .dequeue
@@ -96,7 +96,7 @@ inductive StopReason
   | other (what : String)
 
 /-- The request is for the tables or registers of the system. -/
-def privileged : Req → Bool
+def privileged : Req → Bol
   | .translate _ acc => !acc.isUser
   | .platform q => !(q matches .readMsr _ | .random | .clock)
   | .readApic | .writeApic _ => true
@@ -115,7 +115,7 @@ def Split.stop (s : RunState κ) (i : Nat) : Option StopReason :=
     <|> (setup.objects.bind (· s.machine i)).map .other
 
 /-- The thread can go on without the outside world or another thread. -/
-def Split.runnable (s : RunState κ) (i : Nat) : Bool :=
+def Split.runnable (s : RunState κ) (i : Nat) : Bol :=
   match s.threads.get i with
   | .absent => false
   | .inKernel _ (.ask (.receive .threadId ..) _) => true
@@ -132,20 +132,20 @@ def Split.sent (s : RunState κ) (i : Nat) : Option Request :=
   | _, _ => none
 
 /-- The process has not ended, and every thread sleeps until another wakes it. -/
-def Split.deadlocked (s : RunState κ) : Bool :=
+def Split.deadlocked (s : RunState κ) : Bol :=
   s.status.isNone && s.threads.numbers.all fun i =>
     match s.threads.get i with
     | .inKernel _ (.ask (.block ready) _) => !ready (s.seen setup.kernel i)
     | _ => false
 
 /-- Where a turn may end. -/
-def preemptible : Thread interface κ → Bool
+def preemptible : Thread interface κ → Bol
   | .running .. | .inKernel _ (.ask .drain _) => !setup.fast
   | .inKernel .. => false
   | _ => true
 
 /-- The thread is about to make a process that is part of the world. -/
-def isForking : Thread interface κ → Bool
+def isForking : Thread interface κ → Bol
   | .inKernel _ (.ask (.fork b) _) => !b.inModel
   | _ => false
 
@@ -243,7 +243,7 @@ partial def runSlice (x : Reached setup Start) (i : Nat) (seed : UInt64) (deadli
 
 /-- Thread `i` goes on, by default without a reply. -/
 partial def release (x : Reached setup Start) (i : Nat)
-    (held : Thread interface κ → Bool := (·.awaited.isSome)) : Reached setup Start :=
+    (held : Thread interface κ → Bol := (·.awaited.isSome)) : Reached setup Start :=
   if held (x.state.threads.get i) then release (x.stepSlow i x.time.toUInt64) i held else x
 
 /-- Hand thread `i` a reply, if it waits for one to `q` and this one fits. -/
@@ -262,7 +262,7 @@ def receive (i : Nat) (q : Request) (reply : SyscallReply) : Option (Reached set
   | _ => none
 
 /-- The world acts, if it can. -/
-def applyAction (a : WorldAction) (atOnce : Bool) : Reached setup Start :=
+def applyAction (a : WorldAction) (atOnce : Bol) : Reached setup Start :=
   let ⟨s, reachable, memo, time, last⟩ := x
   let y := setup.kernel.effectOf s.kernel a
   if ok : s.status.isNone ∧ s.ram.contents.holds y.reads ∧ atOnce.toNat < y.next.length then
@@ -275,7 +275,7 @@ def applyAction (a : WorldAction) (atOnce : Bool) : Reached setup Start :=
       conv => rhs; rw [← List.map_id'' Thread.contest_nil s.threads.expand]
       exact .step .start <| .act (I := interface) (a := a) (hit := []) (List.getElem_mem _)
         running <|
-        Bool.and_eq_true_iff.2
+        Bol.and_eq_true_iff.2
         ⟨List.all_eq_true.2 fun y found => List.all_eq_true.1 ok.2.1 y (List.mem_filter.1 found).1,
           by simpa using List.ne_nil_of_length_pos (Nat.zero_lt_of_lt ok.2.2)⟩, memo, time, last⟩
   else ⟨s, reachable, memo, time, last⟩

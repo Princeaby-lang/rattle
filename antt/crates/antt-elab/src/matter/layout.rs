@@ -18,7 +18,7 @@ pub enum Finding in Layout {
         enclosing_column: u32,
     },
     /// A line would go on a block that was opened at or left of a block around it, and does not begin right of that one's items.
-    LineInABlockOpenedTooFarLeft = "line-in-a-block-opened-too-far-left" {
+    LineInABlockOpenedToFarLeft = "line-in-a-block-opened-to-far-left" {
         column: u32,
         /// where the items of the block that it would go on begin
         items_column: u32,
@@ -61,7 +61,7 @@ impl Worded for Finding {
                     .words(", a continuation line is indented past column ")
                     .number((*items_column).into());
             }
-            Finding::LineInABlockOpenedTooFarLeft {
+            Finding::LineInABlockOpenedToFarLeft {
                 column,
                 items_column,
                 enclosing_column,

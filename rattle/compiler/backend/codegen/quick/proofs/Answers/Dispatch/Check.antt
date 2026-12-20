@@ -14,12 +14,12 @@ from Rattle.flat_ir.specs.Lemmas.Numbers use masked
 from Rattle.flat_ir.specs.Program use is_label
 from Rattle.flat_ir.types use Kind
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use
     get_or, get_or-set-ne, get_or-set_same, length, length-replicate, length-set, replicate
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -27,53 +27,53 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 pub dispatch-check-exit-returns-then-index-len :
     goal.dispatch-check-exit-returns-then-index-len-goal
 dispatch-check-exit-returns-then-index-len known =
-    let step-loop = known.loop-step.invariant in
-    let step-holds = step-loop.holds in
+    let step-lop = known.lop-step.invariant in
+    let step-holds = step-lop.holds in
     let plan = known.args.plan.now in
-    let fuel = known.args.chain.len - (known.loop-step.step + 1) in
-    let more : known.args.chain.len - known.loop-step.step ≡ suc fuel =
-      omega only known.loop-step-test.is in
+    let fuel = known.args.chain.len - (known.lop-step.step + 1) in
+    let more : known.args.chain.len - known.lop-step.step ≡ suc fuel =
+      omega only known.lop-step-test.is in
     let so_far = rw more at step-holds in
     sym (so_far ∙ is_out plan known.args.chain _ fuel _ known.if-index-len.is)
 
 pub dispatch-check-exit-returns-then-label-first_label :
     goal.dispatch-check-exit-returns-then-label-first_label-goal
 dispatch-check-exit-returns-then-label-first_label known =
-    let step-loop = known.loop-step.invariant in
-    let step-holds = step-loop.holds in
+    let step-lop = known.lop-step.invariant in
+    let step-holds = step-lop.holds in
     let plan = known.args.plan.now in
-    let fuel = known.args.chain.len - (known.loop-step.step + 1) in
-    let more : known.args.chain.len - known.loop-step.step ≡ suc fuel =
-      omega only known.loop-step-test.is in
+    let fuel = known.args.chain.len - (known.lop-step.step + 1) in
+    let more : known.args.chain.len - known.lop-step.step ≡ suc fuel =
+      omega only known.lop-step-test.is in
     let so_far = rw more at step-holds in
     let inside = known.if-index-len.is in
     let step =
       rw (← known.is_taken.ensures.value, ← known.op_at.ensures.value) at
-        (one_step plan known.args.chain known.args.number fuel known.loop-step.index inside) in
+        (one_step plan known.args.chain known.args.number fuel known.lop-step.index inside) in
     let is_old : ltb known.op_at.result.c plan.first_label ≡ true =
       grind_qf only known.if-label-first_label.is in
     item_is plan.places _ _ 0 known.item.ensures.value
     ∙ sym (so_far ∙ rw (known.if-is_taken.is, is_old) at step)
 
-pub dispatch-check-exit-loop-step-preserved : goal.dispatch-check-exit-loop-step-preserved-goal
-dispatch-check-exit-loop-step-preserved known =
-    let step-loop = known.loop-step.invariant in
-    let step-holds = step-loop.holds in
-    loops.ranged_at (known.loop-step.step + 1) grind_qf (record {
+pub dispatch-check-exit-lop-step-preserved : goal.dispatch-check-exit-lop-step-preserved-goal
+dispatch-check-exit-lop-step-preserved known =
+    let step-lop = known.lop-step.invariant in
+    let step-holds = step-lop.holds in
+    lops.ranged_at (known.lop-step.step + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let plan = known.args.plan.now in
-          let fuel = known.args.chain.len - (known.loop-step.step + 1) in
-          let more : known.args.chain.len - known.loop-step.step ≡ suc fuel =
-            omega only known.loop-step-test.is in
+          let fuel = known.args.chain.len - (known.lop-step.step + 1) in
+          let more : known.args.chain.len - known.lop-step.step ≡ suc fuel =
+            omega only known.lop-step-test.is in
           let so_far = rw more at step-holds in
           let inside = known.if-index-len.is in
           let step =
             rw (← known.is_taken.ensures.value, ← known.op_at.ensures.value) at
-              (one_step plan known.args.chain known.args.number fuel known.loop-step.index
+              (one_step plan known.args.chain known.args.number fuel known.lop-step.index
                 inside) in
-          let onward : known.loop-step.index + 1 ≡ suc known.loop-step.index = omega only in
+          let onward : known.lop-step.index + 1 ≡ suc known.lop-step.index = omega only in
           rw (known.next_index-index.ensures.value, onward)
             (by_test known.is_taken.result
               (λ taken.
@@ -84,15 +84,15 @@ dispatch-check-exit-loop-step-preserved known =
 
 pub dispatch-check-exit-returns : goal.dispatch-check-exit-returns-goal
 dispatch-check-exit-returns known =
-    let step-loop = known.loop-step.invariant in
-    let step-holds = step-loop.holds in
-    let none : known.args.chain.len - known.loop-step.step ≡ 0 =
-      omega only known.loop-step-test.is in
+    let step-lop = known.lop-step.invariant in
+    let step-holds = step-lop.holds in
+    let none : known.args.chain.len - known.lop-step.step ≡ 0 =
+      omega only known.lop-step-test.is in
     sym ((rw none at step-holds) ∙ none_left known.args.plan.now known.args.chain _ 0 _)
 
-pub dispatch-check-find_stops-loop-position-init :
-    goal.dispatch-check-find_stops-loop-position-init-goal
-dispatch-check-find_stops-loop-position-init known = (known.requires.2, begins)
+pub dispatch-check-find_stops-lop-position-init :
+    goal.dispatch-check-find_stops-lop-position-init-goal
+dispatch-check-find_stops-lop-position-init known = (known.requires.2, begins)
 
 pub dispatch-check-is_taken-returns : goal.dispatch-check-is_taken-returns-goal
 dispatch-check-is_taken-returns known = elim known.match-kind.branch [
@@ -183,9 +183,9 @@ none_marked zero _ _ = refl
 none_marked (suc _) zero _ = refl
 none_marked (suc count) (suc label) none = none_marked count label none
 
-pub dispatch-check-may_insert-loop-position-init :
-    goal.dispatch-check-may_insert-loop-position-init-goal
-dispatch-check-may_insert-loop-position-init known = record {
+pub dispatch-check-may_insert-lop-position-init :
+    goal.dispatch-check-may_insert-lop-position-init-goal
+dispatch-check-may_insert-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =

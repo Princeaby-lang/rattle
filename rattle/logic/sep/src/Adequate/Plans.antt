@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What is left of a proof, as a thread runs through it.
+-- What is left of a prof, as a thread runs through it.
 mod Plans {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, exists₁, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use ◌or◌
@@ -9,11 +9,11 @@ from RattleAssertions.Quantifiers use truth
 from RattleLanguage.Types use Declarations
 from RattleMemory.Memory use ThreadId
 from RattleSep.Milestones {𝓁} use freed
-from RattleSep.Proofs.Leads {𝓁} use ghostly_then, leads_either
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, applied, choosing₁, comm, itself, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either
-from RattleSpecs.Proofs.SepLeads {𝓁} use Matched, at_once, image, implies, translate
-from RattleSpecs.Proofs.SepQuantifiers use for_each, picking
+from RattleSep.Profs.Leads {𝓁} use ghostly_then, leads_either
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, applied, chosing₁, comm, itself, second, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either
+from RattleSpecs.Profs.SepLeads {𝓁} use Matched, at_once, image, implies, translate
+from RattleSpecs.Profs.SepQuantifiers use for_each, picking
 from RattleTriples.Leading {𝓁} use
     Leads, System, by_cases, by_ghost, by_jumping, by_repeating, by_step, by_waiting, by_way_of,
     ghostly, retry
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         {I O : G.system.State → Assertion} (d : Leads me G.system I O) (rest : Plan me G O)
         → AtStep (and_then I O d rest) ⊎ Thought (and_then I O d rest)
     first_thought (by_ghost _ _ e) rest =
-        inr λ s. e s ⨾ ghostly_then _ (choosing₁ _ tt itself ⨾ at_once)
+        inr λ s. e s ⨾ ghostly_then _ (chosing₁ _ tt itself ⨾ at_once)
     first_thought (by_step _ _ _) rest = inl tt
     first_thought (by_cases _ _ _ _ e _) rest = inr λ s. e s ⨾ at_once
     first_thought (by_waiting _ _ _ _ _ e _) rest = inr λ s.
@@ -130,69 +130,69 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             ⨾ picking _ []
             ⨾ alone
             ⨾ applied _
-            ⨾ choosing₁ _ (record { lower = [] }) itself)
+            ⨾ chosing₁ _ (record { lower = [] }) itself)
         ⨾ at_once
     first_thought (by_repeating _ _ _ _ e _) rest =
-        inr λ s. e s ⨾ freed me ⨾ choosing₁ _ tt itself ⨾ at_once
+        inr λ s. e s ⨾ freed me ⨾ chosing₁ _ tt itself ⨾ at_once
     first_thought (by_jumping _ _ _ _ e _) rest =
-        inr λ s. e s ⨾ freed me ⨾ choosing₁ _ tt itself ⨾ at_once
-    first_thought (by_way_of _ _ _ _ _) rest = inr λ s. choosing₁ _ tt itself ⨾ at_once
+        inr λ s. e s ⨾ freed me ⨾ chosing₁ _ tt itself ⨾ at_once
+    first_thought (by_way_of _ _ _ _ _) rest = inr λ s. chosing₁ _ tt itself ⨾ at_once
 
     pub step_or_thought :
         {I : G.system.State → Assertion} (p : Plan me G I) → (AtStep p ⊎ Thought p) ⊎ AtGoal G I
     step_or_thought (arrived _ e) = inr e
     step_or_thought (and_then _ _ d rest) = inl (first_thought d rest)
     step_or_thought (round_ends _ _ _ _ _ _) =
-        inl (inr λ s. either (choosing₁ _ (inl tt) itself) (choosing₁ _ (inr tt) itself) ⨾ at_once)
+        inl (inr λ s. either (chosing₁ _ (inl tt) itself) (chosing₁ _ (inr tt) itself) ⨾ at_once)
 
   -- ---- Every plan comes to a step or its goal after finitely many moves.
 
-  pub data Soon (me : ThreadId) (G : Game me) : Stand me G → Type (𝓁 + 2) where
-    right_away : (p : Stand me G) → AtStep p.plan → Soon me G p
-    after_any : (p : Stand me G) → ((m : Move p.plan) → Soon me G (moved p.plan m)) → Soon me G p
+  pub data Son (me : ThreadId) (G : Game me) : Stand me G → Type (𝓁 + 2) where
+    right_away : (p : Stand me G) → AtStep p.plan → Son me G p
+    after_any : (p : Stand me G) → ((m : Move p.plan) → Son me G (moved p.plan m)) → Son me G p
 
   -- A jump lands before a step.
   abbrev pub IsGuarded : (me : ThreadId) → Game me → Type (𝓁 + 2)
   IsGuarded me G =
       (j : G.system.Jump) (rest : Plan me G (G.system.to j))
-      → Soon me G (stand (and_then _ _ (G.solution j) rest))
+      → Son me G (stand (and_then _ _ (G.solution j) rest))
 
   mod _ {me : ThreadId} {G : Game me} (guarded : IsGuarded me G) where
-    soon_before :
+    son_before :
         {I O : G.system.State → Assertion} (d : Leads me G.system I O) (rest : Plan me G O)
-        → Soon me G (stand rest)
-        → Soon me G (stand (and_then I O d rest))
-    soon_before (by_ghost _ _ _) rest later = after_any _ λ _. later
-    soon_before (by_step _ _ _) rest later = right_away _ tt
-    soon_before (by_way_of _ _ _ one two) rest later =
-        after_any _ λ _. soon_before one _ (soon_before two rest later)
-    soon_before (by_cases _ _ _ _ _ each) rest later =
-        after_any _ λ a. soon_before (each a) rest later
-    soon_before (by_jumping _ _ _ j _ _) rest later = after_any _ λ _. guarded j _
-    soon_before _ rest later = after_any _ λ _. right_away _ tt
+        → Son me G (stand rest)
+        → Son me G (stand (and_then I O d rest))
+    son_before (by_ghost _ _ _) rest later = after_any _ λ _. later
+    son_before (by_step _ _ _) rest later = right_away _ tt
+    son_before (by_way_of _ _ _ one two) rest later =
+        after_any _ λ _. son_before one _ (son_before two rest later)
+    son_before (by_cases _ _ _ _ _ each) rest later =
+        after_any _ λ a. son_before (each a) rest later
+    son_before (by_jumping _ _ _ j _ _) rest later = after_any _ λ _. guarded j _
+    son_before _ rest later = after_any _ λ _. right_away _ tt
 
-    pub soon : {I : G.system.State → Assertion} (p : Plan me G I) → Soon me G (stand p)
-    soon (arrived _ _) = after_any _ λ m. absurd m.lower
-    soon (and_then _ _ d rest) = soon_before d rest (soon rest)
-    soon (round_ends _ _ _ _ _ rest) =
-        after_any _ (elim [ inl _ ↦ soon rest | inr _ ↦ after_any _ λ _. right_away _ tt ])
+    pub son : {I : G.system.State → Assertion} (p : Plan me G I) → Son me G (stand p)
+    son (arrived _ _) = after_any _ λ m. absurd m.lower
+    son (and_then _ _ d rest) = son_before d rest (son rest)
+    son (round_ends _ _ _ _ _ rest) =
+        after_any _ (elim [ inl _ ↦ son rest | inr _ ↦ after_any _ λ _. right_away _ tt ])
 
   mod _ {me : ThreadId} {G : Game me} (X : System) (link : X.State → G.system.State → Assertion)
       (repeats : X.MayRepeat → G.system.MayRepeat) (no_jump : X.Jump → ⊥)
       (matched : (I : X.State → Assertion) → Matched me X G.system link I) where
-    -- A translated proof jumps only after a step.
-    pub translated_soon :
+    -- A translated prof jumps only after a step.
+    pub translated_son :
         (I O : X.State → Assertion) (d : Leads me X I O) (rest : Plan me G (image link O))
-        → Soon me G (stand rest)
-        → Soon me G
+        → Son me G (stand rest)
+        → Son me G
             (stand (and_then _ _ (translate X G.system link repeats no_jump matched I O d) rest))
     unfolding translate
-    translated_soon _ _ (by_ghost _ _ _) rest later = after_any _ λ _. later
-    translated_soon _ _ (by_step _ _ _) rest later = after_any _ λ _. right_away _ tt
-    translated_soon _ _ (by_way_of I O K one two) rest later =
-        after_any _ λ _. translated_soon I K one _ (translated_soon K O two rest later)
-    translated_soon _ _ (by_cases _ O _ K _ each) rest later =
-        after_any _ λ a. translated_soon (K a) O (each a) rest later
-    translated_soon _ _ (by_waiting _ _ _ _ _ _ _) rest later = after_any _ λ _. right_away _ tt
-    translated_soon _ _ (by_repeating _ _ _ _ _ _) rest later = after_any _ λ _. right_away _ tt
-    translated_soon _ _ (by_jumping _ _ _ j _ _) rest later = absurd (no_jump j)
+    translated_son _ _ (by_ghost _ _ _) rest later = after_any _ λ _. later
+    translated_son _ _ (by_step _ _ _) rest later = after_any _ λ _. right_away _ tt
+    translated_son _ _ (by_way_of I O K one two) rest later =
+        after_any _ λ _. translated_son I K one _ (translated_son K O two rest later)
+    translated_son _ _ (by_cases _ O _ K _ each) rest later =
+        after_any _ λ a. translated_son (K a) O (each a) rest later
+    translated_son _ _ (by_waiting _ _ _ _ _ _ _) rest later = after_any _ λ _. right_away _ tt
+    translated_son _ _ (by_repeating _ _ _ _ _ _) rest later = after_any _ λ _. right_away _ tt
+    translated_son _ _ (by_jumping _ _ _ j _ _) rest later = absurd (no_jump j)

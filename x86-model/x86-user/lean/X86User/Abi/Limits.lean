@@ -53,13 +53,13 @@ abbrev NR_syscalls : Nat := 470
 abbrev KERNEL_IMAGE_SIZE : Nat := 2 ^ 30
 
 /-- The vDSO and its data, each no larger than the kernel. -/
-abbrev vdsoRoom : Nat := 2 * KERNEL_IMAGE_SIZE
+abbrev vdsoRom : Nat := 2 * KERNEL_IMAGE_SIZE
 
 /-- The pages under the longest transfer (`MAX_RW_COUNT`). -/
 abbrev transferPages : Nat := 2 ^ 19
 
 /-- Linux keeps at least this above `mmap_base` (`SIZE_128M`). -/
-abbrev minStackRoom : Nat := 2 ^ 27
+abbrev minStackRom : Nat := 2 ^ 27
 
 /-- Linux tries up to six files. On each, `binfmt_misc` may add two arguments and decline, and on
 five a script may add two more. -/

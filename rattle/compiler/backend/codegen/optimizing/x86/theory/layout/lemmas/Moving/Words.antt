@@ -23,11 +23,11 @@ from RattleIntegers.Integer use ℤ
 from RattleLemmas.Instructions use perform
 from RattleLemmas.Memory use allowed, can_write, load_bytes, store_bytes, update
 from RattleLemmas.Processor use set_gpr, set_mem
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_of_each, load_bytes-lt, load_bytes-store_bytes, load_bytes-store_bytes_apart,
     store_bytes-lt, update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use of_ℤ, w64
 from RattleLemmas.Words use displace
@@ -47,10 +47,10 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
       → (c' : Core) × (exec_op (Op.Mov Size.S64 d (Rm.Mem (Mem.Base rsp_reg z))) c ≡ some c')
         × Continues F (put ρ (Loc.Gpr d) v) m c c'
   unfolding perform row
-  load_word d off a v z real at here room area value =
+  load_word d off a v z real at here rom area value =
       let c' : Core = set_gpr c d.n v in
       let same : sp c' ≡ sp c = update_other c.gpr d.n v 4 λ e. real.1 (sym e) in
-      (c', rw (frame_load apart g 8 off a z at here room area, value) refl,
+      (c', rw (frame_load apart g 8 off a z at here rom area, value) refl,
         record {
           agrees = record {
             fits =
@@ -102,7 +102,7 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
       → (c' : Core) × (exec_op (Op.Store Width.W64 (Mem.Base rsp_reg z) s) c ≡ some c')
         × Continues F ρ' m c c'
   unfolding perform row
-  Store-word s off A z ρ' small at here room cells area ret gprs xmms highs flags masks ins outs =
+  Store-word s off A z ρ' small at here rom cells area ret gprs xmms highs flags masks ins outs =
       let u₀ = c.gpr s.n in
       let c' : Core = set_mem c (store_bytes c.mem 8 A u₀) in
       let addr : displace (sp c) z ≡ A = rw at (omega g.high) in

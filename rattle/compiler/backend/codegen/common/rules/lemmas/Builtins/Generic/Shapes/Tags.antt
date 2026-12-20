@@ -15,23 +15,23 @@ from Rattle.o3_tracking.specs.Operations use bytes_in, test, truncate, whole
 from Rattle.o3_tracking.specs.Shared.Tags use CanBuild, plain_size, tag_words
 from Rattle.x64_refinement.specs.Internal.Shapes use
     count_variants, tag_bytes, tag_for, untagged_variant, variant_with
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Layout use shape_of
 from RattleLanguage.Layout.Shapes use Shape, tag_of_variant
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Types use Concrete, Declarations
 from RattleTables.Executable use Executable
 from RattleTables.Format use enum_flag, explicit_flag, layout_slots, niche_offset_at
 from RattleTables.Metadata use AreTagWords, IsWidth, decode_tag, definition_of, digit_of, has_flag
 from RattleTables.Prepared use IsLaidOut
-from RattleTables.Proofs.Lists use inspect, value_in
+from RattleTables.Profs.Lists use inspect, value_in
 from RattleTables.Reads use AreTables
 from RattleTables.Table use slot_at
 from RattleTables.View use View
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr
 from std.Option use none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -99,12 +99,12 @@ wraps Width.W16 _ _ small = omega only small
 wraps Width.W32 _ _ small = omega only small
 wraps Width.W64 _ _ small = omega only small
 
-chooses : (steps count lowest other : ℕ)
+choses : (steps count lowest other : ℕ)
     → steps < 2 ^ 64 × count < 2 ^ 16 × lowest < 2 ^ 16
     → cond (test Cond.Ult Width.W64 steps count) (whole BinOp.Add lowest steps) other
       ≡ cond (ltb steps count) (lowest + steps) other
 unfolding bin compare
-chooses _ _ _ _ small = grind_qf only small
+choses _ _ _ _ small = grind_qf only small
 
 is_word : (width : Width) (n : ℕ) → n % 256 ^ bytes_in width < 2 ^ 64
 is_word Width.W8 _ = omega only
@@ -131,7 +131,7 @@ tests_same _ _ small = grind_qf only small
 adds_flag : (info : ℕ) → size_in info ≡ digit_of info 8 8 + cond (has_flag info explicit_flag) 8 0
 unfolding bin
 adds_flag info =
-    let by_flag : (b : Bool)
+    let by_flag : (b : Bol)
         → whole BinOp.Add (digit_of info 8 8) (cond b 8 0) ≡ digit_of info 8 8 + cond b 8 0 =
       elim [ true ↦ omega only | false ↦ omega only ] in
     ap (whole BinOp.Add (digit_of info 8 8)) (keeps_flag (digit_of info 24 8) 3 (omega only))
@@ -234,7 +234,7 @@ mod _ {executable : Executable} {view : View} (tables : AreTables executable vie
                 let is_size : shape.tag.size ≡ bytes_in width = rw has_shape at has_width in
                 let steps = (tag + 2 ^ 64 - first) % 256 ^ bytes_in width in
                 rw (wraps width tag first (fits, first_is_word)) (
-                  chooses steps _ _ _ (is_word width _, omega only, omega only)
+                  choses steps _ _ _ (is_word width _, omega only, omega only)
                   ∙ ap (λ size. decode_tag size first packed tag) (sym is_size)
                   ∙ words.decodes tag variant (rw is_size fits) (rw has_shape at found));
             skips = λ variant (can, fits) is_other. rw has_shape (

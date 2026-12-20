@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, addNat, eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌+◌,
+  Bol, List, Nat, addNat, eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌+◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -25,7 +25,7 @@ unfoldable pub onChildren : (f : List KnownChild → List KnownChild) (x : State
 onChildren f x = record x { family = record x.family { children = f x.family.children } }
 
 -- These children of the current process may be gone.
-unfoldable pub forgetChildren : (gone : KnownChild → Bool) (x : State) → State
+unfoldable pub forgetChildren : (gone : KnownChild → Bol) (x : State) → State
 forgetChildren gone x = onChildren (List.filter λ (c : KnownChild). c.parent != x.pid || ! gone c) x
 
 unfoldable pub forgetIfDeclined : (x : State) → State
@@ -33,7 +33,7 @@ forgetIfDeclined x =
     let a = Table.get x.actions SIGCHLD in
     forgetChildren (λ _. a.handler == SIG_IGN || has a.flags SA_NOCLDWAIT) x
 
-unfoldable pub addChild : (flags id : U64) (inModel : Bool) (x : State) → State
+unfoldable pub addChild : (flags id : U64) (inModel : Bol) (x : State) → State
 addChild flags id inModel x =
     let known = Bits.field flags 0 8 == SIGCHLD && ! has flags CLONE_PARENT in
     let new : KnownChild = record {

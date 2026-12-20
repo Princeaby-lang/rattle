@@ -14,7 +14,7 @@ use crate::vregs::{MAX_VREGS, VReg};
 use ids::{Label, Run};
 use wide_low::BLOCKS;
 
-/// The regions held in a register, over all the splits of a round. A split that finds no room in
+/// The regions held in a register, over all the splits of a round. A split that finds no rom in
 /// this table or the next is not made.
 const PINS: usize = wide_limits::SPLITS;
 
@@ -26,7 +26,7 @@ pub struct Split {
     /// The register, as its bit in a set of registers.
     pub bit: u32,
     /// Each write in the register is stored at once, so that the slot is always current.
-    pub writes_through: bool,
+    pub writes_through: bol,
     /// A run of `pins`, the regions where the bundle is in the register, in falling order.
     pub regions: Run,
 }
@@ -47,7 +47,7 @@ pub enum When {
 }
 
 impl When {
-    pub fn stores(self) -> bool {
+    pub fn stores(self) -> bol {
         match self {
             When::StoreAtStart | When::StoreAtEnd => true,
             When::LoadAtStart | When::LoadAtEnd => false,
@@ -88,7 +88,7 @@ impl Splits {
     }
 
     /// A piece of a range, which lies in one block, takes at most a shift at each end.
-    pub fn has_room(&self, pins: usize, pieces: usize) -> bool {
+    pub fn has_rom(&self, pins: usize, pieces: usize) -> bol {
         self.npins <= PINS
             && pins <= PINS - self.npins
             && self.nshifts <= SHIFTS
@@ -96,7 +96,7 @@ impl Splits {
     }
 
     /// Starts the bundle's split, with no region yet.
-    pub fn begin(&mut self, b: VReg, bit: u32, writes_through: bool)
+    pub fn begin(&mut self, b: VReg, bit: u32, writes_through: bol)
         requires { b.id < MAX_VREGS }
     {
         let first = (self.npins % PINS) as u32;
@@ -143,7 +143,7 @@ impl Splits {
     }
 
     /// Whether the bundle is in its register in the region.
-    pub fn holds(&self, b: VReg, region: Region) -> bool {
+    pub fn holds(&self, b: VReg, region: Region) -> bol {
         let regions = self.of(b).regions;
         let mut low = regions.first as usize;
         let mut high = low + regions.len as usize;

@@ -51,12 +51,12 @@ from RattleSep.Places.Laws {𝓁} use lent_typed, points_place, points_typed
 from RattleSep.Places.Typing use the_variant
 from RattleSep.Script {𝓁} use both_twice
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, applied, assoc, assuming, comm, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use name_place
 from RattleTypes.Builtin.Shared {𝓁} use some_twice
 from RattleTypes.Lifetime use ⊑_refl
@@ -66,7 +66,7 @@ from RattleTypes.Rules.Inclusion {𝓁} use included_twice
 from RattleTypes.Rules.Invariants {𝓁} use atomic_twice
 from RattleTypes.Rules.Ownership {𝓁} use Shares
 from RattleTypes.Setting {𝓁} use borrow
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -177,14 +177,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "mutex" ] [ "mutex", "resting" ] itself
       have [ "place" ] [ "lock", "value", "back" ]
           (mutex_parts it.shape r p parts.0 parts.1 ⨾ assoc _ _ _)
-      have [ "value", "mutex" ] [ "value" ] (choosing _ parts.1 itself ⨾ same (place T y q))
+      have [ "value", "mutex" ] [ "value" ] (chosing _ parts.1 itself ⨾ same (place T y q))
       update [ "value" ] [ "value" ] (name_place _ T y q)
       δ ← obtain "value" itself
       have [ "value" ] [ "name", "referent" ] itself
       update [ "lending", "referent" ] [ "lending", "borrow" ]
           (lend_part _ _ _ _ _ _ _ (freferent T δ q))
       have [ "lock", "resting" ] [ "lock" ]
-          (choosing _ parts.0 itself ⨾ same (mean (lock_place (resting m) (lock_of c p))))
+          (chosing _ parts.0 itself ⨾ same (mean (lock_place (resting m) (lock_of c p))))
       update [ "lending", "lock" ] [ "lending", "lock" ]
           (lend_part _ _ _ _ _ _ _ (lock_place (resting m) (lock_of c p)))
       update [ "lending", "back" ] [ "_", "alive" ] (
@@ -202,9 +202,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (mono (picking _ (lock, value)) itself ⨾ applied _)
               let last = mutex_value it.shape lock value
               exact [ "place", "owned", "resting" ]
-                  (choosing _ last (mono itself (it.packs m x last)))))
-      have [ "name", "borrow" ] [ "guarded" ] (choosing _ y itself ⨾ same (mean (guarded T β δ q)))
-      finish [ "lock", "guarded", "alive" ] (choosing _ (δ, is_place.1) itself)
+                  (chosing _ last (mono itself (it.packs m x last)))))
+      have [ "name", "borrow" ] [ "guarded" ] (chosing _ y itself ⨾ same (mean (guarded T β δ q)))
+      finish [ "lock", "guarded", "alive" ] (chosing _ (δ, is_place.1) itself)
 
     split_lock :
         HasLockFields
@@ -233,11 +233,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       is_null ← obtain "resting" itself
       have [ "resting" ] [ "word rests", "seat rests" ] itself
       have [ "word", "word rests" ] [ "word" ]
-          (choosing _ values.0 itself ⨾ same (mean (fword_place level (field 0))))
+          (chosing _ values.0 itself ⨾ same (mean (fword_place level (field 0))))
       have [ "seat", "seat rests" ] [ "seat" ]
-          (choosing _ values.1.0 itself ⨾ same (mean (fword_place level (field 1))))
+          (chosing _ values.1.0 itself ⨾ same (mean (fword_place level (field 1))))
       have [ "tail" ] [ "tail" ]
-          (choosing _ (values.1.1.0, is_null) itself ⨾ same (mean (fempty_tail (field 2))))
+          (chosing _ (values.1.1.0, is_null) itself ⨾ same (mean (fempty_tail (field 2))))
       update [ "lending", "tail" ] [ "lending", "tail" ]
           (lend_part _ _ _ _ _ _ _ (fempty_tail (field 2)))
       update [ "lending", "seat" ] [ "lending", "seat" ]
@@ -258,7 +258,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               have [ "word", "seat", "tail", "remainder" ] [ "place" ]
                   (fields_points whole p only (word, (seat, (tail.0, tt))))
               exact [ "place", "word rests", "seat rests" ]
-                  (choosing _ (lock_value {𝓁} word seat tail.0) (mono itself (give tail.1)))))
+                  (chosing _ (lock_value {𝓁} word seat tail.0) (mono itself (give tail.1)))))
       finish [ "word", "seat", "tail", "alive" ] (give is_place)
 
     pub lock_begins : ⦃A : HasAtomics⦄ ⦃W : HasAtomicPointers⦄
@@ -283,13 +283,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "seat" ] [ "seat", "claim", "key", "alive" ] itself
       let names : ℕ × ℕ → LockNames = λ queue. record { word = word; seat = seat; queue = queue }
       let of_seat = fseat_before (lock_at level β p (names (0, 0))) P
-      have [ "claim" ] [ "claim" ] (choosing _ (0, omega) itself ⨾ same (mean (of_seat 1)))
+      have [ "claim" ] [ "claim" ] (chosing _ (0, omega) itself ⨾ same (mean (of_seat 1)))
       update [ "tail", "claim", "alive" ] [ "queue" ]
           (queue_begins G σ (field 2) level of_seat 1 lasts)
       queue ← obtain "queue" itself
       have [ "queue" ] [ "queue", "alive" ] itself
       have [ "word", "seat", "key", "queue" ] [ "lock" ] itself
-      finish [ "lock", "alive" ] (choosing _ (names queue) (mono (give is_place) itself))
+      finish [ "lock", "alive" ] (chosing _ (names queue) (mono (give is_place) itself))
 
   -- ---- The laws of a type that has such a lock
 
@@ -307,14 +307,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub unlocked_at_rest : (level : Option ℕ) → emp ⊢ mean (at_rest level (unlocked_lock {𝓁}))
   unlocked_at_rest level = add_emp ⨾ mono (unlocked_rests level) (unlocked_rests level) ⨾ give refl
 
-  pub unless_open_defining : (level : Option ℕ) (is_free : Bool)
+  pub unless_open_defining : (level : Option ℕ) (is_free : Bol)
       → mean (funless_open level is_free) ⊢ defining (funless_open level is_free)
   unless_open_defining _ true = itself
   unless_open_defining none false = itself
   unless_open_defining (some _) false =
-      either (on_left _) (for_each λ z. choosing _ z (mono itself (each z.1 z.2)) ⨾ on_right _)
+      either (on_left _) (for_each λ z. chosing _ z (mono itself (each z.1 z.2)) ⨾ on_right _)
     where
-      each : (is_awaited : Bool) (i : ℕ)
+      each : (is_awaited : Bol) (i : ℕ)
           → let it = cond is_awaited ftrue (fatom (has_credit i)) in mean it ⊢ defining it
       each true _ = itself
       each false _ = itself
@@ -325,7 +325,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       mono (each (field_at 0 (values_in v))) (each (field_at 1 (values_in v))) ⨾ give is_null
     where
       each : (w : Value) → mean (fword_at_rest level w) ⊢ defining (fword_at_rest level w)
-      each _ = for_each λ z. choosing _ z (unless_open_defining level (is_open z.0))
+      each _ = for_each λ z. chosing _ z (unless_open_defining level (is_open z.0))
 
   pub lock_shares :
       ⦃A : HasAtomics⦄ ⦃W : HasAtomicPointers⦄ {M T : Name} (level_of : Model → Option ℕ)
@@ -344,8 +344,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           update [ "parts" ] [ "lock" ]
               (lock_begins G σ lasts it.shape.lock_fields (level_of m) lock (value z.0))
           names ← obtain "lock" itself
-          finish [ "lock" ] (mono (choosing _ (z.0, names, z.1) itself) itself);
+          finish [ "lock" ] (mono (chosing _ (z.0, names, z.1) itself) itself);
         begins_pinned = tt;
         twice = some_twice λ z. is_lock_twice (lock_at (level_of m) β lock z.1) (value z.0);
-        shortens = choosing _ β itself;
+        shortens = chosing _ β itself;
       }

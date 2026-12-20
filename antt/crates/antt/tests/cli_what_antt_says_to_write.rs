@@ -14,7 +14,7 @@ const TOP: (&str, &str) = ("c/src/Top.antt", "pub data T : Type 0 where\n  t : T
 
 /// The project in a fresh folder, with the files `files` beside `store`'s own: each a path below the project's folder, and its text.
 fn project_of(tag: &str, files: &[(&str, &str)]) -> PathBuf {
-    let root = option_env!("CARGO_TARGET_TMPDIR")
+    let rot = option_env!("CARGO_TARGET_TMPDIR")
         .map_or_else(std::env::temp_dir, PathBuf::from)
         .join(format!(
             "antt-test-says-to-write-{tag}-{}",
@@ -30,19 +30,19 @@ fn project_of(tag: &str, files: &[(&str, &str)]) -> PathBuf {
         ("store/src/X.antt", "pub data S : Type 0 where\n  s : S\n"),
     ];
     for (file, text) in own.iter().chain(files) {
-        let path = root.join(file);
+        let path = rot.join(file);
         std::fs::create_dir_all(path.parent().expect("in a folder")).expect("a folder");
         std::fs::write(path, text).expect("a file");
     }
-    root
+    rot
 }
 
-/// `antt ARGS PATH` in `root`: the exit code, and all that was printed.
-fn antt_at(root: &Path, args: &[&str], path: &str) -> (Option<i32>, String) {
+/// `antt ARGS PATH` in `rot`: the exit code, and all that was printed.
+fn antt_at(rot: &Path, args: &[&str], path: &str) -> (Option<i32>, String) {
     let o = Command::new(common::antt_program())
         .env("ANTT_CACHE_DIR", "/nonexistent/antt-cli-says-to-write")
         .args(args)
-        .arg(root.join(path))
+        .arg(rot.join(path))
         .output()
         .expect("antt runs");
     let said = format!(
@@ -54,13 +54,13 @@ fn antt_at(root: &Path, args: &[&str], path: &str) -> (Option<i32>, String) {
 }
 
 /// `antt ARGS c/src/U.antt`.
-fn antt(root: &Path, args: &[&str]) -> (Option<i32>, String) {
-    antt_at(root, args, "c/src/U.antt")
+fn antt(rot: &Path, args: &[&str]) -> (Option<i32>, String) {
+    antt_at(rot, args, "c/src/U.antt")
 }
 
 /// `antt check --no-cache` of the library `c`.
-fn check_c(root: &Path) -> (Option<i32>, String) {
-    antt_at(root, &["check", "--no-cache"], "c/src")
+fn check_c(rot: &Path) -> (Option<i32>, String) {
+    antt_at(rot, &["check", "--no-cache"], "c/src")
 }
 
 /// A `use` line that a refusal advises reads as it is meant where it is pasted: whole, and behind `package.` exactly where the file's own scope covers its first name. Each kind of
@@ -102,7 +102,7 @@ fn a_line_that_a_refusal_advises_is_read_where_it_is_pasted() {
     ] {
         let told = |more: &str| {
             let text = format!("{header}{more}\nx : T\nx = t\n{below}");
-            let root = project_of(
+            let rot = project_of(
                 "advice",
                 &[
                     ("c/src/Lib.antt", "pub mod Top\npub mod U\n"),
@@ -115,8 +115,8 @@ fn a_line_that_a_refusal_advises_is_read_where_it_is_pasted() {
                     ),
                 ],
             );
-            let told = antt(&root, &["check", "--no-cache"]);
-            let _ = std::fs::remove_dir_all(&root);
+            let told = antt(&rot, &["check", "--no-cache"]);
+            let _ = std::fs::remove_dir_all(&rot);
             told
         };
         let (code, said) = told("");
@@ -134,7 +134,7 @@ fn a_line_that_a_refusal_advises_is_read_where_it_is_pasted() {
     // (whole also where a line of the file names the module short)
     let told = |more: &str| {
         let pa = format!("pub mod kid\n\nfrom kid use K\n{more}\nx : K\nx = k\n");
-        let root = project_of(
+        let rot = project_of(
             "advice-child",
             &[
                 ("c/src/Lib.antt", "pub mod pa\n"),
@@ -142,8 +142,8 @@ fn a_line_that_a_refusal_advises_is_read_where_it_is_pasted() {
                 ("c/src/pa/kid.antt", "pub data K : Type 0 where\n  k : K\n"),
             ],
         );
-        let told = check_c(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let told = check_c(&rot);
+        let _ = std::fs::remove_dir_all(&rot);
         told
     };
     let (code, said) = told("");
@@ -174,7 +174,7 @@ fn what_the_refusal_of_a_top_module_says_to_write_is_read_where_it_is_pasted() {
     ] {
         let told = |path: &str| {
             let text = format!("{header}from {path} use T, t\n\nx : T\nx = t\n{below}");
-            let root = project_of(
+            let rot = project_of(
                 "top-pasted",
                 &[
                     ("c/src/Lib.antt", "pub mod Top\npub mod U\n"),
@@ -185,8 +185,8 @@ fn what_the_refusal_of_a_top_module_says_to_write_is_read_where_it_is_pasted() {
                     ("c/src/U/c/Top.antt", ""),
                 ],
             );
-            let told = antt(&root, &["check", "--no-cache"]);
-            let _ = std::fs::remove_dir_all(&root);
+            let told = antt(&rot, &["check", "--no-cache"]);
+            let _ = std::fs::remove_dir_all(&rot);
             told
         };
         let (code, said) = told("Top");
@@ -205,7 +205,7 @@ fn what_the_refusal_of_a_top_module_says_to_write_is_read_where_it_is_pasted() {
 fn what_a_variable_hides_of_a_child_is_written_by_the_childs_whole_path() {
     let with = |body: &str| {
         let pa = format!("pub mod kid\n\nf : kid.K → kid.K\nf kid = {body}\n");
-        let root = project_of(
+        let rot = project_of(
             "hidden-child",
             &[
                 ("c/src/Lib.antt", "pub mod pa\n"),
@@ -213,8 +213,8 @@ fn what_a_variable_hides_of_a_child_is_written_by_the_childs_whole_path() {
                 ("c/src/pa/kid.antt", "pub data K : Type 0 where\n  k : K\n"),
             ],
         );
-        let told = check_c(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let told = check_c(&rot);
+        let _ = std::fs::remove_dir_all(&rot);
         told
     };
     let (code, said) = with("kid.k");
@@ -224,16 +224,16 @@ fn what_a_variable_hides_of_a_child_is_written_by_the_childs_whole_path() {
     assert_eq!(code, Some(0), "{said}");
 }
 
-/// An `open` line takes the name of a child module or of an import above it too, and what the refusal says to write is admitted.
+/// An `open` line takes the name of a child module or of an import above it to, and what the refusal says to write is admitted.
 #[test]
 fn a_childs_or_an_imports_name_above_an_open_line() {
     let told = |brings: &str, uses: &str, name: &str| {
         let text = format!(
             "pub mod Top\n{brings}\n\nrecord R : Type 1 where\n  a : Type 0\n\nabbrev r : R\nr = record {{ a = Unit {{0}} }}\n\nabbrev x : Type 0\nx = {uses}\n\nopen r use a as {name}\n"
         );
-        let root = project_of("above-open", &[("c/src/Lib.antt", &text[..]), TOP]);
-        let told = check_c(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of("above-open", &[("c/src/Lib.antt", &text[..]), TOP]);
+        let told = check_c(&rot);
+        let _ = std::fs::remove_dir_all(&rot);
         told
     };
     let (code, said) = told("", "Top.T", "Top");
@@ -264,9 +264,9 @@ fn a_goal_keeps_clear_of_a_tactic_that_hides_a_library() {
             ("c/src/A.antt", A),
             ("c/src/U.antt", &uses[..]),
         ];
-        let root = project_of("tactic", &files);
-        let (_, said) = antt(&root, &["check", "--no-cache"]);
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of("tactic", &files);
+        let (_, said) = antt(&rot, &["check", "--no-cache"]);
+        let _ = std::fs::remove_dir_all(&rot);
         let whole = format!("package.{library}.A.y");
         assert!(said.contains(&format!("h ≔ l : E {whole}")), "{said}");
         assert!(said.contains(&format!("is written `{whole}`")), "{said}");
@@ -289,24 +289,24 @@ fn a_type_and_a_normal_form_keep_clear_of_a_tactic_that_hides_a_library() {
             ("c/src/A.antt", A),
             ("c/src/U.antt", &uses[..]),
         ];
-        let root = project_of("tactic-type", &files);
+        let rot = project_of("tactic-type", &files);
         let asked = |command: &str, name: &str| {
             let o = Command::new(common::antt_program())
                 .args([command, "--no-cache"])
-                .arg(root.join("c/src/U.antt"))
+                .arg(rot.join("c/src/U.antt"))
                 .arg(name)
                 .output()
                 .expect("antt runs");
             String::from_utf8_lossy(&o.stdout).trim().to_string()
         };
         let (ty, nf) = (asked("type", "k"), asked("nf", "n"));
-        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&rot);
         assert_eq!(ty, format!("E {before}{library}.A.y"));
         assert_eq!(nf, format!("{before}{library}.A.z"));
     }
 }
 
-/// The line under a goal follows what a module of the header passes on, a native name too, over a cache as in a fresh run. A file that prints nothing is not opened for such an edit.
+/// The line under a goal follows what a module of the header passes on, a native name to, over a cache as in a fresh run. A file that prints nothing is not opened for such an edit.
 #[test]
 fn the_line_under_a_goal_follows_what_the_header_passes_on() {
     let face = |names: &str| {
@@ -325,20 +325,20 @@ fn the_line_under_a_goal_follows_what_the_header_passes_on() {
             "from c.Face use G\n\nq : G → G\nq g = g\n",
         ),
     ];
-    let root = project_of("passed-on", &files);
+    let rot = project_of("passed-on", &files);
     for (names, line) in [
         ("ℕ", "from Prim.Native.Nat use ◌≤◌"),
         ("ℕ, ◌≤◌", "from c.Face use ◌≤◌"),
         ("ℕ", "from Prim.Native.Nat use ◌≤◌"),
     ] {
-        let is_warm = root.join("cache").exists();
-        std::fs::write(root.join("c/src/Face.antt"), face(names)).expect("a file");
+        let is_warm = rot.join("cache").exists();
+        std::fs::write(rot.join("c/src/Face.antt"), face(names)).expect("a file");
         let said = |path: &str| {
             let o = Command::new(common::antt_program())
-                .env("ANTT_CACHE_DIR", root.join("cache"))
+                .env("ANTT_CACHE_DIR", rot.join("cache"))
                 .env("ANTT_CACHE_DEBUG", "1")
                 .args(["check", "--allow-holes", "--allow-native-ext", "nat"])
-                .arg(root.join(path))
+                .arg(rot.join(path))
                 .output()
                 .expect("antt runs");
             String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).into_owned()
@@ -348,7 +348,7 @@ fn the_line_under_a_goal_follows_what_the_header_passes_on() {
         let made_again = |it: &str| it.contains("c.Quiet") && it.contains("elaborating");
         assert_eq!(said.lines().any(made_again), !is_warm, "{names}: {said}");
     }
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
 }
 
 /// Projections right behind an operator's last part are told their parentheses, with all the projections after them.
@@ -358,9 +358,9 @@ fn projections_behind_an_operator_are_told_their_parentheses() {
         let text = format!(
             "⟨◌⟩ : Unit {{0}} → (Unit {{0}} × Unit {{0}}) × Unit {{0}}\n⟨ a ⟩ = ((a, a), a)\n\nx : Unit {{0}}\nx = {term}\n"
         );
-        let root = project_of("operator", &[("c/src/Lib.antt", &text[..])]);
-        let told = check_c(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of("operator", &[("c/src/Lib.antt", &text[..])]);
+        let told = check_c(&rot);
+        let _ = std::fs::remove_dir_all(&rot);
         told
     };
     let said = told("⟨ tt ⟩.0.1").1;
@@ -368,7 +368,7 @@ fn projections_behind_an_operator_are_told_their_parentheses() {
     assert_eq!(told("(⟨ tt ⟩).0.1").0, Some(0));
 }
 
-/// Where a child of the module hides a library, antt writes the library's names behind `package.`, so that what it prints reads back. The root's text never writes the type
+/// Where a child of the module hides a library, antt writes the library's names behind `package.`, so that what it prints reads back. The rot's text never writes the type
 /// that the refusal prints: `mk` has it from another module. Without the child the same type is printed with no word before it.
 #[test]
 fn a_print_keeps_clear_of_a_child_that_hides_a_library() {
@@ -381,9 +381,9 @@ fn a_print_keeps_clear_of_a_child_that_hides_a_library() {
         "pub data Own : Type 0 where\n  own : Own\n",
     );
     let told = |tag: &str, files: &[(&str, &str)]| {
-        let root = project_of(tag, files);
-        let told = check_c(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of(tag, files);
+        let told = check_c(&rot);
+        let _ = std::fs::remove_dir_all(&rot);
         told
     };
     let wrong = "from Ty use mk\n\nx : Type 0\nx = mk\n";
@@ -405,7 +405,7 @@ fn a_print_keeps_clear_of_a_child_that_hides_a_library() {
     assert_eq!(code, Some(0), "{said}");
 }
 
-/// A name that no line leads to is looked for in the library's dependencies. Each line that is told names the item's module, or else the shortest path that the file can write, and passes where it is pasted.
+/// A name that no line leads to is loked for in the library's dependencies. Each line that is told names the item's module, or else the shortest path that the file can write, and passes where it is pasted.
 #[test]
 fn a_missing_name_is_told_the_modules_that_have_it() {
     let unit = |mark: &str, name: &str| format!("{mark}{name} : Unit {{0}}\n{name} = tt\n\n");
@@ -513,9 +513,9 @@ fn a_missing_name_is_told_the_modules_that_have_it() {
         let told = |path: &str, line: &str, term: &str| {
             let text = format!("{header}{line}\nx : Unit {{0}}\nx = {term}\n{below}");
             let all = Vec::from_iter(files.iter().copied().chain([("c/src/U.antt", &*text)]));
-            let root = project_of("homes", &all);
-            let told = antt_at(&root, &["check", "--no-cache"], path);
-            let _ = std::fs::remove_dir_all(&root);
+            let rot = project_of("homes", &all);
+            let told = antt_at(&rot, &["check", "--no-cache"], path);
+            let _ = std::fs::remove_dir_all(&rot);
             told
         };
         for path in ["c/src/U.antt", "c/src"] {
@@ -535,7 +535,7 @@ fn a_missing_name_is_told_the_modules_that_have_it() {
     }
 }
 
-/// A tactic that nests too deep in an `abbrev` advises to shut it only in the text's own library.
+/// A tactic that nests to deep in an `abbrev` advises to shut it only in the text's own library.
 #[test]
 fn another_librarys_abbrev_is_not_to_be_shut() {
     let count = "from Prim.Native.Nat use ℕ, zero, suc\n\nabbrev pub count : ℕ → ℕ\ncount zero = zero\ncount (suc n) = suc (count n)\n";
@@ -549,10 +549,10 @@ fn another_librarys_abbrev_is_not_to_be_shut() {
             ("store/src/X.antt", count),
             ("c/src/U.antt", &*text),
         ];
-        let root = project_of("abroad", &files);
-        let (_, said) = antt(&root, &["check", "--no-cache", "--allow-native-ext", "nat"]);
-        let _ = std::fs::remove_dir_all(&root);
-        assert!(said.contains("nests too deep, in `count`"), "{said}");
+        let rot = project_of("abroad", &files);
+        let (_, said) = antt(&rot, &["check", "--no-cache", "--allow-native-ext", "nat"]);
+        let _ = std::fs::remove_dir_all(&rot);
+        assert!(said.contains("nests to deep, in `count`"), "{said}");
         assert_eq!(said.contains("take `abbrev` off"), advised, "{said}");
     }
 }
@@ -571,9 +571,9 @@ fn all_the_missing_names_are_told_at_once() {
             ("store/src/Has.antt", &*has),
             ("store/src/Uses.antt", uses),
         ];
-        let root = project_of("all-missing", &files);
-        let said = check_c(&root).1;
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of("all-missing", &files);
+        let said = check_c(&rot).1;
+        let _ = std::fs::remove_dir_all(&rot);
         said
     };
     let said = told(text);
@@ -591,7 +591,7 @@ fn all_the_missing_names_are_told_at_once() {
     let foreign = told("f : Unit {0}\nf = by exact one\n");
     assert_eq!(foreign.matches("not in scope").count(), 1, "{foreign}");
     let bound = told(
-        "f : {AA : Type 0} → AA → AA\nf foo = nope AA (unfold foo in foo)\n\nmutual\n  g : Unit {0}\n  g = nope2\n\n  h : Unit {0}\n  h = nope3\n",
+        "f : {AA : Type 0} → AA → AA\nf fo = nope AA (unfold fo in fo)\n\nmutual\n  g : Unit {0}\n  g = nope2\n\n  h : Unit {0}\n  h = nope3\n",
     );
     assert_eq!(bound.matches("not in scope").count(), 2, "{bound}");
     let wrong = told("from store.Uses use three\n");
@@ -613,9 +613,9 @@ fn a_name_of_a_block_is_told_its_module() {
             ("store/src/Has.antt", has),
             ("store/src/Front.antt", "pub from store.Has.Box use one\n"),
         ];
-        let root = project_of("of-a-block", &files);
-        let said = check_c(&root);
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of("of-a-block", &files);
+        let said = check_c(&rot);
+        let _ = std::fs::remove_dir_all(&rot);
         said
     };
     for (name, line) in [
@@ -655,9 +655,9 @@ fn the_module_that_declares_a_name_is_told() {
                 .filter(|it| it.0 != at)
                 .chain([(at, text)]),
         );
-        let root = project_of("declares", &all);
-        let said = antt_at(&root, &["check", "--no-cache"], at).1;
-        let _ = std::fs::remove_dir_all(&root);
+        let rot = project_of("declares", &all);
+        let said = antt_at(&rot, &["check", "--no-cache"], at).1;
+        let _ = std::fs::remove_dir_all(&rot);
         let lines = said
             .split('`')
             .filter(|it| it.starts_with("from store.All"));
@@ -701,9 +701,9 @@ fn a_built_in_module_that_declares_a_name_is_told() {
         ("c/src/Lib.antt", "from store.X use Lem\n"),
         ("store/src/X.antt", keeps),
     ];
-    let root = project_of("built-in", &files);
-    let said = check_c(&root).1;
-    let _ = std::fs::remove_dir_all(&root);
+    let rot = project_of("built-in", &files);
+    let said = check_c(&rot).1;
+    let _ = std::fs::remove_dir_all(&rot);
     assert!(said.contains("add `from Prim.Axiom use Lem`"), "{said}");
 }
 
@@ -717,11 +717,11 @@ fn no_advice_drops_words_alone() {
         ("store/src/Lib.antt", "pub mod X\npub mod Has\n"),
         ("store/src/Has.antt", has),
     ];
-    let root = project_of("no-advice", &files);
+    let rot = project_of("no-advice", &files);
     let run = |args: &[&str], path: &str| {
         let mut antt = Command::new(common::antt_program());
-        antt.env("ANTT_CACHE_DIR", root.join("cache"));
-        let o = antt.args(args).arg(root.join(path)).output().expect("runs");
+        antt.env("ANTT_CACHE_DIR", rot.join("cache"));
+        let o = antt.args(args).arg(rot.join(path)).output().expect("runs");
         let said = [o.stdout, o.stderr].concat();
         (o.status.code(), String::from_utf8(said).expect("text"))
     };
@@ -743,5 +743,5 @@ fn no_advice_drops_words_alone() {
     let words = |said: &str| said.split("declaration(s)").next().map(str::to_string);
     assert_eq!(words(&run(&["check"], "c/src/Lib.antt").1), words(&whole));
     assert_eq!(run(&["check", "--no-advice"], "c/src").0, Some(2));
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
 }

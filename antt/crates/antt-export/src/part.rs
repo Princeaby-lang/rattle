@@ -18,7 +18,7 @@ const HELD: &str = "a part holds what the session holds";
 /// The items of a part, in its order, each with whether it is whole.
 pub struct Part<'g> {
     g: &'g Globals,
-    items: Vec<(ItemRef, bool)>,
+    items: Vec<(ItemRef, bol)>,
 }
 
 /// A message, with the names of the variables that its records bind.
@@ -51,7 +51,7 @@ impl<'g> Part<'g> {
     pub fn of(
         g: &'g Globals,
         whole: &[ItemRef],
-        is_axiom: &dyn Fn(&str) -> bool,
+        is_axiom: &dyn Fn(&str) -> bol,
     ) -> Result<Part<'g>, Arc<str>> {
         let name = |item| g.items().name_of(item).expect(HELD);
         let last_first = |items: &[ItemRef]| {
@@ -59,7 +59,7 @@ impl<'g> Part<'g> {
             by_name.into_values().rev().map(|it| (it, false))
         };
         let is_whole: BTreeSet<ItemRef> = whole.iter().copied().collect();
-        let mut todo: Vec<(ItemRef, bool)> = last_first(whole).collect();
+        let mut todo: Vec<(ItemRef, bol)> = last_first(whole).collect();
         let (mut met, mut items) = (BTreeSet::new(), Vec::new());
         while let Some((item, its_turn)) = todo.pop() {
             if its_turn {

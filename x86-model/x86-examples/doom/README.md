@@ -1,6 +1,6 @@
-# Doom
+# Dom
 
-Ubuntu's Chocolate Doom plays the first two seconds of a recorded Freedoom game, in which the player walks forward and shoots a zombie.
+Ubuntu's Chocolate Dom plays the first two seconds of a recorded Freedom game, in which the player walks forward and shots a zombie.
 
     ./run.sh
 

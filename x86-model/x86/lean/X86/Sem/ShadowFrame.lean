@@ -14,7 +14,7 @@ SDM 1 18.2.3, APM 2 18.4 to 18.6. -/
 namespace X86.Sem
 
 /-- Set or clear the busy bit of a valid token; returns whether it was valid. -/
-def markToken (ssp : Bits 64) (busy : Bool) : Sem Bool := do
+def markToken (ssp : Bits 64) (busy : Bol) : Sem Bol := do
   let expected := ssp.setBit 0 (!busy)
   let loc ← locateShadow ssp 8 .shadowWrite
   pure ((← lockedRmw loc fun t => if t == expected then ssp.setBit 0 busy else t) == expected)
@@ -25,9 +25,9 @@ def refuseToken (ssp : Bits 64) (refused : Exception) : Sem Unit := do
   raise refused
 
 /-- Switch to the stack that starts at a free token. -/
-def takeToken (ssp : Bits 64) (throughGate : Bool) (refused : Exception) : Sem Unit := do
+def takeToken (ssp : Bits 64) (throughGate : Bol) (refused : Exception) : Sem Unit := do
   setSsp ssp
-  let high := (← regs).sspTooHigh
+  let high := (← regs).sspToHigh
   when (high && !(← showsIf .farShadowWhole (high && throughGate))) (refuseToken ssp refused)
   raiseIf (!(← markToken ssp true)) refused
 
@@ -38,8 +38,8 @@ def freeToken (old : Regs) (ssp : Bits 64) : Sem Unit :=
 /-- In long mode the address is made canonical. SDM 2A INT n. -/
 def saveUserSsp (old : Regs) : Sem Unit := do
   let adjusted := (← cpu).signExtend old.ssp
-  let loose := adjusted != old.ssp && !old.efer.lma
-  let ssp ← if loose then anyOf adjusted [old.ssp] else pure adjusted
+  let lose := adjusted != old.ssp && !old.efer.lma
+  let ssp ← if lose then anyOf adjusted [old.ssp] else pure adjusted
   modifyRegs fun r => { r with cet := r.cet.save ring3 ssp }
 
 /-- Outside long mode SDM 4 Table 2-2 drops the upper half; SDM 2A CALL checks it. -/
@@ -49,12 +49,12 @@ def savedSsp (level : Bits 2) : Sem (Bits 64) := do
   if r.efer.lma || (← showsIf .farShadowWhole (!r.efer.lma)) then pure ssp else mayNarrow ssp
 
 /-- `shows d`, but either answer in a task switch. -/
-def showsOutsideTask (d : Choice) : Sem Bool := do
-  if (← regs).tr.selector.index == (← startRegs).tr.selector.index then shows d else anyBool
+def showsOutsideTask (d : Choice) : Sem Bol := do
+  if (← regs).tr.selector.index == (← startRegs).tr.selector.index then shows d else anyBol
 
 /-- The token and a frame should fit in one aligned block of 32 bytes, which not every processor
 checks. -/
-def claimShadow (ssp : Bits 64) (framed : Bool) (blockChecked : Choice) (refused : Exception) :
+def claimShadow (ssp : Bits 64) (framed : Bol) (blockChecked : Choice) (refused : Exception) :
     Sem Unit := do
   when (ssp.toNat % 8 != 0) (refuseToken ssp refused)
   raiseIf (← showsIf blockChecked (ssp.toNat % 32 != 24)) refused
@@ -65,7 +65,7 @@ def claimShadow (ssp : Bits 64) (framed : Bool) (blockChecked : Choice) (refused
 
 /-- FRED saves `info` above the selector. Four zero bytes pad a misaligned stack, and may be
 written first on an aligned one. One that was just `claimed` need not be padded. -/
-def pushShadowFrame (old : Regs) (info : Bits 48) (claimed : Bool) : Sem Unit := do
+def pushShadowFrame (old : Regs) (info : Bits 48) (claimed : Bol) : Sem Unit := do
   let ssp := (← regs).ssp
   let top := (ssp &&& ~~~7#64) - 24#64
   let caller := Segmentation.instructionStart old
@@ -89,14 +89,14 @@ def mayKeepUserSsp : Sem Unit := do
 
 /-- Each step may go by the level of the old stack segment instead (SDM 2A INT n), except where
 SYSRET leaves the kernel's segment in place. -/
-def leavesUser (old : Regs) : Sem Bool := do
+def leavesUser (old : Regs) : Sem Bol := do
   let leaves := old.inUserMode && !(← regs).inUserMode
   let odd := !old.efer.lma && old.ss.dpl != ring3 && !(← quirk .sysretKeepsStackSegment)
-  if leaves && odd then anyBool else pure leaves
+  if leaves && odd then anyBol else pure leaves
 
 /-- In virtual-8086 mode a shadow stack that is enabled may count. -/
-def hadShadow (old : Regs) : Sem Bool :=
-  if old.shadowEnabled && old.inV86Mode then anyBool else pure old.shadowActive
+def hadShadow (old : Regs) : Sem Bol :=
+  if old.shadowEnabled && old.inV86Mode then anyBol else pure old.shadowActive
 
 /-- After a call or interrupt, which may name a `dedicated` stack, and may save the user SSP from
 virtual-8086 mode. -/
@@ -129,7 +129,7 @@ def ShadowFrame.read : Sem ShadowFrame := do
   let (cs, caller, ssp) ← par (word 16#64) (par (word 8#64) (word 0#64))
   pure ⟨cs, caller, ssp⟩
 
-def ShadowFrame.returnsTo (f : ShadowFrame) (new : Regs) (info : Bits 48) : Bool :=
+def ShadowFrame.returnsTo (f : ShadowFrame) (new : Regs) (info : Bits 48) : Bol :=
   f.cs == info ++ new.cs.selector.toBits && f.caller == Segmentation.instructionStart new
 
 /-- The stack top saved in a frame that must match the return address in `new`. -/
@@ -166,11 +166,11 @@ def releaseShadow (old : Regs) (kind : FarReturn) (next left : Bits 64) : Sem Un
   else when (kind == .iret && old.efer.lma) do
     if next == left then maybe touch else if old.cr4.fred then maybe free else free
 
-/-- For a stack that is too high, both manuals give IRET #GP in one place and #CP in another. -/
+/-- For a stack that is to high, both manuals give IRET #GP in one place and #CP in another. -/
 def resumeShadowAt (kind : FarReturn) (ssp : Bits 64) : Sem Unit := do
   setSsp ssp
   let r ← regs
-  let high := r.sspTooHigh
+  let high := r.sspToHigh
   when (high && kind == .iret) (maybe (raise (.controlProtection .farReturn)))
   gpIf (high && !(← showsIf .highShadowOnReturn (high && !r.efer.lma)))
   gpIf (r.in64BitMode && !Segmentation.canonical r ssp)
@@ -181,7 +181,7 @@ def returnShadow (old : Regs) (kind : FarReturn) (early : Option (Bits 64 × Bit
     Sem Unit := do
   let r ← regs
   let active := r.shadowActive
-  mayGpIf (!active && { r with cpl := ring3 }.sspTooHigh && (← quirk .narrowCetDiffers))
+  mayGpIf (!active && { r with cpl := ring3 }.sspToHigh && (← quirk .narrowCetDiffers))
   when (old.shadowActive || active) do
     let x ← orLoad (fun _ => shadowToResume old) (0, early)
     when active (resumeShadowAt kind x.1)

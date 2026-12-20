@@ -8,7 +8,7 @@ use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Internal.Writing.Effects use IsMoved
 from Rattle.flat.specs.Internal.Writing.Forms use IsSize, IsXmm
 from Rattle.flat.specs.Internal.Writing.Moving use holder, is_stored
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Placing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Placing use
     constant_is_placed, frame_is_placed, register_is_placed, slot_is_placed
 from Rattle.flat.specs.Lemmas.Writing.Lines.Assigning use
     assigns_both, assigns_nothing, assigns_register, assigns_slot, can_spill, is_real
@@ -24,7 +24,7 @@ from Rattle.flat_ir.types use Kind
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from RattleLists.Elements use or_is
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -147,11 +147,11 @@ emit-places-fetch-returns known = elim known.after-match-from.branch [
         (fetches_float known.args.to _ are_floats)
   | inr (inr (inl way)) ↦ rw way.in-Register.is λ can.
       let is_word = way.if-to-ge16-else-to-ge16.is in
-      let is_too : way.in-Register.field-0 < 16 = grind_qf only (can, is_word) in
+      let is_to : way.in-Register.field-0 < 16 = grind_qf only (can, is_word) in
       writes_line
         ((rw way.direct.ensures.value at way.mov.ensures.value)
           (inr refl, is_word, register_is_operand way.in-Register.field-0))
-        refl (fetches_word known.args.to is_word (Place.Register way.in-Register.field-0) is_too)
+        refl (fetches_word known.args.to is_word (Place.Register way.in-Register.field-0) is_to)
   | inr (inr (inr (inl way))) ↦ rw way.in-Slot.is λ can.
       let is_float : IsXmm known.args.to = (way.if-to-ge16-in-Slot.is, can) in
       writes_line
@@ -206,12 +206,12 @@ emit-places-fetch_as-returns known = elim known.after-match-from.branch [
                 (fetches_itself known.args.to)),
           refl))
   | inr (inl way) ↦ rw way.in-Register.is λ (can, is_size).
-      let is_too = way.if-from-lt16.is in
-      let is_word : known.args.to < 16 = grind_qf only (can, is_too) in
+      let is_to = way.if-from-lt16.is in
+      let is_word : known.args.to < 16 = grind_qf only (can, is_to) in
       writes_line
         ((rw way.direct.ensures.value at way.mov.ensures.value)
           (is_size, is_word, register_is_operand way.in-Register.field-0))
-        refl (fetches_part known.args.to is_word _ known.args.width is_too is_size)
+        refl (fetches_part known.args.to is_word _ known.args.width is_to is_size)
   | inr (inr way) ↦ elim way.match-from.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 

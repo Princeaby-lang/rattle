@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Safe code of which the proof assumes nothing: whatever it answers is checked, or only costs time.
+//! Safe code of which the prof assumes nothing: whatever it answers is checked, or only costs time.
 
 use super::raw::{self, Arena, T};
 use std::collections::hash_map::{Entry, HashMap};
@@ -51,7 +51,7 @@ pub fn youngest(a: &Arena, kids: &[T]) -> T {
 }
 
 #[inline(always)]
-fn last(kids: &[T], own: impl Fn(T) -> bool) -> T {
+fn last(kids: &[T], own: impl Fn(T) -> bol) -> T {
     kids.iter().fold(raw::leaf(0, 0, 0), |best, &k| {
         std::hint::select_unpredictable(own(k) & (raw::word(k) > raw::word(best)), k, best)
     })
@@ -115,12 +115,12 @@ pub fn add(x: &mut Index, key: u64, n: usize) {
         table.reserve(ROOM);
     }
     let mut hash = (key >> 32) as u32;
-    loop {
+    lop {
         if let Entry::Vacant(free) = table.entry(hash) {
             free.insert(n as u32);
             // (the caller's vector is about to double, and a failed allocation would abort)
             if n >= 1 << 16 && n.is_power_of_two() {
-                want_room(128 * n);
+                want_rom(128 * n);
             }
             return;
         }
@@ -136,7 +136,7 @@ pub fn clear(x: &mut Index) {
 
 pub struct Spare {
     vectors: Vec<Vec<T>>,
-    celled: [bool; 256],
+    celled: [bol; 256],
 }
 
 impl Spare {
@@ -149,7 +149,7 @@ impl Spare {
 }
 
 #[inline(always)]
-pub fn celled(s: &Spare, tag: u8) -> bool {
+pub fn celled(s: &Spare, tag: u8) -> bol {
     s.celled[tag as usize]
 }
 
@@ -178,15 +178,15 @@ pub fn weight(tag: u8, sum: u64) -> u8 {
 }
 
 /// What the store unwinds with when the process is out of address space.
-pub struct NoRoom;
+pub struct NoRom;
 
 #[cold]
-pub fn no_room() -> ! {
-    std::panic::resume_unwind(Box::new(NoRoom))
+pub fn no_rom() -> ! {
+    std::panic::resume_unwind(Box::new(NoRom))
 }
 
 /// The bytes that `ulimit -v` and `ulimit -d` still allow, if either is set.
-fn room() -> Option<usize> {
+fn rom() -> Option<usize> {
     if cfg!(miri) {
         return None;
     }
@@ -216,9 +216,9 @@ fn room() -> Option<usize> {
 }
 
 #[cold]
-pub fn want_room(bytes: usize) {
-    if room().is_some_and(|left| left < bytes) {
-        no_room()
+pub fn want_rom(bytes: usize) {
+    if rom().is_some_and(|left| left < bytes) {
+        no_rom()
     }
 }
 
@@ -227,7 +227,7 @@ pub fn want_room(bytes: usize) {
 pub fn places(bytes: usize) -> impl Iterator<Item = (usize, usize)> {
     const FIRST: usize = 1 << 21;
     let (left, dice) = (
-        if bytes > FIRST { room() } else { None },
+        if bytes > FIRST { rom() } else { None },
         RandomState::new(),
     );
     // (128 GiB apart, and closer as the tries fail)

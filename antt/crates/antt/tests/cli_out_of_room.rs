@@ -21,7 +21,7 @@ impl Dir {
     fn new(tag: &str) -> Dir {
         let dir = option_env!("CARGO_TARGET_TMPDIR")
             .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
-            .join(format!("antt-out-of-room-{tag}-{}", std::process::id()));
+            .join(format!("antt-out-of-rom-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a directory");
         common::scratch_project(&dir);
@@ -221,7 +221,7 @@ fn at_the_stack_the_arena_and_the_step_limit_antt_could_not_tell() {
         ")".repeat(3_000_000)
     );
     common::write(dir.0.join("Deep.antt"), deep).expect("a file");
-    // a text that is fine, in an arena too small for its names
+    // a text that is fine, in an arena to small for its names
     let mut fine = NAT.to_string();
     for d in 0..2_000 {
         fine += &format!(
@@ -262,9 +262,9 @@ fn at_the_stack_the_arena_and_the_step_limit_antt_could_not_tell() {
     assert!(limits.iter().all(|l| l == "steps"), "{limits:?}");
 }
 
-/// A tactic's look-up whose comparison the kernel cannot finish ends the call: neither the row nor the search takes another term.
+/// A tactic's lok-up whose comparison the kernel cannot finish ends the call: neither the row nor the search takes another term.
 #[test]
-fn a_limit_that_a_tactics_look_up_meets_ends_the_call() {
+fn a_limit_that_a_tactics_lok_up_meets_ends_the_call() {
     const HEAD: &str = "use Prim.Native.Nat.{suc, zero, ℕ}
 
 data B : Type 0 where
@@ -294,7 +294,7 @@ abbrev n : B
 n = B.no
 
 ";
-    let dir = Dir::new("look-up");
+    let dir = Dir::new("lok-up");
     let project =
         r#"{"name": "s", "src": ".", "axioms": ["s.T.ax"], "native-extensions": ["nat"]}"#;
     common::write(dir.0.join("antt-project.json"), project).expect("a file");
@@ -302,7 +302,7 @@ n = B.no
         "abbrev pick : B\npick = first_of (search (w), search (n))\n",
         "abbrev by : C (B → B) zero → B\nby h = search (w)\n\nabbrev pick : B\npick = by (record {c = B.no})\n",
     ] {
-        let text = format!("{HEAD}{pick}\naxiom ax : El pick\n\nboom : ⊥\nboom = ax\n");
+        let text = format!("{HEAD}{pick}\naxiom ax : El pick\n\nbom : ⊥\nbom = ax\n");
         common::write(dir.0.join("T.antt"), text).expect("a file");
         for (steps, status, said) in [
             ("500000", 3, "verdict step-limit:"),

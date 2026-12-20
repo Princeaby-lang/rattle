@@ -14,7 +14,7 @@ namespace X86.User.Linux
 def State.turn (x : State) (n : Nat) : Option Nat :=
   (x.fds.map (·.files.gives.get n)).filter fun _ => x.fdState n == .live
 
-def State.holdsFile (x : State) (name : Nat) : Bool := (x.openFiles.files.get name).isSome
+def State.holdsFile (x : State) (name : Nat) : Bol := (x.openFiles.files.get name).isSome
 
 /-- The offset or count is no longer known. -/
 def FileBody.blur : FileBody → FileBody
@@ -22,7 +22,7 @@ def FileBody.blur : FileBody → FileBody
   | .count _ semaphore => .count none semaphore
   | other => other
 
-def FileBody.isList : FileBody → Bool
+def FileBody.isList : FileBody → Bol
   | .watches _ _ _ => true
   | _ => false
 
@@ -30,7 +30,7 @@ def FileBody.isList : FileBody → Bool
 what is sure of the file now. It gives the file after the call, or refuses the reply. -/
 structure FileUse where
   number : Nat
-  (setsFlags moves releases : Bool)
+  (setsFlags moves releases : Bol)
   starts : OpenFile → OpenFile
   ends : Answered → FileBody → OpenFile → Option OpenFile
 
@@ -66,7 +66,7 @@ def onFlags (new : Option Nat → Option Nat) : FileUse :=
     setsFlags := true
     ends r _ f := some { f with flags := if r.failed then f.flags else new f.flags } }
 
-def setsBlocking (blocks : Bool) : FileUse :=
+def setsBlocking (blocks : Bol) : FileUse :=
   onFlags n (·.map fun old =>
     (old &&& (SETFL_MASK - O_NONBLOCK)) + if blocks then 0 else O_NONBLOCK)
 
@@ -79,20 +79,20 @@ def getsFlags : FileUse :=
 
 /-- Other than for files and sockets, only nonblocking calls give EAGAIN, and only blocking
 ones are interrupted. -/
-def waitsRightly (r : Answered) (f : OpenFile) : Bool :=
+def waitsRightly (r : Answered) (f : OpenFile) : Bol :=
   (r.before.fdInfo n).kind.all [.named, .socket, .memfd].contains || f.flags.all fun flags =>
     r.result != negErrno (if flags &&& O_NONBLOCK == 0 then EAGAIN else ERESTARTSYS)
 
 /-! ## Offsets and counts -/
 
-def advanced (writes : Bool) (r : Answered) (f : OpenFile) : FileBody :=
+def advanced (writes : Bol) (r : Answered) (f : OpenFile) : FileBody :=
   match f.body with
   | .offset position =>
     let appends := writes && f.flags.all (· &&& O_APPEND != 0)
     .offset ((position.filter fun _ => !appends).map (· + r.count))
   | other => other.blur
 
-def transfers (writes : Bool) : FileUse :=
+def transfers (writes : Bol) : FileUse :=
   moving n fun r f => admitIf (waitsRightly n r) f (advanced writes r f)
 
 def blurs : FileUse := moving n fun _ f => some f.body.blur
@@ -107,7 +107,7 @@ def seeks : FileUse :=
       if r.failed then some f.body else admitIf (·.all lands) start (.offset (some r.count))
     | other => some other
 
-def isWait (r : Answered) : Bool := [negErrno EAGAIN, negErrno ERESTARTSYS].contains r.result
+def isWait (r : Answered) : Bol := [negErrno EAGAIN, negErrno ERESTARTSYS].contains r.result
 
 def reads : FileUse :=
   moving n fun r f =>
@@ -121,7 +121,7 @@ def reads : FileUse :=
       else admitIf (got != 0 && ·.all (· == got)) value (.count (some 0) false)
     | _ => admitIf (waitsRightly n r) f (advanced false r f)
 
-def writes (fixed : Bool) : FileUse :=
+def writes (fixed : Bol) : FileUse :=
   moving n fun r f =>
     match f.body with
     | .count value semaphore =>
@@ -140,7 +140,7 @@ def prune (waits : CallCount) (list : List Watch) : List Watch :=
 /-- The entries for the number that thread `i` names, which no other call changed if `calm`. The
 file is surely `listed`, surely `unlisted`, or neither. A changed entry that equals a later one is
 dropped. -/
-def settle (i : Nat) (r : Answered) (calm : Bool) (entries : List Watch) : Option (List Watch) :=
+def settle (i : Nat) (r : Answered) (calm : Bol) (entries : List Watch) : Option (List Watch) :=
   let turn := (r.before.turn (r.number 2)).filter fun _ => calm
   let name := turn.bind fun _ => r.before.openFiles.names.get (r.number 2)
   let others := entries.filter (·.adder != some i)
@@ -179,11 +179,11 @@ def controls (i target : Nat) (event : List Byte) : FileUse :=
       | _, other => some other
 
 /-- The event has the data of the entry, and only what it asked for, errors and hang-ups. -/
-def reports (x : State) (event : U64 × U64) (w : Watch) : Bool :=
+def reports (x : State) (event : U64 × U64) (w : Watch) : Bol :=
   let allowed := w.events ||| EPOLLERR ||| EPOLLHUP
   w.data == event.2.toNat && event.1.field 0 32 ||| allowed == allowed && w.file.all x.holdsFile
 
-def awaits (apart : Bool) : FileUse :=
+def awaits (apart : Bol) : FileUse :=
   onBody n
     (fun
       | .watches list changes waits => .watches (prune waits list) changes (waits.begin 1)
@@ -201,7 +201,7 @@ end FileUse
 open FileUse in
 /-- `asked` has no reply. No one else can change the data at argument 1 if it is `fixed`, nor the
 output there if it is `apart`. -/
-def fileUses (i : Nat) (asked : Answered) (fixed apart : Bool) : Sysno → List FileUse :=
+def fileUses (i : Nat) (asked : Answered) (fixed apart : Bol) : Sysno → List FileUse :=
   let arg := asked.number
   fun
   | .read => [reads (arg 0)]
@@ -269,9 +269,9 @@ def change (name : Option Nat) (f : Option OpenFile → Option OpenFile) (o : Op
     OpenFiles :=
   { o with files := name.toList.foldr (fun k t => t.set k (f (t.get k))) o.files }
 
-def loseIf (raced : Bool) (o : OpenFiles) : OpenFiles := if raced then o.lose else o
+def loseIf (raced : Bol) (o : OpenFiles) : OpenFiles := if raced then o.lose else o
 
-def inUse (o : OpenFiles) (n : Nat) : Bool := o.users.any (·.2 == n)
+def inUse (o : OpenFiles) (n : Nat) : Bol := o.users.any (·.2 == n)
 
 /-- All is lost if another file may be at the number, or a list is shared. -/
 def start (i : Nat) (t : FdTable) (use : FileUse) (o : OpenFiles) : OpenFiles :=
@@ -319,8 +319,8 @@ def put (old : OpenFiles) (p : Placing) (y : Nat × Nat) (o : OpenFiles) : OpenF
 
 end OpenFiles
 
-/-- It runs in `FdUse.around`, so the table does not show the reply yet. Linux may look numbers up
-from `first` on. All is lost if a number that the call looks up or fills changes hands meanwhile:
+/-- It runs in `FdUse.around`, so the table does not show the reply yet. Linux may lok numbers up
+from `first` on. All is lost if a number that the call loks up or fills changes hands meanwhile:
 before this step (`late`), at the request (`aim`) or by the reply (`raced`). -/
 def followingFiles (i : Nat) (first : Option FdTable) (uses : List FileUse) (p : Placing)
     (view : State → SyscallReply → Answered) (c : M SyscallReply) : M SyscallReply := do

@@ -13,9 +13,9 @@ from Rattle.mid.specs.TheConstants use LISTS
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Inst, Operand, Reg-Type as Reg
 from Rattle.mid_pairs.types use pairs-Operands as Operands
-from RattleLemmas.Proofs.Tests use eq_of_eqb, le_of_leb, true_of_not
+from RattleLemmas.Profs.Tests use eq_of_eqb, le_of_leb, true_of_not
 from native.List use get_or
-from std.Bool use true≢false
+from std.Bol use true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -23,8 +23,8 @@ from std.Path use ap, refl, sym, ◌∙◌
 
 pub equal-operands-returns : goal.equal-operands-returns-goal
 equal-operands-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let f = known.args.source.now in
     let g = known.args.target.now in
     let r = known.args.run in
@@ -85,8 +85,8 @@ equal-paired-returns known =
 
 pub equal-results-returns : goal.equal-results-returns-goal
 equal-results-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let f = known.args.source.now in
     let g = known.args.target.now in
     let r = known.args.run in
@@ -109,10 +109,10 @@ none = record { source = Operand.Reg (record { id = 0 }); target = Operand.Reg (
 pub equal-sides-returns : goal.equal-sides-returns-goal
 equal-sides-returns known = elim known.match-write.branch [
   | inl way ↦
-      let k-loop = known.loop-k.invariant in
-      let k-holds = k-loop.holds in
-      let k-starts = k-loop.starts in
-      let k-stays = k-loop.stays in
+      let k-lop = known.lop-k.invariant in
+      let k-holds = k-lop.holds in
+      let k-starts = k-lop.starts in
+      let k-stays = k-lop.stays in
       bridge.but (way.value-is 0) (
         simp way.value-is
           (λ t.
@@ -120,15 +120,15 @@ equal-sides-returns known = elim known.match-write.branch [
               let all = ((simp way.value-is at (bridge.beside (way.value-is 0) k-holds)).0).1 t in
               (all.0,
                 same_taken (λ (o : Operands). o.source) (λ (o : Operands). o.target) p.reads none
-                  p.nreads λ j h. all.1 j (omega known.loop-k-test.is),
+                  p.nreads λ j h. all.1 j (omega known.lop-k-test.is),
                 rw way.in-Nothing.is),
             refl))
   | inr way ↦ elim way.after-if-same.branch [
     | inl way_2 ↦
-        let k-loop = known.loop-k.invariant in
-        let k-holds = k-loop.holds in
-        let k-starts = k-loop.starts in
-        let k-stays = k-loop.stays in
+        let k-lop = known.lop-k.invariant in
+        let k-holds = k-lop.holds in
+        let k-starts = k-lop.starts in
+        let k-stays = k-lop.stays in
         bridge.but (way.value-is 0) (
           simp (way.value-is, way_2.value-is)
             (λ t.
@@ -140,7 +140,7 @@ equal-sides-returns known = elim known.match-write.branch [
                     way_2.if-same.is in
                 (all.0,
                   same_taken (λ (o : Operands). o.source) (λ (o : Operands). o.target) p.reads none
-                    p.nreads λ j h. all.1 j (omega known.loop-k-test.is),
+                    p.nreads λ j h. all.1 j (omega known.lop-k-test.is),
                   rw way.in-Both.is (
                     ap (λ (n : ℕ). some n)
                       (eq_of_eqb way.in-Both.source.id way.in-Both.target.id
@@ -149,18 +149,18 @@ equal-sides-returns known = elim known.match-write.branch [
               refl))
     | inr way_2 ↦ elim way_2.not-then-same.branch [
       | inl way_3 ↦
-          let k-loop = known.loop-k.invariant in
-          let k-holds = k-loop.holds in
-          let k-starts = k-loop.starts in
-          let k-stays = k-loop.stays in
+          let k-lop = known.lop-k.invariant in
+          let k-holds = k-lop.holds in
+          let k-starts = k-lop.starts in
+          let k-stays = k-lop.stays in
           bridge.but (way.value-is 0) (
             simp (way.value-is, way_2.value-is)
               (λ t. absurd (true≢false (sym t ∙ let said = way_3.if-same.is in grind_qf)), refl))
       | inr way_3 ↦
-          let k-loop = known.loop-k.invariant in
-          let k-holds = k-loop.holds in
-          let k-starts = k-loop.starts in
-          let k-stays = k-loop.stays in
+          let k-lop = known.lop-k.invariant in
+          let k-holds = k-lop.holds in
+          let k-starts = k-lop.starts in
+          let k-stays = k-lop.stays in
           bridge.but (way.value-is 0) (
             simp (way.value-is, way_2.value-is)
               (λ t.
@@ -172,7 +172,7 @@ equal-sides-returns known = elim known.match-write.branch [
                       way_3.if-same.is in
                   (all.0,
                     same_taken (λ (o : Operands). o.source) (λ (o : Operands). o.target) p.reads
-                      none p.nreads λ j h. all.1 j (omega known.loop-k-test.is),
+                      none p.nreads λ j h. all.1 j (omega known.lop-k-test.is),
                     rw way.in-Both.is (
                       ap (λ (n : ℕ). some n)
                         (eq_of_eqb way.in-Both.source.id way.in-Both.target.id

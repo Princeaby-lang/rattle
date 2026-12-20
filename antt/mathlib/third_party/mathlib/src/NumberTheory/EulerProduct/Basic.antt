@@ -199,10 +199,10 @@ mod Nat where
   pub from mathlib.Data.Nat.Init.Nat use decidable_lo_hi
   pub from mathlib.Data.Nat.Prime.Defs.Nat use Prime, Primes, Primeᵖ, decidable_prime
   pub from mathlib.NumberTheory.PrimeCounting.Nat use lt_of_mem-primes_below, primes_below-eq_1
-  pub from mathlib.NumberTheory.SmoothNumbers.Nat use
+  pub from mathlib.NumberTheory.SmothNumbers.Nat use
       equiv_prod_nat_factored_numbers, equiv_prod_nat_factored_numbers_apply', factored_numbers,
       factored_numbers-compl, factored_numbers-empty, factored_numbers-insert,
-      factored_numbers-map-Prime-pow-mul, smooth_numbers, smooth_numbers-eq-factored_numbers
+      factored_numbers-map-Prime-pow-mul, smoth_numbers, smoth_numbers-eq-factored_numbers
   unfoldable pub from mathlib.Base.Nat.Nat use pow, pred, shift_right, sub
   unfoldable pub from mathlib.NumberTheory.PrimeCounting.Nat use primes_below
 
@@ -350,8 +350,8 @@ pub mod EulerProduct where
                   ∙ ite-eq_left
                       {h = record {
                         decide =
-                            std.Bool.◌&&◌
-                              (elim p as (λ m. std.Bool.Bool) [
+                            std.Bol.◌&&◌
+                              (elim p as (λ m. std.Bol.Bol) [
                                 | zero ↦ false
                                 | suc m ↦ Nat.ble 1 m
                               ])
@@ -402,8 +402,8 @@ pub mod EulerProduct where
                         ∙ ite-eq_right
                             {h = record {
                               decide =
-                                  std.Bool.◌&&◌
-                                    (elim p as (λ m. std.Bool.Bool) [
+                                  std.Bol.◌&&◌
+                                    (elim p as (λ m. std.Bol.Bol) [
                                       | zero ↦ false
                                       | suc m ↦ Nat.ble 1 m
                                     ])
@@ -455,43 +455,43 @@ pub mod EulerProduct where
                     tsum-eq-tsum-sdiff-singleton {f = f} (Nat.factored_numbers s ᶜ) hf₀)
                   this) ∣₁
 
-      -- We relate a finite product over primes to an infinite sum over smooth numbers.
-      pub Summable-and-HasSum-smooth_numbers-prod-primes_below-tsum :
+      -- We relate a finite product over primes to an infinite sum over smoth numbers.
+      pub Summable-and-HasSum-smoth_numbers-prod-primes_below-tsum :
           {f : ℕ → R} (hf₁ : f 1 ≡ 𝟙) (hmul : (m n : ℕ) → Nat.Coprime m n → f (m * n) ≡ f m * f n)
           (hsum : (p : ℕ) → Nat.Prime p → Summableᵘ λ (n : ℕ). ‖ f (p ^ n) ‖) (N : ℕ)
-          → Summableᵘ (λ (m : ↥ (Nat.smooth_numbers N)). ‖ f m.0 ‖)
+          → Summableᵘ (λ (m : ↥ (Nat.smoth_numbers N)). ‖ f m.0 ‖)
             × HasSumᵘ
-                (λ (m : ↥ (Nat.smooth_numbers N)). f m.0)
+                (λ (m : ↥ (Nat.smoth_numbers N)). f m.0)
                 (∏∈ (Nat.primes_below N) λ p. ∑' λ (n : ℕ). f (p ^ n))
-      Summable-and-HasSum-smooth_numbers-prod-primes_below-tsum hf₁ hmul hsum N =
-          rw (Nat.smooth_numbers-eq-factored_numbers, Nat.primes_below-eq_1)
+      Summable-and-HasSum-smoth_numbers-prod-primes_below-tsum hf₁ hmul hsum N =
+          rw (Nat.smoth_numbers-eq-factored_numbers, Nat.primes_below-eq_1)
             (Summable-and-HasSum-factored_numbers-prod-filter-Prime-tsum hf₁ hmul hsum
               (Finset.range N))
 
-      -- A version of `Summable-and-HasSum-smooth_numbers-prod-primes_below-tsum`
+      -- A version of `Summable-and-HasSum-smoth_numbers-prod-primes_below-tsum`
       -- in terms of the value of the series.
-      pub prod-primes_below-tsum-eq-tsum-smooth_numbers :
+      pub prod-primes_below-tsum-eq-tsum-smoth_numbers :
           {f : ℕ → R} (hf₁ : f 1 ≡ 𝟙) (hmul : (m n : ℕ) → Nat.Coprime m n → f (m * n) ≡ f m * f n)
           (hsum : Summableᵘ λ (x : ℕ). ‖ f x ‖) (N : ℕ)
           → ∏∈ (Nat.primes_below N) (λ p. ∑' λ (n : ℕ). f (p ^ n))
-            ≡ ∑' λ (m : ↥ (Nat.smooth_numbers N)). f m.0
+            ≡ ∑' λ (m : ↥ (Nat.smoth_numbers N)). f m.0
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      prod-primes_below-tsum-eq-tsum-smooth_numbers hf₁ hmul hsum N = sym (
+      prod-primes_below-tsum-eq-tsum-smoth_numbers hf₁ hmul hsum N = sym (
           HasSum.tsum-eq
-            (Summable-and-HasSum-smooth_numbers-prod-primes_below-tsum hf₁ hmul
+            (Summable-and-HasSum-smoth_numbers-prod-primes_below-tsum hf₁ hmul
               (λ p hp. Summable.comp-Injective hsum (Nat.pow_right_Injective (Nat.Prime.one-lt hp)))
               N).1)
 
-      -- The following statement says that summing over `N`-smooth numbers
+      -- The following statement says that summing over `N`-smoth numbers
       -- for large enough `N` gets us arbitrarily close to the sum over all natural numbers
-      -- (assuming `f` is norm-summable and `f 0 ≡ 𝟘`; the latter since `0` is not smooth).
-      pub norm-tsum-smooth_numbers-sub-tsum-lt :
+      -- (assuming `f` is norm-summable and `f 0 ≡ 𝟘`; the latter since `0` is not smoth).
+      pub norm-tsum-smoth_numbers-sub-tsum-lt :
           {f : ℕ → R} (hsum : Summableᵘ f) (hf₀ : f 0 ≡ 𝟘) {ε : ℝ} (εpos : 𝟘 < ε)
           → ∃ λ (N₀ : ℕ).
-            (N : ℕ) → N ≥ N₀ → ‖ ∑' f - ∑' (λ (m : ↥ (Nat.smooth_numbers N)). f m.0) ‖ < ε
+            (N : ℕ) → N ≥ N₀ → ‖ ∑' f - ∑' (λ (m : ↥ (Nat.smoth_numbers N)). f m.0) ‖ < ε
       unfolding ◌≤ᵖ◌
-      norm-tsum-smooth_numbers-sub-tsum-lt hsum hf₀ εpos = dec (
-          simp Nat.smooth_numbers-eq-factored_numbers (
+      norm-tsum-smoth_numbers-sub-tsum-lt hsum hf₀ εpos = dec (
+          simp Nat.smoth_numbers-eq-factored_numbers (
             obtain (norm-tsum-factored_numbers-sub-tsum-lt hsum hf₀ εpos) λ N₀ hN₀. in_ex N₀ (
               in_all₂ λ N hN. hN₀ (Finset.range N) (
                 in_all₂
@@ -671,26 +671,26 @@ pub mod EulerProduct where
 
     -- Given a (completely) multiplicative function `f : ℕ → F`, where `F` is a normed field,
     -- such that `‖ f p ‖ < 𝟙` for all primes `p`, we can express the sum of `f n` over all
-    -- `N`-smooth positive integers `n` as a product of `(𝟙 - f p) ⁻¹` over the primes `p < N`. At
+    -- `N`-smoth positive integers `n` as a product of `(𝟙 - f p) ⁻¹` over the primes `p < N`. At
     -- the same time, we show that the sum involved converges absolutely.
-    pub Summable-and-HasSum-smooth_numbers-prod-primes_below_geometric :
+    pub Summable-and-HasSum-smoth_numbers-prod-primes_below_geometric :
         {f : ℕ →* F} (h : (p : ℕ) → Nat.Prime p → ‖ ⟦ f ⟧ p ‖ < 𝟙) (N : ℕ)
-        → Summableᵘ (λ (m : ↥ (Nat.smooth_numbers N)). ‖ ⟦ f ⟧ m.0 ‖)
+        → Summableᵘ (λ (m : ↥ (Nat.smoth_numbers N)). ‖ ⟦ f ⟧ m.0 ‖)
           × HasSumᵘ
-              (λ (m : ↥ (Nat.smooth_numbers N)). ⟦ f ⟧ m.0)
+              (λ (m : ↥ (Nat.smoth_numbers N)). ⟦ f ⟧ m.0)
               (∏∈ (Nat.primes_below N) λ p. (𝟙 - ⟦ f ⟧ p) ⁻¹)
-    Summable-and-HasSum-smooth_numbers-prod-primes_below_geometric h N =
-        rw (Nat.smooth_numbers-eq-factored_numbers, Nat.primes_below-eq_1)
+    Summable-and-HasSum-smoth_numbers-prod-primes_below_geometric h N =
+        rw (Nat.smoth_numbers-eq-factored_numbers, Nat.primes_below-eq_1)
           (Summable-and-HasSum-factored_numbers-prod-filter-Prime_geometric h (Finset.range N))
 
-    -- A version of `Summable-and-HasSum-smooth_numbers-prod-primes_below_geometric`
+    -- A version of `Summable-and-HasSum-smoth_numbers-prod-primes_below_geometric`
     -- in terms of the value of the series.
-    pub prod-primes_below_geometric_eq-tsum-smooth_numbers :
+    pub prod-primes_below_geometric_eq-tsum-smoth_numbers :
         {f : ℕ →* F} (hsum : Summableᵘ ⟦ f ⟧) (N : ℕ)
         → ∏∈ (Nat.primes_below N) (λ p. (𝟙 - ⟦ f ⟧ p) ⁻¹)
-          ≡ ∑' λ (m : ↥ (Nat.smooth_numbers N)). ⟦ f ⟧ m.0
-    prod-primes_below_geometric_eq-tsum-smooth_numbers hsum N =
-        rw (Nat.smooth_numbers-eq-factored_numbers, Nat.primes_below-eq_1)
+          ≡ ∑' λ (m : ↥ (Nat.smoth_numbers N)). ⟦ f ⟧ m.0
+    prod-primes_below_geometric_eq-tsum-smoth_numbers hsum N =
+        rw (Nat.smoth_numbers-eq-factored_numbers, Nat.primes_below-eq_1)
           (prod-filter-Prime_geometric_eq-tsum-factored_numbers hsum (Finset.range N))
 
     -- The *Euler Product* for completely multiplicative functions.

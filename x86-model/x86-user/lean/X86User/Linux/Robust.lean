@@ -12,7 +12,7 @@ namespace X86.User.Linux
 
 /-- The bytes, if they can be read, and the state. Bytes that may or may not fault must be in a free
 page, unless `reused`. -/
-def probe (a : U64) (size : Nat) (reused : Bool) : M (Option (List Byte) × State) := do
+def probe (a : U64) (size : Nat) (reused : Bol) : M (Option (List Byte) × State) := do
   let found ← peek ⟨a, size, .read⟩
   when (found.1.isNone && !found.2.mustFault .read a) do
     demand (reused || !found.2.mapsAny (.around a size) fun _ => true)
@@ -41,7 +41,7 @@ def wakeOne (key : FutexKey) : M Unit := do
   if x.isExternalFutex key then askEvenIfDying q else void (toWord (wakeWaiters key 1))
 
 /-- A lock that is `pending` was being taken or given up. -/
-def handleFutexDeath (id a : U64) (pending inherits : Bool) : M Unit := do
+def handleFutexDeath (id a : U64) (pending inherits : Bol) : M Unit := do
   let key := FutexKey.shared a
   let wake := when (!inherits) (wakeOne key)
   failIf key.malformed EINVAL

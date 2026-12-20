@@ -9,7 +9,7 @@ from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use Encloses, directly, further, lasting
 from Rattle.flat_ir.specs.Words use Word, digit, is_zero
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 from Rattle.flat_rules.specs.Holding use Hiding
 from Rattle.flat_rules.specs.Lemmas.Reading.Aiming use aimed_again
 from Rattle.flat_rules.specs.Lemmas.Reading.Finding use is_ready
@@ -62,8 +62,8 @@ from RattleDenotation.Denotation use Flow, run_body
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
 from RattleFunction.Frames use storage_frame
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleFunction.Proofs.Frame use byte_is_in_range, grows_reflexive, with_slot_elsewhere
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Frame use byte_is_in_range, grows_reflexive, with_slot_elsewhere
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use digits, overlap, range
 from RattleLanguage.Layout use Layout
@@ -74,11 +74,11 @@ from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use BlockId, Pointer, ptr, to_block, uninit
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use Block, new_block, pointer_into, stack
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from native.Bool use all_below_of_forall, eqb, leb, ltb
+from native.Bol use all_below_of_forall, eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use false, true, ◌&&◌, ◌||◌
+from std.Bol use false, true, ◌&&◌, ◌||◌
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -89,11 +89,11 @@ mod _ (it : Run) where
   pub record Opens (made : Made) (outer inner : Scope) (pointer : Local) (ty : Ty) (layout : Layout)
       (object : ℕ) : Type 0 where
     pub has_layout : type_layout it.context ty ≡ some layout
-    pub room : Room
-    pub exists : get_elem? it.program.objects object ≡ some room
-    pub is_inner : (room.outer ≡ made.scope) × ¬ (made.scope ≡ lasting)
+    pub rom : Rom
+    pub exists : get_elem? it.program.objects object ≡ some rom
+    pub is_inner : (rom.outer ≡ made.scope) × ¬ (made.scope ≡ lasting)
     pub start : ℕ
-    pub fits : (start_of it object ≤ start) × (start + layout.size ≤ start_of it object + room.size)
+    pub fits : (start_of it object ≤ start) × (start + layout.size ≤ start_of it object + rom.size)
     pub starts : StartsIn it start object
     pub is_aligned : start % layout.align ≡ 0
     pub given : inner.given ≡ object ∷ outer.given
@@ -148,10 +148,10 @@ mod _ (it : Run) where
           → known.slots id ≡ some part
           → (overlap part.addresses (range start layout.size) ≡ false) × ¬ (known.named id ≡ object)
       is_clear id part is_slot =
-          let (listed, _, (room, found, above, below)) =
+          let (listed, _, (rom, found, above, below)) =
             settled.rest.slots_are_open id part is_slot in
           let apart =
-            enclosed_is_apart it valid (known.named id) object room opens.room found opens.exists
+            enclosed_is_apart it valid (known.named id) object rom opens.rom found opens.exists
               (is_enclosed _ listed) in
           (grind_qf only (apart, above, below, opens.fits),
             λ same. omega only (apart, ap (start_of it) same))
@@ -162,7 +162,7 @@ mod _ (it : Run) where
       was_free address has taken =
           let inside =
             byte_is_in_range (new_block stack (range start layout.size) λ _. uninit) address has in
-          let owns : Has it object address = (opens.room, opens.exists,
+          let owns : Has it object address = (opens.rom, opens.exists,
             grind_qf only (inside, opens.fits.0), grind_qf only (inside, opens.fits.1)) in
           let low = (valid.is_mapped address (grind_qf only taken)).1 in
           let own =
@@ -191,7 +191,7 @@ mod _ (it : Run) where
             (start < 2 ^ 64)
             × (it.placement.is_hidden object ≡ false → (0 < start) × (start < 2 ^ 47))
         is_word =
-            let word = object_is_word it.is_running object opens.room opens.exists valid in
+            let word = object_is_word it.is_running object opens.rom opens.exists valid in
             (omega only (word.1, opens.fits),
               λ shown. omega only (word.0, word.2 shown, opens.fits))
 
@@ -242,7 +242,7 @@ mod _ (it : Run) where
                         λ is_not. is_not in
                     let inside =
                       rw shown at
-                        (it.is_running.is_placement.inside object opens.room opens.exists) in
+                        (it.is_running.is_placement.inside object opens.rom opens.exists) in
                     absurd (
                       grind_qf only (byte_is_in_range new address has, above, inside,
                         rw shown at opens.fits, it.is_running.has_area, it.call.is_placed.is_inside,
@@ -276,7 +276,7 @@ mod _ (it : Run) where
                   | inl same ↦
                       let inside : Encloses it.program.objects made.scope object =
                         rw (← opens.is_inner.0) (directly opens.exists) in
-                      rw same (elim within.roots.0 [
+                      rw same (elim within.rots.0 [
                         | inl top ↦ rw (← top) inside
                         | inr outer ↦ further outer inside
                       ])
@@ -303,7 +303,7 @@ mod _ (it : Run) where
                     elim (which_slot known.slots id other _ part found) [
                       | inl (same, is_new) ↦
                           rw (same, is_same, ← is_new, opens.given) (inl refl, opens.starts,
-                              (opens.room, opens.exists, opens.fits.0, opens.fits.1))
+                              (opens.rom, opens.exists, opens.fits.0, opens.fits.1))
                       | inr (old, differs) ↦
                           let (listed, starts, inside) =
                             settled.rest.slots_are_open other part old in
@@ -370,7 +370,7 @@ mod _ (it : Run) where
                           may_follow = rw storage allocated.may_follow;
                           is_placed =
                               rw (storage, opens.has_layout)
-                                (part_is_placed it.is_running object opens.room opens.exists valid
+                                (part_is_placed it.is_running object opens.rom opens.exists valid
                                   start layout.size opens.fits);
                         })
                 ];
@@ -525,7 +525,7 @@ mod _ (it : Run) where
                       (still_shows now later refl refl (reader_of it) regs bytes shows, gives))
                     (at_storage {it = reader_of it} are_hidden pointer ty body layout start object
                       inner opens.has_layout
-                      (part_is_placed it.is_running object opens.room opens.exists valid start
+                      (part_is_placed it.is_running object opens.rom opens.exists valid start
                         layout.size opens.fits)
                       (closes it scope inner (λ _ listed. rw opens.given (inr listed))
                         λ local ty is_owned. (still_owned local ty is_owned).0)

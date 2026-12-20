@@ -81,9 +81,9 @@ pub(crate) struct Emitter {
     pointed_calls: Vec<PointedCall>,
     /// It refers to the static of the body's file.
     file: Option<Variable>,
-    borrows_each_time: bool,
-    /// Only proofs tell a macro's names from its caller's.
-    pub(crate) marks_names: bool,
+    borrows_each_time: bol,
+    /// Only profs tell a macro's names from its caller's.
+    pub(crate) marks_names: bol,
 
     ghost has_places: { vec_len places ≡ draft.places },
     ghost has_locals: { vec_len locals ≡ draft.places },
@@ -301,7 +301,7 @@ impl Emitter {
         cx: &mut Context<'_>,
         declared: &[Declared],
         types: &[Ty],
-        is_coroutine: bool,
+        is_coroutine: bol,
     )
         requires declared {
             Declares self.old.draft declared.now × (length declared.now ≤ length types.now)
@@ -560,7 +560,7 @@ impl Emitter {
     }
 
     #[inline(always)]
-    fn declare(&mut self, cx: &mut Context<'_>, it: Declared, spans_await: bool)
+    fn declare(&mut self, cx: &mut Context<'_>, it: Declared, spans_await: bol)
         requires it { Has self.old.draft it.place }
         requires known { CanEmit self.old cx.old.types }
         ensures continues { Continues self.old self.new }
@@ -634,7 +634,7 @@ impl Emitter {
     }
 
     #[inline(always)]
-    fn home(&self, cx: &mut Context<'_>, variable: Place, spans_await: bool) -> Home
+    fn home(&self, cx: &mut Context<'_>, variable: Place, spans_await: bol) -> Home
         requires variable { Has self.now.draft variable }
         requires known { CanEmit self.now cx.old.types }
         ensures typed { Extends cx.old.types cx.new.types }
@@ -679,7 +679,7 @@ impl Emitter {
             && !self.is_finished(place)
         {
             let whole = self.place(cx, place);
-            let variable = self.builder.root_of(whole);
+            let variable = self.builder.rot_of(whole);
             if variable.index() as usize >= self.draft.parameters().len() {
                 self.push(Statement::Note(Note::Ends(variable)));
             }

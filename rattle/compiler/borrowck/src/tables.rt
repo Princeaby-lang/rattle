@@ -13,7 +13,7 @@ ghost { from Rattle.borrowck.specs.Ids.Rows use len };
 ghost {
   from Rattle.borrowck.specs.Ids.Tables use
     AddsAmong, AreAmong, Extends, Grows, HasArgument, HasEvidence, HasFlow, HasOpened, HasOrigin,
-    HasPosition, HasRegion, HasRole, HasRoom, IsAmong, IsArgument, IsEntry, IsEvidence, IsFlow,
+    HasPosition, HasRegion, HasRole, HasRom, IsAmong, IsArgument, IsEntry, IsEvidence, IsFlow,
     IsInstance, IsOrigin, IsPosition, IsReached, IsRegion, IsShape, KeepsOrigins, OnlyAdds,
     Reassigns, Sizes, role_in, world
 };
@@ -93,7 +93,7 @@ pub struct Tables {
     unread: Table<key::Row, Unread>,
 
     bindings: Table<key::Row, Binding>,
-    /// The body's own type for each of a callee's arguments, to choose among a `dyn`'s bindings.
+    /// The body's own type for each of a callee's arguments, to chose among a `dyn`'s bindings.
     noted: Table<key::Row, (ArgumentId, Ty)>,
     promises: Table<key::Row, (OriginId, Promise)>,
     assumed: Table<key::Row, Projection>,
@@ -112,11 +112,11 @@ pub struct Tables {
     /// Empty unless a solution is wanted.
     traces: Table<Point, Trace>,
     /// It outlasts `clear`.
-    is_refused: bool,
+    is_refused: bol,
 
     /// What the ids and the types above are of.
     items: Snapshot<Items>,
-    marks: Snapshot<Snapshot<Vec<bool>>>,
+    marks: Snapshot<Snapshot<Vec<bol>>>,
     local: Snapshot<Vec<Snapshot<Item>>>,
     table: Snapshot<types::Table>,
     generics: Snapshot<Generics>,
@@ -629,7 +629,7 @@ impl Tables {
     #[inline]
     pub fn own(&self) -> Instance
         ensures ids { IsInstance self.now result }
-        ensures room { HasRoom result self.now.own_arguments self.now.own_lifetimes }
+        ensures rom { HasRom result self.now.own_arguments self.now.own_lifetimes }
         ensures filled { IsOwn self.now.rows self.now.table self.now.generics result }
     {
         self.own
@@ -638,7 +638,7 @@ impl Tables {
     #[inline]
     pub fn set_own(&mut self, value: Instance)
         requires ids { IsInstance self.old value }
-        requires room { HasRoom value 0 0 }
+        requires rom { HasRom value 0 0 }
         requires filled { IsOwn self.old.rows self.old.table self.old.generics value }
         ensures rows { self.new.rows ≡ self.old.rows }
         ensures adds { OnlyAdds self.old self.new × (self.new.locals ≡ self.old.locals) }
@@ -764,7 +764,7 @@ impl Tables {
     }
 
     #[inline]
-    pub fn is_traced(&self) -> bool
+    pub fn is_traced(&self) -> bol
         ensures { IsTrue result → 0 < self.now.traces }
     {
         self.traces.len() > 0

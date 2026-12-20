@@ -45,7 +45,7 @@ impl Solver<'_> {
 
     /// For a caller that is about to require the trait of a candidate with no unknown. A witness that
     /// leaves no goal stays for that goal to recall, and this says whether there is one.
-    pub fn find_ahead(&self, inference: &mut Inference, trait_id: ItemId, ty: Ty) -> bool
+    pub fn find_ahead(&self, inference: &mut Inference, trait_id: ItemId, ty: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table ty }
         requires is_trait { IsTrait self.now.items.now trait_id }
@@ -72,7 +72,7 @@ impl Solver<'_> {
         is_whole
     }
 
-    fn solves_whole(&self, inference: &mut Inference, trait_id: ItemId, ty: Ty) -> bool
+    fn solves_whole(&self, inference: &mut Inference, trait_id: ItemId, ty: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table ty }
         requires is_trait { IsTrait self.now.items.now trait_id }
@@ -93,7 +93,7 @@ impl Solver<'_> {
         is_whole
     }
 
-    /// What `Trial::end` would give, if that is known. A witness that took subgoals fails a trial.
+    /// What `Trial::end` would give, if that is known. A witness that tok subgoals fails a trial.
     #[inline]
     pub(super) fn recall_trial(
         &self,
@@ -188,7 +188,7 @@ impl Solver<'_> {
     }
 
     /// A witness may have a part in many places, and that part's impl needs the same in each.
-    pub(crate) fn recalls_bounds(&self, inference: &mut Inference, witness: Ty) -> bool
+    pub(crate) fn recalls_bounds(&self, inference: &mut Inference, witness: Ty) -> bol
         ensures { inference.new ≡ inference.old }
     {
         let question = inference.question(self.asker, Topic::BoundsOfImpl, witness);
@@ -208,7 +208,7 @@ impl Solver<'_> {
     }
 
     /// Whether a bound fixes a witness, or a type that holds one, which its search may then take.
-    fn may_choose_witness(&self, inference: &Inference, trait_id: ItemId, bound: Ty) -> bool
+    fn may_chose_witness(&self, inference: &Inference, trait_id: ItemId, bound: Ty) -> bol
         requires { Has inference.now.table bound }
     {
         for &child in inference.children(bound) {
@@ -222,7 +222,7 @@ impl Solver<'_> {
         false
     }
 
-    fn fixes_witness(&self, inference: &Inference, trait_id: ItemId, binding: Ty) -> bool {
+    fn fixes_witness(&self, inference: &Inference, trait_id: ItemId, binding: Ty) -> bol {
         let (mut owner, mut value) = (trait_id, binding);
         while inference.table().has(value)
             && let (Head::Binding(index), &[inner, ..]) = inference.node(value)
@@ -246,7 +246,7 @@ impl Solver<'_> {
         None
     }
 
-    fn holds_witness(&self, inference: &Inference, ty: Ty) -> bool {
+    fn holds_witness(&self, inference: &Inference, ty: Ty) -> bol {
         if inference.table().has(ty)
             && let (Head::Named(id), &[_, ..]) = inference.node(ty)
             && let Some(item) = self.items.find(id)
@@ -287,7 +287,7 @@ impl Solver<'_> {
                     _ => return None,
                 };
                 let topic = if is_more_than_self(inference, goal) {
-                    if self.may_choose_witness(inference, trait_id, bound) {
+                    if self.may_chose_witness(inference, trait_id, bound) {
                         return None;
                     }
                     Topic::ImplAt(trait_id, inference.settled(other)?)
@@ -335,7 +335,7 @@ impl<'a> Solver<'a> {
     }
 }
 
-fn is_more_than_self(inference: &Inference, goal: Goal) -> bool {
+fn is_more_than_self(inference: &Inference, goal: Goal) -> bol {
     matches!(goal, Goal::Holds { bound, .. }
         if inference.table().has(bound) && inference.children(bound).len() > 1)
 }

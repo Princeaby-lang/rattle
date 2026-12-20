@@ -112,7 +112,7 @@ arrows {x} s = ?
     }
 }
 
-/// The leaf in which the text is cut is printed in full: the argument that tells an implicit one may be what the cut took
+/// The leaf in which the text is cut is printed in full: the argument that tells an implicit one may be what the cut tok
 /// away. The leaf before it is not.
 #[test]
 fn the_leaf_that_is_cut_is_printed_in_full() {
@@ -138,7 +138,7 @@ two {x} s = ?
     assert!(!second.contains(" + "), "{text}");
 }
 
-/// A goal's record holds far more of a text than a message quotes, so a type of some kilobytes is whole in it. `antt check` shows it whole too, and it pastes back.
+/// A goal's record holds far more of a text than a message quotes, so a type of some kilobytes is whole in it. `antt check` shows it whole to, and it pastes back.
 #[test]
 fn a_goal_of_some_kilobytes_is_whole() {
     let src = format!(
@@ -163,9 +163,9 @@ fn a_goal_of_some_kilobytes_is_whole() {
     assert_eq!(d.status, crate::session::Status::Admitted, "{:?}", d.errors);
 }
 
-/// A text that is too long for `antt check` to show whole is whole in the record all the same. The check shows how it begins, how long it is and where the whole is.
+/// A text that is to long for `antt check` to show whole is whole in the record all the same. The check shows how it begins, how long it is and where the whole is.
 #[test]
-fn a_goal_too_long_to_show_is_whole_in_the_record() {
+fn a_goal_to_long_to_show_is_whole_in_the_record() {
     let c = check(&format!(
         "long : (x : ℕ) (s : L ℕ) → Row x s {}\nlong x s = ?\n",
         hundreds(10)
@@ -184,7 +184,7 @@ fn a_goal_too_long_to_show_is_whole_in_the_record() {
     );
     let forms = crate::report::shown_text(g.goal.as_ref().expect("a type"));
     assert!(forms.ends_with(&format!("{note})")), "{forms}");
-    // (What the check shows of this goal is its display by shape, as far as the room's lines go. That says where the whole is, too.)
+    // (What the check shows of this goal is its display by shape, as far as the rom's lines go. That says where the whole is, to.)
     let shown = crate::report::goal_text(g);
     assert!(
         shown.len() <= crate::report::WHOLE_IN_TEXT + 1_000 && shown.contains("`antt report` has"),
@@ -192,21 +192,21 @@ fn a_goal_too_long_to_show_is_whole_in_the_record() {
     );
 }
 
-/// A host chooses how much is shown, and what the reader is pointed to. Its words stand in the cut line and under a display that leaves something out; with none, both
+/// A host choses how much is shown, and what the reader is pointed to. Its words stand in the cut line and under a display that leaves something out; with none, both
 /// lines end before them.
 #[test]
-fn a_host_chooses_how_much_of_a_goal_is_shown() {
-    use crate::report::{GOAL_CAP, SHOWN_CAP, TextRoom, goal_text, goal_text_in};
+fn a_host_choses_how_much_of_a_goal_is_shown() {
+    use crate::report::{GOAL_CAP, SHOWN_CAP, TextRom, goal_text, goal_text_in};
     let c = check(&format!(
         "long : (x : ℕ) (s : L ℕ) → Row x s {}\nlong x s = ?\n",
         hundreds(10)
     ));
     let g = &decl(&c, "long").goals[0];
-    assert_eq!(goal_text_in(g, &TextRoom::default()), goal_text(g));
+    assert_eq!(goal_text_in(g, &TextRom::default()), goal_text(g));
     // (the display of 400 lines leaves something out, and says where more is)
-    let own = TextRoom {
+    let own = TextRom {
         elsewhere: Some("`host show`"),
-        ..TextRoom::default()
+        ..TextRom::default()
     };
     let shown = goal_text_in(g, &own);
     assert!(
@@ -215,8 +215,8 @@ fn a_host_chooses_how_much_of_a_goal_is_shown() {
         ) && !shown.contains("antt report"),
         "{shown}"
     );
-    // (a display that is longer than a text may be gives way to the two forms, a line each: the computed form first, cut, and the stated type under it, whole if the room holds it)
-    let little = TextRoom {
+    // (a display that is longer than a text may be gives way to the two forms, a line each: the computed form first, cut, and the stated type under it, whole if the rom holds it)
+    let little = TextRom {
         whole: SHOWN_CAP,
         ..own
     };
@@ -228,7 +228,7 @@ fn a_host_chooses_how_much_of_a_goal_is_shown() {
         "{shown}"
     );
     assert!(shown.len() < 2 * SHOWN_CAP + 1_000, "{}", shown.len());
-    let silent = TextRoom {
+    let silent = TextRom {
         elsewhere: None,
         ..little
     };
@@ -238,13 +238,13 @@ fn a_host_chooses_how_much_of_a_goal_is_shown() {
         "{shown}"
     );
     // (all that the record holds: a display that leaves something out gives way to the computed form on one line, whole)
-    let all = TextRoom {
+    let all = TextRom {
         whole: GOAL_CAP,
         ..own
     };
     let computed = g.computed.as_deref().expect("a computed form");
-    // (in a larger room that does not hold that form whole, the display stays)
-    let between = TextRoom {
+    // (in a larger rom that does not hold that form whole, the display stays)
+    let between = TextRom {
         whole: computed.len() - 1,
         ..own
     };
@@ -256,7 +256,7 @@ fn a_host_chooses_how_much_of_a_goal_is_shown() {
             && !shown.contains('…'),
         "{shown}"
     );
-    // (a form that the record itself cuts is no whole line, whatever the room: the display stays)
+    // (a form that the record itself cuts is no whole line, whatever the rom: the display stays)
     let c = check(&format!(
         "longer : (x : ℕ) (s : L ℕ) → Row x s {}\nlonger x s = ?\n",
         hundreds(40)

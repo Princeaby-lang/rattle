@@ -18,7 +18,7 @@ structure AllowedBits where
 
 def AllowedBits.ofHalves (x : Bits 64) : AllowedBits := ⟨x &&& ~~~high32, x >>> 32⟩
 
-def AllowedBits.admits (s : AllowedBits) (checked v : Bits 64) : Bool :=
+def AllowedBits.admits (s : AllowedBits) (checked v : Bits 64) : Bol :=
   ((s.required &&& ~~~v) ||| (v &&& ~~~s.allowed)) &&& checked == 0#64
 
 /-- A field with default1 controls. `msr` reports them all as required, and `trueMsr` only those
@@ -62,22 +62,22 @@ def eptVpid : Bits 64 := x.capability VmxMsr.eptVpid
 
 def revision : Bits 31 := x.basic.slice 0 31
 def regionBytes : Nat := x.basic.field 32 13
-def narrowAddresses : Bool := x.basic.bit 48
-def dualMonitor : Bool := x.basic.bit 49
+def narrowAddresses : Bol := x.basic.bit 48
+def dualMonitor : Bol := x.basic.bit 49
 def memoryType : Nat := x.basic.field 50 4
-def reportsStringPorts : Bool := x.basic.bit 54
-def hasTrueMsrs : Bool := x.basic.bit 55
-def freeErrorCodes : Bool := x.basic.bit 56
-def nestedExceptions : Bool := x.basic.bit 58
+def reportsStringPorts : Bol := x.basic.bit 54
+def hasTrueMsrs : Bol := x.basic.bit 55
+def freeErrorCodes : Bol := x.basic.bit 56
+def nestedExceptions : Bol := x.basic.bit 58
 
 def timerRate : Nat := x.misc.field 0 5
-def savesLongMode : Bool := x.misc.bit 5
-def hasActivity (state : Nat) : Bool := state == 0 || (state ≤ᵇ 3 && x.misc.bit (5 + state))
-def tracesInVmx : Bool := x.misc.bit 14
+def savesLongMode : Bol := x.misc.bit 5
+def hasActivity (state : Nat) : Bol := state == 0 || (state ≤ᵇ 3 && x.misc.bit (5 + state))
+def tracesInVmx : Bol := x.misc.bit 14
 def cr3TargetLimit : Nat := x.misc.field 16 9
 def msrListLimit : Nat := 512 * (x.misc.field 25 3 + 1)
-def writesExitFields : Bool := x.misc.bit 29
-def emptyInstructions : Bool := x.misc.bit 30
+def writesExitFields : Bol := x.misc.bit 29
+def emptyInstructions : Bol := x.misc.bit 30
 
 /-- Each field of controls. -/
 def controls : List (Nat × AllowedBits) :=
@@ -88,15 +88,15 @@ def controls : List (Nat × AllowedBits) :=
    (tertiaryControls, ⟨0#64, x.capability VmxMsr.tertiary⟩),
    (secondaryExitControls, ⟨0#64, x.capability VmxMsr.secondaryExit⟩)]
 
-def allows (c : VmxControl) : Bool :=
-  (c :: (VmxControl.activators.lookup c.field).getD []).all fun d =>
-    (x.controls.lookup d.field).any (·.allowed.bit d.bit)
+def allows (c : VmxControl) : Bol :=
+  (c :: (VmxControl.activators.lokup c.field).getD []).all fun d =>
+    (x.controls.lokup d.field).any (·.allowed.bit d.bit)
 
-def hasCapability (index : Nat) : Bool :=
+def hasCapability (index : Nat) : Bol :=
   if Default1Field.all.any (·.trueMsr == index) then x.hasTrueMsrs
-  else (VmxMsr.optional.lookup index).all (·.any x.allows)
+  else (VmxMsr.optional.lokup index).all (·.any x.allows)
 
-def hasField (field : Nat) : Bool := x.kept field != 0#64
+def hasField (field : Nat) : Bol := x.kept field != 0#64
 
 /-- The part of an image that lies in the region. -/
 def inRegion (image : VmcsImage) : VmcsImage :=
@@ -108,7 +108,7 @@ end VmxSupport
 def Vmcs.checkedInCr0 (v : Vmcs) : Bits 64 :=
   if v.has .unrestricted then ~~~bitsAt [0, 31] else everyBit
 
-def CpuModel.describesVmx (c : CpuModel) (index : Bits 32) : Bool :=
+def CpuModel.describesVmx (c : CpuModel) (index : Bits 32) : Bol :=
   !c.hasQuirk .amdRegisters && VmxMsr.basic ≤ᵇ index.toNat && index.toNat ≤ᵇ VmxMsr.secondaryExit
 
 /-! The bits of IA32_VMX_EPT_VPID_CAP. A.10. -/
@@ -130,10 +130,10 @@ def invvpidKinds : Nat := 40
 end EptCapability
 
 /-- SDM 3C 29.2.1.1. -/
-def CpuModel.acceptsEptPointer (c : CpuModel) (p : EptPointer) : Bool :=
+def CpuModel.acceptsEptPointer (c : CpuModel) (p : EptPointer) : Bol :=
   let offers := c.vmx.eptVpid.bit
-  ([(0, EptCapability.uncached), (6, EptCapability.writeBack)].lookup p.memoryType).any offers &&
-    ([(4, EptCapability.fourLevels), (5, EptCapability.fiveLevels)].lookup p.levels).any offers &&
+  ([(0, EptCapability.uncached), (6, EptCapability.writeBack)].lokup p.memoryType).any offers &&
+    ([(4, EptCapability.fourLevels), (5, EptCapability.fiveLevels)].lokup p.levels).any offers &&
     (!p.setsFlags || offers EptCapability.flags) &&
     (!p.checksShadowStacks || offers EptCapability.shadowStacks) &&
     c.aligned 12 (p &&& ~~~bitsBelow 8)

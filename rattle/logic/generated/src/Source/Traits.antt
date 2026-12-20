@@ -24,9 +24,9 @@ from RattleLanguage.Types use Concrete, a_const, to_args, witness_of
 from RattleOwnership.Model use Model, nil
 from RattleOwnership.Name {𝓁} use concrete_of
 from RattleSpecs.Accounts use Account
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift, ◌⊎◌
 from std.Option use Option, none, some
@@ -95,7 +95,7 @@ pub record Bound : Type (𝓁 + 2) where
   -- Those of the rest, which each stand for a generic method that a mark on a caller counts.
   pub counted : List ℕ
   -- For `Drop`. Its second method always ends and does nothing, so no mark counts it.
-  pub has_slot : Bool
+  pub has_slot : Bol
 
 abbrev pub always_ends : ThisCall → Type 𝓁
 always_ends _ = Unit
@@ -144,7 +144,7 @@ abbrev pub after_indexes : (indexes : List ℕ) → List Method → List Method
 after_indexes (_ ∷ others) (_ ∷ rest) = after_indexes others rest
 after_indexes _ rest = rest
 
-abbrev pub is_listed : ℕ → List ℕ → Bool
+abbrev pub is_listed : ℕ → List ℕ → Bol
 is_listed _ [] = false
 is_listed index (first ∷ rest) = eqb index first || is_listed index rest
 
@@ -218,7 +218,7 @@ outlives_of (first ∷ rest) index it = cond (eqb first.0 index) first.1 (outliv
 
 -- ---- A method's `spec`, which is a product of triples
 
-abbrev pub is_given {ℓ} : {A : Type ℓ} → Option A → Bool
+abbrev pub is_given {ℓ} : {A : Type ℓ} → Option A → Bol
 is_given none = false
 is_given (some _) = true
 
@@ -275,7 +275,7 @@ also_said context (only_where pairs) =
     if_outlived (map (λ (pair : Region × Region). (pair.0 context, pair.1 context)) pairs)
 also_said _ (without_method _) = λ it. it
 
-abbrev pub leaves_out_method : List Also → (index : ℕ) → Bool
+abbrev pub leaves_out_method : List Also → (index : ℕ) → Bol
 leaves_out_method [] _ = false
 leaves_out_method (without_method own ∷ rest) index = eqb own index || leaves_out_method rest index
 leaves_out_method (_ ∷ rest) index = leaves_out_method rest index
@@ -367,7 +367,7 @@ pub data Guarantee (Clause : Type (𝓁 + 1)) : Type (𝓁 + 1) where
   -- By its crate's `specs/Allows.antt`. The other says when it panics.
   with_allowance : Allowance → Guarantee Clause → Guarantee Clause
   -- A derived drop's. The other is what its marks give.
-  by_its_fields : (keeps_marks : Bool) → Clause → Guarantee Clause → Guarantee Clause
+  by_its_fields : (keeps_marks : Bol) → Clause → Guarantee Clause → Guarantee Clause
 
 abbrev pub Ending : (Ghosts : Type 𝓁) (parameters : List (Type 0)) → Type (𝓁 + 1)
 Ending Ghosts parameters = Guarantee (Ghosts → Condition parameters)
@@ -433,14 +433,14 @@ abbrev pub same_triple : {parameters : List (Type 0)} {A : Type 0}
 same_triple inherited _ _ = inherited
 
 -- Under its trait's spec, a method has what that demands, so its own guarantee has to say `nothing`.
--- The proof is `refl`.
+-- The prof is `refl`.
 abbrev pub IsQuiet : {Clause : Type (𝓁 + 1)}
     → Method
     → Guarantee Clause
-    → (nothing : Clause) (is_unconfined : Bool) → Type (𝓁 + 1)
+    → (nothing : Clause) (is_unconfined : Bol) → Type (𝓁 + 1)
 IsQuiet {Clause} it own nothing is_unconfined = elim it.demanded [
   | none ↦ ◌≡◌ {A = Unit {𝓁 + 1}} tt tt
-  | some _ ↦ ◌≡◌ {A = Guarantee Clause × Bool} (own, is_unconfined) (of_bounds (λ _ _. nothing), false)
+  | some _ ↦ ◌≡◌ {A = Guarantee Clause × Bol} (own, is_unconfined) (of_bounds (λ _ _. nothing), false)
 ]
 
 mod _ (it : Method) where
@@ -457,13 +457,13 @@ mod _ (it : Method) where
   may_do_anything _ _ = whatever_is_passed (values_of it.signature.parameters) any_effects
 
   abbrev pub inherited-total_if :
-      (own : EndingOf) (is_unconfined : Bool) → IsQuiet it own may_not_end is_unconfined → EndingOf
+      (own : EndingOf) (is_unconfined : Bol) → IsQuiet it own may_not_end is_unconfined → EndingOf
   inherited-total_if own _ _ = elim it.demanded [
     | none ↦ own
     | some endings ↦ written endings.total_if
   ]
 
-  abbrev pub inherited-allows : (own : LimitingOf) (is_unconfined : Bool)
+  abbrev pub inherited-allows : (own : LimitingOf) (is_unconfined : Bol)
       → IsQuiet it own may_do_anything is_unconfined
       → LimitingOf
   inherited-allows own _ _ = elim it.demanded [ none ↦ own | some endings ↦ written endings.allows ]
@@ -490,7 +490,7 @@ AlwaysEnds call methods =
     AllOf
       (map (λ (it : Method). AtAll (values_of it.signature.parameters) (it.total_if call)) methods)
 
--- A proof of `Repeats`, from its three equations.
+-- A prof of `Repeats`, from its three equations.
 abbrev pub repeats : {A : Type 0} {Ghosts : Type 𝓁} {B C : Ghosts → Type (𝓁 + 1)}
     → A
     → ((ghosts : Ghosts) → B ghosts)

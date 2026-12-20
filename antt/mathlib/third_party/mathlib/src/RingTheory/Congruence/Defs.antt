@@ -84,7 +84,7 @@ from mathlib.Core.Data.Function use Injective, Injectiveᵖ, Surjective
 use mathlib.Core.Data.Function.Injective
 from mathlib.Core.Prelude use
     Decidable, DecidableEq, Inhabited, decide, default, has_hadd, has_hmul, ◌*⟨◌⟩◌, ◌+⟨◌⟩◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 from mathlib.Data.Int.Cast.Defs use
     AddCommGroupWithOne-to_add_group_with_one, AddGroupWithOne, AddGroupWithOne-to_add_group,
     AddGroupWithOne-to_add_monoid_with_one, AddGroupWithOne-to_int_cast
@@ -145,7 +145,7 @@ mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use «unfold»
   pub from mathlib.Logic.Function.Basic.Surjective use forall
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
   pub from mathlib.Core.Core use Quotient
 
@@ -319,7 +319,7 @@ pub mod RingCon where
               → Setoid-r ⦃i = Con.to_setoid t⦄ y z
               → Setoid-r ⦃i = Con.to_setoid t⦄ (w + y) (x + z))
             → c ≡ record { to_con = t; add'' = p })
-          h (λ p. Root.refl) d.add''
+          h (λ p. Rot.refl) d.add''
 
     pub to_con_inj : {c d : RingCon R} → c.to_con ≡ d.to_con ↔ c ≡ d
     to_con_inj = Injective.eq_iff to_con-Injective
@@ -480,7 +480,7 @@ pub mod RingCon where
 
   -- Defining the quotient by a congruence relation of a type with addition and multiplication.
   unfoldable pub Quotient {ℓ} : {R : Type ℓ} ⦃addR : Add R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) → Type ℓ
-  Quotient c = Root.Quotient c.to_setoid
+  Quotient c = Rot.Quotient c.to_setoid
 
   pub mod Quotient where
     instance unfoldable abbrev pub coded {ℓ} :
@@ -488,7 +488,7 @@ pub mod RingCon where
         {c : RingCon R ⦃addR = addR⦄ ⦃mulR = mulR⦄}
         → Coded (Quotient ⦃addR = addR⦄ ⦃mulR = mulR⦄ c)
     unfolding Quotient
-    coded = Root.Quotient.coded
+    coded = Rot.Quotient.coded
 
   from Quotient use coded as Quotient-coded
 
@@ -496,20 +496,20 @@ pub mod RingCon where
   unfoldable pub to_quotient {ℓ} :
       {R : Type ℓ} ⦃addR : Add R⦄ ⦃mulR : Mul R⦄ {c : RingCon R} (r : R) → Quotient c
   unfolding Quotient
-  to_quotient r = Root.Quotient.mk'' r
+  to_quotient r = Rot.Quotient.mk'' r
 
   pub mod Quotient where
     unfoldable abbrev pub unwrap {ℓ} :
         {R : Type ℓ} {addR : Add R} {mulR : Mul R} {c : RingCon R ⦃addR = addR⦄ ⦃mulR = mulR⦄}
         (x : Quotient ⦃addR = addR⦄ ⦃mulR = mulR⦄ c)
-        → Root.Quotient c.to_setoid
+        → Rot.Quotient c.to_setoid
     unfolding Quotient
     unwrap x = x
 
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃addR : Add R⦄ ⦃mulR : Mul R⦄ where
       pub decidable_eq-reflects_decide :
           (c : RingCon R) ⦃d : (a b : R) → Decidable (⟦ c ⟧ a b)⦄ (a b : R)
-          → let instance ic = c.to_setoid in Bool.Reflects (decide (⟦ c ⟧ a b)) (a ≈ᵖ b)
+          → let instance ic = c.to_setoid in Bol.Reflects (decide (⟦ c ⟧ a b)) (a ≈ᵖ b)
       unfolding DFunLike.coe
       decidable_eq-reflects_decide c ⦃d⦄ a b = (d a b).reflects_decide'
 
@@ -521,7 +521,7 @@ pub mod RingCon where
           λ a b. record {
             decide =
                 decide (unwrap a ≡ᵖ unwrap b)
-                  ⦃i = Root.Quotient.decidable_eq
+                  ⦃i = Rot.Quotient.decidable_eq
                     ⦃d = λ a b. record {
                       decide = decide (⟦ c ⟧ a b);
                       reflects_decide' = decidable_eq-reflects_decide c a b;
@@ -530,7 +530,7 @@ pub mod RingCon where
             reflects_decide' =
                 unfold DFunLike.coe Quotient in
                 let instance ic' = c.to_setoid in
-                (Root.Quotient.decidable_eq
+                (Rot.Quotient.decidable_eq
                   ⦃d = λ a b. record {
                     decide = decide (⟦ c ⟧ a b);
                     reflects_decide' = (d a b).reflects_decide';
@@ -568,7 +568,7 @@ pub mod RingCon where
   pub mod Quotient where
     unfoldable abbrev pub wrap {ℓ} :
         {R : Type ℓ} {addR : Add R} {mulR : Mul R} {c : RingCon R ⦃addR = addR⦄ ⦃mulR = mulR⦄}
-        (x : Root.Quotient c.to_setoid)
+        (x : Rot.Quotient c.to_setoid)
         → Quotient ⦃addR = addR⦄ ⦃mulR = mulR⦄ c
     unfolding Quotient
     wrap x = x
@@ -584,7 +584,7 @@ pub mod RingCon where
       has_add c =
           let instance ic = (to_add_con c).to_setoid in
           record {
-            add = λ a a'. wrap (Root.Quotient.map₂ ◌+◌ (has_add-add_wd c) (unwrap a) (unwrap a'));
+            add = λ a a'. wrap (Rot.Quotient.map₂ ◌+◌ (has_add-add_wd c) (unwrap a) (unwrap a'));
           }
 
   from Quotient use has_add as Quotient-has_add
@@ -593,7 +593,7 @@ pub mod RingCon where
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃addR : Add R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) (x y : R)
       → to_quotient {c = c} (x + y) ≡ to_quotient x + to_quotient y
   unfolding mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient
-  coe-add c x y = Root.refl
+  coe-add c x y = Rot.refl
 
   pub mod Quotient where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃addR : Add R⦄ ⦃mulR : Mul R⦄ where
@@ -607,7 +607,7 @@ pub mod RingCon where
       has_mul c =
           let instance ic = c.to_setoid in
           record {
-            mul = λ a a'. wrap (Root.Quotient.map₂ ◌*◌ (has_mul-mul_wd c) (unwrap a) (unwrap a'));
+            mul = λ a a'. wrap (Rot.Quotient.map₂ ◌*◌ (has_mul-mul_wd c) (unwrap a) (unwrap a'));
           }
 
   from Quotient use has_mul as Quotient-has_mul
@@ -616,12 +616,12 @@ pub mod RingCon where
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃addR : Add R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) (x y : R)
       → to_quotient {c = c} (x * y) ≡ to_quotient x * to_quotient y
   unfolding mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient
-  coe-mul c x y = Root.refl
+  coe-mul c x y = Rot.refl
 
   pub mod Quotient where
     instance abbrev pub has_zero {ℓ} :
         {R : Type ℓ} ⦃azR : AddZeroClass R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) → Zero (Quotient c)
-    has_zero c = record { zero = wrap (Root.Quotient.mk'' 𝟘) }
+    has_zero c = record { zero = wrap (Rot.Quotient.mk'' 𝟘) }
 
   from Quotient use has_zero as Quotient-has_zero
 
@@ -629,12 +629,12 @@ pub mod RingCon where
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃azR : AddZeroClass R⦄ ⦃mulR : Mul R⦄ (c : RingCon R)
       → to_quotient {c = c} 𝟘 ≡ 𝟘
   unfolding to_quotient
-  coe-zero c = Root.refl
+  coe-zero c = Rot.refl
 
   pub mod Quotient where
     instance abbrev pub has_one {ℓ} :
         {R : Type ℓ} ⦃addR : Add R⦄ ⦃moR : MulOneClass R⦄ (c : RingCon R) → One (Quotient c)
-    has_one c = record { one = wrap (Root.Quotient.mk'' 𝟙) }
+    has_one c = record { one = wrap (Rot.Quotient.mk'' 𝟙) }
 
   from Quotient use has_one as Quotient-has_one
 
@@ -668,7 +668,7 @@ pub mod RingCon where
       instance abbrev pub has_neg : (c : RingCon R) → Neg (Quotient c)
       has_neg c =
           let instance ic = (to_add_con c).to_setoid in
-          record { neg = λ a. wrap (Root.Quotient.map' -◌ (has_neg-neg_wd c) (unwrap a)) }
+          record { neg = λ a. wrap (Rot.Quotient.map' -◌ (has_neg-neg_wd c) (unwrap a)) }
 
   from Quotient use has_neg as Quotient-has_neg
 
@@ -676,7 +676,7 @@ pub mod RingCon where
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃gR : AddGroup R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) (x : R)
       → to_quotient {c = c} (- x) ≡ - to_quotient x
   unfolding mathlib.Data.Quot.Quotient.map' mathlib.Core.Core.Quotient.mk Quot.map to_quotient
-  coe-neg c x = Root.refl
+  coe-neg c x = Rot.refl
 
   pub mod Quotient where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃gR : AddGroup R⦄ ⦃mulR : Mul R⦄ where
@@ -690,7 +690,7 @@ pub mod RingCon where
       has_sub c =
           let instance ic = (to_add_con c).to_setoid in
           record {
-            sub = λ a a'. wrap (Root.Quotient.map₂ ◌-◌ (has_sub-sub_wd c) (unwrap a) (unwrap a'));
+            sub = λ a a'. wrap (Rot.Quotient.map₂ ◌-◌ (has_sub-sub_wd c) (unwrap a) (unwrap a'));
           }
 
   from Quotient use has_sub as Quotient-has_sub
@@ -732,7 +732,7 @@ pub mod RingCon where
           let instance ic = c.to_setoid in
           record {
             pow = λ x n. wrap (
-                Root.Quotient.map' (◌^ n) (has_pow-pow_wd c n)
+                Rot.Quotient.map' (◌^ n) (has_pow-pow_wd c n)
                   (⇓ (⇑ {F = Con.Quotient c.to_con} (unwrap x))));
           }
 
@@ -743,7 +743,7 @@ pub mod RingCon where
       → to_quotient {c = c} (x ^ n) ≡ to_quotient x ^ n
   unfolding mathlib.Data.Quot.Quotient.map' mathlib.Core.Core.Quotient.mk Con.Quotient Quot.map
       to_quotient
-  coe-pow c x n = Root.refl
+  coe-pow c x n = Rot.refl
 
   pub mod Quotient where
     instance abbrev pub has_nat_cast {ℓ} :
@@ -755,7 +755,7 @@ pub mod RingCon where
   pub coe-nat_cast {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : AddMonoidWithOne R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) (n : ℕ)
       → to_quotient {c = c} (ℕ↑ n) ≡ ℕ↑ n
-  coe-nat_cast c n = Root.refl
+  coe-nat_cast c n = Rot.refl
 
   pub mod Quotient where
     instance abbrev pub has_int_cast {ℓ} :
@@ -767,7 +767,7 @@ pub mod RingCon where
   pub coe-int_cast {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃gR : AddGroupWithOne R⦄ ⦃mulR : Mul R⦄ (c : RingCon R) (n : ℕ)
       → to_quotient {c = c} (ℕ↑ n) ≡ ℕ↑ n
-  coe-int_cast c n = Root.refl
+  coe-int_cast c n = Rot.refl
 
   pub mod Quotient where
     instance abbrev pub inhabited {ℓ} :
@@ -790,7 +790,7 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk AddCon.to_quotient
               Quotient in
             λ x. in_eq (
-              Root.Quotient.induction_on' {s₁ = (to_add_con c).to_setoid}
+              Rot.Quotient.induction_on' {s₁ = (to_add_con c).to_setoid}
                 {p = λ x.
                   𝟘 ⦃i = AddCon.zero (to_add_con c)⦄ +⟨ AddCon.has_add (to_add_con c) ⟩ x ≡ x}
                 ⦃mp = λ _. ≡_mere ⦃c = AddCon.Quotient.coded {c = to_add_con c}⦄⦄ x
@@ -799,7 +799,7 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk AddCon.to_quotient
               Quotient in
             λ x. in_eq (
-              Root.Quotient.induction_on' {s₁ = (to_add_con c).to_setoid}
+              Rot.Quotient.induction_on' {s₁ = (to_add_con c).to_setoid}
                 {p = λ x.
                   x +⟨ AddCon.has_add (to_add_con c) ⟩ 𝟘 ⦃i = AddCon.zero (to_add_con c)⦄ ≡ x}
                 ⦃mp = λ _. ≡_mere ⦃c = AddCon.Quotient.coded {c = to_add_con c}⦄⦄ x
@@ -889,8 +889,8 @@ pub mod RingCon where
               Quotient in
             (Surjective.add_comm_semigroup ⦃cM₂ = AddCon.Quotient.coded {c = to_add_con c}⦄
               ⦃addM₂ = AddCon.has_add (to_add_con c)⦄
-              (Root.Quotient.mk'' {s₁ = (to_add_con c).to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = (to_add_con c).to_setoid})
+              (Rot.Quotient.mk'' {s₁ = (to_add_con c).to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = (to_add_con c).to_setoid})
               λ (_ _ : R). in_refl).add_comm';
       }
 
@@ -977,7 +977,7 @@ pub mod RingCon where
               unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Con.to_quotient
                 Quotient in
               λ x. in_eq (
-                Root.Quotient.induction_on' {s₁ = c.to_setoid}
+                Rot.Quotient.induction_on' {s₁ = c.to_setoid}
                   {p = λ x. 𝟙 ⦃i = Con.one c.to_con⦄ *⟨ Con.has_mul c.to_con ⟩ x ≡ x}
                   ⦃mp = λ _. ≡_mere ⦃c = Con.Quotient.coded {c = c.to_con}⦄⦄ x
                   λ x. ap (Con.to_quotient {c = c.to_con}) (one-mul x));
@@ -985,7 +985,7 @@ pub mod RingCon where
               unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Con.to_quotient
                 Quotient in
               λ x. in_eq (
-                Root.Quotient.induction_on' {s₁ = c.to_setoid}
+                Rot.Quotient.induction_on' {s₁ = c.to_setoid}
                   {p = λ x. x *⟨ Con.has_mul c.to_con ⟩ 𝟙 ⦃i = Con.one c.to_con⦄ ≡ x}
                   ⦃mp = λ _. ≡_mere ⦃c = Con.Quotient.coded {c = c.to_con}⦄⦄ x
                   λ x. ap (Con.to_quotient {c = c.to_con}) (mul-one x));
@@ -1051,8 +1051,8 @@ pub mod RingCon where
               let instance ic = Con.monoid c.to_con in
               (Monoid.mk ⦃to_one = l⦄ ⦃to_mul = l'⦄
                 (Surjective.semigroup ⦃cM₂ = l''⦄ ⦃mulM₂ = Con.has_mul c.to_con⦄
-                  (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                  (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                   λ (_ _ : R). in_refl).mul_assoc'
                 (Con.monoid-one-mul c.to_con) (Con.monoid-mul-one c.to_con)
                 (Con.monoid-npow-zero c.to_con) (Con.monoid-npow-succ c.to_con)).mul_assoc';
@@ -1065,8 +1065,8 @@ pub mod RingCon where
               let instance ic = Con.monoid c.to_con in
               (Monoid.mk ⦃to_one = l⦄ ⦃to_mul = l'⦄
                 (Surjective.semigroup ⦃cM₂ = l''⦄ ⦃mulM₂ = Con.has_mul c.to_con⦄
-                  (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                  (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                   λ (_ _ : R). in_refl).mul_assoc'
                 (Con.monoid-one-mul c.to_con) (Con.monoid-mul-one c.to_con)
                 (Con.monoid-npow-zero c.to_con) (Con.monoid-npow-succ c.to_con)).one_mul';
@@ -1079,8 +1079,8 @@ pub mod RingCon where
               let instance ic = Con.monoid c.to_con in
               (Monoid.mk ⦃to_one = l⦄ ⦃to_mul = l'⦄
                 (Surjective.semigroup ⦃cM₂ = l''⦄ ⦃mulM₂ = Con.has_mul c.to_con⦄
-                  (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                  (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                   λ (_ _ : R). in_refl).mul_assoc'
                 (Con.monoid-one-mul c.to_con) (Con.monoid-mul-one c.to_con)
                 (Con.monoid-npow-zero c.to_con) (Con.monoid-npow-succ c.to_con)).mul_one';
@@ -1094,8 +1094,8 @@ pub mod RingCon where
               let instance ic = Con.monoid c.to_con in
               (Monoid.mk ⦃to_one = l⦄ ⦃to_mul = l'⦄
                 (Surjective.semigroup ⦃cM₂ = l''⦄ ⦃mulM₂ = Con.has_mul c.to_con⦄
-                  (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                  (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                   λ (_ _ : R). in_refl).mul_assoc'
                 (Con.monoid-one-mul c.to_con) (Con.monoid-mul-one c.to_con)
                 (Con.monoid-npow-zero c.to_con) (Con.monoid-npow-succ c.to_con)).npow_zero';
@@ -1108,8 +1108,8 @@ pub mod RingCon where
               let instance ic = Con.monoid c.to_con in
               (Monoid.mk ⦃to_one = l⦄ ⦃to_mul = l'⦄
                 (Surjective.semigroup ⦃cM₂ = l''⦄ ⦃mulM₂ = Con.has_mul c.to_con⦄
-                  (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                  (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                   λ (_ _ : R). in_refl).mul_assoc'
                 (Con.monoid-one-mul c.to_con) (Con.monoid-mul-one c.to_con)
                 (Con.monoid-npow-zero c.to_con) (Con.monoid-npow-succ c.to_con)).npow_succ';
@@ -1129,31 +1129,31 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
             let l = coded {c = c} in
             let l' = has_add c in
-            (Surjective.distrib ⦃cS = l⦄ (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = l'⦄ ⦃mulS = has_mul c⦄
+            (Surjective.distrib ⦃cS = l⦄ (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = l'⦄ ⦃mulS = has_mul c⦄
               (λ (_ _ : R). in_refl) λ _ _. in_refl).left_distrib';
         right_distrib' =
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
             let l = coded {c = c} in
             let l' = has_add c in
-            (Surjective.distrib ⦃cS = l⦄ (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = l'⦄ ⦃mulS = has_mul c⦄
+            (Surjective.distrib ⦃cS = l⦄ (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = l'⦄ ⦃mulS = has_mul c⦄
               (λ (_ _ : R). in_refl) λ _ _. in_refl).right_distrib';
         zero_mul' =
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
             let l = has_mul c in
             let l' = coded {c = c} in
             (Surjective.mul_zero_class ⦃cM₀' = l'⦄ ⦃mulM₀' = l⦄ ⦃zeroM₀' = has_zero c⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
               λ (_ _ : R). in_refl).zero_mul';
         mul_zero' =
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
             let l = has_mul c in
             let l' = coded {c = c} in
             (Surjective.mul_zero_class ⦃cM₀' = l'⦄ ⦃mulM₀' = l⦄ ⦃zeroM₀' = has_zero c⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
               λ (_ _ : R). in_refl).mul_zero';
       }
 
@@ -1242,8 +1242,8 @@ pub mod RingCon where
         mul_assoc' =
             unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
             (Surjective.semigroup_with_zero ⦃cM₀' = coded {c = c}⦄ ⦃zeroM₀' = has_zero c⦄
-              ⦃mulM₀' = has_mul c⦄ (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+              ⦃mulM₀' = has_mul c⦄ (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
               λ (_ _ : R). in_refl).mul_assoc';
       }
 
@@ -1359,32 +1359,32 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map smul_aux in
             (Surjective.non_unital_non_assoc_semiring ⦃cS = coded {c = c}⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
               ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃smulS = has_nsmul c⦄ in_refl (λ _ _. in_refl)
               (λ _ _. in_refl) λ _ _. in_refl).left_distrib';
         right_distrib' =
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map smul_aux in
             (Surjective.non_unital_non_assoc_semiring ⦃cS = coded {c = c}⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
               ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃smulS = has_nsmul c⦄ in_refl (λ x y. in_refl)
               (λ x y. in_refl) λ x y. in_refl).right_distrib';
         zero_mul' =
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map smul_aux in
             (Surjective.non_unital_non_assoc_semiring ⦃cS = coded {c = c}⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
               ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃smulS = has_nsmul c⦄ in_refl (λ _ _. in_refl)
               (λ _ _. in_refl) λ _ _. in_refl).zero_mul';
         mul_zero' =
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map smul_aux in
             (Surjective.non_unital_non_assoc_semiring ⦃cS = coded {c = c}⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
               ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃smulS = has_nsmul c⦄ in_refl (λ _ _. in_refl)
               (λ _ _. in_refl) λ _ _. in_refl).mul_zero';
       }
@@ -1398,9 +1398,9 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map smul_aux in
             λ a b.
-              Root.Quotient.ind₂' {s₁ = c.to_setoid} {s₂ = c.to_setoid}
+              Rot.Quotient.ind₂' {s₁ = c.to_setoid} {s₂ = c.to_setoid}
                 {p = λ x y. ◌*◌ ⦃i = has_mul c⦄ x y ≐ ◌*◌ ⦃i = has_mul c⦄ y x}
-                (λ x y. in_eq (ap (Root.Quotient.mk'' {s₁ = c.to_setoid}) (mul_comm x y))) a b;
+                (λ x y. in_eq (ap (Rot.Quotient.mk'' {s₁ = c.to_setoid}) (mul_comm x y))) a b;
       }
 
       instance abbrev pub non_assoc_ring :
@@ -1423,20 +1423,20 @@ pub mod RingCon where
                 λ a.
                   obtain
                     (Surjective.unfold ⦃cβ = coded {c = c}⦄
-                      (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) a)
+                      (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) a)
                     λ x hx. rw (← hx) (
                       in_eq
-                        (ap (Root.Quotient.mk'' {s₁ = c.to_setoid}) (NonAssocSemiring.one-mul x)));
+                        (ap (Rot.Quotient.mk'' {s₁ = c.to_setoid}) (NonAssocSemiring.one-mul x)));
             mul_one' =
                 unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
                   mathlib.Core.Core.Quotient.mk Quot.map smul_aux to_quotient in
                 λ a.
                   obtain
                     (Surjective.unfold ⦃cβ = coded {c = c}⦄
-                      (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) a)
+                      (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) a)
                     λ x hx. rw (← hx) (
                       in_eq
-                        (ap (Root.Quotient.mk'' {s₁ = c.to_setoid}) (NonAssocSemiring.mul-one x)));
+                        (ap (Rot.Quotient.mk'' {s₁ = c.to_setoid}) (NonAssocSemiring.mul-one x)));
             to_nat_cast = has_nat_cast c;
             nat_cast_zero' =
                 unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
@@ -1444,8 +1444,8 @@ pub mod RingCon where
                 in_eq (
                   NonAssocSemiring.nat_cast-zero ⦃cα = coded {c = c}⦄
                     ⦃i = Surjective.non_assoc_semiring ⦃cS = coded {c = c}⦄
-                      (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                      (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+                      (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                      (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
                       ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃oneS = has_one c⦄
                       ⦃smulS = has_nsmul c⦄ ⦃ncS = has_nat_cast c⦄ in_refl in_refl (λ _ _. in_refl)
                       (λ _ _. in_refl) (λ _ _. in_refl) λ _. in_refl⦄);
@@ -1453,8 +1453,8 @@ pub mod RingCon where
                 unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
                   mathlib.Core.Core.Quotient.mk Quot.map smul_aux to_quotient in
                 (Surjective.non_assoc_semiring ⦃cS = coded {c = c}⦄
-                  (Root.Quotient.mk'' {s₁ = c.to_setoid})
-                  (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+                  (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+                  (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
                   ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃oneS = has_one c⦄ ⦃smulS = has_nsmul c⦄
                   ⦃ncS = has_nat_cast c⦄ in_refl in_refl (λ _ _. in_refl) (λ _ _. in_refl)
                   (λ _ _. in_refl) λ _. in_refl).nat_cast_succ';
@@ -1463,13 +1463,13 @@ pub mod RingCon where
                 unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
                   mathlib.Core.Core.Quotient.mk Quot.map smul_aux to_quotient in
                 λ n. in_eq (
-                  ap (Root.Quotient.mk'' {s₁ = c.to_setoid})
+                  ap (Rot.Quotient.mk'' {s₁ = c.to_setoid})
                     (AddCommGroupWithOne.int_cast-of_nat n));
             int_cast_neg_succ' =
                 unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
                   mathlib.Core.Core.Quotient.mk Quot.map smul_aux to_quotient in
                 λ n. in_eq (
-                  ap (Root.Quotient.mk'' {s₁ = c.to_setoid})
+                  ap (Rot.Quotient.mk'' {s₁ = c.to_setoid})
                     (AddCommGroupWithOne.int_cast-neg_succ n));
           }
 
@@ -1480,7 +1480,7 @@ pub mod RingCon where
         mul_comm' =
             unfold Quotient to_quotient in
             λ a b.
-              Root.Quotient.induction_on₂'
+              Rot.Quotient.induction_on₂'
                 {p = λ (x y : Quotient c). El (◌*◌ ⦃i = has_mul c⦄ x y ≡ᵖ ◌*◌ ⦃i = has_mul c⦄ y x)}
                 a b
                 λ x y.
@@ -1496,13 +1496,13 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map Quotient smul_aux in
             λ a b d.
-              Root.Quotient.induction_on₃ {s₁ = c.to_setoid} {s₂ = c.to_setoid} {s₃ = c.to_setoid}
+              Rot.Quotient.induction_on₃ {s₁ = c.to_setoid} {s₂ = c.to_setoid} {s₃ = c.to_setoid}
                 {motive = λ x y z.
                   let m = has_mul c in
                   El ((◌*◌ ⦃i = m⦄ (◌*◌ ⦃i = m⦄ x y) z) ≡ᵖ (◌*◌ ⦃i = m⦄ x (◌*◌ ⦃i = m⦄ y z)))}
                 a b d
                 λ x y z.
-                  in_eq (ap (Root.Quotient.mk'' {s₁ = c.to_setoid}) (out_eq (rR.mul_assoc' x y z)));
+                  in_eq (ap (Rot.Quotient.mk'' {s₁ = c.to_setoid}) (out_eq (rR.mul_assoc' x y z)));
       }
 
       instance abbrev pub non_unital_comm_ring :
@@ -1513,8 +1513,8 @@ pub mod RingCon where
             unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
               mathlib.Core.Core.Quotient.mk Quot.map smul_aux in
             (Surjective.non_unital_non_assoc_comm_ring ⦃cS = coded {c = c}⦄
-              (Root.Quotient.mk'' {s₁ = c.to_setoid})
-              (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
+              (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+              (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) ⦃addS = has_add c⦄
               ⦃mulS = has_mul c⦄ ⦃zeroS = has_zero c⦄ ⦃negS = has_neg c⦄ ⦃subS = has_sub c⦄
               ⦃smulS = has_nsmul c⦄ ⦃smulS' = has_zsmul c⦄ in_refl (λ x y. in_refl) (λ x y. in_refl)
               (λ x. in_refl) (λ x y. in_refl) (λ x y. in_refl) λ x y. in_refl).mul_comm';
@@ -1669,10 +1669,10 @@ pub mod RingCon where
     mod _ {ℓ} {R : Type ℓ} {addR : Add R} {mulR : Mul R}
         {c : RingCon R ⦃addR = addR⦄ ⦃mulR = mulR⦄} where
       instance abbrev pub unwrap-cast : Unwrap (Quotient ⦃addR = addR⦄ ⦃mulR = mulR⦄ c)
-      unwrap-cast = record { Inner = Root.Quotient c.to_setoid; fn = unwrap }
+      unwrap-cast = record { Inner = Rot.Quotient c.to_setoid; fn = unwrap }
 
       instance abbrev pub wrap-cast : Wrap (Quotient ⦃addR = addR⦄ ⦃mulR = mulR⦄ c)
-      wrap-cast = record { Inner = Root.Quotient c.to_setoid; fn = wrap }
+      wrap-cast = record { Inner = Rot.Quotient c.to_setoid; fn = wrap }
 
   from Quotient use unwrap-cast as Quotient-unwrap-cast, wrap-cast as Quotient-wrap-cast
 

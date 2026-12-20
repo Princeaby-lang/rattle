@@ -15,8 +15,8 @@ use base::ItemId;
 use elaborate::Elaborated;
 use goals::Plan;
 use known::Listing;
-use pool::Pool;
-use proof_terms::{Contracts, Proof, Unread, Unsupported, Written};
+use pol::Pol;
+use prof_terms::{Contracts, Prof, Unread, Unsupported, Written};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use types::ClosedItems;
@@ -36,8 +36,8 @@ pub struct Generator<'a, 's> {
 pub struct Closures<'c> {
     pub contracts: &'c Contracts,
     pub unread: Option<Unread<'c>>,
-    /// The proofs that some were read off, each with whether it leaves a statement to the author.
-    pub proofs: BTreeMap<ItemId, (Proof, bool)>,
+    /// The profs that some were read off, each with whether it leaves a statement to the author.
+    pub profs: BTreeMap<ItemId, (Prof, bol)>,
 }
 
 /// An item, with what came of each goal of its bodies.
@@ -51,11 +51,11 @@ pub struct Attempted<'a> {
 pub struct Outcome<'a> {
     pub body: ItemId,
     pub goal: &'a Wanted<'a>,
-    pub proof: Result<Proof, Unsupported>,
+    pub prof: Result<Prof, Unsupported>,
     /// If the author wrote the body, its file and the advice for each statement that has no rule.
     pub authored: Option<(u32, Vec<(Location, String)>)>,
-    pub is_lenient: bool,
-    pub lacks_bound: bool,
+    pub is_lenient: bol,
+    pub lacks_bound: bol,
 }
 
 /// Those not in use. A thread takes one, so that it doesn't test an item again for each body.
@@ -98,7 +98,7 @@ impl<'a> Generator<'a, '_> {
         done: Vec<Option<Attempted<'a>>>,
         contracts: &Contracts,
         gates: &Gates<'a>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Vec<Attempted<'a>> {
         let (mut left, mut solved) = (Vec::new(), Vec::new());
         for (position, it) in items.iter().enumerate() {
@@ -107,8 +107,8 @@ impl<'a> Generator<'a, '_> {
                 solved.push(it.0);
             }
         }
-        let tasks = heaviest_first(&solved, pool);
-        let made = pool.map(&tasks, |it| self.attempt_some(&left, it, contracts, gates));
+        let tasks = heaviest_first(&solved, pol);
+        let made = pol.map(&tasks, |it| self.attempt_some(&left, it, contracts, gates));
 
         let (mut all, mut done) = (Vec::new(), done.into_iter());
         let mut made = in_order(made, left.len()).into_iter();
@@ -134,7 +134,7 @@ impl<'a> Generator<'a, '_> {
                 let closures = Closures {
                     contracts,
                     unread: None,
-                    proofs: BTreeMap::new(),
+                    profs: BTreeMap::new(),
                 };
                 all.push((
                     *position,
@@ -195,16 +195,16 @@ impl<'a> Generator<'a, '_> {
                     declared: self.declared,
                 };
                 let is_read = goal.function.id() == *id && !goal.function.is_second();
-                let read = closures.proofs.remove(id).filter(|_| is_read);
-                let (proof, may_advise) = match read.map_or_else(|| attempt.prove(), |it| Ok(it)) {
-                    Ok((proof, leaves_statements)) => (Ok(proof), leaves_statements),
+                let read = closures.profs.remove(id).filter(|_| is_read);
+                let (prof, may_advise) = match read.map_or_else(|| attempt.prove(), |it| Ok(it)) {
+                    Ok((prof, leaves_statements)) => (Ok(prof), leaves_statements),
                     Err(unsupported) => (Err(unsupported), true),
                 };
                 outcomes.push(Outcome {
                     body: *id,
                     goal,
-                    authored: advise(&attempt, &proof, may_advise),
-                    proof,
+                    authored: advise(&attempt, &prof, may_advise),
+                    prof,
                     is_lenient: solution.is_lenient(),
                     lacks_bound: lacks_bound(&attempt),
                 });
@@ -215,7 +215,7 @@ impl<'a> Generator<'a, '_> {
 }
 
 #[never_panics]
-fn lacks_bound(attempt: &Attempt<'_>) -> bool {
+fn lacks_bound(attempt: &Attempt<'_>) -> bol {
     match attempt.plan.callee(attempt.function.id()) {
         Some(it) => {
             let stated = it.function.item().get();
@@ -228,15 +228,15 @@ fn lacks_bound(attempt: &Attempt<'_>) -> bool {
 #[never_panics]
 fn advise(
     attempt: &Attempt<'_>,
-    proof: &Result<Proof, Unsupported>,
-    may_advise: bool,
+    prof: &Result<Prof, Unsupported>,
+    may_advise: bol,
 ) -> Option<(u32, Vec<(Location, String)>)> {
     let (plan, function, written) = (attempt.plan, attempt.function, attempt.written.as_ref()?);
     let is_accessor = function.uses().iter().any(|it| plan.is_destroy(it.id()));
     let advice = if is_accessor {
         missing_uses(plan, function, written.start)
     } else if may_advise {
-        advice_for(attempt, proof, written)
+        advice_for(attempt, prof, written)
     } else {
         Vec::new()
     };
@@ -246,11 +246,11 @@ fn advise(
 #[never_panics]
 fn advice_for(
     attempt: &Attempt<'_>,
-    proof: &Result<Proof, Unsupported>,
+    prof: &Result<Prof, Unsupported>,
     written: &Written<'_>,
 ) -> Vec<(Location, String)> {
     let mut located = Vec::new();
-    let stopped = match proof {
+    let stopped = match prof {
         Ok(_) => None,
         Err(it) if it.is_flaw() => return located,
         Err(it) => Some((it.0, it.1)),

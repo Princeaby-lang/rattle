@@ -6,7 +6,7 @@
 //! a record-valued argument inside that spine: k fields nested n deep was kⁿ walks —
 //! a clause of the cubical library compared with itself at
 //! `◌≃◌` cost 7.45 M steps). η at a record adds a frame to a glued node for free, so conversion used
-//! to project both sides field by field before the two nodes' one head was ever looked at; now two
+//! to project both sides field by field before the two nodes' one head was ever loked at; now two
 //! glued nodes with ONE head at a record type with fields meet the unfolding regime first (conv.rs
 //! `at_record`). The shape below is that note's library-free reproducer: a 3-field record of
 //! functions, a definition `step3` over it nested 6 deep, in a clause with a Σ PATTERN — which the

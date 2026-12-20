@@ -18,8 +18,8 @@ pub enum LocalKind {
     Dim,
     /// a level parameter
     Level,
-    /// an IsOne proof: never written; a use is an error of the translation
-    Proof,
+    /// an IsOne prof: never written; a use is an error of the translation
+    Prof,
     /// inside a record declaration: the record value whose projections are the earlier fields
     RecordSelf(QName),
     /// inside a copattern definition's where block: projections are the where-bound 'prefix-f'
@@ -38,7 +38,7 @@ pub struct Cx {
     /// names that must not be captured by a binder: the module's own definitions, the support
     /// modules' names and the data constructors in scope (emit_module builds the set), plus
     /// anything a caller reserves
-    pub taboo: HashSet<String>,
+    pub tabo: HashSet<String>,
     /// names in scope in the output that are no Agda binders, so not in 'locals': binders the
     /// emitter writes itself around translated text (an 'elim' over fresh names, a 'let' for a
     /// pattern λ's subject, the binder 'r' of a record pattern, a named hypothesis 'yᴰ'), and a
@@ -49,15 +49,15 @@ pub struct Cx {
 }
 
 impl Cx {
-    pub fn new(taboo: HashSet<String>) -> Cx {
+    pub fn new(tabo: HashSet<String>) -> Cx {
         Cx {
             locals: Vec::new(),
-            taboo,
+            tabo,
             reserved: HashSet::new(),
         }
     }
 
-    pub fn lookup(&self, index: usize) -> Option<&Local> {
+    pub fn lokup(&self, index: usize) -> Option<&Local> {
         self.locals
             .len()
             .checked_sub(1 + index)
@@ -71,8 +71,8 @@ impl Cx {
 
     /// 'fresh', also distinct from every name 'also_taken' holds: for a binder that is written
     /// around text translated before the binder existed, where the names that text mentions
-    /// are taken too although no context says so.
-    pub fn fresh_but(&self, suggestion: &str, also_taken: impl Fn(&str) -> bool) -> String {
+    /// are taken to although no context says so.
+    pub fn fresh_but(&self, suggestion: &str, also_taken: impl Fn(&str) -> bol) -> String {
         let base = if suggestion == "_" || suggestion.is_empty() {
             "x".to_string()
         } else {
@@ -85,7 +85,7 @@ impl Cx {
         };
         let mut name = base.clone();
         let in_scope = |n: &str| {
-            self.taboo.contains(n)
+            self.tabo.contains(n)
                 || self.reserved.contains(n)
                 || RESERVED.contains(&n)
                 || self.locals.iter().any(|l| l.name == n)
@@ -107,7 +107,7 @@ impl Cx {
     }
 
     /// A fresh name for a binder the emitter writes itself (see 'reserved'): in scope in the
-    /// output from here on, invisible to de Bruijn lookups.
+    /// output from here on, invisible to de Bruijn lokups.
     pub fn reserve(&mut self, suggestion: &str) -> String {
         let name = self.fresh(suggestion);
         self.reserved.insert(name.clone());

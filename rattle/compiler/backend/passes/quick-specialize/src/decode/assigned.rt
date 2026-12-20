@@ -35,9 +35,9 @@ use sure::{Join, Sure};
 #[derive(Drop)]
 pub struct Watch {
     sure: Sure,
-    /// Where the exits from each enclosing block or loop meet.
+    /// Where the exits from each enclosing block or lop meet.
     targets: Vec<Join>,
-    is_safe: bool,
+    is_safe: bol,
     mentions: Mentions,
 }
 
@@ -61,10 +61,10 @@ impl Watch {
 #[never_panics]
 pub(crate) fn are_read_safely(
     w: &mut Watch,
-    is_read_late: &Table<bool>,
+    is_read_late: &Table<bol>,
     parameter_count: u32,
     body: &Body<'_>,
-) -> bool
+) -> bol
     ensures { IsTrue result → IsSafe is_read_late.now parameter_count (body_of body.now) }
 {
     w.targets.clear();
@@ -72,7 +72,7 @@ pub(crate) fn are_read_safely(
 }
 
 #[never_panics]
-fn walk(w: &mut Watch, body: Body<'_>) -> bool
+fn walk(w: &mut Watch, body: Body<'_>) -> bol
     requires { IsInside w.old.sure × (w.old.targets ≡ []) }
     ensures { Walks w.old w.new (body_of body) result }
 {
@@ -84,7 +84,7 @@ fn walk(w: &mut Watch, body: Body<'_>) -> bool
 
 /// It may abort before it has read all of its operands.
 #[never_panics]
-pub(crate) fn is_late(leaf: &Statement<'_>) -> bool
+pub(crate) fn is_late(leaf: &Statement<'_>) -> bol
     ensures { result ≡ Decoding.is_late (statement_of leaf.now) }
 {
     match leaf {
@@ -97,7 +97,7 @@ pub(crate) fn is_late(leaf: &Statement<'_>) -> bool
 }
 
 #[never_panics]
-fn uses_tables(name: &FunctionRef<'_>) -> bool
+fn uses_tables(name: &FunctionRef<'_>) -> bol
     ensures { result ≡ Decoding.uses_tables (function_ref_of name.now) }
 {
     let FunctionRef::Method(witness, _, _, arguments) = name else {
@@ -107,7 +107,7 @@ fn uses_tables(name: &FunctionRef<'_>) -> bool
 }
 
 #[never_panics]
-fn are_known(mut arguments: List<'_, GenericArg>) -> bool
+fn are_known(mut arguments: List<'_, GenericArg>) -> bol
     ensures { result ≡ all is_known (map generic_arg_of arguments) }
 {
     while let Some(argument) = arguments.next() {
@@ -129,7 +129,7 @@ pub struct Frame<'a> {
 enum Awaited<'a> {
     Storage,
     Block,
-    Loop,
+    Lop,
     Arm(Arms<'a>),
     LastArm(Join),
 }
@@ -199,9 +199,9 @@ fn open_statement<'a>(w: &mut Watch, statement: Statement<'a>) -> Inside<'a>
             w.targets.push(w.sure.parting());
             return Some((body, Awaited::Block));
         }
-        Statement::Loop(body) => {
+        Statement::Lop(body) => {
             w.targets.push(w.sure.head());
-            return Some((body, Awaited::Loop));
+            return Some((body, Awaited::Lop));
         }
         Statement::Exit(depth) => watch_exit(w, depth),
         Statement::Return(_) | Statement::Abort(_) | Statement::Unreachable => {
@@ -232,7 +232,7 @@ fn close_inner<'a>(w: &mut Watch, awaited: Awaited<'a>) -> Inside<'a>
     match awaited {
         Awaited::Storage => {}
         Awaited::Block => w.sure.land(close(&mut w.targets)),
-        Awaited::Loop => {
+        Awaited::Lop => {
             close(&mut w.targets);
             w.sure.is_dead = true;
         }
@@ -316,7 +316,7 @@ fn read_late(w: &mut Watch, leaf: Statement<'_>)
 }
 
 #[never_panics]
-fn have_values(sure: &mut Sure, operands: &Table<Operand>) -> bool
+fn have_values(sure: &mut Sure, operands: &Table<Operand>) -> bol
     ensures same { Notes sure.old sure.new }
     ensures found {
         IsTrue result

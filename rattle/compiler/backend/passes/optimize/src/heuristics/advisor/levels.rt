@@ -18,10 +18,10 @@ const ARRAY_BYTES: u64 = 128;
 
 impl<'p, 'l> Advisor<'p, 'l> {
     /// Each level would hold a buffer that only the call needs.
-    pub(super) fn widens_levels(&self, site: &Site, source: &Finished) -> bool {
+    pub(super) fn widens_levels(&self, site: &Site, source: &Finished) -> bol {
         let summary = source.summary;
         let is_wide = summary.buffer_bytes.min(summary.storage_bytes) >= ARRAY_BYTES;
-        if site.loops > 0 || !is_wide || summary.hint.is_always() {
+        if site.lops > 0 || !is_wide || summary.hint.is_always() {
             return false;
         }
         let Some(callee) = self.plan.find(site.callee) else {
@@ -31,9 +31,9 @@ impl<'p, 'l> Advisor<'p, 'l> {
     }
 
     /// A slow way, such as one that formats a message, would add its storage to each level's frame.
-    pub(super) fn deepens_recursion(&mut self, site: &Site, source: &Finished, price: u32) -> bool {
+    pub(super) fn deepens_recursion(&mut self, site: &Site, source: &Finished, price: u32) -> bol {
         let summary = source.summary;
-        let is_aside = site.loops == 0 && (site.is_late || site.is_parting || site.is_cold);
+        let is_aside = site.lops == 0 && (site.is_late || site.is_parting || site.is_cold);
         let is_bulky = summary.storage_bytes >= BULKY_BYTES && price > LEAN_COST;
         if is_aside
             && summary.storage_bytes >= BUFFER_BYTES
@@ -44,7 +44,7 @@ impl<'p, 'l> Advisor<'p, 'l> {
         }
         is_aside
             && is_bulky
-            && summary.loop_depth == 0
+            && summary.lop_depth == 0
             && !summary.hint.is_always()
             && self.plan.shares_recursion(self.node)
             && self.calls_on(site, source)

@@ -13,11 +13,11 @@ from RattleContractsTests.Queue.Mir.Ids use
     mutex_type
 from RattleLanguage.Syntax use
     Function, Impl, Term, TypeDefinition, abort, arm, block, call, constant, construct, copy,
-    default_repr, exit, extract, function, generic, impl_term, int, known, load, loop, named_term,
+    default_repr, exit, extract, function, generic, impl_term, int, known, load, lop, named_term,
     non_null, operand, otherwise, return, skip, store, switch, type_term, u32, unit, user_abort,
     variant_of, with_storage, ◌⨾◌
 from RattleMachineTests.Build use at, generic_fn, over, ◌≔◌
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, [], ◌++◌, ◌∷◌
 
 abbrev pub slot_type : ℕ
@@ -36,7 +36,7 @@ abbrev pub take_id : ℕ
 take_id = 1123
 
 -- It names both the closure's function and its impl of `Fn`.
-abbrev pub worker_id : (finishes : Bool) → ℕ
+abbrev pub worker_id : (finishes : Bol) → ℕ
 worker_id finishes = cond finishes finisher_id canceler_id
 
 -- enum Option<T> { None, Some(T) }
@@ -84,7 +84,7 @@ take =
         ⨾ skip
 
 --     || { let mut future = take(mailbox); if FINISHES { while future.poll(cx).is_pending() {} } }
-abbrev pub worker : (finishes : Bool) → Function
+abbrev pub worker : (finishes : Bol) → Function
 worker finishes =
     generic_fn (over 0 mailbox_terms) [ non_null ] unit
       [ generic 3, non_null, generic 1, int u32, unit, non_null ]
@@ -94,7 +94,7 @@ worker finishes =
             cond finishes
               (future ≔ operand (copy boxed)
                 ⨾ call cx (function spare_context_id []) []
-                ⨾ loop (
+                ⨾ lop (
                     call polled (function bump_poll_id []) [ copy future, copy cx ]
                     ⨾ which ≔ variant_of (copy polled)
                     ⨾ switch (copy which) (arm [ 1 ] (exit 1 ⨾ skip) (otherwise skip))
@@ -111,7 +111,7 @@ worker finishes =
 --     let mailbox = Mutex::new(Some(future));
 --     join(&worker, &|| ());
 --     out
-abbrev pub sends : (finishes : Bool) → Function
+abbrev pub sends : (finishes : Bol) → Function
 sends finishes =
     generic_fn
       (over 0 (mailbox_terms ++ [ impl_term (worker_id finishes) [], impl_term idle_id [] ])) []

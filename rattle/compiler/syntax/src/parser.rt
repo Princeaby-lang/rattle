@@ -5,7 +5,7 @@
 //!
 //! A rule reads its text and pushes its nodes. The first error is kept and ends the text, so no
 //! rule has to pass an error on. Nothing recurses: a rule leaves the parts that may nest as
-//! tasks, and one loop runs them.
+//! tasks, and one lop runs them.
 
 ghost { from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES };
 ghost { from Rattle.syntax.specs.Input use from_source, joined, past_trivia, size };
@@ -24,7 +24,7 @@ ghost {
     keep_bytes, keep_word, nothing, optional_token, report, skip, skip_byte, skip_group, token
 };
 ghost {
-  from Rattle.syntax.specs.Lookahead use
+  from Rattle.syntax.specs.Lokahead use
     at, at_byte, at_last_byte, at_list_end, at_word, next_token, second_is, third_is
 };
 ghost { from Rattle.syntax.specs.Parsing use IsBody, IsFile };
@@ -32,7 +32,7 @@ ghost { from Rattle.syntax.specs.Views use body_text_of, errors_of, file_in };
 ghost { from Rattle.syntax.types use End };
 ghost { from RattleLemmas.Results use OnOk, result_ok };
 ghost { from RattleLemmas.Tests use if◌then◌else◌ };
-ghost { from native.Bool use ltb as nat_lt };
+ghost { from native.Bol use ltb as nat_lt };
 ghost { from std.Option use get_or as unwrap_or };
 
 mod blocks;
@@ -70,24 +70,24 @@ pub fn parse_file(text: &str) -> File<'_>
     ensures short { length (errors_of result) ≡ 0 → length text.now ≤ MAX_FILE_BYTES }
 {
     if text.len() > MAX_FILE_BYTES as usize {
-        return too_long("");
+        return to_long("");
     }
     let (nodes, errors) = read_file(text);
     File::new(Tree::of_file(TreeText::Borrowed(text), nodes), errors)
 }
 
-fn too_long(nothing: &str) -> File<'_>
+fn to_long(nothing: &str) -> File<'_>
     requires { length nothing.now ≡ 0 }
     ensures { 0 < length (errors_of result) }
 {
     let (nodes, _) = read_file(nothing);
     File::new(
         Tree::of_file(TreeText::Borrowed(nothing), nodes),
-        vec![(Span::new(0, 0), Error::TooLong)],
+        vec![(Span::new(0, 0), Error::ToLong)],
     )
 }
 
-/// The same for a source file, which is never too long.
+/// The same for a source file, which is never to long.
 pub fn parse_borrowed(source: &SourceFile) -> File<'_>
     ensures { IsFile source.now result }
 {
@@ -123,12 +123,12 @@ pub fn parse_body(text: &str) -> Result<Body<'_>, (Span, Error)>
     ensures short { OnOk result (length text.now ≤ MAX_FILE_BYTES) }
 {
     if text.len() > MAX_FILE_BYTES as usize {
-        return Err((Span::new(0, 0), Error::TooLong));
+        return Err((Span::new(0, 0), Error::ToLong));
     }
     read_body(Input::source(text), &mut Scratch::new())
 }
 
-/// The same for a body of a parsed file, which is never too long.
+/// The same for a body of a parsed file, which is never to long.
 pub fn parse_body_text<'a>(
     body: BodyText<'a>,
     scratch: &mut Scratch,
@@ -175,7 +175,7 @@ pub(crate) struct Mark {
     position: u32,
 }
 
-// Looking ahead
+// Loking ahead
 impl Parser<'_> {
     #[inline(always)]
     fn peek(&self) -> TokenKind
@@ -185,7 +185,7 @@ impl Parser<'_> {
     }
 
     #[inline(always)]
-    fn at(&self, kind: TokenKind) -> bool
+    fn at(&self, kind: TokenKind) -> bol
         ensures passes { result ≡ passes (at kind) self.now }
         ensures text { result ≡ true → kind ≢ End → 0 < size self.now.tokens.rest }
     {
@@ -194,15 +194,15 @@ impl Parser<'_> {
 
     /// Tests for a word that is a keyword only in some places, like `pin`.
     #[inline(always)]
-    fn at_word(&self, word: &str) -> bool
+    fn at_word(&self, word: &str) -> bol
         ensures { result ≡ passes (at_word word.now) self.now }
     {
         self.tokens.token_text() == word.as_bytes()
     }
 
-    /// Tests the next token's first byte, so that `>` matches `>>` too.
+    /// Tests the next token's first byte, so that `>` matches `>>` to.
     #[inline(always)]
-    fn at_byte(&self, byte: u8) -> bool
+    fn at_byte(&self, byte: u8) -> bol
         ensures {
             (result ≡ passes (at_byte byte) self.now)
             × (result ≡ true → 0 < byte → 0 < size self.now.tokens.rest)
@@ -211,20 +211,20 @@ impl Parser<'_> {
         self.tokens.first_byte() == byte
     }
 
-    fn at_last_byte(&self) -> bool
+    fn at_last_byte(&self) -> bol
         ensures { result ≡ passes at_last_byte self.now }
     {
         self.tokens.unread() == 1
     }
 
     /// Tests the token after the next.
-    fn second_is(&self, kind: TokenKind) -> bool
+    fn second_is(&self, kind: TokenKind) -> bol
         ensures { result ≡ passes (second_is kind) self.now }
     {
         self.tokens.second() == kind
     }
 
-    fn third_is(&self, kind: TokenKind) -> bool
+    fn third_is(&self, kind: TokenKind) -> bol
         ensures { result ≡ passes (third_is kind) self.now }
     {
         let mut ahead = self.tokens.checkpoint();
@@ -266,7 +266,7 @@ impl Parser<'_> {
 
     /// Skips the token if it is there, and says whether it was.
     #[inline(always)]
-    fn eat(&mut self, kind: TokenKind) -> bool
+    fn eat(&mut self, kind: TokenKind) -> bol
         ensures found { result ≡ passes (at kind) self.old }
         ensures parses { Parses (eat kind) self.old self.new }
         ensures reads {
@@ -293,7 +293,7 @@ impl Parser<'_> {
 
     /// Whether a list is over, perhaps because of an error.
     #[inline(always)]
-    fn at_list_end(&self, closer: TokenKind) -> bool
+    fn at_list_end(&self, closer: TokenKind) -> bol
         ensures passes { result ≡ passes (at_list_end closer) self.now }
         ensures text { result ≡ false → 0 < size self.now.tokens.rest }
     {
@@ -479,7 +479,7 @@ impl<'src> Parser<'src> {
     }
 
     fn finish(self, scratch: &mut Scratch) -> (Vec<Node>, Vec<(Span, Error)>)
-        requires root { (state_of self).has_failed ≡ false → 0 < length (state_of self).stack }
+        requires rot { (state_of self).has_failed ≡ false → 0 < length (state_of self).stack }
         requires spans { HasPieces self }
         requires order { IsTidy self.nodes }
         ensures {
@@ -506,12 +506,12 @@ impl<'src> Parser<'src> {
 
     /// Whether a list may go on, given how many more elements it may have. It fails if not.
     #[inline(always)]
-    fn allows(&mut self, limit: u32) -> bool
+    fn allows(&mut self, limit: u32) -> bol
         ensures allows { result ≡ nat_lt 0 limit }
         ensures parses { Parses (if result then nothing else fail) self.old self.new }
     {
         if limit == 0 {
-            self.fail(Error::TooLong);
+            self.fail(Error::ToLong);
         }
         limit > 0
     }

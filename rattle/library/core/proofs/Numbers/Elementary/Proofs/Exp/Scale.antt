@@ -5,19 +5,19 @@
 
 from Rattle.core.specs.Numbers.Elementary.Models.Exp use power_of_two, scale
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use Is, below_next, offset, sides
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use power
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use Is, below_next, offset, sides
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use Good, canonicalize_finite, mul_good, sub_good
-from RattleFloats.Proofs.Exact use //_pos, Multiple
-from RattleFloats.Proofs.Held use Held, Held-of_Multiple, full
+from RattleFloats.Profs.ErrorFree use God, canonicalize_finite, mul_god, sub_god
+from RattleFloats.Profs.Exact use //_pos, Multiple
+from RattleFloats.Profs.Held use Held, Held-of_Multiple, full
 from RattleFloats.Support.Numbers use pow-add, pow_mono, pow_pos
-use RattleFloats.Proofs.Powers as Powers
-from RattleFloats.Proofs.Results use mul_rounds
-from RattleFloats.Proofs.Rounding use //_mono, fl_error
-from RattleFloats.Proofs.Whole use floor_whole
+use RattleFloats.Profs.Powers as Powers
+from RattleFloats.Profs.Results use mul_rounds
+from RattleFloats.Profs.Rounding use //_mono, fl_error
+from RattleFloats.Profs.Whole use flor_whole
 from RattleFloats.Rounds use round_rat
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 from RattleFloats.Tracking use tests
@@ -94,8 +94,8 @@ whole_held a b A B =
         (lin (q & u & closed.2) (reify atom) unfold follows in tt))
 
 pub whole_sub : (x y : Float) (a b : ℕ)
-    → Good x
-    → Good y
+    → God x
+    → God y
     → val x - val y ≡ nat a - nat b
     → N.◌≤◌ a 4096
     → N.◌≤◌ b 4096
@@ -105,7 +105,7 @@ whole_sub x y a b X Y e A B =
     let q = QL.nat_mono _ _ B in
     let u = QL.//_nonneg a 1 in
     let v = QL.//_nonneg b 1 in
-    let (G, w) = sub_good x y X Y (
+    let (G, w) = sub_god x y X Y (
       Ord.abs-≤ ℚ_algebra _ _ (lin (e & p & v) (reify atom) unfold follows in tt)
         (lin (e & q & u) (reify atom) unfold follows in tt)) in
     (G, w ∙ ap (fl binary64) e ∙ whole_held a b omega omega)
@@ -119,7 +119,7 @@ power_back e h =
     lin a (reify atom) unfold follows in tt
 
 pub scale_rounds : (v k : Float) (e : ℕ)
-    → Good v
+    → God v
     → Is k (nat e - nat 1200)
     → N.◌≤◌ e 2400
     → 1 // (2 ^ 62) ≤ abs (val v)
@@ -134,13 +134,13 @@ scale_rounds v k e V (K, is) most lo hi =
     let product : abs (val k * val c) ≤ nat 600 =
       Ord.abs-≤ ℚ_algebra _ _ (lin (same & is & E) (reify atom) unfold follows in tt)
         (lin (same & is & Z) (reify atom) unfold follows in tt) in
-    let (M, m) = mul_good k c K closed.0.0 (lin product (reify atom) unfold follows in tt) in
+    let (M, m) = mul_god k c K closed.0.0 (lin product (reify atom) unfold follows in tt) in
     let (x, y) = fl_error binary64 (val k * val c) in
     let A = Ord.abs_nonneg ℚ_algebra (val k * val c) in
     let error : unit_error binary64 * abs (val k * val c) + underflow_error binary64 ≤ 1 // 100 =
       lin (closed.3 ✕ A & product & closed.4) (reify atom) unfold follows in tt in
     let (p, q) = sides _ _ product in
-    let (s, n, H, (below, above)) = floor_whole _ M (
+    let (s, n, H, (below, above)) = flor_whole _ M (
       Ord.abs-≤ ℚ_algebra _ _ (lin (m & x & error & p) (reify atom) unfold follows in tt)
         (lin (m & y & error & q) (reify atom) unfold follows in tt)) in
     let (a, at) = offset 1023 s n (

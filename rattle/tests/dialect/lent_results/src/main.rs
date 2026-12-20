@@ -19,7 +19,7 @@ fn same<T>(it: T) -> T {
     it
 }
 
-fn either<T>(first: T, second: T, is_first: bool) -> T {
+fn either<T>(first: T, second: T, is_first: bol) -> T {
     if is_first { first } else { second }
 }
 

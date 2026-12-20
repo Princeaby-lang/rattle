@@ -33,7 +33,7 @@ use syntax::{Bound, FieldKind, Fields, ItemKind as Written};
 use types::proved::Inference;
 use types::{
     Definition, DropUse, Field, Form, Generics, Head, IntTy, Interner, Item, ItemKind, LangItem,
-    Origin, ProofView, Scalar, Ty, Variance, Variant, Visibility,
+    Origin, ProfView, Scalar, Ty, Variance, Variant, Visibility,
 };
 
 /// The type with its parameters and no variants, which is enough to mention it.
@@ -69,7 +69,7 @@ fn outline<'a>(
     types: &mut Inference,
     entry: &Declared<'a>,
     source: WrittenType<'a>,
-    has_bounds: bool,
+    has_bounds: bol,
 ) -> Outcome<Item>
     requires { HasTraits definitions.now.items }
     ensures keeps { IfOk result (λ it. it.path.id ≡ entry.now.path.id) }
@@ -86,7 +86,7 @@ fn outline_without_stage<'a>(
     types: &mut Inference,
     entry: &Declared<'a>,
     source: WrittenType<'a>,
-    has_bounds: bool,
+    has_bounds: bol,
 ) -> Outcome<Item>
     requires { HasTraits definitions.now.items }
     ensures keeps { IfOk result (λ it. it.path.id ≡ entry.now.path.id) }
@@ -96,7 +96,7 @@ fn outline_without_stage<'a>(
     let keys = keys_of(&mut scope, entry)?;
     let written = declare_generics(&mut scope, types, entry, source, &keys)?;
     let (mut table, generics) = scope.export(types);
-    let mut it = definition(&mut scope, entry, ProofView::Plain, Vec::new())?;
+    let mut it = definition(&mut scope, entry, ProfView::Plain, Vec::new())?;
     // Its derived impls assume these, and come before its fields.
     if has_bounds || scope.may_name_family(types) {
         scope.enter_type(types, entry.path.id());
@@ -105,7 +105,7 @@ fn outline_without_stage<'a>(
     finish_type(definitions.items(), entry, table, generics, it)
 }
 
-fn with_stage(item: Item, has_stage: bool, stage: u64) -> Item
+fn with_stage(item: Item, has_stage: bol, stage: u64) -> Item
     ensures keeps { result.path.id ≡ item.path.id }
     ensures names { (items : _) → HasItsTraits items item → HasItsTraits items result }
 {
@@ -138,7 +138,7 @@ pub(crate) fn type_with_fields<'a>(
     let mut builder = Variants {
         scope,
         table,
-        meaning: ProofView::Plain,
+        meaning: ProfView::Plain,
         variants: Vec::new(),
     };
     let tag = tag_of(entry)?;
@@ -213,7 +213,7 @@ pub(super) fn finish_type(
     finish(items, entry, table, generics, ItemKind::Type(definition))
 }
 
-fn may_gain_variants(entry: &Declared<'_>) -> bool {
+fn may_gain_variants(entry: &Declared<'_>) -> bol {
     matches!(entry.item.kind(), Written::Enum(_)) && is_non_exhaustive(entry.item.attributes())
 }
 
@@ -241,7 +241,7 @@ fn add_default_only<'a>(
     scope: &mut Scope<'a>,
     written: &Bounds<'a>,
     keys: &[ItemId],
-    has_ghosts: bool,
+    has_ghosts: bol,
     definition: &mut Definition,
 ) -> Outcome<()>
     ensures keeps { Stays scope.old scope.new }
@@ -253,7 +253,7 @@ fn add_default_only<'a>(
     let bounded = possible_keys(scope, written)?;
     for &id in bounded.iter().chain(keys) {
         if !(bounded.contains(&id) && keys.contains(&id))
-            && scope.definitions().only_chooses_code(id)
+            && scope.definitions().only_choses_code(id)
         {
             definition.add_default_only(id);
         }
@@ -267,7 +267,7 @@ fn add_default_only<'a>(
     Ok(())
 }
 
-fn any_is_unnamable(items: &types::Items, traits: &[ItemId]) -> bool {
+fn any_is_unnamable(items: &types::Items, traits: &[ItemId]) -> bol {
     for &id in traits {
         if matches!(items.find(id), Some(item) if !item.takes_named_impls()) {
             return true;
@@ -276,7 +276,7 @@ fn any_is_unnamable(items: &types::Items, traits: &[ItemId]) -> bool {
     false
 }
 
-pub(crate) fn has_ghost_fields(item: syntax::Item<'_>) -> bool {
+pub(crate) fn has_ghost_fields(item: syntax::Item<'_>) -> bol {
     match item.kind() {
         Written::Struct(it) => has_a_ghost(it.fields()),
         Written::Enum(it) => {
@@ -292,7 +292,7 @@ pub(crate) fn has_ghost_fields(item: syntax::Item<'_>) -> bool {
     }
 }
 
-fn has_a_ghost(fields: Fields<'_>) -> bool {
+fn has_a_ghost(fields: Fields<'_>) -> bol {
     if let Fields::Tuple(list) | Fields::Named(list) = fields {
         for index in 0..list.len() {
             if let FieldKind::Ghost { .. } = list.element(index).kind() {
@@ -325,7 +325,7 @@ pub(crate) fn assume_for_layout<'a>(
     types: &mut Inference,
     written: &Bounds<'a>,
     keys: &[ItemId],
-    skips_unfinished: bool,
+    skips_unfinished: bol,
 ) -> Outcome<()>
     requires ready { IsReady scope.old types.old }
     requires written { HasSubjects types.old.table written.now }
@@ -340,7 +340,7 @@ pub(crate) fn assume_for_layout<'a>(
     scope.assume_all(types, kept)
 }
 
-fn is_unfinished<'a>(scope: &mut Scope<'a>, bound: Bound<'a>) -> bool
+fn is_unfinished<'a>(scope: &mut Scope<'a>, bound: Bound<'a>) -> bol
     ensures { Stays scope.old scope.new }
 {
     let Bound::Trait { path, .. } = bound else {
@@ -355,7 +355,7 @@ pub(super) fn is_assumed<'a>(
     scope: &mut Scope<'a>,
     bound: Bound<'a>,
     keys: &[ItemId],
-) -> Outcome<bool>
+) -> Outcome<bol>
     ensures { Stays scope.old scope.new }
 {
     let Bound::Trait {
@@ -370,7 +370,7 @@ pub(super) fn is_assumed<'a>(
     Ok(keys.contains(&id) || at(path.span(), scope.definitions().shapes_types(id))?)
 }
 
-/// A body that names the type has to meet these too.
+/// A body that names the type has to meet these to.
 fn other_bounds<'a>(
     scope: &mut Scope<'a>,
     types: &mut Inference,
@@ -451,7 +451,7 @@ fn assume_as_impl<'a>(
 fn definition<'a>(
     scope: &mut Scope<'a>,
     entry: &Declared<'a>,
-    meaning: ProofView,
+    meaning: ProfView,
     variants: Vec<Variant>,
 ) -> Outcome<Definition>
     ensures keeps { Stays scope.old scope.new }
@@ -496,7 +496,7 @@ fn marked_default(definitions: &Definitions, entry: &Declared<'_>) -> Outcome<Op
     Ok(marked)
 }
 
-fn derives_default(definitions: &Definitions, id: ItemId) -> bool {
+fn derives_default(definitions: &Definitions, id: ItemId) -> bol {
     let items = definitions.items();
     let Some(default) = items.lang(LangItem::Default) else {
         return false;
@@ -508,7 +508,7 @@ fn derives_default(definitions: &Definitions, id: ItemId) -> bool {
         .any(|&it| is_derived(items.find(it)))
 }
 
-fn is_derived(found: Option<&Item>) -> bool {
+fn is_derived(found: Option<&Item>) -> bol {
     matches!(found, Some(item) if matches!(item.kind(), ItemKind::Impl(it) if it.origin() == Origin::Derived))
 }
 
@@ -517,7 +517,7 @@ struct Variants<'a> {
     scope: Scope<'a>,
 
     table: Interner,
-    meaning: ProofView,
+    meaning: ProfView,
     variants: Vec<Variant>,
 }
 
@@ -625,7 +625,7 @@ impl<'a> Variants<'a> {
         name: &str,
         written: Fields<'a>,
         attributes: Attributes<'a>,
-        is_in_enum: bool,
+        is_in_enum: bol,
     ) -> Outcome<()>
         requires ready { IsReady self.old.scope types.old }
         requires variants { HasVariants self.old.table.table self.old.variants }
@@ -662,7 +662,7 @@ impl<'a> Variants<'a> {
                     ty: written,
                 } = list.element(index).kind()
                 else {
-                    self.meaning = ProofView::Modeled;
+                    self.meaning = ProfView::Modeled;
                     continue;
                 };
 
@@ -689,7 +689,7 @@ impl<'a> Variants<'a> {
 
     fn complete_in(&self, attributes: Attributes<'_>) -> Visibility {
         if is_non_exhaustive(attributes) {
-            Visibility::Within(self.scope.definitions().names().root())
+            Visibility::Within(self.scope.definitions().names().rot())
         } else {
             Visibility::Public
         }
@@ -721,7 +721,7 @@ impl<'a> Variants<'a> {
         }
     }
 
-    fn visibility(&self, written: syntax::Visibility<'_>, is_in_enum: bool) -> Option<Visibility> {
+    fn visibility(&self, written: syntax::Visibility<'_>, is_in_enum: bol) -> Option<Visibility> {
         match written {
             syntax::Visibility::Private if is_in_enum => Some(Visibility::Public),
             _ if is_in_enum => None,

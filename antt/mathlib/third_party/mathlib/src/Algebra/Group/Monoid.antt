@@ -35,7 +35,7 @@ from mathlib.Core.Data.Zero use npow_rec, nsmul_rec
 from mathlib.Core.Prelude use cond
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Add, Add-coded, Bool, Coded, El, Enc, Mere, Mul, Mul-coded, One, One-coded, Pow, SMul, U, Zero,
+    Add, Add-coded, Bol, Coded, El, Enc, Mere, Mul, Mul-coded, One, One-coded, Pow, SMul, U, Zero,
     Zero-coded, ap, back, by_prf, codes, dec, enc, eqv, false, fun_ext, fun_ext⁻, in_eq, in_refl,
     law, mere, obtain, or_elim, or_inl, or_inr, out_eq, recode, refl, subst, suc, suppose_not, sym,
     true, zero, Ω, ℕ, ℕ#, ∀ᵖ, ∃, ∃ᵖ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌^ₙ◌, ◌^◌, ◌•◌, ◌→ᵖ◌, ◌↔◌, ◌∙◌, ◌∧ᵖ◌, ◌∨ᵖ◌,
@@ -57,7 +57,7 @@ mod One where
 mod Zero where
   pub from mathlib.Base.Notation.Zero use coded
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Path where
@@ -311,12 +311,12 @@ pub mod AddZeroClass where
     pub ext : ◌+◌ ⦃i = m₁.to_add⦄ ≡ ◌+◌ ⦃i = m₂.to_add⦄ → m₁ ≡ m₂
     ext h =
         let e : m₁.to_zero ≡ m₂.to_zero =
-          Root.Path.shut
-            let e' : 𝟘 ⦃i = m₁.to_zero⦄ ≡ 𝟘 ⦃i = m₂.to_zero⦄ = Root.Path.shut (
+          Rot.Path.shut
+            let e' : 𝟘 ⦃i = m₁.to_zero⦄ ≡ 𝟘 ⦃i = m₂.to_zero⦄ = Rot.Path.shut (
                 sym (rw h (zero-add ⦃i = m₂⦄ (𝟘 ⦃i = m₁.to_zero⦄)))
                 ∙ add-zero ⦃i = m₁⦄ (𝟘 ⦃i = m₂.to_zero⦄)) in
               λ i. record { zero = e' i } in
-        let e' : m₁.to_add ≡ m₂.to_add = Root.Path.shut λ i. record { add = h i } in
+        let e' : m₁.to_add ≡ m₂.to_add = Rot.Path.shut λ i. record { add = h i } in
         λ i. record {
           to_zero = e i;
           to_add = e' i;
@@ -332,12 +332,12 @@ pub mod MulOneClass where
     pub ext : ◌*◌ ⦃i = m₁.to_mul⦄ ≡ ◌*◌ ⦃i = m₂.to_mul⦄ → m₁ ≡ m₂
     ext h =
         let e : m₁.to_one ≡ m₂.to_one =
-          Root.Path.shut
-            let e' : 𝟙 ⦃i = m₁.to_one⦄ ≡ 𝟙 ⦃i = m₂.to_one⦄ = Root.Path.shut (
+          Rot.Path.shut
+            let e' : 𝟙 ⦃i = m₁.to_one⦄ ≡ 𝟙 ⦃i = m₂.to_one⦄ = Rot.Path.shut (
                 sym (rw h (one-mul ⦃i = m₂⦄ (𝟙 ⦃i = m₁.to_one⦄)))
                 ∙ mul-one ⦃i = m₁⦄ (𝟙 ⦃i = m₂.to_one⦄)) in
               λ i. record { one = e' i } in
-        let e' : m₁.to_mul ≡ m₂.to_mul = Root.Path.shut λ i. record { mul = h i } in
+        let e' : m₁.to_mul ≡ m₂.to_mul = Rot.Path.shut λ i. record { mul = h i } in
         λ i. record {
           to_one = e i;
           to_mul = e' i;
@@ -377,7 +377,7 @@ pub mod IsUnital where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsUnital A)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (is_unital : El (∃ᵖ λ (u : A). ∀ᵖ λ (x : A). u * x ≡ᵖ x ∧ᵖ x * u ≡ᵖ x)) → IsUnital A
     mk is_unital = record { is_unital' = is_unital }
@@ -411,7 +411,7 @@ pub mod IsNotUnital where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsNotUnital A)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (is_not_unital : (u : A) → El (∃ᵖ λ (x : A). u * x ≢ᵖ x ∨ᵖ x * u ≢ᵖ x)) → IsNotUnital A
     mk is_not_unital = record { is_not_unital' = is_not_unital }
@@ -447,18 +447,18 @@ mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃mulA : Mul A⦄ where
 
 pub mod IsUnital where
   mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃mulA : Mul A⦄ ⦃uniA : IsUnital A⦄ where
-    pub to_mul_one_class-one-mul : (a : A) → Exists.choose (enc (is_unital {A = A})) * a ≐ a
-    to_mul_one_class-one-mul a = Exists.choose_spec (enc (is_unital {A = A})) ⬝ a ⬝₀
+    pub to_mul_one_class-one-mul : (a : A) → Exists.chose (enc (is_unital {A = A})) * a ≐ a
+    to_mul_one_class-one-mul a = Exists.chose_spec (enc (is_unital {A = A})) ⬝ a ⬝₀
 
-    pub to_mul_one_class-mul-one : (a : A) → a * Exists.choose (enc (is_unital {A = A})) ≐ a
-    to_mul_one_class-mul-one a = Exists.choose_spec (enc (is_unital {A = A})) ⬝ a ⬝₁
+    pub to_mul_one_class-mul-one : (a : A) → a * Exists.chose (enc (is_unital {A = A})) ≐ a
+    to_mul_one_class-mul-one a = Exists.chose_spec (enc (is_unital {A = A})) ⬝ a ⬝₁
 
     -- A unital magma is `MulOneClass`.
     --
-    -- This constructor is primarily intended to be used within proofs.
+    -- This constructor is primarily intended to be used within profs.
     abbrev pub to_mul_one_class : MulOneClass A
     to_mul_one_class = record {
-      to_one = record { one = Exists.choose (enc (is_unital {A = A})) };
+      to_one = record { one = Exists.chose (enc (is_unital {A = A})) };
       to_mul = mulA;
       one_mul' = to_mul_one_class-one-mul;
       mul_one' = to_mul_one_class-mul-one;
@@ -661,7 +661,7 @@ mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
                 (a + x))
               (x + x)
 
-      fin : (b : Bool) (j : ℕ)
+      fin : (b : Bol) (j : ℕ)
           → j ≢ 0
           → (a x : M) → cond b (a + x) a + nsmul_rec' j (x + x) ≡ a + nsmul_rec' (Nat.bit b j) x
       fin false j hj a x = ap (a +◌) (sym (nsmul_rec'-two-add j x))
@@ -671,7 +671,7 @@ mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
           ∙ add_assoc a x (nsmul_rec' (2 * j) x)
           ∙ ap (a +◌) (nsmul_rec'-add_comm nz2 x ∙ sym (nsmul_rec'-succ nz2 x))
 
-      step : (b : Bool) (j : ℕ)
+      step : (b : Bol) (j : ℕ)
           → j ≢ 0
           → (j ≢ 0 → (a x : M) → nsmul_bin_rec-go j a x ≡ a + nsmul_rec' j x)
           → (a x : M) → nsmul_bin_rec-go (Nat.bit b j) a x ≡ a + nsmul_rec' (Nat.bit b j) x
@@ -705,7 +705,7 @@ mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
       tw zero h = absurd (h refl)
       tw (suc j) _ = λ e. subst isz (rw Nat.mul-succ at e) tt
 
-      E : (b : Bool) (j : ℕ)
+      E : (b : Bol) (j : ℕ)
           → (j ≡ 0 → b ≡ true)
           → (a x : M)
           → npow_bin_rec-go (Nat.bit b j) a x ≡ npow_bin_rec-go j (cond b (a * x) a) (x * x)
@@ -721,7 +721,7 @@ mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
               y)
             z
 
-      fin : (b : Bool) (j : ℕ)
+      fin : (b : Bol) (j : ℕ)
           → j ≢ 0
           → (a x : M) → cond b (a * x) a * npow_rec' j (x * x) ≡ a * npow_rec' (Nat.bit b j) x
       fin false j hj a x = ap (a *◌) (sym (npow_rec'-two-mul j x))
@@ -732,7 +732,7 @@ mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
               ∙ npow_rec'-mul_comm (tw j hj) x
               ∙ sym (npow_rec'-succ (tw j hj) x))
 
-      st : (b : Bool) (j : ℕ)
+      st : (b : Bol) (j : ℕ)
           → j ≢ 0
           → ((y z : M) → npow_bin_rec-go j y z ≡ y * npow_rec' j z)
           → (a x : M) → npow_bin_rec-go (Nat.bit b j) a x ≡ a * npow_rec' (Nat.bit b j) x
@@ -1388,7 +1388,7 @@ pub mod IsDedekindFiniteAddMonoid where
 pub mod IsUnital where
   -- A unital semigroup is a monoid.
   --
-  -- This constructor is primarily intended to be used within proofs.
+  -- This constructor is primarily intended to be used within profs.
   abbrev pub to_monoid {ℓ} :
       {A : Type ℓ} ⦃cA : Coded A⦄ ⦃sgA : Semigroup A⦄ ⦃uniA : IsUnital A⦄ → Monoid A
   to_monoid {A} ⦃sgA⦄ =
@@ -1476,7 +1476,7 @@ pub mod IsAddTorsionFree where
 --
 -- For more information, see this mathoverflow answer: https://mathoverflow.net/a/377268/95685
 --
--- `IsMulTorsionFree` is weaker than `HasUniqueRoots` for general monoids, but equivalent to it for
+-- `IsMulTorsionFree` is weaker than `HasUniqueRots` for general monoids, but equivalent to it for
 -- commutative ones.
 pub record IsMulTorsionFree {ℓ} (M : Type ℓ) ⦃mM : Monoid M⦄ : Type ℓ where
   pub eq_of_pow_eq_pow_of_commute' :
@@ -1561,35 +1561,35 @@ pub mod HasUniqueDiv where
     pub iffᵖ : HasUniqueDivᵖ M ≡ ∀ᵖ λ (n : ℕ). n ≢ᵖ 0 →ᵖ Injectiveᵖ λ (a : M). n • a
     iffᵖ = eqv iff
 
--- A monoid has unique roots if exponentiation by every non-zero element `n : ℕ` is injective.
--- This is the uniqueness counterpart to `RootableBy` which asserts existence.
+-- A monoid has unique rots if exponentiation by every non-zero element `n : ℕ` is injective.
+-- This is the uniqueness counterpart to `RotableBy` which asserts existence.
 --
--- `HasUniqueRoots` is stronger than `IsMulTorsionFree` for general monoids, but equivalent to it
+-- `HasUniqueRots` is stronger than `IsMulTorsionFree` for general monoids, but equivalent to it
 -- for commutative ones.
-pub record HasUniqueRoots {ℓ} (M : Type ℓ) ⦃mM : Monoid M⦄ : Type 0 where
+pub record HasUniqueRots {ℓ} (M : Type ℓ) ⦃mM : Monoid M⦄ : Type 0 where
   pub pow_left_injective' : (n : ℕ) → n ≢ 0 → Injective λ (a : M). a ^ n
 
-abbrev pub HasUniqueRootsᵖ {ℓ} : (M : Type ℓ) ⦃mM : Monoid M⦄ → Ω
-HasUniqueRootsᵖ M = ⟪ HasUniqueRoots M ⟫
+abbrev pub HasUniqueRotsᵖ {ℓ} : (M : Type ℓ) ⦃mM : Monoid M⦄ → Ω
+HasUniqueRotsᵖ M = ⟪ HasUniqueRots M ⟫
 
-pub mod HasUniqueRoots where
+pub mod HasUniqueRots where
   mod _ {ℓ} {M : Type ℓ} ⦃mM : Monoid M⦄ where
-    instance abbrev pub encodes : Enc (HasUniqueRoots M)
+    instance abbrev pub encodes : Enc (HasUniqueRots M)
     encodes = by_prf λ x _ _. x
 
-    pub mk : (pow_left_injective : (n : ℕ) → n ≢ 0 → Injective λ (a : M). a ^ n) → HasUniqueRoots M
+    pub mk : (pow_left_injective : (n : ℕ) → n ≢ 0 → Injective λ (a : M). a ^ n) → HasUniqueRots M
     mk pow_left_injective = record { pow_left_injective' = pow_left_injective }
 
-pub from HasUniqueRoots use encodes as HasUniqueRoots-encodes
+pub from HasUniqueRots use encodes as HasUniqueRots-encodes
 
 pub pow_left_Injective {ℓ} :
-    {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Monoid M⦄ ⦃i : HasUniqueRoots M⦄ {n : ℕ} (hn : n ≢ 0)
+    {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Monoid M⦄ ⦃i : HasUniqueRots M⦄ {n : ℕ} (hn : n ≢ 0)
     → Injective λ (a : M). a ^ n
 pow_left_Injective ⦃i⦄ {n} hn = i.pow_left_injective' n hn
 
-pub mod HasUniqueRoots where
+pub mod HasUniqueRots where
   pub iff {ℓ} : (M : Type ℓ) ⦃cM : Coded M⦄ ⦃mM : Monoid M⦄
-      → HasUniqueRoots M ↔ ((n : ℕ) → n ≢ 0 → Injective λ (a : M). a ^ n)
+      → HasUniqueRots M ↔ ((n : ℕ) → n ≢ 0 → Injective λ (a : M). a ^ n)
   iff M = (λ h. h.pow_left_injective', mk)
 
 instance pub is_add_torsion_free_ofhas_unique_div {ℓ} :
@@ -1598,10 +1598,10 @@ unfolding Injectiveᵖ
 is_add_torsion_free_ofhas_unique_div M ⦃udM⦄ =
     IsAddTorsionFree.mk λ n hn a b _ e. udM.nsmul_right_injective' n hn ⬝ a ⬝ b ⬝ in_eq e
 
-instance pub is_mul_torsion_free_of_has_unique_roots {ℓ} :
-    (M : Type ℓ) ⦃mM : Monoid M⦄ ⦃urM : HasUniqueRoots M⦄ → IsMulTorsionFree M
+instance pub is_mul_torsion_free_of_has_unique_rots {ℓ} :
+    (M : Type ℓ) ⦃mM : Monoid M⦄ ⦃urM : HasUniqueRots M⦄ → IsMulTorsionFree M
 unfolding Injectiveᵖ
-is_mul_torsion_free_of_has_unique_roots M ⦃urM⦄ =
+is_mul_torsion_free_of_has_unique_rots M ⦃urM⦄ =
     IsMulTorsionFree.mk λ n hn a b _ e. urM.pow_left_injective' n hn ⬝ a ⬝ b ⬝ in_eq e
 
 -- An additive commutative monoid is an additive monoid with commutative `◌+◌`.

@@ -15,7 +15,7 @@ from RattleOwnership.Stored.World {𝓁} use loans
 from RattleTyping.Loans {𝓁} use Key, Loans
 from RattleTyping.Rules.Marks {𝓁} use guarded
 from RattleTyping.Scalars {𝓁} use Wide
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -35,13 +35,13 @@ pub record Tie : Type 0 where
 
 -- A variable has several cases only after a rule has needed its ties apart, until the next join.
 pub record Case : Type 0 where
-  pub flags : List (ℕ × Bool)
+  pub flags : List (ℕ × Bol)
   pub ties : List Tie
   pub loans : Loans
 
 pub record Binding : Type 0 where
   pub kind : Kind
-  pub is_in_memory : Bool
+  pub is_in_memory : Bol
   pub cases : List Case
 
 pub data Housing : Type 0 where
@@ -70,13 +70,13 @@ pub record State : Type 0 where
 abbrev pub a_tie : (flag : ℕ) (excluded : List ℕ) (damage : Loans) → Tie
 a_tie flag excluded damage = record { flag = flag; excluded = excluded; damage = damage }
 
-abbrev pub tied_case : List (ℕ × Bool) → List Tie → Loans → Case
+abbrev pub tied_case : List (ℕ × Bol) → List Tie → Loans → Case
 tied_case flags ties loans = record { flags = flags; ties = ties; loans = loans }
 
-abbrev pub a_case : List (ℕ × Bool) → Loans → Case
+abbrev pub a_case : List (ℕ × Bol) → Loans → Case
 a_case flags = tied_case flags []
 
-abbrev pub binding : Kind → (is_in_memory : Bool) → List Case → Binding
+abbrev pub binding : Kind → (is_in_memory : Bol) → List Case → Binding
 binding it is_in_memory cases = record { kind = it; is_in_memory = is_in_memory; cases = cases }
 
 abbrev pub state : List Key → List (Variable × Binding) → State
@@ -172,14 +172,14 @@ pub data Elements : Type 0 where
   -- A `&[T]` in a local, which is copied at this kind. The cursor gets its start.
   of_slice : Variable → Kind → (count cursor : ℕ) → Elements
   -- A `&[T]` in memory, or a `&mut [T]` behind a `&`.
-  of_seen_slice : (is_mut : Bool) → Seen → (element_type count cursor : ℕ) → Elements
+  of_seen_slice : (is_mut : Bol) → Seen → (element_type count cursor : ℕ) → Elements
 
 -- A slice whose length is read.
 pub data Measured : Type 0 where
   -- A `&[T]` in a local, at this kind.
   copied_slice : Variable → Kind → Measured
   -- A `&[T]` in memory, or a `&mut [T]` behind a `&`. Its elements last for the region.
-  seen_slice : (is_mut : Bool) → Region → Seen → Measured
+  seen_slice : (is_mut : Bol) → Region → Seen → Measured
   -- Any other `&mut [T]`. Parts of its elements may be lent.
   lent_slice : Where → Measured
 
@@ -257,9 +257,9 @@ pub data Step : Type 0 where
   release_and_write : Where → Kind → Argument → Step
   -- `&mut *old`, as a move of `old`.
   pass_on : Variable → Kind → (old : Variable) → Step
-  set_flag : (owner : Variable) (flag : ℕ) → Bool → Step
+  set_flag : (owner : Variable) (flag : ℕ) → Bol → Step
   -- A step under a flag that is known to have this value.
-  under_flag : (owner : Variable) (flag : ℕ) → Bool → Step → Step
+  under_flag : (owner : Variable) (flag : ℕ) → Bol → Step → Step
   -- The place is full.
   drop_place : Where → DropCall → Step
   replace_place : Where → Kind → Argument → DropCall → Step
@@ -302,14 +302,14 @@ pub data Step : Type 0 where
   read_constant : Variable → Kind → (term : ℕ) → Step
   repeat_value : Variable → Kind → Argument → (count : Length) → Step
   -- A reference to an array, of the second kind, becomes a slice. The local gets the length.
-  to_slice : Variable → Kind → (is_mut : Bool) (reference : Variable) → Kind → (count : ℕ) → Step
+  to_slice : Variable → Kind → (is_mut : Bol) (reference : Variable) → Kind → (count : ℕ) → Step
   -- A reborrow of a slice in a local, which copies a shared one and moves any other.
-  copy_slice : Variable → Kind → (is_mut : Bool) (slice : Variable) (count cursor : ℕ) → Step
+  copy_slice : Variable → Kind → (is_mut : Bol) (slice : Variable) (count cursor : ℕ) → Step
   -- A reborrow, unique or shared, of the `&mut [T]` at a place, which has it back when the key ends.
-  lend_slice : Variable → Kind → (is_mut : Bool) → Key → Where → (count cursor : ℕ) → Step
+  lend_slice : Variable → Kind → (is_mut : Bol) → Key → Where → (count cursor : ℕ) → Step
   -- A reference to a `dyn` has the same steps as a slice, with a table in place of the count.
-  copy_dyn : Variable → Kind → (is_mut : Bool) (object : Variable) (table cursor : ℕ) → Step
-  lend_dyn : Variable → Kind → (is_mut : Bool) → Key → Where → (table cursor : ℕ) → Step
+  copy_dyn : Variable → Kind → (is_mut : Bol) (object : Variable) (table cursor : ℕ) → Step
+  lend_dyn : Variable → Kind → (is_mut : Bol) → Key → Where → (table cursor : ℕ) → Step
   read_dyn : Variable → Kind → Seen → (table cursor : ℕ) → Step
   follow_dyn :
       Variable
@@ -325,13 +325,13 @@ pub data Step : Type 0 where
   -- Ghost steps. Their paths have no code, and one that ends at a `&mut` in memory ends with `loaded`.
   break_invariant : Where → Step
   recall_invariant restore_invariant : (type : ℕ) → Where → Step
-  -- Its goal may assume the invariants of these fields, each with its type. The place is then lent for good.
+  -- Its goal may assume the invariants of these fields, each with its type. The place is then lent for god.
   seal_invariant : (type : ℕ) → Where → (fields : List (ℕ × ℕ)) → Step
   -- Each `&mut` above a broken invariant needs a guard, with the keys of its lifetime and those above it.
   guard_reference unguard_reference : List Key → Where → Step
   guard_slice unguard_slice : List Key → Where → Step
   -- An invariant that may be broken in one element may be in any, so these are about all of them.
-  recall_in_each restore_in_each : (type : ℕ) (is_slice : Bool) → Where → List Inward → Step
+  recall_in_each restore_in_each : (type : ℕ) (is_slice : Bol) → Where → List Inward → Step
   -- It asks once that an index is in bounds, as paths then need. A slice has no count.
   show_index : (index : Variable) (count : Option Length) → Where → Step
   release_part : Where → Step
@@ -356,15 +356,15 @@ Label = ℕ
 
 pub record Jump : Type 0 where
   pub label : Label
-  -- How many loops it leaves. A jump to a loop's head doesn't leave that loop.
-  pub loops : ℕ
-  pub is_to_head : Bool
+  -- How many lops it leaves. A jump to a lop's head doesn't leave that lop.
+  pub lops : ℕ
+  pub is_to_head : Bol
 
-abbrev pub to_join : Label → (loops : ℕ) → Jump
-to_join label loops = record { label = label; loops = loops; is_to_head = false }
+abbrev pub to_join : Label → (lops : ℕ) → Jump
+to_join label lops = record { label = label; lops = lops; is_to_head = false }
 
-abbrev pub to_head : Label → (loops : ℕ) → Jump
-to_head label loops = record { label = label; loops = loops; is_to_head = true }
+abbrev pub to_head : Label → (lops : ℕ) → Jump
+to_head label lops = record { label = label; lops = lops; is_to_head = true }
 
 -- A box's type mentions the hidden one, so it is built inside the scope, from the pointer.
 pub record Boxing : Type 0 where
@@ -443,7 +443,7 @@ mutual
     block : (body : Steps) → Label → (rest : Steps) → Steps
     scope : Variable → Kind → (body : Steps) → Label → (rest : Steps) → Steps
     opening : Opening → (body : Steps) → Label → (rest : Steps) → Steps
-    loop : (head : State) → Label → (body : Steps) → Steps
+    lop : (head : State) → Label → (body : Steps) → Steps
     in_task : TaskStep → (rest : Steps) → Steps
     -- These end a body. The rest of a statement that control can't get through is `unreachable`.
     close : Jump → Steps
@@ -466,9 +466,9 @@ mutual
     -- It stands for an `await` in the goals after that one's label, and is in no derivation.
     keep_polling : Await → TaskStep
     -- A poll that is ready sets the last state, and a drop doesn't.
-    leave_frame : (is_ready : Bool) → TaskStep
+    leave_frame : (is_ready : Bol) → TaskStep
 
-abbrev pub is_await : TaskStep → Bool
+abbrev pub is_await : TaskStep → Bol
 is_await = elim [ await _ _ ↦ true | _ ↦ false ]
 
 abbrev pub new_resident : TaskStep → Option Variable

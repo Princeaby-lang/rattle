@@ -18,9 +18,9 @@ from RattleMachine.World use
     written
 from RattleMemory.Memory use Memory, ThreadId, pointer_into, static
 from RattleMemory.Result use Result, done, require, required, ◌>>=◌ as and_with
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -50,21 +50,21 @@ word_after order o old = elim (written order o 4 old) [
   | none ↦ old
 ]
 
-abbrev pub is_defined_on : Endianness → AtomicOp → (old : Bytes) → Bool
+abbrev pub is_defined_on : Endianness → AtomicOp → (old : Bytes) → Bol
 is_defined_on order o old = not (needs_a_number o) || is_some (read_number order 4 old)
 
 abbrev pub location : Location
 location = record { block = 0; addresses = range 4096 4 }
 
-abbrev pub an_access : (writes : Bool) → Access
+abbrev pub an_access : (writes : Bol) → Access
 an_access writes = record { location = location; writes = writes; is_atomic = true }
 
 abbrev pub Harmless : List Access → Type 0
 Harmless accesses =
-    (writes : Bool) (view : View) (count : ℕ)
+    (writes : Bol) (view : View) (count : ℕ)
     → sees_conflicts view (an_access writes) count accesses ≡ true
 
-one_more : (a b : Bool) (view : View) (accesses : List Access) (count : ℕ)
+one_more : (a b : Bol) (view : View) (accesses : List Access) (count : ℕ)
     → sees_conflicts view (an_access b) count (accesses ++ [ an_access a ])
       ≡ sees_conflicts view (an_access b) count accesses
 one_more true b view [] count = refl
@@ -75,7 +75,7 @@ one_more a b view (old ∷ rest) count =
       (one_more a b view rest (count + 1))
 
 pub still_harmless :
-    (a : Bool) (accesses : List Access) → Harmless accesses → Harmless (accesses ++ [ an_access a ])
+    (a : Bol) (accesses : List Access) → Harmless accesses → Harmless (accesses ++ [ an_access a ])
 still_harmless a accesses h b view count = one_more a b view accesses count ∙ h b view count
 
 -- A world in which the word's latest write is `held`.
@@ -114,19 +114,19 @@ with_sleepers after h = record {
   bytes = h.bytes;
 }
 
-abbrev pub recorded : ThreadId → (writes : Bool) → History → History
+abbrev pub recorded : ThreadId → (writes : Bol) → History → History
 recorded me writes history = learn me (eqb (length history.accesses)) (record history {
   accesses = history.accesses ++ [ an_access writes ];
   messages = λ other. cond (writes && collide other location) [] (history.messages other);
 })
 
 mod _ {held : Bytes} {sleepers : List Sleeper} (h : Holds held sleepers) (me : ThreadId) where
-  abbrev pub acquired : (is_read : Bool) → History
+  abbrev pub acquired : (is_read : Bol) → History
   acquired is_read = record h.history {
     views = cond is_read (learn me h.latest.view h.history).views h.history.views;
   }
 
-  abbrev pub after_read : Bool → Holds held sleepers
+  abbrev pub after_read : Bol → Holds held sleepers
   after_read is_read = record {
     contents = h.contents;
     history = recorded me false (acquired is_read);
@@ -138,7 +138,7 @@ mod _ {held : Bytes} {sleepers : List Sleeper} (h : Holds held sleepers) (me : T
     bytes = h.bytes;
   }
 
-  abbrev after_write : Bool → (new : Bytes) → Holds (overwrite (range 0 4) new λ _. uninit) sleepers
+  abbrev after_write : Bol → (new : Bytes) → Holds (overwrite (range 0 4) new λ _. uninit) sleepers
   after_write is_read new =
       let history = recorded me true (acquired is_read) in
       let message : Message = record {
@@ -159,7 +159,7 @@ mod _ {held : Bytes} {sleepers : List Sleeper} (h : Holds held sleepers) (me : T
       }
 
   -- What `perform_atomic` computes to, given the parts of it that don't compute.
-  abbrev accessing : (is_read may : Bool) (all : List Message) (found : Message)
+  abbrev accessing : (is_read may : Bol) (all : List Message) (found : Message)
       → Option Bytes
       → Result (Bytes × World)
   accessing is_read may all found new =
@@ -187,7 +187,7 @@ mod _ {held : Bytes} {sleepers : List Sleeper} (h : Holds held sleepers) (me : T
                   })
         ]
 
-  unless_racing : {A : Type 0} (is_read writes : Bool) (k : History → Result A)
+  unless_racing : {A : Type 0} (is_read writes : Bol) (k : History → Result A)
       → and_with (RattleMachine.History.record_access me (an_access writes) (acquired is_read)) k
         ≡ k (recorded me writes (acquired is_read))
   unless_racing is_read writes k i =
@@ -196,7 +196,7 @@ mod _ {held : Bytes} {sleepers : List Sleeper} (h : Holds held sleepers) (me : T
           λ _. done (recorded me writes (acquired is_read)))
         k
 
-  accessed : (is_read may : Bool) (new : Option Bytes)
+  accessed : (is_read may : Bol) (new : Option Bytes)
       → (next : Holds
           (elim new [ some bytes ↦ overwrite (range 0 4) bytes λ _. uninit | none ↦ held ])
           sleepers)

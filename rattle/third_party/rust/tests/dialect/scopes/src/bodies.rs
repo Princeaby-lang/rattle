@@ -35,11 +35,11 @@ fn variables() {
 }
 
 fn labels() -> u8 {
-    'exit: loop {
+    'exit: lop {
         macro_rules! leave {
             () => { break 'exit 1 };
         }
-        'exit: loop {
+        'exit: lop {
             leave!();
         };
         return 2;

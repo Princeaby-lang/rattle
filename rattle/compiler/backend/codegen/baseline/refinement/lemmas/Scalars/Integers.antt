@@ -15,11 +15,11 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use
     fits-not, fits-wrap, to_bits-add, to_bits-mul, to_bits-neg, to_bits-sub, to_bits-wrap
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, extend
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, leb_ℤ, ltb_ℤ, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
+    eqb_ℤ, flor_div, leb_ℤ, ltb_ℤ, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
 from RattleLanguage.Bytes use in_range
 use RattleLanguage.Operators as Mir
 from RattleLanguage.Operators use bitwise
-from RattleLanguage.Proofs.Value use to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, i128, i64, u128, u64
 from RattleLanguage.Value use fits, from_bits, is_signed, to_bits, width
 from native.Bits use
@@ -27,7 +27,7 @@ from native.Bits use
     bit_or-mod-two-pow, bit_or-zero, bit_or_self, bit_xor-div-two-pow, bit_xor-mod-two-pow,
     bit_xor-two-pow-sub-one, bit_xor-zero, bit_xor_self, zero-bit_and, zero-bit_or, zero-bit_xor
 from native.Nat use div-le_self, mod-eq_of_lt, mod-le, mul-mod-mod
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
@@ -171,7 +171,7 @@ bitwise-to_word {f} laws ty a b is_sized a_fits b_fits =
 
 -- ## Operators that depend only on whether the type is signed
 
-abbrev pub FitsWord : (signed : Bool) → ℤ → Type 0
+abbrev pub FitsWord : (signed : Bol) → ℤ → Type 0
 FitsWord signed n = fits (cond signed i64 u64) n ≡ true
 
 pub fits_word : (ty : IntTy) (n : ℤ) → IsWordSized ty → fits ty n ≡ true → FitsWord (is_signed ty) n
@@ -179,63 +179,63 @@ fits_word u128 _ never _ = absurd never
 fits_word i128 _ never _ = absurd never
 fits_word _ n _ in_range = grind_qf
 
-pub equal-to_word : (signed : Bool) (a b : ℤ)
+pub equal-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → test_words Equal (to_word a) (to_word b) ≡ eqb_ℤ a b
 equal-to_word true a b a_fits b_fits = grind_qf
 equal-to_word false a b a_fits b_fits = grind_qf
 
-pub less-to_word : (signed : Bool) (a b : ℤ)
+pub less-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → test_words (cond signed Less Below) (to_word a) (to_word b) ≡ ltb_ℤ a b
 less-to_word true a b a_fits b_fits = grind_qf
 less-to_word false a b a_fits b_fits = grind_qf
 
-pub at_most-to_word : (signed : Bool) (a b : ℤ)
+pub at_most-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → test_words (cond signed LessOrEqual BelowOrEqual) (to_word a) (to_word b) ≡ leb_ℤ a b
 at_most-to_word true a b a_fits b_fits = grind_qf
 at_most-to_word false a b a_fits b_fits = grind_qf
 
-pub greater-to_word : (signed : Bool) (a b : ℤ)
+pub greater-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → test_words (cond signed Greater Above) (to_word a) (to_word b) ≡ ltb_ℤ b a
 greater-to_word true a b a_fits b_fits = grind_qf
 greater-to_word false a b a_fits b_fits = grind_qf
 
-pub at_least-to_word : (signed : Bool) (a b : ℤ)
+pub at_least-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → test_words (cond signed GreaterOrEqual AboveOrEqual) (to_word a) (to_word b) ≡ leb_ℤ b a
 at_least-to_word true a b a_fits b_fits = grind_qf
 at_least-to_word false a b a_fits b_fits = grind_qf
 
-abbrev pub shift_right : (signed : Bool) (word amount : ℕ) → ℕ
+abbrev pub shift_right : (signed : Bol) (word amount : ℕ) → ℕ
 shift_right signed word amount = cond signed (signed_shr word amount) (word / 2 ^ amount)
 
-pub shift_right-to_word : (signed : Bool) (a : ℤ) (amount : ℕ)
+pub shift_right-to_word : (signed : Bol) (a : ℤ) (amount : ℕ)
     → FitsWord signed a
-    → shift_right signed (to_word a) amount ≡ to_word (floor_div a (2 ^ amount))
+    → shift_right signed (to_word a) amount ≡ to_word (flor_div a (2 ^ amount))
 unfolding signed_shr
 shift_right-to_word true (pos m) amount a_fits = grind_qf (div-le_self m (2 ^ amount))
 shift_right-to_word true (negsuc m) amount a_fits = grind_qf (div-le_self m (2 ^ amount))
 shift_right-to_word false (pos m) amount a_fits = grind_qf (div-le_self m (2 ^ amount))
 shift_right-to_word false (negsuc m) amount a_fits = grind_qf
 
-abbrev pub quotient : (signed : Bool) (x y : ℕ) → ℕ
+abbrev pub quotient : (signed : Bol) (x y : ℕ) → ℕ
 quotient signed x y = cond signed (signed_div x y) (x / y)
 
-abbrev pub remainder : (signed : Bool) (x y : ℕ) → ℕ
+abbrev pub remainder : (signed : Bol) (x y : ℕ) → ℕ
 remainder signed x y = cond signed (signed_rem x y) (x % y)
 
-abbrev pub CanDivide : (signed : Bool) (x y : ℕ) → Type 0
+abbrev pub CanDivide : (signed : Bol) (x y : ℕ) → Type 0
 CanDivide signed x y = (¬ (y ≡ 0)) × (signed ≡ true → ¬ ((x ≡ 2 ^ 63) × (y ≡ negate 1)))
 
-pub can_divide-to_word : (signed : Bool) (a b : ℤ)
+pub can_divide-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → eqb_ℤ b (pos 0) ≡ false
@@ -245,7 +245,7 @@ can_divide-to_word true (negsuc m) (negsuc n) a_fits b_fits not_zero quotient_fi
 can_divide-to_word true (pos m) (pos n) a_fits b_fits not_zero quotient_fits = grind_qf
 can_divide-to_word _ _ _ a_fits b_fits not_zero quotient_fits = grind_qf
 
-pub quotient-to_word : (signed : Bool) (a b : ℤ)
+pub quotient-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → quotient signed (to_word a) (to_word b) ≡ to_word (a /ℤ b)
@@ -255,7 +255,7 @@ quotient-to_word signed (pos m) (negsuc n) a_fits b_fits = grind_qf (div-le_self
 quotient-to_word signed (negsuc m) (pos n) a_fits b_fits = grind_qf (div-le_self (suc m) n)
 quotient-to_word signed (negsuc m) (negsuc n) a_fits b_fits = grind_qf (div-le_self (suc m) (suc n))
 
-pub remainder-to_word : (signed : Bool) (a b : ℤ)
+pub remainder-to_word : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → remainder signed (to_word a) (to_word b) ≡ to_word (a %ℤ b)

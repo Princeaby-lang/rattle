@@ -26,9 +26,9 @@ from RattleLanguage.Types use Declarations
 from RattlePruning.Names use in_function
 from RattlePruning.Selections use by_body
 from RattlePruning.Vacated use
-    CanAlign, may_select, pointed_to, room_for, room_in, static_layout, zeros
+    CanAlign, may_select, pointed_to, rom_for, rom_in, static_layout, zeros
 from RattleTables.Table use IsIn, gather
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -57,13 +57,13 @@ IsStatic it declaration = as_static declaration ≡ some it
 abbrev pub AreDeclared : Declarations → List (Named Declaration) → Type 0
 AreDeclared program = Every λ (it : Named Declaration). Declares program it.id it.item
 
-pub record HasRoom (items : FixedItems) (it : Static) (room : ℕ) : Type 0 where
+pub record HasRom (items : FixedItems) (it : Static) (rom : ℕ) : Type 0 where
   pub each : (program : Declarations)
       → program.target ≡ x86_64
       → Includes program items
-      → (room ≡ room_in (static_layout program it)) × CanAlign (static_layout program it)
+      → (rom ≡ rom_in (static_layout program it)) × CanAlign (static_layout program it)
 
-mod _ (used : ℕ → Bool) where
+mod _ (used : ℕ → Bol) where
   pub record FunctionShows (it : Named Function) : Type 0 where
     pub names : used it.id ≡ true → All used (in_function (function_of it.item))
     pub statics : used it.id ≡ true → All (may_select used) (by_body (body_of it.item.body))
@@ -79,37 +79,37 @@ mod _ (used : ℕ → Bool) where
   hidden_in [] = 0
   hidden_in (it ∷ rest) = cond (used it.id) 0 1 + hidden_in rest
 
-  abbrev pub vacated : (room : ℕ) (has_hole : Bool) → List Static → List Static
+  abbrev pub vacated : (rom : ℕ) (has_hole : Bol) → List Static → List Static
   vacated _ _ [] = []
-  vacated room has_hole (it ∷ rest) =
-      cond (used it.id) it (zeros it.id (cond has_hole 0 room))
-      ∷ vacated room (not (used it.id) || has_hole) rest
+  vacated rom has_hole (it ∷ rest) =
+      cond (used it.id) it (zeros it.id (cond has_hole 0 rom))
+      ∷ vacated rom (not (used it.id) || has_hole) rest
 
-  abbrev pub holed : (has_hole : Bool) → List Static → Bool
+  abbrev pub holed : (has_hole : Bol) → List Static → Bol
   holed has_hole [] = has_hole
   holed has_hole (it ∷ rest) = holed (not (used it.id) || has_hole) rest
 
-  pub record Writes (room : ℕ) (before : Bool) (old new : List (Named Declaration)) (after : Bool)
+  pub record Writes (rom : ℕ) (before : Bol) (old new : List (Named Declaration)) (after : Bol)
       : Type 0 where
     pub types : selected as_type new ≡ selected as_type old
     pub impls : selected as_impl new ≡ selected as_impl old
     pub thread_locals : selected as_thread_local new ≡ selected as_thread_local old
-    pub statics : statics_of new ≡ vacated room before (statics_of old)
+    pub statics : statics_of new ≡ vacated rom before (statics_of old)
     pub has_hole : after ≡ holed before (statics_of old)
 
-  pub record WritesAll (room : ℕ) (before : Bool) (old new : List Crate) (after : Bool)
+  pub record WritesAll (rom : ℕ) (before : Bol) (old new : List Crate) (after : Bol)
       : Type 0 where
     pub rest : whole new ≡ record (whole old) { statics = (whole new).statics }
-    pub statics : (whole new).statics ≡ vacated room before (whole old).statics
+    pub statics : (whole new).statics ≡ vacated rom before (whole old).statics
     pub has_hole : after ≡ holed before (whole old).statics
 
-pub record Measures (items : FixedItems) (used : ℕ → Bool) (count room : ℕ)
-    (seen : List (Named Declaration)) (new_count new_room : ℕ) : Type 0 where
+pub record Measures (items : FixedItems) (used : ℕ → Bol) (count rom : ℕ)
+    (seen : List (Named Declaration)) (new_count new_rom : ℕ) : Type 0 where
   pub counts : new_count ≡ count + hidden_in used (statics_of seen)
   pub each : (program : Declarations)
       → program.target ≡ x86_64
       → Includes program items
-      → (new_room ≡ room + room_for program used (statics_of seen))
+      → (new_rom ≡ rom + rom_for program used (statics_of seen))
         × ((it : Static)
             → IsIn it (statics_of seen)
             → used it.id ≡ false

@@ -46,19 +46,19 @@ const MAX_CONSTANTS: u32 = CONSTANT - 2;
 
 #[derive(Drop)]
 pub struct Decoder {
-    /// A callee's position among its caller's terms, and how many loops are around the call.
+    /// A callee's position among its caller's terms, and how many lops are around the call.
     pub sites: Table<(u32, u32)>,
-    is_closed: bool,
-    is_supported: bool,
-    sleeps: bool,
-    asks: bool,
-    loops: u32,
+    is_closed: bol,
+    is_supported: bol,
+    sleeps: bol,
+    asks: bol,
+    lops: u32,
     targets: Table<u32>,
     mentioned: Table<TermId>,
     /// For each of the function's terms, whether it is used as a type.
-    is_type: Table<bool>,
+    is_type: Table<bol>,
     /// For each local, whether a statement may abort before it reads it.
-    is_read_late: Table<bool>,
+    is_read_late: Table<bol>,
     watch: Watch,
     mentions: Mentions,
 }
@@ -72,7 +72,7 @@ impl Decoder {
             is_supported: true,
             sleeps: false,
             asks: false,
-            loops: 0,
+            lops: 0,
             targets: Table::new(),
             mentioned: Table::new(),
             is_type: Table::new(),
@@ -123,7 +123,7 @@ where
 }
 
 #[never_panics]
-fn close_terms<'a>(terms: &mut Terms<'a>, function: &Function<'a>) -> bool
+fn close_terms<'a>(terms: &mut Terms<'a>, function: &Function<'a>) -> bol
     requires { HasTable terms.old }
     ensures steps {
         Steps terms.old terms.new λ declarations.
@@ -159,7 +159,7 @@ where
 }
 
 #[never_panics]
-fn can_keep(b: &Builder<'_>, d: &mut Decoder, parameter_count: u32, body: &Body<'_>) -> bool
+fn can_keep(b: &Builder<'_>, d: &mut Decoder, parameter_count: u32, body: &Body<'_>) -> bol
     ensures same { d.new ≡ record d.old { watch = d.new.watch } }
     ensures can { IsTrue result → CanKeep b.now d.old parameter_count (body_of body.now) }
     ensures short { length b.now.store.lists < 2 ^ 32 }
@@ -305,12 +305,12 @@ fn add_site(d: &mut Decoder, callee: TermId)
     ensures {
         d.new ≡ record d.old {
           mentioned = d.old.mentioned ++ [ callee ];
-          sites = d.old.sites ++ [ (length d.old.mentioned, d.old.loops) ];
+          sites = d.old.sites ++ [ (length d.old.mentioned, d.old.lops) ];
         }
     }
 {
     let position = d.mentioned.push(callee);
-    d.sites.push((position, d.loops));
+    d.sites.push((position, d.lops));
 }
 
 #[never_panics]

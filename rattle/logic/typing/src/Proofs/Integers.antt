@@ -8,34 +8,34 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 from RattleIntegers.Integer use
     eqb_ℤ, leb_ℤ, ltb_ℤ, modulo, neg_ℤ, negative, negative_part, negsuc, pos, positive_part, ℤ,
     ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, parts_of_eq
+from RattleIntegers.Profs.Integer use eq_of_parts, parts_of_eq
 from RattleLanguage.Bits use bit_at, count_places, from_places, rotated_right
 from RattleLanguage.Operators use
     bitwise, clamp, count_bits, exact, int_binary, rotated, unary_value, wrap
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Value use fits_iff, to_bits-lt
+from RattleLanguage.Profs.Value use fits_iff, to_bits-lt
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, UnaryOp, add, bit_and, bit_or, bit_xor, div, eq, ge, gt, le, lt, max, min, mul,
     ne, rem, saturating, strict, sub, wrapping
 from RattleLanguage.Value use
     Value, fits, from_bits, is_signed, max_value, min_value, to_bits, width
-from RattleSep.Proofs.Operators use from_places-lt
+from RattleSep.Profs.Operators use from_places-lt
 from RattleSep.Statements.Operands {𝓁} use same_bits
 from RattleSep.Statements.Scalars use minus_positive
-from RattleTyping.Proofs.Loans {𝓁} use each_of
+from RattleTyping.Profs.Loans {𝓁} use each_of
 from RattleTyping.Scalars {𝓁} use
     FitsIn, Ordered, in_order, integer_order, natural_order, on_integers, on_naturals
 from native.Bits use bit_and-le_left, bit_or-lt-two-pow, bit_xor-lt-two-pow
-from native.Bool use
+from native.Bol use
     eqb, eqb-eq-false_iff, eqb-eq-true_iff, leb-eq-false_iff, leb-eq-true_iff, ltb-eq-false_iff,
     ltb-eq-true_iff
 from native.Decide use dec_le
 from native.Nat use add-mod_right, div-le_self, mod-eq_of_lt
-from std.Bool use Bool, beq, cond, false, not, true, xor, ◌&&◌
+from std.Bol use Bol, beq, cond, false, not, true, xor, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-both_true : (a b : Bool) → a ≡ true → b ≡ true → (a && b) ≡ true
+both_true : (a b : Bol) → a ≡ true → b ≡ true → (a && b) ≡ true
 both_true a b p q i = p i && q i
 
 pub fits_if : (t : IntTy) (x : ℤ) → FitsIn t x → fits t x ≡ true
@@ -52,7 +52,7 @@ fits_in t x h =
 abbrev pub IsInteger : Option Value → IntTy → ℤ → Type 0
 IsInteger result t x = result ≡ some (Value.int t x)
 
-pub when_true : (b : Bool) (v : Value) → b ≡ true → only_if b v ≡ some v
+pub when_true : (b : Bol) (v : Value) → b ≡ true → only_if b v ≡ some v
 when_true b v e i = only_if (e i) v
 
 pub exact_if : (t : IntTy) (x : ℤ) → FitsIn t x → IsInteger (exact t x) t x
@@ -99,7 +99,7 @@ integer_arithmetic _ _ _ _ h = absurd h
 -- ---- Unsigned
 
 one_natural :
-    (test : Bool) (a b : ℕ) {n : ℕ} → cond test a b ≡ n → cond test (pos a) (pos b) ≡ pos n
+    (test : Bol) (a b : ℕ) {n : ℕ} → cond test a b ≡ n → cond test (pos a) (pos b) ≡ pos n
 one_natural true _ _ = ap pos
 one_natural false _ _ = ap pos
 
@@ -123,7 +123,7 @@ wrapped_difference limit x zero _ _ =
     sym (add-mod_right (x + 0) limit) ∙ ap (λ n. n % limit) equal
 wrapped_difference limit x (suc y) p q =
     let at_answer =
-      λ (b : Bool). modulo (cond b (pos (x - suc y)) (negsuc (suc y - suc x))) limit in
+      λ (b : Bol). modulo (cond b (pos (x - suc y)) (negsuc (suc y - suc x))) limit in
     elim (dec_le (suc y) x) [
       | yes h ↦
           let equal : x - suc y + limit ≡ x + limit - suc y = omega in
@@ -232,13 +232,13 @@ mod _ (t : IntTy) (unsigned : is_signed t ≡ false) where
       (λ i. some (Value.int t (from_bits t (limit - 1 - mod-eq_of_lt p i))))
       ∙ of_bits (limit - 1 - x) omega
 
-  pub natural_count : (test : (bits place : ℕ) → Bool) (x : ℕ)
+  pub natural_count : (test : (bits place : ℕ) → Bol) (x : ℕ)
       → x < 2 ^ width t
       → IsInteger (count_bits t (pos x) test) t (pos (count_places (width t) (test x)))
   natural_count test x p =
       λ i. some (Value.int t (pos (count_places (width t) (test (mod-eq_of_lt p i)))))
 
-  pub natural_permuted : (is_set : (bits place : ℕ) → Bool) (x : ℕ)
+  pub natural_permuted : (is_set : (bits place : ℕ) → Bol) (x : ℕ)
       → x < 2 ^ width t
       → IsInteger
           (some (Value.int t (from_bits t (from_places (width t) (is_set (to_bits t (pos x)))))))
@@ -265,15 +265,15 @@ mod _ (t : IntTy) (unsigned : is_signed t ≡ false) where
 
 -- ---- Comparisons
 
-pub not_is : (a b : Bool) → not a ≡ b → a ≡ not b
+pub not_is : (a b : Bol) → not a ≡ b → a ≡ not b
 not_is true b e = ap not e
 not_is false b e = ap not e
 
-pub xor_is : (a b : Bool) → xor a b ≡ not (beq a b)
+pub xor_is : (a b : Bol) → xor a b ≡ not (beq a b)
 unfolding xor
 xor_is a b = refl
 
-pub natural_compared : (op : BinaryOp) (answer : Bool) (x y : ℕ)
+pub natural_compared : (op : BinaryOp) (answer : Bol) (x y : ℕ)
     → (in_order natural_order op x y).result ≡ answer
     → Ordered ◌<◌ ◌≤◌ op answer x y
 natural_compared eq true x y e = (eqb-eq-true_iff x y).0 e
@@ -291,7 +291,7 @@ natural_compared ge false x y e = (leb-eq-false_iff y x).0 e
 natural_compared _ _ _ _ _ = tt
 
 -- Integers compare as these two sums do.
-by_sums : (op : BinaryOp) (answer : Bool) (x y : ℤ)
+by_sums : (op : BinaryOp) (answer : Bol) (x y : ℤ)
     → Ordered ◌<◌ ◌≤◌ op answer
         (positive_part x + negative_part y)
         (positive_part y + negative_part x)
@@ -310,7 +310,7 @@ by_sums ge true _ _ h = record { by_parts = h }
 by_sums ge false _ _ h = record { by_parts = h }
 by_sums _ _ _ _ _ = tt
 
-pub integer_compared : (op : BinaryOp) (answer : Bool) (x y : ℤ)
+pub integer_compared : (op : BinaryOp) (answer : Bol) (x y : ℤ)
     → (in_order integer_order op x y).result ≡ answer
     → Ordered ◌<ℤ◌ ◌≤ℤ◌ op answer x y
 integer_compared op answer x y e =
@@ -326,7 +326,7 @@ integer_compared op answer x y e =
 
 pub integer_comparison : (t : IntTy) (op : BinaryOp) (x y : ℤ)
     → let it = in_order integer_order op x y in
-      it.Defined → int_binary op t x y ≡ some (Value.bool it.result)
+      it.Defined → int_binary op t x y ≡ some (Value.bol it.result)
 integer_comparison _ eq _ _ _ = refl
 integer_comparison _ ne _ _ _ = refl
 integer_comparison _ lt _ _ _ = refl

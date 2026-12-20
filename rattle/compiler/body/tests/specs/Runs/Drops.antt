@@ -7,16 +7,16 @@
 from Prim.Native.Nat use ℕ
 from Rattle.body.specs.Syntax use
     Function, Place, Statement, arm, block, borrow, branch, constant, construct, copy, deref, drop,
-    exit, field, loop, method, move, operand, otherwise, read, replace, switch, take, unpack,
+    exit, field, lop, method, move, operand, otherwise, read, replace, switch, take, unpack,
     variable, write
 from Rattle.body.specs.Types use Ty, inferred, owning, reference, shared
 from Rattle.body_tests.specs.Build use arms, given, steps, with, ◌⇐◌
 from Rattle.body_tests.specs.Runs.Harness use
-    Does, Either, Guard, Loud, Pair, a, argument, b, bool, consume, done, either_drops, first,
+    Does, Either, Guard, Loud, Pair, a, argument, b, bol, consume, done, either_drops, first,
     guard_drops, guarded, left_of, log, logged, loud, loud_drops, pass, procedure, put, put_two,
     right_of, say, second, u8
 from RattleMachine.Machine use faulted
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl
 
@@ -25,7 +25,7 @@ Logs test with_flag without_flag =
     Does test true (logged with_flag) × Does test false (logged without_flag)
 
 abbrev test : (lets : List Ty) (dropped : List Place) → Statement → Function
-test lets dropped body = procedure [] bool lets dropped [ body ]
+test lets dropped body = procedure [] bol lets dropped [ body ]
 
 abbrev if_flag : List Statement → Statement
 if_flag body = branch (copy argument) (steps body) (steps [])
@@ -89,7 +89,7 @@ early_return :
       1 521
 early_return = ((refl, refl), (refl, refl))
 
--- let mut a = Loud(1); loop { let b; if !flag { break } b = Loud(2); drop(a); a = Loud(3); flag = false } say(5)
+-- let mut a = Loud(1); lop { let b; if !flag { break } b = Loud(2); drop(a); a = Loud(3); flag = false } say(5)
 two_turns :
     Logs
       (test [ Loud, Loud ] [ a, b ] (
@@ -98,12 +98,12 @@ two_turns :
           [ put a Loud (loud 1),
             block (
               steps
-                [ loop (
+                [ lop (
                     steps
                       [ with
                           [ 2 ]
                           [ branch (copy argument) (steps []) (steps [ drop b loud_drops, exit 1 ]),
-                            set b 2, consume a, set a 3, argument ⇐ operand (constant bool 0),
+                            set b 2, consume a, set a 3, argument ⇐ operand (constant bol 0),
                             drop b loud_drops ] ]) ]),
             say 5, drop a loud_drops ]))
       1253 51
@@ -189,7 +189,7 @@ conditional_owning_borrow :
     Logs
       (procedure
         [ reference inferred owning Loud ]
-        bool
+        bol
         [ Loud ]
         [ a ]
         [ with [ 1 ] [ put a Loud (loud 1), if_flag [ give_away ], say 5, drop a loud_drops ] ])
@@ -260,7 +260,7 @@ reading_after_a_scope_faults :
     Does
       (procedure
         [ reference inferred shared u8 ]
-        bool
+        bol
         [ u8, lent ]
         []
         [ with

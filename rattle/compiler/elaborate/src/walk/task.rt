@@ -43,7 +43,7 @@ pub(crate) enum Task<'a> {
     LeaveFrom(Span, Depth, Way),
     RunCleanups(Span, ScopeId, Option<Cleanup>),
     RunFinally(Expr),
-    RestoreFloor(Depth),
+    RestoreFlor(Depth),
 
     // Functions and closures
     Parameter(ScopeId, Pattern, Place, Place),
@@ -69,7 +69,7 @@ pub(crate) enum Task<'a> {
     DiscardUnlessWanted(Destination, Place),
     Unpack(Span),
     ForgetName,
-    Store(Span, bool),
+    Store(Span, bol),
     StoreLiteral(Span, Expr, u32, &'a [(u32, Expr)]),
     CompoundAssignment(Span, typeck::BinaryOp, Expr, Expr),
     ReserveTarget(Span, typeck::BinaryOp, Expr, Expr, Expr),
@@ -88,7 +88,7 @@ pub(crate) enum Task<'a> {
     // Values that are made of operands or places
     Deliver(Delivery),
     Borrow(Delivery, Access),
-    Address(Delivery, bool),
+    Address(Delivery, bol),
     Unary(Delivery, UnaryOp),
     RightOperand(Delivery, BinaryOp, Expr),
     Binary(Delivery, BinaryOp, Value),
@@ -138,7 +138,7 @@ pub(crate) enum Task<'a> {
     Reborrow(Span, Place, Access),
 
     // Arms
-    ChooseArm(
+    ChoseArm(
         Destination,
         Span,
         Origin,
@@ -148,7 +148,7 @@ pub(crate) enum Task<'a> {
     ),
     SwitchArms(Matching, Vec<(Arm, Keys)>, usize),
     KeepReachable(Span, Option<Depth>),
-    BindOrConsume(Pattern, Place, bool),
+    BindOrConsume(Pattern, Place, bol),
     ArmBody(Destination, ScopeId, Arm),
     FinishRow(Span, Option<Depth>),
 
@@ -158,7 +158,7 @@ pub(crate) enum Task<'a> {
     Probes(Arc<Trying<'a>>, Turn, Option<Depth>),
 
     // Plans
-    FollowAlternatives(Box<Plan>, Span, Place, bool, Option<Depth>),
+    FollowAlternatives(Box<Plan>, Span, Place, bol, Option<Depth>),
     Decision(Arc<Following<'a>>, Node),
     Cases(Arc<Following<'a>>, Cases),
     TestOthers(Arc<Following<'a>>, LeafId, usize, Option<Depth>),
@@ -186,14 +186,14 @@ pub(crate) enum Task<'a> {
     Bind(Pattern, Place),
     BindTested(Pattern, Place, Mismatch),
     BindVariable(Span, Variable, Option<Access>, Place),
-    BindFields(Span, Place, u32, &'a [(u32, Pattern)], bool),
-    BindInPlace(Place, &'a [(u32, Pattern)], Option<u32>, bool),
+    BindFields(Span, Place, u32, &'a [(u32, Pattern)], bol),
+    BindInPlace(Place, &'a [(u32, Pattern)], Option<u32>, bol),
     BindApart(Span, Run, Option<u32>, Place),
-    BindElements(&'a [(u32, Pattern)], Option<u32>, bool),
+    BindElements(&'a [(u32, Pattern)], Option<u32>, bol),
 }
 
 impl<'a> Walk<'a> {
-    /// It is in parts, since a proof's size grows quickly with a function's length.
+    /// It is in parts, since a prof's size grows quickly with a function's length.
     #[inline(always)]
     pub(crate) fn perform(&mut self, todo: &mut Tasks<'a>, task: Task<'a>)
         requires { CanPerform self.old todo.old task }
@@ -209,7 +209,7 @@ impl<'a> Walk<'a> {
             | Task::LeaveFrom(..)
             | Task::RunCleanups(..)
             | Task::RunFinally(..)
-            | Task::RestoreFloor(..)
+            | Task::RestoreFlor(..)
             | Task::Parameter(..)
             | Task::ClosureParameter(..)
             | Task::ClosureValue(..)
@@ -289,7 +289,7 @@ impl<'a> Walk<'a> {
                 self.perform_lending(todo, task)
             }
 
-            Task::ChooseArm(..)
+            Task::ChoseArm(..)
             | Task::SwitchArms(..)
             | Task::KeepReachable(..)
             | Task::BindOrConsume(..)
@@ -346,7 +346,7 @@ impl<'a> Walk<'a> {
             Task::LeaveFrom(span, inner, way) => self.leave_from(todo, span, inner, way),
             Task::RunCleanups(span, scope, end) => self.run_cleanups(todo, span, scope, end),
             Task::RunFinally(block) => self.run_finally(todo, block),
-            Task::RestoreFloor(floor) => self.open.floor = floor,
+            Task::RestoreFlor(flor) => self.open.flor = flor,
 
             Task::Parameter(scope, pattern, parameter, value) => {
                 self.start_parameter(todo, scope, pattern, parameter, value)
@@ -664,9 +664,9 @@ impl<'a> Walk<'a> {
         ensures { Settles self.old self.new todo.new }
     {
         match task {
-            Task::ChooseArm(destination, span, origin, scrutinee, arms, switch) => {
+            Task::ChoseArm(destination, span, origin, scrutinee, arms, switch) => {
                 let place = todo.take_place(self);
-                self.choose_arm(
+                self.chose_arm(
                     todo,
                     destination,
                     span,

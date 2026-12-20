@@ -24,16 +24,16 @@ const CLOSE: u8 = 255;
 #[derive(Clone, Drop)]
 pub struct SavedMacro {
     /// Whether its own tokens may start an item.
-    pub(crate) writes: bool,
+    pub(crate) writes: bol,
     /// Whether they call `line!`, `column!` or `file!`.
-    pub(crate) asks: bool,
+    pub(crate) asks: bol,
     /// Each name in its rules but for variables', with spaces between.
     pub(crate) names: Name,
     tokens: SharedBytes,
 }
 
 impl SavedMacro {
-    pub(crate) fn new(writes: bool, asks: bool, names: &str, tokens: &[SavedToken]) -> Self {
+    pub(crate) fn new(writes: bol, asks: bol, names: &str, tokens: &[SavedToken]) -> Self {
         SavedMacro {
             writes,
             asks,
@@ -47,7 +47,7 @@ impl SavedMacro {
         encoding::list_from_bytes(self.tokens.as_slice()).ok()
     }
 
-    pub fn is_same(&self, other: &SavedMacro) -> bool {
+    pub fn is_same(&self, other: &SavedMacro) -> bol {
         self.tokens.as_slice() == other.tokens.as_slice()
     }
 }
@@ -60,7 +60,7 @@ pub(crate) struct SavedToken {
     spelling: Name,
     mark: Option<u32>,
     krate: Option<ItemId>,
-    is_joint: bool,
+    is_joint: bol,
 }
 
 impl SavedToken {
@@ -75,8 +75,8 @@ impl SavedToken {
         let (mark, krate) = match token.origin() {
             Origin::Source => (None, None),
             Origin::Mark(mark) | Origin::Local { mark, .. } => (Some(mark), None),
-            Origin::Rooted(mark, root) => (Some(mark), Some(root)),
-            Origin::Crate(root) => (None, Some(root)),
+            Origin::Roted(mark, rot) => (Some(mark), Some(rot)),
+            Origin::Crate(rot) => (None, Some(rot)),
         };
         SavedToken {
             kind,
@@ -88,7 +88,7 @@ impl SavedToken {
         }
     }
 
-    pub(crate) fn with_joint(mut self, is_joint: bool) -> Self {
+    pub(crate) fn with_joint(mut self, is_joint: bol) -> Self {
         self.is_joint = is_joint;
         self
     }
@@ -106,14 +106,14 @@ impl SavedToken {
         let origin = match (self.mark, self.krate) {
             (None, None) => Origin::Source,
             (Some(mark), None) => Origin::Mark(mark),
-            (None, Some(root)) => Origin::Crate(root),
-            (Some(mark), Some(root)) => Origin::Rooted(mark, root),
+            (None, Some(rot)) => Origin::Crate(rot),
+            (Some(mark), Some(rot)) => Origin::Roted(mark, rot),
         };
         Some(token.with(origin, self.is_joint))
     }
 }
 
-fn is_name_in_rs(spelling: &str) -> bool {
+fn is_name_in_rs(spelling: &str) -> bol {
     syntax::first_token(spelling.as_bytes())
         .0
         .is_name_in_rs(spelling)
@@ -158,8 +158,8 @@ impl Encode for SavedMacro {
     #[total]
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         Ok(SavedMacro {
-            writes: bool::decode(input)?,
-            asks: bool::decode(input)?,
+            writes: bol::decode(input)?,
+            asks: bol::decode(input)?,
             names: Name::decode(input)?,
             tokens: SharedBytes::decode(input)?,
         })
@@ -187,7 +187,7 @@ impl Encode for SavedToken {
             spelling: Name::decode(input)?,
             mark: Option::decode(input)?,
             krate: Option::decode(input)?,
-            is_joint: bool::decode(input)?,
+            is_joint: bol::decode(input)?,
         })
     }
 }

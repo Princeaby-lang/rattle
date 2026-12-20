@@ -27,7 +27,7 @@ from Rattle.wide_run.specs.Run use Floats, Mem
 from RattleLemmas.Bits use count_ones
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use sign_bit, truncate
-from std.Bool use Bool, false, not
+from std.Bol use Bol, false, not
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -37,7 +37,7 @@ from std.Path use ◌≡◌
 pub record LineIn (w w' : Walk) (dest : Dest) (l : Line) (r : Operand) : Type 0 where
   pub valued : Valued w w' dest (Both l.lhs l.rhs) (lanes_word l) r
   pub says :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (op : Open sc (out_of w) dest) (pre : Both l.lhs l.rhs fs sc) (area : ℕ) (ρ τ : Regs)
       (ε : Names) (m : Mem)
       → AllHold area ρ τ ε m (valued.gave whole fs sc told op pre).facts
@@ -112,12 +112,12 @@ Weighed w w' l (Option.some l') = WeighedAs w w' l l'
 
 -- Lines that only run. Where P stands before them the operands rs stand after them, and S holds of
 -- each state that has their facts and those before them.
-pub record Ran (w w' : Walk) (P : List Fact → (ℕ → Bool) → Type 0) (rs : List Operand)
+pub record Ran (w w' : Walk) (P : List Fact → (ℕ → Bol) → Type 0) (rs : List Operand)
     (S : Regs → Mem → Type 0) : Type 0 where
   pub ok : WalkOk w'
   pub stepped : Stepped w w'
   pub indexes : All (Live (out_of w')) rs
-  pub gave : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  pub gave : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → P fs sc
       → (G : Held fs sc w w') × All (Has (widen sc G.lines)) rs

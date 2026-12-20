@@ -12,7 +12,7 @@ from Rattle.encoding.specs.Lemmas.Rules use
     formats, read-bind, read-bind_fails, read-fail, read-return
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.types.crate.needs {𝓁} as goal
 from Rattle.types.specs.Layout.Storage use IsInside, Node, Table, node_of, nodes
 from Rattle.types.specs.Lemmas.Closure.Closed use
@@ -21,74 +21,74 @@ from Rattle.types.specs.Lemmas.Nodes use
     ChildrenComeFirst-take, IsValid-pushed, children_are_below, node_is, nodes-pushed, test_is_exact
 from Rattle.types.specs.Lemmas.Slots use slots_needed-empty, slots_needed-push, slots_needed-take
 from RattleLemmas.Lists use slice
-from RattleLemmas.Proofs.Quantifiers use All-take
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Quantifiers use All-take
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from native.List use
     drop, drop-take, drop_of_length-le, length, map-take, map-take as take-map, take
 from std.List use [], map, ◌++◌, ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
-pub table-append-loop-item-init :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.table-append-loop-item-init-goal
-table-append-loop-item-init generics known = record {
+pub table-append-lop-item-init :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.table-append-lop-item-init-goal
+table-append-lop-item-init generics known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
   holds = search bounds;
 }
 
-pub table-append-loop-item-preserved :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.table-append-loop-item-preserved-goal
-table-append-loop-item-preserved generics known =
+pub table-append-lop-item-preserved :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.table-append-lop-item-preserved-goal
+table-append-lop-item-preserved generics known =
     let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
-    let item-loop = known.loop-item.invariant in
-    let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
+    let item-lop = known.lop-item.invariant in
+    let item-steps : known.lop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let item-item = loops.counted_item item-loop item-same item-steps known.in-Some.field-0.now in
-    loops.counted_step item-loop item-steps (grind (usual, common_steps))
+    let item-item = lops.counted_item item-lop item-same item-steps known.in-Some.field-0.now in
+    lops.counted_step item-lop item-steps (grind (usual, common_steps))
 
 pub table-append-returns-clause-items :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.table-append-returns-clause-items-goal
 table-append-returns-clause-items generics known = grind (usual, common_steps)
 
-pub table-are_below-loop-ty-preserved : goal.table-are_below-loop-ty-preserved-goal
-table-are_below-loop-ty-preserved known =
+pub table-are_below-lop-ty-preserved : goal.table-are_below-lop-ty-preserved-goal
+table-are_below-lop-ty-preserved known =
     let ty-same : known.into_iter.result ≡ known.args.types.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let ty-item = loops.counted_item ty-loop ty-same ty-steps known.in-Some.field-0.now in
-    loops.counted_step ty-loop ty-steps (grind (usual, common_steps))
+    let ty-item = lops.counted_item ty-lop ty-same ty-steps known.in-Some.field-0.now in
+    lops.counted_step ty-lop ty-steps (grind (usual, common_steps))
 
 pub table-are_valid-returns-then-not-is_valid : goal.table-are_valid-returns-then-not-is_valid-goal
 table-are_valid-returns-then-not-is_valid known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let all = known.as_slice-all.result.now in
     grind_qf
-      (rw (bridge.element_starts all known.loop-index.index known.element-all.is) at index-holds)
+      (rw (bridge.element_starts all known.lop-index.index known.element-all.is) at index-holds)
 
-pub table-are_valid-loop-index-preserved : goal.table-are_valid-loop-index-preserved-goal
-table-are_valid-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub table-are_valid-lop-index-preserved : goal.table-are_valid-lop-index-preserved-goal
+table-are_valid-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let all = known.as_slice-all.result.now in
           grind_qf (
-            rw (bridge.element_starts all known.loop-index.index known.element-all.is) at
+            rw (bridge.element_starts all known.lop-index.index known.element-all.is) at
               index-holds);
     })
 
 pub table-are_valid-returns : goal.table-are_valid-returns-goal
 table-are_valid-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let all = known.as_slice-all.result.now in
-    let ended : drop known.loop-index.index all ≡ [] = drop_of_length-le all grind_qf in
+    let ended : drop known.lop-index.index all ≡ [] = drop_of_length-le all grind_qf in
     grind_qf only (rw ended at index-holds, known.as_slice-all.ensures.value)
 
 pub table-impl-Encode-for-Entry-decode-returns-in_err-decode :

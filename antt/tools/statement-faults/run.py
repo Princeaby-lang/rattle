@@ -28,7 +28,7 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tool
+sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tol
 try:
     from . import faults
 except ImportError:  # run by its path
@@ -94,10 +94,10 @@ def read_texts():
 
 
 class Table:
-    """expected.tsv: floors and the control in its head, then a row for each set of faults and text."""
+    """expected.tsv: flors and the control in its head, then a row for each set of faults and text."""
 
     def __init__(self, path):
-        self.floors, self.control, self.rows, self.rest, self.wrong = (
+        self.flors, self.control, self.rows, self.rest, self.wrong = (
             {},
             None,
             {},
@@ -106,8 +106,8 @@ class Table:
         )
         for n, line in enumerate(open(path, encoding="utf-8").read().split("\n"), 1):
             words = line.split()
-            if line.startswith("# floor ") and len(words) == 4 and words[3].isdigit():
-                self.floors[words[2]] = int(words[3])
+            if line.startswith("# flor ") and len(words) == 4 and words[3].isdigit():
+                self.flors[words[2]] = int(words[3])
             elif line.startswith("# control ") and len(words) == 5:
                 self.control = (words[2], words[3], words[4])
             elif line.startswith("#") or not line.strip():
@@ -136,13 +136,13 @@ class Table:
         return rows
 
 
-FLOOR, UNREADABLE, GAP = "below a floor", "cannot be read", "has a gap"
+FLOOR, UNREADABLE, GAP = "below a flor", "cannot be read", "has a gap"
 
 
 def whole(table, texts, how_many_files):
     """What is wrong with the faults, the texts and the table, read together: (how bad, what). Nothing is built or run for it.
 
-    Below a floor, nothing is run and the word is RED. A table that cannot be read cannot be run. With a gap, all is run and the word is RED.
+    Below a flor, nothing is run and the word is RED. A table that cannot be read cannot be run. With a gap, all is run and the word is RED.
     """
     wrong = [(UNREADABLE, w) for w in table.wrong]
     known = fault_names()
@@ -160,16 +160,16 @@ def whole(table, texts, how_many_files):
         ("texts", len(texts)),
         ("rows", len(table.rows)),
     ):
-        if what not in table.floors:
+        if what not in table.flors:
             wrong.append(
-                (UNREADABLE, "the table's head has no line '# floor %s N'" % what)
+                (UNREADABLE, "the table's head has no line '# flor %s N'" % what)
             )
-        elif have < table.floors[what]:
+        elif have < table.flors[what]:
             wrong.append(
                 (
                     FLOOR,
-                    "%d %s, and the table's floor is %d"
-                    % (have, what, table.floors[what]),
+                    "%d %s, and the table's flor is %d"
+                    % (have, what, table.flors[what]),
                 )
             )
     for on, short in list(table.rows) + [(on, None) for on in table.rest]:
@@ -279,7 +279,7 @@ def fits(tree):
 def say_misfits(misfits):
     for name, path, times in misfits:
         print(
-            "NOT PLANTED: %s: the text that its edit replaces stands %d times in %s, not once (tools/statement-faults/README.md, 'When a fault no longer fits')"
+            "NOT PLANTED: %s: the text that its edit replaces stands %d times in %s, not once (tols/statement-faults/README.md, 'When a fault no longer fits')"
             % (name, times, path)
         )
 
@@ -295,7 +295,7 @@ def copy_plant_build(tree, work, target, jobs, score):
     os.makedirs(copy)
     for f in ("Cargo.toml", "Cargo.lock"):
         shutil.copy(os.path.join(tree, f), copy)
-    for d in ("crates", "kernels", "tools"):  # the workspace's members
+    for d in ("crates", "kernels", "tols"):  # the workspace's members
         shutil.copytree(os.path.join(tree, d), os.path.join(copy, d))
     for path, text in planted.items():
         open(os.path.join(copy, path), "w", encoding="utf-8").write(text)
@@ -414,8 +414,8 @@ class Runs:
 
     def make(self, keys):
         todo = sorted(set(keys) - set(self.got))
-        with concurrent.futures.ThreadPoolExecutor(self.jobs) as pool:
-            for key, seen in zip(todo, pool.map(self.one, todo), strict=True):
+        with concurrent.futures.ThreadPolExecutor(self.jobs) as pol:
+            for key, seen in zip(todo, pol.map(self.one, todo), strict=True):
                 self.got[key] = seen
 
     def of(self, on, short):
@@ -537,14 +537,14 @@ class Score:
         )
         self.given = False  # --antt gave the program, so this run planted nothing
         self.control = "control not run"
-        self.not_whole = []  # one word for the line, if the table is below a floor or has a gap
+        self.not_whole = []  # one word for the line, if the table is below a flor or has a gap
 
     def word(self):
         if self.false_admitted:
             return "LOUD", 2
         if self.why:
             return "COULD NOT RUN", 3
-        if self.not_whole == ["below-a-floor"]:
+        if self.not_whole == ["below-a-flor"]:
             return "RED", 1
         if self.control != "control bites":
             return "COULD NOT RUN", 3
@@ -699,7 +699,7 @@ def score_a_tree(a, score):
         print("THE TABLE %s: %s" % (how.upper(), w))
     score.texts = len(texts)
     if any(how == FLOOR for how, _ in wrong):
-        score.not_whole = ["below-a-floor"]
+        score.not_whole = ["below-a-flor"]
         return
     if any(how == UNREADABLE for how, _ in wrong):
         raise CouldNotRun("the table cannot be read")
@@ -736,7 +736,7 @@ def main():
     p.add_argument(
         "--tree",
         default=os.path.dirname(os.path.dirname(HERE)),
-        help="the antt tree; default: the one that holds this tool",
+        help="the antt tree; default: the one that holds this tol",
     )
     p.add_argument(
         "--work",
@@ -779,7 +779,7 @@ def main():
             or real.startswith(kept + os.sep)
         ):
             p.error(
-                "DIR must lie outside TREE and this tool: a run empties DIR/tree, DIR/texts, DIR/out and DIR/target"
+                "DIR must lie outside TREE and this tol: a run empties DIR/tree, DIR/texts, DIR/out and DIR/target"
             )
     score = Score()
     try:

@@ -12,24 +12,24 @@ from RattleLanguage.Options use any
 from RattleLinuxDescriptors.Table use
     Progress, Table, acted_on, argument, fills_two, given, given_if, is_among, may_remove,
     replaces_one, returns_one, with_call
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 from text.TextEquality use path_by_compare
 
-abbrev pub bit : Bool → ℕ
+abbrev pub bit : Bol → ℕ
 bit b = cond b 1 0
 
 abbrev pub times_in : (descriptor : ℕ) → List ℕ → ℕ
 times_in _ [] = 0
 times_in descriptor (own ∷ rest) = bit (eqb own descriptor) + times_in descriptor rest
 
-pub either_way : {A : Type 0} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
+pub either_way : {A : Type 0} (b : Bol) → (b ≡ true → A) → (b ≡ false → A) → A
 either_way true yes_ _ = yes_ refl
 either_way false _ no_ = no_ refl
 
-pub both_of : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both_of : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_of true _ e = (refl, e)
 both_of false _ e = absurd (cc only e)
 
@@ -52,7 +52,7 @@ of_each_thread Holds _ thread it own others other =
 same_name : (wanted name : String) → is_named wanted name ≡ true → wanted ≡ name
 same_name wanted name is = path_by_compare wanted name (grind_qf only is)
 
-none_among : (test : String → Bool) (name : String) (names : List String)
+none_among : (test : String → Bol) (name : String) (names : List String)
     → any test names ≡ false
     → any (λ (own : String). is_named own name) names ≡ true
     → test name ≡ false
@@ -62,7 +62,7 @@ none_among test name (first ∷ rest) none_ among =
       (λ is. ap test (sym (same_name first name is)) ∙ grind_qf only none_)
       λ differs. none_among test name rest (grind_qf only none_) (rw differs at among)
 
-abbrev pub is_close : SystemRequest → Bool
+abbrev pub is_close : SystemRequest → Bol
 is_close request = is_among request [ "close" ]
 
 abbrev pub kinds_of : SystemRequest → ℕ
@@ -80,7 +80,7 @@ one_kind request =
       (none_among is_mixed request.name [ "dup2", "dup3" ] refl)
       (none_among is_mixed request.name [ "close" ] refl)
   where
-    sums : (a b c d differs : Bool)
+    sums : (a b c d differs : Bol)
         → let all = bit a + bit b + bit c + bit d in
           (b ≡ true → ltb 1 all ≡ false)
           → (c ≡ true → ltb 1 all ≡ false)
@@ -88,7 +88,7 @@ one_kind request =
           → bit a + bit b + bit (c && differs) + bit d ≤ 1
     sums _ _ _ _ _ = grind_qf
 
-only_one : (a b c d : Bool)
+only_one : (a b c d : Bol)
     → bit a + bit b + bit c + bit d ≤ 1
     → (a ≡ true → (b ≡ false) × (c ≡ false) × (d ≡ false))
       × (b ≡ true → (a ≡ false) × (c ≡ false) × (d ≡ false))

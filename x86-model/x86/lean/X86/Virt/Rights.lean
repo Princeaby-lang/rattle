@@ -9,14 +9,14 @@ public import X86.State.Descriptor
 @[expose] public section
 namespace X86
 
-def Segment.usable (s : Segment) : Bool :=
+def Segment.usable (s : Segment) : Bol :=
   match s.kind with
   | .unusable => false
   | _ => true
 
 namespace Virt
 
-def kindBits : SegmentKind → List (Nat × Bool)
+def kindBits : SegmentKind → List (Nat × Bol)
   | .unusable => [(7, false)]
   | .codeSegment size readable conforming =>
     [(1, readable), (2, conforming), (3, true), (4, true), (7, true),
@@ -30,7 +30,7 @@ def withoutLimit (rights : Bits 16) : Bits 16 := rights.splice 8 0#4
 def rights (s : Segment) : Bits 16 :=
   ((kindBits s.kind).foldl (fun x b => x.setBit b.1 b.2) (withoutLimit s.spareBits)).splice 5 s.dpl
 
-def segment (selector base limit : Bits 64) (rights : Bits 16) (usable : Bool) : Segment :=
+def segment (selector base limit : Bits 64) (rights : Bits 16) (usable : Bol) : Segment :=
   let d : Descriptor := ⟨Bits.zext 64 rights <<< 40⟩
   ⟨.ofBits (Bits.zext 16 selector), base, Bits.zext 32 limit,
    if usable then d.kind else .unusable, d.dpl,

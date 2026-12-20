@@ -20,14 +20,14 @@ from Rattle.vector_theory.specs.Lemmas.Guards use
     Gives-Into, Gives-none, Guards-more, gives_Whole, gives_then, guards_Whole, guards_gives,
     guards_so
 from RattleIntegers.Integer use negative_part, negsuc, pos, positive_part, ℤ, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts
+from RattleIntegers.Profs.Integer use eq_of_parts
 from RattleLemmas.Integers use IsWithin
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb
-from RattleLemmas.Proofs.Widths use of_ℤ_parts, signed_integers, to_ℤ-of_ℤ_parts
+from RattleLemmas.Profs.Tests use le_of_Passes-leb
+from RattleLemmas.Profs.Widths use of_ℤ_parts, signed_integers, to_ℤ-of_ℤ_parts
 from RattleLemmas.Widths use of_ℤ, to_ℤ, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use mul-le-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 -- a small number comes back from its bits
@@ -55,10 +55,10 @@ own_bits x near =
     none_down (pos n) h = refl
     none_down (negsuc n) h = absurd omega
 
-abbrev pub lowered : Bool → ℕ → ℕ → ℕ
+abbrev pub lowered : Bol → ℕ → ℕ → ℕ
 lowered upward x by = cond upward x ((x % 2 ^ 64 + 2 ^ 64 - by % 2 ^ 64) % 2 ^ 64)
 
-abbrev pub Lowers : Func → Func → Bool → Reg → Reg → Reg → Type 0
+abbrev pub Lowers : Func → Func → Bol → Reg → Reg → Reg → Type 0
 Lowers o o' upward low reach first =
     ((Whole o → low.id < o.nregs) → Whole o' → first.id < o'.nregs)
     × Gives o o' λ area ρ ρ'. ρ' first.id ≡ lowered upward (ρ low.id) (ρ reach.id)
@@ -73,7 +73,7 @@ unfolding effect bin
 comes_down o o' low reach first into = (λ under whole. (into.1 whole).1,
     Gives-Into o o' _ first (λ area ρ. lowered false (ρ low.id) (ρ reach.id)) into λ area ρ m. refl)
 
-first_is : (upward : Bool) (low by : ℕ)
+first_is : (upward : Bol) (low by : ℕ)
     → low < 2 ^ 64
     → by < 2 ^ 64
     → lowered upward low (by % 2 ^ 64) ≡ cond upward low ((low + 2 ^ 64 - by) % 2 ^ 64)
@@ -155,7 +155,7 @@ span_lines o o₀ o₁ o₂ o₃ o₄ a trip fewer reach low first len near zero
         (λ w. (omega, omega (up₁ (w₁ (w₂ (w₃ w))), up₂ (w₂ (w₃ w)), up₃ (w₃ w))))
         λ w area ρ ρ₁ ρ₂ b₁ b₂ p q old some few.
           let less : all_of trip ρ - 1 ≤ 2 ^ 40 = omega in
-          let room : (all_of trip ρ - 1) * a.stride ≤ 2 ^ 40 * 1024 = mul-le-mul less near.3 in
+          let rom : (all_of trip ρ - 1) * a.stride ≤ 2 ^ 40 * 1024 = mul-le-mul less near.3 in
           (b₂ _ (first_under (w₃ w))
               ∙ p.1 old some
               ∙ first_is (eqb (heading a trip.way) 1) (lowest a ρ) ((all_of trip ρ - 1) * a.stride)
@@ -210,7 +210,7 @@ same_first trip a ρ ρ' start all = rw (start, all) (refl, refl)
 first_word : (trip : Trip) (a : Range) (ρ : Regs) → first_of trip a ρ < 2 ^ 64
 first_word trip a ρ = either (eqb (heading a trip.way) 1)
   where
-    either : (c : Bool)
+    either : (c : Bol)
         → cond c (lowest a ρ) ((lowest a ρ + 2 ^ 64 - (all_of trip ρ - 1) * a.stride) % 2 ^ 64)
           < 2 ^ 64
     either true = omega
@@ -286,9 +286,9 @@ stay_lines o o₁ o₂ o₃ o₄ o₅ o₆ o₇ h h₁ h₂ h₃ head a b trip x
           λ some.
             let (is_x, is_xs, is_y, is_ys) = p old_a old_b old_all some small in
             let less : all_of trip ρ - 1 ≤ 2 ^ 40 = omega in
-            let room_a : (all_of trip ρ - 1) * a.stride ≤ 2 ^ 40 * 1024 =
+            let rom_a : (all_of trip ρ - 1) * a.stride ≤ 2 ^ 40 * 1024 =
               mul-le-mul less near_a.3 in
-            let room_b : (all_of trip ρ - 1) * b.stride ≤ 2 ^ 40 * 1024 =
+            let rom_b : (all_of trip ρ - 1) * b.stride ≤ 2 ^ 40 * 1024 =
               mul-le-mul less near_b.3 in
             let told = rw (is_x, is_xs, is_y, is_ys) at q in
             (omega (told.0, first_word trip a ρ, first_word trip b ρ, (own_bits a near_a).1),

@@ -15,7 +15,7 @@ use std::process::Command;
 pub struct Case {
     pub name: &'static str,
     /// each module with its text, in pieces. A module of the library `t` by its path under `src`; a name that begins with `@` is a path
-    /// from the project's root, for the second library's files. `src/Lib.antt` is made of the names that have no `/`
+    /// from the project's rot, for the second library's files. `src/Lib.antt` is made of the names that have no `/`
     pub files: &'static [(&'static str, &'static [&'static str])],
     /// the file that is edited (a module, named as in `files`; `Lib`; or `@antt-project.json`), the text that goes (it stands there
     /// once) and the text that comes
@@ -24,13 +24,13 @@ pub struct Case {
         &'static [&'static str],
         &'static [&'static str],
     ),
-    /// the project has a library `dep` too, on which `t` depends
-    pub two_libraries: bool,
+    /// the project has a library `dep` to, on which `t` depends
+    pub two_libraries: bol,
 }
 
 /// What a case is run under, beside its texts.
 pub struct Under {
-    /// the project file, where it is not one of the two that `Case::two_libraries` chooses between
+    /// the project file, where it is not one of the two that `Case::two_libraries` choses between
     pub project: Option<&'static str>,
     /// flags of every `antt check` of the case
     pub flags: &'static [&'static str],
@@ -191,10 +191,10 @@ pub fn all_tell_the_same<'c>(
     only: &str,
     cases: impl Iterator<Item = (&'c Case, &'c Under)>,
 ) {
-    let root = option_env!("CARGO_TARGET_TMPDIR")
+    let rot = option_env!("CARGO_TARGET_TMPDIR")
         .map_or_else(std::env::temp_dir, PathBuf::from)
         .join(format!("antt-test-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
     let words = std::env::var(only).unwrap_or_default();
     let cases: Vec<(usize, (&Case, &Under))> = (cases.enumerate())
         .filter(|(_, (case, _))| case.name.contains(&words))
@@ -202,7 +202,7 @@ pub fn all_tell_the_same<'c>(
     assert!(!cases.is_empty(), "no case's name holds {words:?}");
     let failed: Vec<String> = (cases.iter())
         .filter_map(|(n, (case, under))| {
-            let why = run(case, under, &root.join(n.to_string())).err()?;
+            let why = run(case, under, &rot.join(n.to_string())).err()?;
             Some(format!("{}:\n    {why}", case.name))
         })
         .collect();
@@ -213,5 +213,5 @@ pub fn all_tell_the_same<'c>(
         cases.len(),
         failed.join("\n")
     );
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
 }

@@ -11,7 +11,7 @@ public import X86User.Linux.WorldActions
 
 /-! Linux. A call or flag that `syscall` does not cover and a bad pointer given to a call are
 undefined, unless a definition gives the error, as for `unassigned` numbers, `probeReadable`,
-`failIfFaults` and `marshalFault`. A fault on an access that is `unspecified` is undefined too,
+`failIfFaults` and `marshalFault`. A fault on an access that is `unspecified` is undefined to,
 unless `pageFault` serves it. -/
 
 @[expose] public section
@@ -20,7 +20,7 @@ namespace X86.User.Linux
 /-- Numbers of no call. Besides `Sysno.unimplemented`, Linux skips 337 to 423 and has none from
 `calls` up. Left out are those of x32, which adds `X32_SYSCALL_BIT` and has calls of its own up to
 547. -/
-def unassigned (calls number : Nat) : Bool :=
+def unassigned (calls number : Nat) : Bol :=
   Sysno.unimplemented.contains number || (337 ≤ᵇ number && number <ᵇ 424)
     || (calls ≤ᵇ number && (number <ᵇ X32_SYSCALL_BIT || X32_SYSCALL_BIT + max calls 548 ≤ᵇ number))
 
@@ -35,7 +35,7 @@ def dispatch (i : Nat) (u : UserRegs) : M UserRegs :=
   | some .rseq => do rseqReturn i u (← toWord (doSyscall A scope i u .rseq))
   | some call => do syscallReturn i u (← toWord (doSyscall A scope i u call))
   | none => do
-    demand (unassigned (← get).boot.calls (callNumber u))
+    demand (unassigned (← get).bot.calls (callNumber u))
     syscallReturn i u (negErrno ENOSYS)
 
 /-- Runs the interrupted call again. The time of a futex wait must still be valid. -/
@@ -100,7 +100,7 @@ faults there may find it dropped. `runVdso` leaves any other `unspecified` fault
 def pageFault (i : Nat) (u : UserRegs) (la : U64) (acc : Access) : M UserRegs := do
   let x ← get
   let page := pageOf la
-  if (x.space.lookup acc.kind la.toNat).isSome then
+  if (x.space.lokup acc.kind la.toNat).isSome then
     faultIn A ⟨page, 1⟩
     exitToUser i u
   else if readsBreakpointGate la acc then breakpoint i u

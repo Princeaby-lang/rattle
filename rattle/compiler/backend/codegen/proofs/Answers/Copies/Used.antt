@@ -12,7 +12,7 @@ from Rattle.codegen.specs.Lemmas.Parts.Maps use one_more_meets
 from Rattle.codegen.specs.Lemmas.Parts.Optimizing use same_generics
 from Rattle.codegen.specs.Lemmas.Parts.Spelling use described_last, describes, stands
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from RattleLists.Ends use is_empty
 from RattleLists.Members use in_at
 from native.List use take_of_length-le
@@ -44,15 +44,15 @@ copies-used-stands-returns known = λ passes.
           known.as_slice-2.ensures.value, known.new-2.ensures.value, known.terms.ensures.value)
         at (known.are_indices_at.ensures.value passes))
 
-pub copies-used-listed-loop-terms-preserved : goal.copies-used-listed-loop-terms-preserved-goal
-copies-used-listed-loop-terms-preserved known =
+pub copies-used-listed-lop-terms-preserved : goal.copies-used-listed-lop-terms-preserved-goal
+copies-used-listed-lop-terms-preserved known =
     let steps = rw known.in-Some.is at known.next.ensures.value.lower in
-    rw (known.push.ensures.value, append_assoc) (rw steps at known.loop-terms.invariant)
+    rw (known.push.ensures.value, append_assoc) (rw steps at known.lop-terms.invariant)
 
 pub copies-used-listed-returns : goal.copies-used-listed-returns-goal
 copies-used-listed-returns known =
     let steps = (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    sym (append-nil _) ∙ (rw steps at known.loop-terms.invariant)
+    sym (append-nil _) ∙ (rw steps at known.lop-terms.invariant)
 
 pub copies-used-described-returns : goal.copies-used-described-returns-goal
 copies-used-described-returns known =
@@ -66,50 +66,50 @@ copies-used-described-returns known =
       (rw (known.as_slice.ensures.value, same) at
         (known.have_arguments.ensures.value known.if-not-have_arguments.is))
 
-pub copies-used-check_none-loop-origin-preserved :
-    goal.copies-used-check_none-loop-origin-preserved-goal
-copies-used-check_none-loop-origin-preserved known =
+pub copies-used-check_none-lop-origin-preserved :
+    goal.copies-used-check_none-lop-origin-preserved-goal
+copies-used-check_none-lop-origin-preserved known =
     let same : known.into_iter.result ≡ known.args.origins.now = grind_qf in
-    let loop = known.loop-origin.invariant in
-    let steps : known.loop-origin.origin-iterator ≡ known.in-Some.field-0.now
+    let lop = known.lop-origin.invariant in
+    let steps : known.lop-origin.origin-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let inside = loops.counted_inside loop same steps in
-    let item = loops.counted_item loop same steps known.in-Some.field-0.now in
-    loops.counted_step loop steps (
+    let inside = lops.counted_inside lop same steps in
+    let item = lops.counted_item lop same steps known.in-Some.field-0.now in
+    lops.counted_step lop steps (
       rw (seen_next _ _ _ inside item)
-        (every_last _ _ loop.holds (sym known.used-used.ensures.value ∙ is_empty _ grind_qf)))
+        (every_last _ _ lop.holds (sym known.used-used.ensures.value ∙ is_empty _ grind_qf)))
 
 pub copies-used-check_none-returns : goal.copies-used-check_none-returns-goal
 copies-used-check_none-returns known =
     let same : known.into_iter.result ≡ known.args.origins.now = grind_qf in
-    let loop = known.loop-origin.invariant in
-    let steps : known.loop-origin.origin-iterator ≡ [] =
+    let lop = known.lop-origin.invariant in
+    let steps : known.lop-origin.origin-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    rw (take_of_length-le _ (loops.counted_ended loop same steps)) at loop.holds
+    rw (take_of_length-le _ (lops.counted_ended lop same steps)) at lop.holds
 
-pub copies-used-check-loop-origin-preserved : goal.copies-used-check-loop-origin-preserved-goal
-copies-used-check-loop-origin-preserved known =
+pub copies-used-check-lop-origin-preserved : goal.copies-used-check-lop-origin-preserved-goal
+copies-used-check-lop-origin-preserved known =
     let same : known.into_iter.result ≡ known.args.sides.now.origins.now = grind_qf in
-    let loop = known.loop-origin.invariant in
-    let steps : known.loop-origin.origin-iterator ≡ known.in-Some.field-0.now
+    let lop = known.lop-origin.invariant in
+    let steps : known.lop-origin.origin-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let inside = loops.counted_inside loop same steps in
-    let item = loops.counted_item loop same steps known.in-Some.field-0.now in
-    loops.counted_step loop steps (
+    let inside = lops.counted_inside lop same steps in
+    let item = lops.counted_item lop same steps known.in-Some.field-0.now in
+    lops.counted_step lop steps (
       rw (seen_next _ _ _ inside item) (
-        every_last _ _ loop.holds (
+        every_last _ _ lop.holds (
           rw known.used.ensures.value at
             (rw known.in_ok-check_origin.is at known.check_origin.ensures.value))))
 
 pub copies-used-check-returns : goal.copies-used-check-returns-goal
 copies-used-check-returns known =
     let same : known.into_iter.result ≡ known.args.sides.now.origins.now = grind_qf in
-    let loop = known.loop-origin.invariant in
-    let steps : known.loop-origin.origin-iterator ≡ [] =
+    let lop = known.lop-origin.invariant in
+    let steps : known.lop-origin.origin-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    rw (take_of_length-le _ (loops.counted_ended loop same steps)) at loop.holds
+    rw (take_of_length-le _ (lops.counted_ended lop same steps)) at lop.holds
 
 pub copies-used-check_origin-is_usable-requires-clause-inside :
     goal.copies-used-check_origin-is_usable-requires-clause-inside-goal
@@ -119,26 +119,26 @@ copies-used-check_origin-is_usable-requires-clause-inside known = known.requires
         bridge.got known.args.places.now known.to_bits.result known.get-place.result
           (known.get-place.ensures.value bridge.default_hasher))))
 
-pub copies-used-check_origin-loop-it-preserved :
-    goal.copies-used-check_origin-loop-it-preserved-goal
-copies-used-check_origin-loop-it-preserved known =
+pub copies-used-check_origin-lop-it-preserved :
+    goal.copies-used-check_origin-lop-it-preserved-goal
+copies-used-check_origin-lop-it-preserved known =
     let same : known.into_iter.result ≡ known.args.used.now = grind_qf in
-    let loop = known.loop-it.invariant in
-    let steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let lop = known.lop-it.invariant in
+    let steps : known.lop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let inside = loops.counted_inside loop same steps in
-    let item = loops.counted_item loop same steps known.in-Some.field-0.now in
-    loops.counted_step loop steps (
+    let inside = lops.counted_inside lop same steps in
+    let item = lops.counted_item lop same steps known.in-Some.field-0.now in
+    lops.counted_step lop steps (
       rw (seen_next _ _ _ inside item)
-        (every_last _ _ loop.holds (known.is_usable.ensures.value known.if-not-is_usable.is)))
+        (every_last _ _ lop.holds (known.is_usable.ensures.value known.if-not-is_usable.is)))
 
 pub copies-used-check_origin-returns : goal.copies-used-check_origin-returns-goal
 copies-used-check_origin-returns known =
     let same : known.into_iter.result ≡ known.args.used.now = grind_qf in
-    let loop = known.loop-it.invariant in
-    let steps : known.loop-it.it-iterator ≡ [] =
+    let lop = known.lop-it.invariant in
+    let steps : known.lop-it.it-iterator ≡ [] =
       (rw known.in-None-next.is at known.next.ensures.value.lower).0 in
-    rw (take_of_length-le _ (loops.counted_ended loop same steps)) at loop.holds
+    rw (take_of_length-le _ (lops.counted_ended lop same steps)) at lop.holds
 
 pub copies-used-is_usable-returns : goal.copies-used-is_usable-returns-goal
 copies-used-is_usable-returns known = λ _.
@@ -154,31 +154,31 @@ copies-used-is_usable-returns known = λ _.
       describes = rw known.in-Some.is at known.described.ensures.value;
     }
 
-pub copies-used-places_of-loop-place-preserved :
-    goal.copies-used-places_of-loop-place-preserved-goal
-copies-used-places_of-loop-place-preserved known =
-    loops.ranged_at (known.loop-place.place + 1) grind_qf (record {
+pub copies-used-places_of-lop-place-preserved :
+    goal.copies-used-places_of-lop-place-preserved-goal
+copies-used-places_of-lop-place-preserved known =
+    lops.ranged_at (known.lop-place.place + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          one_more_meets _ known.loop-place.places known.borrow-insert.new _ _
-            (bridge.assigned known.loop-place.places known.borrow-insert.new known.to_bits.result
+          one_more_meets _ known.lop-place.places known.borrow-insert.new _ _
+            (bridge.assigned known.lop-place.places known.borrow-insert.new known.to_bits.result
               (known.insert.ensures.value bridge.default_hasher).1).0
-            known.loop-place.invariant.holds grind_qf;
+            known.lop-place.invariant.holds grind_qf;
     })
 
-pub copies-used-with_thunks-loop-it-preserved : goal.copies-used-with_thunks-loop-it-preserved-goal
-copies-used-with_thunks-loop-it-preserved known =
+pub copies-used-with_thunks-lop-it-preserved : goal.copies-used-with_thunks-lop-it-preserved-goal
+copies-used-with_thunks-lop-it-preserved known =
     let same : known.into_iter.result ≡ known.args.copies.now = grind_qf in
-    let loop = known.loop-it.invariant in
-    let steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let lop = known.lop-it.invariant in
+    let steps : known.lop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let inside = loops.counted_inside loop same steps in
-    let item = loops.counted_item loop same steps known.in-Some.field-0.now in
-    loops.counted_step loop steps (elim known.if-has_thunk.branch [
+    let inside = lops.counted_inside lop same steps in
+    let item = lops.counted_item lop same steps known.in-Some.field-0.now in
+    lops.counted_step lop steps (elim known.if-has_thunk.branch [
       | inl way ↦
           rw (way.kept-is, way.push.ensures.value)
-            (every_last _ _ loop.holds (at_is_in _ loop.index _ inside item,
+            (every_last _ _ lop.holds (at_is_in _ lop.index _ inside item,
               rw known.id.ensures.value at (known.has_thunk.ensures.value way.if-has_thunk.is)))
-      | inr way ↦ rw way.kept-is loop.holds
+      | inr way ↦ rw way.kept-is lop.holds
     ])

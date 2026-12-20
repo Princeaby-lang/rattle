@@ -28,10 +28,10 @@ from Rattle.simplify_theory.specs.Uses use All, Each, done, end_inputs, more
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use pos, ℤ
 from RattleLemmas.Memory use writable
-from RattleLemmas.Proofs.Tests use lt_of_numerals
+from RattleLemmas.Profs.Tests use lt_of_numerals
 from RattleLemmas.Tests use Passes as T
 from native.List use get_elem?, length
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -152,15 +152,15 @@ dead_move = record {
 abbrev reading : End
 reading = return [ Operand.Reg r₀ ]
 
-Fate-of_move : (needed : ℕ → Bool) → Fate needed move (plain Inst.Nop) → T (needed 0) → ⊥
+Fate-of_move : (needed : ℕ → Bol) → Fate needed move (plain Inst.Nop) → T (needed 0) → ⊥
 Fate-of_move needed (goes i d out unneeded) read =
     let same : 0 ≡ d = some-injective _ _ out in rw (same, unneeded) at read
 
 all_lines :
-    (needed : ℕ → Bool) → Each (Fate needed) [ move ] (plain Inst.Nop ∷ []) → T (needed 0) → ⊥
+    (needed : ℕ → Bol) → Each (Fate needed) [ move ] (plain Inst.Nop ∷ []) → T (needed 0) → ⊥
 all_lines needed (more fate rest) read = Fate-of_move needed fate read
 
-all_blocks : (needed : ℕ → Bool)
+all_blocks : (needed : ℕ → Bol)
     → Each (SweptCode needed) [ ([ move ], reading) ] (([ plain Inst.Nop ], reading) ∷ [])
     → ⊥
 all_blocks needed (more code rest) = all_lines needed code.0 code.2.0

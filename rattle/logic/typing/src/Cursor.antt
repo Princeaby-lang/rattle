@@ -26,17 +26,17 @@ from RattleSep.Statements.Control {𝓁} use Position, executing
 from RattleSep.Statements.Steps {𝓁} use by_names
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_all, for_each, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Proof, begin, by, finish, have, held, update, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_all, for_each, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Prof, begin, by, finish, have, held, update, ◌>>◌
 from RattleTypes.Observing use observed_from_both, observed_possible, observed_twice
 from RattleTypes.Rules.Borrows {𝓁} use outlives
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTyping.Context {𝓁} use
     Context, Holding, Shows, Typing, Variables, activation, all_alive, atoms_of, besides_variables,
     fheld, fvariables, going_by_names, held_by, with_atoms
-from RattleTyping.Holder {𝓁} use Cell, Form, Holder, holding, tools
+from RattleTyping.Holder {𝓁} use Cell, Form, Holder, holding, tols
 from RattleTyping.Holders.Arrays {𝓁} use Indexing
 from RattleTyping.Holders.Data {𝓁} use Datatype, IsDeclared, variant_cell
 from RattleTyping.Holders.Local {𝓁} use Lends, payload_cell
@@ -44,13 +44,13 @@ from RattleTyping.Holders.Part {𝓁} use IsPart, Part
 from RattleTyping.Holders.Reference {𝓁} use reference_cell
 from RattleTyping.Loans {𝓁} use Atoms, Loans, a_move, a_writer, has, marks
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Loans {𝓁} use each_of
+from RattleTyping.Profs.Loans {𝓁} use each_of
 from RattleTyping.Skeleton {𝓁} use
     Skeleton, by_contents, by_elements, by_fields, by_part, by_payload, by_referent, by_variants,
     undivided
 from RattleTyping.Values {𝓁} use
     Later, Scope, foreseen, foreseen_both, foreseen_model, foreseen_twice
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -59,13 +59,13 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 pub record Spot (alive_now : Lifetime) : Type 0 where
   pub bound : Lifetime
   pub age : ℕ
-  pub floor : ℕ
+  pub flor : ℕ
   pub token : Token
   pub extends : token.lifetime ⊑ alive_now
   pub reaches : token.lifetime ⊑ bound
 
 abbrev pub scope_at : {κ : Lifetime} → Spot κ → Scope
-scope_at spot = record { bound = spot.bound; age = spot.age; floor = spot.floor }
+scope_at spot = record { bound = spot.bound; age = spot.age; flor = spot.flor }
 
 pub data Purpose : Type 0 where
   to_read to_change : Purpose
@@ -75,7 +75,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     -- The meet of the `&mut`s that the place is behind.
     pub behind : Lifetime
     -- Whether they can all be parked, if the place is left with these loans.
-    pub may_leave : Loans → Bool
+    pub may_leave : Loans → Bol
     pub variables : Loans → Later → Variables
 
   abbrev pub IsKept : Purpose → (before after : Later) → Ends → Type 0
@@ -84,7 +84,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   abbrev pub handed_back : Atoms → Token → Scope → Purpose → Holding → Loans → Later → Assertion
   handed_back E σ scope purpose h L w =
-      tools E σ
+      tols E σ
       ∗ mean (fheld E scope (held_by h.skeleton L w))
       ∗ observed (IsKept purpose h.value w)
 
@@ -92,7 +92,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   way_back E start σ scope purpose route h =
       for_any λ (z : (L : Loans) × Later × (route.may_leave L ≡ true)).
         step_to (world emp) (handed_back E σ scope purpose h z.0 z.1)
-          (tools E start ∗ mean (fvariables E (route.variables z.0 z.1)))
+          (tols E start ∗ mean (fvariables E (route.variables z.0 z.1)))
 
   abbrev pub at_cursor :
       Typing
@@ -104,7 +104,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   at_cursor X Γ purpose route h ended spot =
       let E = atoms_of Γ ended in
       let scope = scope_at spot in
-      ("tools", tools E spot.token)
+      ("tols", tols E spot.token)
       ∷ ("place", mean (fheld E scope h))
       ∷ ("included", included route.behind spot.bound)
       ∷ ("back", way_back E (with_atoms Γ.live Γ.token) spot.token scope purpose route h)
@@ -114,7 +114,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub record Reached (X : Typing) (Γ : Context) (purpose : Purpose) (route : Route) (h : Holding)
       (g : Assigned × Position) : Type (𝓁 + 2) where
     pub it : (ended : List ℕ) (spot : Spot (all_alive Γ))
-        → Proof (executing (activation X)) (at_cursor X Γ purpose route h ended spot) g
+        → Prof (executing (activation X)) (at_cursor X Γ purpose route h ended spot) g
 
   pub staying :
       {X : Typing} {Γ : Context} {purpose : Purpose} {route : Route} {h : Holding}
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → Reached X Γ purpose route h g
       → (ended : List ℕ) (spot : Spot (all_alive Γ))
       → let Θ = at_cursor X Γ purpose route h ended spot in
-        by_names Θ Δ ⊢ held Θ → Proof (executing (activation X)) Δ g
+        by_names Θ Δ ⊢ held Θ → Prof (executing (activation X)) Δ g
   staying next ended spot e = going_by_names (next.it ended spot) e
 
   pub never_reached :
@@ -208,7 +208,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- The place has this top, loans and value, and is itself neither lent mutably nor moved.
   abbrev pub Passable : Holding → {ϝ : Lifetime} → Top ϝ → Loans → Later → Type (𝓁 + 1)
   Passable h {ϝ} top L v =
-      ◌≡◌ {A = ((κ : Lifetime) × Top κ) × Loans × Later × Bool × Bool} ((h.lifetime,
+      ◌≡◌ {A = ((κ : Lifetime) × Top κ) × Loans × Later × Bol × Bol} ((h.lifetime,
             top_of h.skeleton),
           h.loans, h.value, has a_writer (marks L), has a_move (marks L))
         ((ϝ, top), L, v, false, false)
@@ -226,7 +226,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- How a part lies in its whole.
   pub record Lens : Type 0 where
     pub loans : Loans → Loans
-    pub may_leave : Loans → Bool
+    pub may_leave : Loans → Bol
     pub get : Model → Model
     pub put : (part whole : Model) → Model
 
@@ -259,17 +259,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → ((L : Loans) (w : Later)
             → lens.may_leave L ≡ true
             → F
-                ∗ tools E τ
+                ∗ tols E τ
                 ∗ holding part.form E i L w
                 ∗ foreseen i w
                 ∗ observed (IsKept purpose v λ π. lens.put (w π) (v π))
-              ⇛ tools E σ ∗ holding h.form E o (lens.loans L) λ π. lens.put (w π) (v π))
+              ⇛ tols E σ ∗ holding h.form E o (lens.loans L) λ π. lens.put (w π) (v π))
         → way_back E start σ o purpose route h ∗ F ∗ foreseen o v ∗ observed (PutsBack lens v)
           ⊢ way_back E start τ i purpose (through lens v κ route) found
   way_back_through E start σ τ purpose route h part lens κ F outer inner widen rebuild =
       for_all λ z. putting_off _ _ (
         by do
-          begin [ "whole", "tools", "place", "kept" ]
+          begin [ "whole", "tols", "place", "kept" ]
           let v = h.value
           let w : Later = λ π. lens.put (z.1 π) (v π)
           let may = each_of (lens.may_leave z.0) (route.may_leave (lens.loans z.0)) z.2
@@ -279,13 +279,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               observed_from_both _ _ (kept_whole purpose lens v z.1)
               ⨾ observed_twice (IsKept purpose v w))
           update [ "new" ] [ "new", "again" ] (foreseen_twice inner z.1)
-          update [ "rest", "tools", "place", "again", "copy" ] [ "tools", "place" ]
+          update [ "rest", "tols", "place", "again", "copy" ] [ "tols", "place" ]
               (rebuild z.0 z.1 may.0)
           update [ "new" ] [ "new" ] (widen z.1)
           update [ "new", "foreseen" ] [ "foreseen" ] (foreseen_both outer lens.put z.1 v)
           have [ "place", "foreseen" ] [ "place" ] itself
           have [ "back" ] [ "back" ] (picking _ (lens.loans z.0, w, may.1))
-          update [ "back", "tools", "place", "kept" ] [ "all" ] (resuming _)
+          update [ "back", "tols", "place", "kept" ] [ "all" ] (resuming _)
           finish [ "all" ] itself)
 
   pub foreseen_part : (scope : Scope) (get : Model → Model) (v : Later)

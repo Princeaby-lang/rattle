@@ -6,17 +6,17 @@ mod Literal {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.syntax.crate.needs {𝓁} as goal
 from Rattle.syntax.specs.Internal.Roles use is_literal_text
 from Rattle.syntax.specs.Lemmas.Lists use slice_index_past
-from Rattle.syntax.specs.Lemmas.Scan use append_step, digit_step, run_step, stays_too_large
+from Rattle.syntax.specs.Lemmas.Scan use append_step, digit_step, run_step, stays_to_large
 from Rattle.syntax.specs.Lemmas.Tokens use digits_end_facts
 from Rattle.syntax.specs.Literals use
     byte_value, decimal_value, digit_value, digits_end, integer_value, is_underscore, literal_value,
     underscores_end
 from RattleLemmas.Lists use get_or_zero
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use drop
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -42,33 +42,33 @@ pub literal-digit_value-returns : goal.literal-digit_value-returns-goal
 unfolding digit_value
 literal-digit_value-returns known = grind_qf
 
-pub literal-digits_end-loop-end-init : goal.literal-digits_end-loop-end-init-goal
+pub literal-digits_end-lop-end-init : goal.literal-digits_end-lop-end-init-goal
 unfolding digits_end
-literal-digits_end-loop-end-init known = grind_qf
+literal-digits_end-lop-end-init known = grind_qf
 
-pub literal-digits_end-loop-end-preserved : goal.literal-digits_end-loop-end-preserved-goal
-literal-digits_end-loop-end-preserved known =
+pub literal-digits_end-lop-end-preserved : goal.literal-digits_end-lop-end-preserved-goal
+literal-digits_end-lop-end-preserved known =
     let same_1 = sym (
-      bridge.element_is known.args.text.now known.loop-end.end known.element-text.value 0
+      bridge.element_is known.args.text.now known.lop-end.end known.element-text.value 0
         known.element-text.is) in
     bridge.but known.len.result (
       simp (known.len.ensures.value, same_1, known.end.is)
-        (grind_qf (digit_step known.args.radix known.args.text.now known.loop-end.end), refl))
+        (grind_qf (digit_step known.args.radix known.args.text.now known.lop-end.end), refl))
 
 pub literal-digits_end-returns : goal.literal-digits_end-returns-goal
 literal-digits_end-returns known = elim known.not-then-end-len.branch [
   | inl way ↦ bridge.but known.len.result (
       simp known.len.ensures.value
-        (grind_qf (digit_step known.args.radix known.args.text.now known.loop-end.end,
+        (grind_qf (digit_step known.args.radix known.args.text.now known.lop-end.end,
             digits_end_facts known.args.text.now known.args.start known.args.radix),
           refl))
   | inr way ↦
       let same_1 = sym (
-        bridge.element_is known.args.text.now known.loop-end.end way.element-text.value 0
+        bridge.element_is known.args.text.now known.lop-end.end way.element-text.value 0
           way.element-text.is) in
       bridge.but known.len.result (
         simp (known.len.ensures.value, same_1)
-          (grind_qf (digit_step known.args.radix known.args.text.now known.loop-end.end,
+          (grind_qf (digit_step known.args.radix known.args.text.now known.lop-end.end,
               digits_end_facts known.args.text.now known.args.start known.args.radix),
             refl))
 ]
@@ -76,34 +76,34 @@ literal-digits_end-returns known = elim known.not-then-end-len.branch [
 pub literal-digits_value-returns-then-is_none : goal.literal-digits_value-returns-then-is_none-goal
 literal-digits_value-returns-then-is_none known =
     let same_1 = sym (
-      bridge.element_is known.args.digits.now known.loop-index.index known.element-digits.value 0
+      bridge.element_is known.args.digits.now known.lop-index.index known.element-digits.value 0
         known.element-digits.is) in
     let digits = known.args.digits.now in
     bridge.but known.len.result (
       simp (known.len.ensures.value, same_1)
         (grind_qf
-            (append_step known.args.radix known.loop-index.value digits known.loop-index.index,
-              stays_too_large known.args.radix
-                (get_or known.loop-index.value 0 * known.args.radix
-                  + digit_value (get_or_zero digits known.loop-index.index))
-                (drop (known.loop-index.index + 1) digits)),
+            (append_step known.args.radix known.lop-index.value digits known.lop-index.index,
+              stays_to_large known.args.radix
+                (get_or known.lop-index.value 0 * known.args.radix
+                  + digit_value (get_or_zero digits known.lop-index.index))
+                (drop (known.lop-index.index + 1) digits)),
           refl))
 
-pub literal-digits_value-loop-index-preserved : goal.literal-digits_value-loop-index-preserved-goal
-literal-digits_value-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub literal-digits_value-lop-index-preserved : goal.literal-digits_value-lop-index-preserved-goal
+literal-digits_value-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_1 = sym (
-            bridge.element_is known.args.digits.now known.loop-index.index
+            bridge.element_is known.args.digits.now known.lop-index.index
               known.element-digits.value 0 known.element-digits.is) in
           let digits = known.args.digits.now in
           bridge.but known.len.result (
             simp (known.len.ensures.value, same_1)
               (grind_qf (
-                  append_step known.args.radix known.loop-index.value digits
-                    known.loop-index.index),
+                  append_step known.args.radix known.lop-index.value digits
+                    known.lop-index.index),
                 refl));
     })
 
@@ -113,7 +113,7 @@ literal-digits_value-returns known =
     bridge.but known.len.result (
       simp known.len.ensures.value
         (grind_qf
-            (append_step known.args.radix known.loop-index.value digits known.loop-index.index),
+            (append_step known.args.radix known.lop-index.value digits known.lop-index.index),
           refl))
 
 pub literal-exponent_end-digits_end-requires : goal.literal-exponent_end-digits_end-requires-goal
@@ -190,15 +190,15 @@ unfolding literal_value
 literal-read-returns known =
     bridge.but known.len.result (simp known.len.ensures.value (grind_qf, refl))
 
-pub literal-underscores_end-loop-end-init : goal.literal-underscores_end-loop-end-init-goal
+pub literal-underscores_end-lop-end-init : goal.literal-underscores_end-lop-end-init-goal
 unfolding underscores_end
-literal-underscores_end-loop-end-init known = grind_qf
+literal-underscores_end-lop-end-init known = grind_qf
 
-pub literal-underscores_end-loop-end-preserved :
-    goal.literal-underscores_end-loop-end-preserved-goal
-literal-underscores_end-loop-end-preserved known =
-    grind (usual, run_step is_underscore known.args.text.now known.loop-end.end)
+pub literal-underscores_end-lop-end-preserved :
+    goal.literal-underscores_end-lop-end-preserved-goal
+literal-underscores_end-lop-end-preserved known =
+    grind (usual, run_step is_underscore known.args.text.now known.lop-end.end)
 
 pub literal-underscores_end-returns : goal.literal-underscores_end-returns-goal
 literal-underscores_end-returns known =
-    grind (usual, run_step is_underscore known.args.text.now known.loop-end.end)
+    grind (usual, run_step is_underscore known.args.text.now known.lop-end.end)

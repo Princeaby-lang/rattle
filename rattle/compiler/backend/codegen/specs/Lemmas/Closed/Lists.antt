@@ -4,15 +4,15 @@
 -- Lemmas about lists and options.
 
 from RattleLanguage.Options use all, bind, is_some, only_if
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub both : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both true _ holds = (refl, holds)
 both false _ never = absurd (false≢true never)
 
@@ -22,13 +22,13 @@ pub next_found : {A B : Type 0} (option : Option A) (next : A → Option B)
 next_found (some a) _ found = (a, refl, found)
 next_found none _ never = absurd (false≢true never)
 
-pub was_allowed : {A : Type 0} (test : Bool) (a : A) → is_some (only_if test a) ≡ true → test ≡ true
+pub was_allowed : {A : Type 0} (test : Bol) (a : A) → is_some (only_if test a) ≡ true → test ≡ true
 was_allowed true _ _ = refl
 was_allowed false _ never = never
 
 mod _ {A : Type 0} (a : A) where
   pub passes :
-      (test : A → Bool) (list : List A) → all test list ≡ true → IsIn a list → test a ≡ true
+      (test : A → Bol) (list : List A) → all test list ≡ true → IsIn a list → test a ≡ true
   passes _ [] _ never = absurd never
   passes test (first ∷ _) each (inl same) = ap test same ∙ (both (test first) _ each).0
   passes test (first ∷ rest) each (inr later) = passes test rest (both (test first) _ each).1 later

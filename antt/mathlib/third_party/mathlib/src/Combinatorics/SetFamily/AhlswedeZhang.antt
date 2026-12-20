@@ -7,13 +7,13 @@
 --
 -- This file proves the Ahlswede-Zhang identity, which is a nontrivial relation between the size of
 -- the "truncated unions" of a set family. It sharpens the Lubell-Yamamoto-Meshalkin inequality
--- `Finset.lubell_yamamoto_meshalkin_inequality_sum-card-div-choose`, by making explicit the
+-- `Finset.lubell_yamamoto_meshalkin_inequality_sum-card-div-chose`, by making explicit the
 -- correction term.
 --
 -- For a set family `𝒜` over a ground set of size `n`, the Ahlswede-Zhang identity states that the
--- sum of |⋂ B ∈ 𝒜, B ⊆ A, B| / (|A| * (n choose |A|)) over all sets `A` is exactly 1. This implies
+-- sum of |⋂ B ∈ 𝒜, B ⊆ A, B| / (|A| * (n chose |A|)) over all sets `A` is exactly 1. This implies
 -- the LYM inequality since for an antichain `𝒜` and every `A ∈ 𝒜` we have |⋂ B ∈ 𝒜, B ⊆ A, B| /
--- (|A| * (n choose |A|)) = 1 / (n choose |A|).
+-- (|A| * (n chose |A|)) = 1 / (n chose |A|).
 --
 -- ## Main declarations
 --
@@ -22,7 +22,7 @@
 -- * `Finset.truncated_inf`: `Finset.truncated_inf s a` is the infimum of all `b ≤ a` in `𝒜` if
 --   there are some, or `⊥ₒ` if there are none.
 -- * `AhlswedeZhang.inf_sum`: LHS of the Ahlswede-Zhang identity.
--- * `AhlswedeZhang.IsAntichain-le-inf_sum`: The sum of 1 / (n choose |A|) over an antichain is less
+-- * `AhlswedeZhang.IsAntichain-le-inf_sum`: The sum of 1 / (n chose |A|) over an antichain is less
 --   than the RHS of the Ahlswede-Zhang identity.
 -- * `AhlswedeZhang.inf_sum-eq-one`: Ahlswede-Zhang identity.
 --
@@ -43,7 +43,7 @@ from mathlib.Algebra.Order.Ring.Unbundled.Rat use
     Rat-add_left_mono, Rat-linear_order, Rat-partial_order, Rat-preorder
 from mathlib.Algebra.Ring.Rat use
     Rat-char_zero, Rat-comm_group_with_zero, Rat-comm_ring, Rat-is_domain, Rat-semiring
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
@@ -56,7 +56,7 @@ use mathlib.Basic.SetLike.Basic.SetLike
 from mathlib.Core.ByCases use apply_dite
 use mathlib.Core.Data.Function.Function
 use mathlib.Core.Data.List.Basic.List
-from mathlib.Data.Finset.BooleanAlgebra use Finset-boolean_algebra, Finset-bounded_order
+from mathlib.Data.Finset.BoleanAlgebra use Finset-bolean_algebra, Finset-bounded_order
 from mathlib.Data.Finset.Defs use Finset-has_subset_sign
 from mathlib.Data.Finset.Lattice.Basic use Finset-distrib_lattice, Finset-has_union, Finset-lattice
 from mathlib.Data.Finset.Lattice.Fold use map-Finset-inf', map-Finset-sup'
@@ -69,9 +69,9 @@ use mathlib.Data.Set.Image.Set
 from mathlib.Data.Set.Sups use lower_closure-infs, upper_closure-sups, ◌⊻◌, ◌⊼◌
 from mathlib.Order.Antichain use IsAntichain
 use mathlib.Order.Antichain.IsAntichain
-from mathlib.Order.BooleanAlgebra.Defs use
-    BooleanAlgebra, BooleanAlgebra-to_bounded_order, BooleanAlgebra-to_compl
-use mathlib.Order.BooleanAlgebra.Defs.BooleanAlgebra
+from mathlib.Order.BoleanAlgebra.Defs use
+    BoleanAlgebra, BoleanAlgebra-to_bounded_order, BoleanAlgebra-to_compl
+use mathlib.Order.BoleanAlgebra.Defs.BoleanAlgebra
 use mathlib.Order.Defs.Lattice.Lattice
 use mathlib.Order.Heyting.Basic.BiheytingAlgebra
 from mathlib.Order.Hom.Bounded use
@@ -145,7 +145,7 @@ from mathlib.Prelude.Base use
     ∅, ∥∥₁_map, ∥∥₁_mere, ∨_encodes, ≡_encodes, ≡_mere, ⊥_encodes, ⊥_mere, 𝟘, 𝟙, -◌, ◌*◌, ◌+◌, ◌-◌,
     ◌/◌, ◌<◌, ◌⁻¹, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∨₁◌, ◌∪◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊓◌, ◌⊔◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    BiheytingAlgebra-to_coheyting_algebra, BooleanAlgebra-to_biheyting_algebra, BoundedOrder,
+    BiheytingAlgebra-to_coheyting_algebra, BoleanAlgebra-to_biheyting_algebra, BoundedOrder,
     BoundedOrder-to_order_bot, BoundedOrder-to_order_top,
     CoheytingAlgebra-to_generalized_coheyting_algebra, CoheytingAlgebra-to_order_top, DecidableEq,
     DecidableLe, DistribLattice, DistribLattice-to_lattice, Embedding-fun_like-coe, Finset,
@@ -187,7 +187,7 @@ pub mod Finset where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum
   pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use sum-le-univ-sum_of_nonneg
   pub from mathlib.Data.Finset.Basic.Finset use filter-union
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use
       compl-univ, inter-eq-univ, map-univ_of_Surjective
   pub from mathlib.Data.Finset.Card.Finset use
       card, card-eq-succ, card-image-le, card-inter-add-card-union, card-union-add-card-inter
@@ -252,8 +252,8 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-lt, cast-pos', cast_nonneg'
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-pos, choose-succ_right_eq, choose-succ_self, choose-zero_right, choose_symm
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-pos, chose-succ_right_eq, chose-succ_self, chose-zero_right, chose_symm
   unfoldable pub from mathlib.Base.Nat.Nat use sub
 
 mod OrderDual where
@@ -286,12 +286,12 @@ pub mod AhlswedeZhang where
   binomial-sum-eq : {m n : ℕ} (h : n < m)
       → ∑∈
           (Finset.range (n + 1))
-          (λ i. ℕ↑ (Nat.choose n i) * (ℕ↑ m - ℕ↑ n) / ((ℕ↑ m - ℕ↑ i) * ℕ↑ (Nat.choose m i)))
+          (λ i. ℕ↑ (Nat.chose n i) * (ℕ↑ m - ℕ↑ n) / ((ℕ↑ m - ℕ↑ i) * ℕ↑ (Nat.chose m i)))
         ≡ ℚ# 1
   binomial-sum-eq {m} {n} h =
       sym (Finset.sum_congr refl key)
-      ∙ Finset.sum-range-sub' (λ i. ℕ↑ {R = ℚ} (Nat.choose n i) * ℕ↑ (Nat.choose m i) ⁻¹) (n + 1)
-      ∙ simp (Nat.choose-zero_right, Nat.choose-succ_self, Nat.cast-zero {R = native.Rat.ℚ},
+      ∙ Finset.sum-range-sub' (λ i. ℕ↑ {R = ℚ} (Nat.chose n i) * ℕ↑ (Nat.chose m i) ⁻¹) (n + 1)
+      ∙ simp (Nat.chose-zero_right, Nat.chose-succ_self, Nat.cast-zero {R = native.Rat.ℚ},
             Nat.cast-one, zero-mul, sub-zero {G = ℚ}, inv-one {G = native.Rat.ℚ},
             mul-one {M = native.Rat.ℚ})
           refl
@@ -305,16 +305,16 @@ pub mod AhlswedeZhang where
 
       ce : (k i : ℕ)
           → i ≤ k
-          → ℕ↑ {R = ℚ} (Nat.choose k (i + 1)) * (ℕ↑ i + 𝟙) ≡ ℕ↑ (Nat.choose k i) * (ℕ↑ k - ℕ↑ i)
+          → ℕ↑ {R = ℚ} (Nat.chose k (i + 1)) * (ℕ↑ i + 𝟙) ≡ ℕ↑ (Nat.chose k i) * (ℕ↑ k - ℕ↑ i)
       ce k i hk =
           rw (← Nat.cast-one, ← Nat.cast-add, ← Nat.cast-sub hk, ← Nat.cast-mul, ← Nat.cast-mul)
-            (ap Nat.cast (Nat.choose-succ_right_eq k i))
+            (ap Nat.cast (Nat.chose-succ_right_eq k i))
 
       key : (i : ℕ)
           → i ∈ Finset.range (n + 1)
-          → ℕ↑ {R = ℚ} (Nat.choose n i) * ℕ↑ (Nat.choose m i) ⁻¹
-              - ℕ↑ (Nat.choose n (i + 1)) * ℕ↑ (Nat.choose m (i + 1)) ⁻¹
-            ≡ ℕ↑ (Nat.choose n i) * (ℕ↑ m - ℕ↑ n) / ((ℕ↑ m - ℕ↑ i) * ℕ↑ (Nat.choose m i))
+          → ℕ↑ {R = ℚ} (Nat.chose n i) * ℕ↑ (Nat.chose m i) ⁻¹
+              - ℕ↑ (Nat.chose n (i + 1)) * ℕ↑ (Nat.chose m (i + 1)) ⁻¹
+            ≡ ℕ↑ (Nat.chose n i) * (ℕ↑ m - ℕ↑ n) / ((ℕ↑ m - ℕ↑ i) * ℕ↑ (Nat.chose m i))
       key i hi =
           let h₁ = Nat.le_of_lt-succ (Finset.mem-range.0 hi) in
           let h₂ = lt_of_le_of_lt h₁ h in
@@ -324,32 +324,32 @@ pub mod AhlswedeZhang where
               (eq-mul-inv_iff_mul-eq₀ hi₄).1 (ce n i h₁),
               ← sub-sub-sub_cancel_right (ℕ↑ {R = ℚ} m) (ℕ↑ n) (ℕ↑ i))
             (alg _ _ _ _ _ (sub-ne-zero_of_ne (ne_of_gt (Nat.cast-lt.1 h₂)))
-              (Nat.cast-ne-zero.1 (ne_of_gt (Nat.choose-pos h₃))) hi₄)
+              (Nat.cast-ne-zero.1 (ne_of_gt (Nat.chose-pos h₃))) hi₄)
 
 pub mod Fintype where
-  pub sum-div-mul-card-choose-card {ℓ} :
+  pub sum-div-mul-card-chose-card {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃neα : Nonempty α⦄
       → ∑◌ {M = ℚ} (λ (s : Finset α).
-        ℕ↑ (card α) / ((ℕ↑ (card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.choose (card α) (♯ s))))
+        ℕ↑ (card α) / ((ℕ↑ (card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.chose (card α) (♯ s))))
         ≡ ℕ↑ (card α) * ∑∈ (Finset.range (card α)) (λ k. (ℕ↑ k) ⁻¹) + # 1
   unfolding card Nat.sub
-  sum-div-mul-card-choose-card α =
+  sum-div-mul-card-chose-card α =
       rw (← Finset.powerset-univ, Finset.powerset-card-disji_union (Finset.univ {α = α}),
           Finset.sum-disji_union)
         (Finset.sum_congr refl step_b ∙ key (card α) card-ne-zero)
     where
       pt : (i : ℕ) (s : Finset α)
           → s ∈ Finset.powerset_card i (Finset.univ {α = α})
-          → ℕ↑ {R = ℚ} (card α) / ((ℕ↑ (card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.choose (card α) (♯ s)))
-            ≡ ℕ↑ (card α) / ((ℕ↑ (card α) - ℕ↑ i) * ℕ↑ (Nat.choose (card α) i))
+          → ℕ↑ {R = ℚ} (card α) / ((ℕ↑ (card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.chose (card α) (♯ s)))
+            ≡ ℕ↑ (card α) / ((ℕ↑ (card α) - ℕ↑ i) * ℕ↑ (Nat.chose (card α) i))
       pt i s hs = rw (Finset.mem-powerset_card-univ.0 hs) refl
 
       step_b : (i : ℕ)
           → i ∈ Finset.range (card α + 1)
           → ∑∈ (Finset.powerset_card i (Finset.univ {α = α})) (λ s.
-            ℕ↑ {R = ℚ} (card α) / ((ℕ↑ (card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.choose (card α) (♯ s))))
-            ≡ ℕ↑ (Nat.choose (card α) i)
-              * (ℕ↑ {R = ℚ} (card α) / ((ℕ↑ (card α) - ℕ↑ i) * ℕ↑ (Nat.choose (card α) i)))
+            ℕ↑ {R = ℚ} (card α) / ((ℕ↑ (card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.chose (card α) (♯ s))))
+            ≡ ℕ↑ (Nat.chose (card α) i)
+              * (ℕ↑ {R = ℚ} (card α) / ((ℕ↑ (card α) - ℕ↑ i) * ℕ↑ (Nat.chose (card α) i)))
       step_b i _ =
           rw (Finset.sum_congr refl (pt i), Finset.sum-const, Finset.card-powerset_card,
               nsmul-eq-mul)
@@ -357,13 +357,13 @@ pub mod Fintype where
 
       term_c : (n i : ℕ)
           → i ∈ Finset.range (n + 1)
-          → ℕ↑ {R = ℚ} (Nat.choose n i) * (ℕ↑ n / ((ℕ↑ n - ℕ↑ i) * ℕ↑ (Nat.choose n i)))
+          → ℕ↑ {R = ℚ} (Nat.chose n i) * (ℕ↑ n / ((ℕ↑ n - ℕ↑ i) * ℕ↑ (Nat.chose n i)))
             ≡ ℕ↑ n * (ℕ↑ n - ℕ↑ i) ⁻¹
       term_c n i hi =
-          rw (mul-div, mul_comm (ℕ↑ {R = ℚ} (Nat.choose n i)) (ℕ↑ n), ← mul-div,
+          rw (mul-div, mul_comm (ℕ↑ {R = ℚ} (Nat.chose n i)) (ℕ↑ n), ← mul-div,
               div-mul_cancel_right₀ (
                 (Nat.cast-ne-zero {R = ℚ}).1
-                  (ne_of_gt (Nat.choose-pos (Finset.mem-range-succ_iff.0 hi)))))
+                  (ne_of_gt (Nat.chose-pos (Finset.mem-range-succ_iff.0 hi)))))
             refl
 
       refl1 :
@@ -374,7 +374,7 @@ pub mod Fintype where
           → n ≢ 0
           → ∑∈
               (Finset.range (n + 1))
-              (λ i. ℕ↑ {R = ℚ} (Nat.choose n i) * (ℕ↑ n / ((ℕ↑ n - ℕ↑ i) * ℕ↑ (Nat.choose n i))))
+              (λ i. ℕ↑ {R = ℚ} (Nat.chose n i) * (ℕ↑ n / ((ℕ↑ n - ℕ↑ i) * ℕ↑ (Nat.chose n i))))
             ≡ ℕ↑ n * ∑∈ (Finset.range n) (λ k. ℕ↑ k ⁻¹) + # 1
       key n hn =
           Finset.sum_congr refl (term_c n)
@@ -716,13 +716,13 @@ pub mod Finset where
       truncated_inf-sups_of_not_mem ha =
           truncated_inf_of_not_mem (rw (coe-sups s t, upper_closure-sups) ha)
 
-    mod _ ⦃algα : BooleanAlgebra α⦄ ⦃dα : DecidableLe α⦄ (s : Finset α) (a : α) where
+    mod _ ⦃algα : BoleanAlgebra α⦄ ⦃dα : DecidableLe α⦄ (s : Finset α) (a : α) where
       pub compl-truncated_sup : (truncated_sup s a) ᶜ ≡ truncated_inf (s ᶜˢ) (a ᶜ)
       unfolding DFunLike.coe Equiv.refl truncated_inf truncated_sup compls inf inf' sup sup'
           OrderDual.to_dual OrderIso.compl SetLike.coe WithBot.some WithBot.unbot WithTop.some
           WithTop.untop lower_closure upper_closure ◌∈ᵖ◌ ◌≤ᵖ◌
       compl-truncated_sup =
-          let o = BooleanAlgebra.to_bounded_order in
+          let o = BoleanAlgebra.to_bounded_order in
           map-truncated_sup ⦃lα = BiheytingAlgebra.to_coheyting_algebra.to_semilattice_sup⦄
             ⦃lβ = OrderDual.semilattice_sup α ⦃h = Lattice.to_semilattice_inf⦄⦄
             ⦃oβ = OrderDual.bounded_order α ⦃leα = _⦄ ⦃oα = o⦄⦄ ⦃dα = dα⦄
@@ -734,7 +734,7 @@ pub mod Finset where
           OrderDual.to_dual OrderIso.compl SetLike.coe WithBot.some WithBot.unbot WithTop.some
           WithTop.untop lower_closure upper_closure ◌∈ᵖ◌ ◌≤ᵖ◌
       compl-truncated_inf =
-          let o = BooleanAlgebra.to_bounded_order in
+          let o = BoleanAlgebra.to_bounded_order in
           map-truncated_inf ⦃lα = Lattice.to_semilattice_inf⦄
             ⦃lβ = OrderDual.semilattice_inf α
               ⦃h = BiheytingAlgebra.to_coheyting_algebra.to_semilattice_sup⦄⦄
@@ -794,14 +794,14 @@ pub mod AhlswedeZhang where
     -- Ahlswede-Zhang identity.
     unfoldable pub inf_sum : (𝒜 : Finset (Finset α)) → ℚ
     inf_sum 𝒜 = ∑ λ (s : Finset α).
-        ℕ↑ (♯ (Finset.truncated_inf 𝒜 s)) / (ℕ↑ (♯ s) * ℕ↑ (Nat.choose (Fintype.card α) (♯ s)))
+        ℕ↑ (♯ (Finset.truncated_inf 𝒜 s)) / (ℕ↑ (♯ s) * ℕ↑ (Nat.chose (Fintype.card α) (♯ s)))
 
     -- Weighted sum of the size of the truncated suprema of a set family. Relevant to the
     -- Ahlswede-Zhang identity.
     unfoldable pub sup_sum : (𝒜 : Finset (Finset α)) → ℚ
     sup_sum 𝒜 = ∑ λ (s : Finset α).
         ℕ↑ (♯ (Finset.truncated_sup 𝒜 s))
-        / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.choose (Fintype.card α) (♯ s)))
+        / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ s)) * ℕ↑ (Nat.chose (Fintype.card α) (♯ s)))
 
     pub sup_sum-union-add-sup_sum-infs :
         (𝒜 ℬ : Finset (Finset α)) → sup_sum (𝒜 ∪ ℬ) + sup_sum (𝒜 ⊼ ℬ) ≡ sup_sum 𝒜 + sup_sum ℬ
@@ -835,14 +835,14 @@ pub mod AhlswedeZhang where
 
     pub IsAntichain-le-inf_sum :
         {𝒜 : Finset (Finset α)} (h𝒜 : IsAntichain ◌⊆ᵖ◌ ⟦ 𝒜 ⟧) (h𝒜₀ : ∅ {α = Finset α} ∉ 𝒜)
-        → ∑∈ 𝒜 (λ s. (ℕ↑ (Nat.choose (Fintype.card α) (♯ s))) ⁻¹) ≤ inf_sum 𝒜
+        → ∑∈ 𝒜 (λ s. (ℕ↑ (Nat.chose (Fintype.card α) (♯ s))) ⁻¹) ≤ inf_sum 𝒜
     unfolding inf_sum
     IsAntichain-le-inf_sum {𝒜} h𝒜 h𝒜₀ =
         rw
           (Finset.sum_congr
             {g = λ s.
               ℕ↑ (♯ (Finset.truncated_inf 𝒜 s))
-              / (ℕ↑ (♯ s) * ℕ↑ (Nat.choose (Fintype.card α) (♯ s)))}
+              / (ℕ↑ (♯ s) * ℕ↑ (Nat.chose (Fintype.card α) (♯ s)))}
             refl
             λ s hs. rw (Finset.truncated_inf_of_IsAntichain h𝒜 hs,
               div-mul_cancel_left₀ (ne_of_gt (
@@ -855,7 +855,7 @@ pub mod AhlswedeZhang where
     pub sup_sum-singleton : ⦃neα : Nonempty α⦄ {s : Finset α} (hs : s ≢ Finset.univ)
         → sup_sum ｛ s ｝ᶠ ≡ ℕ↑ (Fintype.card α) * ∑∈ (Finset.range (Fintype.card α)) λ k. (ℕ↑ k) ⁻¹
     unfolding sup_sum Fintype.card
-    sup_sum-singleton {s} hs = rw (← sub-eq_of_eq-add (Fintype.sum-div-mul-card-choose-card α)) (
+    sup_sum-singleton {s} hs = rw (← sub-eq_of_eq-add (Fintype.sum-div-mul-card-chose-card α)) (
         eq-sub_iff_add-eq.1 (
           simp (← eq-sub_iff_add-eq' {G = ℚ} {a = _}) (
             simp (← Finset.sum-sub_distrib {ι = Finset α} {G = ℚ} _) (
@@ -871,14 +871,14 @@ pub mod AhlswedeZhang where
                             Finset.sum-powerset_card n s λ m.
                               (ℕ↑ (Fintype.card α) - ℕ↑ (♯ s))
                               / ((ℕ↑ (Fintype.card α) - ℕ↑ m)
-                                  * ℕ↑ (Nat.choose (Fintype.card α) m))))))))))))
+                                  * ℕ↑ (Nat.chose (Fintype.card α) m))))))))))))
       where
         T : (t : Finset α)
             → (ℕ↑ {R = ℚ} (Fintype.card α) - ℕ↑ (♯ (Finset.truncated_sup ｛ s ｝ᶠ t)))
-                / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ t)) * ℕ↑ (Nat.choose (Fintype.card α) (♯ t)))
+                / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ t)) * ℕ↑ (Nat.chose (Fintype.card α) (♯ t)))
               ≡ (if t ⊆ᵖ s
                   then (ℕ↑ (Fintype.card α) - ℕ↑ (♯ s))
-                    / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ t)) * ℕ↑ (Nat.choose (Fintype.card α) (♯ t)))
+                    / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ t)) * ℕ↑ (Nat.chose (Fintype.card α) (♯ t)))
                   else # 0)
         T t = rw Finset.truncated_sup-singleton (
             by_em (t ⊆ s) (λ h. rw (ite-eq_left h {t = s} {e = ⊤}, ite-eq_left h {α = ℚ}))
@@ -902,7 +902,7 @@ pub mod AhlswedeZhang where
                     ♯ Finset.truncated_inf ⦃dα = Finset.decidable_le {α = α} ⦃cα = cα⦄ ⦃dα = dα⦄⦄
                       (◌ᶜˢ 𝒜) x))
                   (◌*◌ ⦃i = Rat.has_mul⦄ (ℕ↑ (♯◌ {α = α} x))
-                    (ℕ↑ (Nat.choose (Fintype.card α ⦃ftα = ftα⦄) (♯◌ {α = α} x)))))
+                    (ℕ↑ (Nat.chose (Fintype.card α ⦃ftα = ftα⦄) (♯◌ {α = α} x)))))
               (sym (Finset.map-univ_of_Surjective {f = E} compl-Surjective))
             ∙ Finset.sum-map Finset.univ E λ x.
               ◌/◌
@@ -910,7 +910,7 @@ pub mod AhlswedeZhang where
                   ♯ Finset.truncated_inf ⦃dα = Finset.decidable_le {α = α} ⦃cα = cα⦄ ⦃dα = dα⦄⦄
                     (◌ᶜˢ 𝒜) x))
                 (◌*◌ ⦃i = Rat.has_mul⦄ (ℕ↑ (♯◌ {α = α} x))
-                  (ℕ↑ (Nat.choose (Fintype.card α ⦃ftα = ftα⦄) (♯◌ {α = α} x)))))
+                  (ℕ↑ (Nat.chose (Fintype.card α ⦃ftα = ftα⦄) (♯◌ {α = α} x)))))
           refl
         ∙ sym Finset.sum-add_distrib
         ∙ Finset.sum_congr refl (λ x _.
@@ -921,14 +921,14 @@ pub mod AhlswedeZhang where
                   ∙ Finset.card-compl (Finset.truncated_sup 𝒜 x))
                 ∙ Nat.cast-sub {R = ℚ} (Finset.card-le-univ (Finset.truncated_sup 𝒜 x)))
               (ap₂ ◌*◌ (ap ℕ↑ (Finset.card-compl x) ∙ Nat.cast-sub {R = ℚ} (Finset.card-le-univ x))
-                (ap (λ k. ℕ↑ (Nat.choose (Fintype.card α) k)) (Finset.card-compl x)
-                  ∙ ap ℕ↑ (Nat.choose_symm (Finset.card-le-univ x)))))
+                (ap (λ k. ℕ↑ (Nat.chose (Fintype.card α) k)) (Finset.card-compl x)
+                  ∙ ap ℕ↑ (Nat.chose_symm (Finset.card-le-univ x)))))
             refl
           ∙ sym (add-div _ _ _)
           ∙ ap
-              (λ t. t / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ x)) * ℕ↑ (Nat.choose (Fintype.card α) (♯ x))))
+              (λ t. t / ((ℕ↑ (Fintype.card α) - ℕ↑ (♯ x)) * ℕ↑ (Nat.chose (Fintype.card α) (♯ x))))
               (sub-add_cancel _ _))
-        ∙ Fintype.sum-div-mul-card-choose-card α
+        ∙ Fintype.sum-div-mul-card-chose-card α
 
     pub sup_sum_of_univ-not_mem :
         ⦃neα : Nonempty α⦄ {𝒜 : Finset (Finset α)} (h𝒜₁ : Finset.Nonempty 𝒜)

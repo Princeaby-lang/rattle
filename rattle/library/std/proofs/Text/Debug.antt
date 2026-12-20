@@ -17,9 +17,9 @@ from Rattle.std.specs.Lemmas.Debug use
 from Rattle.std.specs.Lemmas.Fmt use writes_some
 from RattleGenerated.Prelude use Result
 from RattleOwnership.References use MutValue
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, take, take-append-drop
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -151,7 +151,7 @@ fmt-builders-impl-DebugTuple-finish-returns-clause-adds it =
 -- ---- Values that hold others
 
 one_field : {Error : Type 0} (name : List ℕ) (shown : Option Text) (f : MutValue (Formatter (List ℕ)))
-    (first : Entries × Bool) (filled : MutValue (Entries × Bool)) (result : Result (Unit {0}) Error)
+    (first : Entries × Bol) (filled : MutValue (Entries × Bol)) (result : Result (Unit {0}) Error)
     → Opens name f first.0
     → first.1 ≡ false
     → Adds (join (just (lead first.0.is_empty [ 40 ])) shown) first.0 filled.old.0
@@ -199,9 +199,9 @@ fmt-impl-Debug-for-core-result-Result-T-E-fmt-returns g it =
           way.finish-in-Err.ensures.passes)
     ]
 
-pub fmt-list-loop-index-init :
-    needs.fmt-list-loop-index-init-goal
-fmt-list-loop-index-init _ it =
+pub fmt-list-lop-index-init :
+    needs.fmt-list-lop-index-init-goal
+fmt-list-lop-index-init _ it =
     (omega, it.debug_list.ensures.closer, it.debug_list.ensures.opens.2, adds_nothing it.debug_list.result.0)
 
 one_item : {A : Type 0} (shows : A → Option Text) (items : List A) (count : ℕ) (value : A)
@@ -216,10 +216,10 @@ one_item shows items count value first middle last is empty so_far adds =
       (join (just (lead (eqb count 0) [])) (item shows (get_elem? items count))) first middle last so_far
       (rw is (rw empty at adds))
 
-pub fmt-list-loop-index-preserved :
-    needs.fmt-list-loop-index-preserved-goal
-fmt-list-loop-index-preserved g it =
-    let now = it.loop-index in
+pub fmt-list-lop-index-preserved :
+    needs.fmt-list-lop-index-preserved-goal
+fmt-list-lop-index-preserved g it =
+    let now = it.lop-index in
     let next : it.index.result ≡ suc now.index = omega only it.index.is in
     let last : it.borrow-entry.new ≡ it.entry.result.old = sym it.entry.ensures.same ∙ it.end-value in
     (grind, grind, grind, rw (next, last) (
@@ -229,7 +229,7 @@ fmt-list-loop-index-preserved g it =
 pub fmt-list-returns :
     needs.fmt-list-returns-goal
 fmt-list-returns g it =
-    let now = it.loop-index in
+    let now = it.lop-index in
     let items = first_items g.T-Debug.shows.text it.args.elements.now (length it.args.elements.now) in
     let all : now.index ≡ length it.args.elements.now = grind in
     finished [ 91 ] (join items (just [ 93 ])) it.args.f it.debug_list.result.0 it.borrow-finish.new.0
@@ -298,11 +298,11 @@ one_plain [] _ _ _ is _ = absurd (cc only is)
 one_plain (first ∷ _) zero byte _ is plain = let same : first ≡ byte = cc only is in (rw same plain, tt)
 one_plain (_ ∷ rest) (suc count) byte so_far is plain = (so_far.0, one_plain rest count byte so_far.1 is plain)
 
-pub fmt-quoted-plain_len-loop-len-preserved :
-    needs.fmt-quoted-plain_len-loop-len-preserved-goal
-fmt-quoted-plain_len-loop-len-preserved it =
-    let next : it.len-2.result ≡ suc it.loop-len.len = omega only it.len-2.is in
-    rw next (one_plain it.args.bytes.now it.loop-len.len _ it.loop-len.invariant it.element-bytes.is
+pub fmt-quoted-plain_len-lop-len-preserved :
+    needs.fmt-quoted-plain_len-lop-len-preserved-goal
+fmt-quoted-plain_len-lop-len-preserved it =
+    let next : it.len-2.result ≡ suc it.lop-len.len = omega only it.len-2.is in
+    rw next (one_plain it.args.bytes.now it.lop-len.len _ it.lop-len.invariant it.element-bytes.is
       (it.is_plain.ensures.value it.if-is_plain.is))
 
 after_plain : (plain characters inside rest : List ℕ)
@@ -334,11 +334,11 @@ one_more : (whole rest plain others later : List ℕ) (c : ℕ)
     → (bytes : List ℕ)
     → then (begun whole rest) (then (exactly plain) (escaped 0x22 c)) bytes
     → begun whole later bytes
-one_more _ _ plain others _ c are_plain cut took bytes (front, _, so_far, (_, spelled, is, fits, back), all)
+one_more _ _ plain others _ c are_plain cut tok bytes (front, _, so_far, (_, spelled, is, fits, back), all)
     characters inside encodes shown =
     let (longer, escapes) =
       after_plain plain (c ∷ characters) (spelled ++ inside) others are_plain
-        ((took.0, encodes.0), took.1 ∙ ap (λ it. encode c ++ it) encodes.1) (spelled, inside, fits, shown, refl) in
+        ((tok.0, encodes.0), tok.1 ∙ ap (λ it. encode c ++ it) encodes.1) (spelled, inside, fits, shown, refl) in
     let same : bytes ++ inside ≡ front ++ (plain ++ (spelled ++ inside)) =
       grind only (all, back, is, append_assoc) in
     rw same (so_far _ _ (rw cut longer) escapes)
@@ -381,17 +381,17 @@ fmt-quoted-show-returns it =
     shows_less _ (quoted it.args.text.now) it.args.f.old it.args.f.new it.write_str-2.result all
       (in_quotes it.args.text.now)
 
-pub fmt-quoted-show_inside-loop-characters-init :
-    needs.fmt-quoted-show_inside-loop-characters-init-goal
-fmt-quoted-show_inside-loop-characters-init it =
+pub fmt-quoted-show_inside-lop-characters-init :
+    needs.fmt-quoted-show_inside-lop-characters-init-goal
+fmt-quoted-show_inside-lop-characters-init it =
     (λ _. (refl, (refl, λ never. absurd (cc only never))),
       λ _ plain _. (plain, ([], λ characters _ encodes shown. (characters, encodes, shown),
         λ held is. grind only (is, append-nil))))
 
-pub fmt-quoted-show_inside-loop-characters-preserved :
-    needs.fmt-quoted-show_inside-loop-characters-preserved-goal
-fmt-quoted-show_inside-loop-characters-preserved it =
-    let now = it.loop-characters in
+pub fmt-quoted-show_inside-lop-characters-preserved :
+    needs.fmt-quoted-show_inside-lop-characters-preserved-goal
+fmt-quoted-show_inside-lop-characters-preserved it =
+    let now = it.lop-characters in
     let plain = it.unwrap_or-plain.result.0.now in
     let others = it.unwrap_or-plain.result.1.now in
     let are_plain = plain_part it.as_bytes.result.now plain it.plain_len.result it.plain_len.ensures.value grind in
@@ -411,7 +411,7 @@ fmt-quoted-show_inside-loop-characters-preserved it =
 pub fmt-quoted-show_inside-returns-else-next :
     needs.fmt-quoted-show_inside-returns-else-next-goal
 fmt-quoted-show_inside-returns-else-next it =
-    let now = it.loop-characters in
+    let now = it.lop-characters in
     let plain = it.unwrap_or-plain.result.0.now in
     let others = it.unwrap_or-plain.result.1.now in
     let are_plain = plain_part it.as_bytes.result.now plain it.plain_len.result it.plain_len.ensures.value grind in

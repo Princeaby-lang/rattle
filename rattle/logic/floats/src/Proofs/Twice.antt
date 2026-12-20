@@ -5,19 +5,19 @@
 from Prim.Native.Nat use ℕ, ◌^◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64, fin, inf, nan
-from RattleFloats.Proofs.ErrorFree use Good, Good-neg
-from RattleFloats.Proofs.Exact use //_pos, fl-fl, fl-val, fl_scaled, zero_or_step
-from RattleFloats.Proofs.Held use
+from RattleFloats.Profs.ErrorFree use God, God-neg
+from RattleFloats.Profs.Exact use //_pos, fl-fl, fl-val, fl_scaled, zero_or_step
+from RattleFloats.Profs.Held use
     Held, Multiple-sub, Multiple_of_larger, abs_cases, binade, fl_nearest
-from RattleFloats.Proofs.Powers use Within-neg
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Results use
+from RattleFloats.Profs.Powers use Within-neg
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Results use
     Close, Close-of_Within, Close-step, RoundsWithin-of_Close, Within-of_Close, fl_doubled,
     round_rat_of_fl
-from RattleFloats.Proofs.RoundRat use round_rat-neg, round_rat-val
-from RattleFloats.Proofs.Rounding use fl-neg, fl_error_normal
-from RattleFloats.Proofs.Rounds use Float-discrete, RoundsWithin-stable
-from RattleFloats.Proofs.Sizes use rat-abs
+from RattleFloats.Profs.RoundRat use round_rat-neg, round_rat-val
+from RattleFloats.Profs.Rounding use fl-neg, fl_error_normal
+from RattleFloats.Profs.Rounds use Float-discrete, RoundsWithin-stable
+from RattleFloats.Profs.Sizes use rat-abs
 from RattleFloats.Rounds use RoundsTwice, RoundsWithin, Within, bit, real, round_rat
 from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, ◌&◌, ◌✕◌
 from RattleFloats.Support.Numbers use pow_pos
@@ -30,7 +30,7 @@ from reals.Rational.Rat use abs, computes, nat, neg, ℚ, 𝟘, 𝟙, ◌*◌, �
 use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use ℚ_algebra, ≤_antisymm, ≤_dec
 use reals.Solver.Order as Ord
-from std.Bool use false, true
+from std.Bol use false, true
 from std.HLevel use dec→stable
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -159,11 +159,11 @@ neg-neg (inf true) = refl
 neg-neg (fin false _ _) = refl
 neg-neg (fin true _ _) = refl
 
-pub round_rat-Good : (x : Float) → Good x → ¬ (val x ≡ 𝟘) → round_rat binary64 (val x) ≡ x
-round_rat-Good x X some = elim (≤_dec (val x) 𝟘) [
+pub round_rat-God : (x : Float) → God x → ¬ (val x ≡ 𝟘) → round_rat binary64 (val x) ≡ x
+round_rat-God x X some = elim (≤_dec (val x) 𝟘) [
   | inr p ↦ round_rat-val binary64 x X.1 p
   | inl n ↦
-      let (Y, v) = Good-neg x X in
+      let (Y, v) = God-neg x X in
       let p : 𝟘 < val (F.neg x) =
         λ z. some (≤_antisymm _ _ n (lin (z & v) (reify atom) unfold follows in tt)) in
       let back : val x ≡ neg (val (F.neg x)) = lin v (reify atom) unfold follows in tt in
@@ -180,14 +180,14 @@ of_Within v q h = Real.rat_reflects _ _ (
       (Close-of_Within 56 _ q h))
 
 pub RoundsWithin-exact :
-    (x r : Float) → Good x → ¬ (val x ≡ 𝟘) → RoundsWithin binary64 56 (real x) r → r ≡ x
+    (x r : Float) → God x → ¬ (val x ≡ 𝟘) → RoundsWithin binary64 56 (real x) r → r ≡ x
 unfolding RoundsWithin
 RoundsWithin-exact x r X some h = Real.obtain (dec→stable (Float-discrete r x)) h λ (q, within, is).
     let near = of_Within _ q within in
     let held = fl-val binary64 x X.1 X.0 in
     sym is
     ∙ round_rat_of_fl binary64 q _ (side q _ near some) (fl_near_Held q _ held near ∙ sym held)
-    ∙ round_rat-Good x X some
+    ∙ round_rat-God x X some
   where
     side : (q v : ℚ) → abs (q - v) ≤ bit 56 * abs v → ¬ (v ≡ 𝟘) → ¬ (q * v ≤ 𝟘)
     side q v h some =
@@ -204,7 +204,7 @@ RoundsWithin-exact x r X some h = Real.obtain (dec→stable (Float-discrete r x)
         ]
 
 pub RoundsTwice-exact :
-    (x r : Float) → Good x → ¬ (val x ≡ 𝟘) → RoundsTwice binary64 56 (real x) r → r ≡ x
+    (x r : Float) → God x → ¬ (val x ≡ 𝟘) → RoundsTwice binary64 56 (real x) r → r ≡ x
 RoundsTwice-exact x r X some h =
     Real.obtain (dec→stable (Float-discrete r x)) (opened _ r h) λ (q, s, t, normal, within, is).
       let d = (2 ^ t) // (2 ^ s) in
@@ -227,4 +227,4 @@ RoundsTwice-exact x r X some h =
         ≤_antisymm _ _
           (Ord.mul_cancel ℚ_algebra _ _ _ S (lin both (reify atom) unfold follows in tt))
           (Ord.mul_cancel ℚ_algebra _ _ _ S (lin both (reify atom) unfold follows in tt)) in
-      sym is ∙ ap (round_rat binary64) value ∙ round_rat-Good x X some
+      sym is ∙ ap (round_rat binary64) value ∙ round_rat-God x X some

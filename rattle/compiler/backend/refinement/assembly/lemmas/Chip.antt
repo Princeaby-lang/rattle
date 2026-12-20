@@ -45,7 +45,7 @@ use RattleAssembly.Machine
 from RattleAssembly.Machine use
     Instruction, Memory, Rights, Takes, after_label, jump, jump_if, perform, ret, written
 from RattleAssembly.Operations use Operation, clear_high_halves, scalar, step_of, vector, wide
-from RattleAssembly.Proofs.Lanes use joined-cong, lane-lt
+from RattleAssembly.Profs.Lanes use joined-cong, lane-lt
 use RattleAssembly.Scalar as S
 from RattleAssembly.State use Registers, Step, done, load, number, only_if, size8, store
 use RattleAssembly.Vector as V
@@ -58,9 +58,9 @@ from RattleLemmas.Widths use FitsSigned, of_ℤ, to_ℤ, w32
 from RattleLemmas.Words use displace
 from X86.Init use if◌then◌else◌
 from X86.Std.BitVec use toNat_lt
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use length
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -118,7 +118,7 @@ keeps_others rights (store first count _ rest) m s' m' takes = λ address may_no
               (takes.0 (address - first) (grind_qf only inside)))))
         λ outside. rw outside
 
-may_all : (can : Permission → Bool) (perm : ℕ → Permission) (count address : ℕ)
+may_all : (can : Permission → Bol) (perm : ℕ → Permission) (count address : ℕ)
     → ((k : ℕ) → k < count → (can (perm (address + k)) ≡ true) × address + k < 2 ^ 63)
     → May can perm address count
 unfolding allowed
@@ -130,7 +130,7 @@ may_all can perm (suc count) address each =
           let same : suc address + k ≡ address + suc k = omega in rw same (each (suc k) omega)).0,
       λ _. omega (each count omega).1)
 
-mod _ (image : Image) {rights : Rights} {readable writable : ℕ → Bool}
+mod _ (image : Image) {rights : Rights} {readable writable : ℕ → Bol}
     (within : Within rights readable writable) where
   abbrev perm : ℕ → Permission
   perm = permissions image (plain readable writable)
@@ -171,18 +171,18 @@ mod _ (image : Image) {rights : Rights} {readable writable : ℕ → Bool}
 
 -- ## Flags
 
-as_known : (flag : Option Bool) (real : Bool) → IfKnown flag real → Has flag (some real)
+as_known : (flag : Option Bol) (real : Bol) → IfKnown flag real → Has flag (some real)
 as_known none _ _ = tt
 as_known (some _) _ same = ap some same
 
-as_real : (flag theirs : Option Bool) (real : Bool)
+as_real : (flag theirs : Option Bol) (real : Bol)
     → Has flag theirs
     → Status.Is real theirs
     → IfKnown flag real
 as_real none _ _ _ _ = tt
 as_real (some _) _ real has is_it = subst (Status.Is real) has is_it
 
-differs : (a b : Option Bool) (x y : Bool)
+differs : (a b : Option Bol) (x y : Bol)
     → Status.Is x a
     → Status.Is y b
     → Status.Is (not (beq x y)) (a >>= λ p. b >>= λ q. some (differ p q))
@@ -235,7 +235,7 @@ mod _ (host : Host) (image : Image) where
       },
         (λ j address. shown.bytes address j) ∙ ends.has_memory)
     where
-      low_bits : (is_wide : Bool) (a b : ℕ)
+      low_bits : (is_wide : Bol) (a b : ℕ)
           → a % 2 ^ 512 ≡ b
           → a % 2 ^ (if is_wide then 512 else 256) ≡ b % 2 ^ (if is_wide then 512 else 256)
       low_bits true _ _ _given = omega
@@ -293,7 +293,7 @@ mod _ (host : Host) {image : Image} {start : ℕ} {code : List Instruction}
       has_inst host image X.Inst.Ret (has_instruction has_code here).1 refl tt tt
         (runs_baseline host X.Inst.Ret refl refl) refl
 
-  mod _ (is_recent : IsVersion3 host) (readable writable : ℕ → Bool)
+  mod _ (is_recent : IsVersion3 host) (readable writable : ℕ → Bol)
       (cpu : Cpu Processor.Registers) where
     -- It has our vectors, since the processor's may lack the upper bits.
     abbrev core_for : Registers → Backend.Core
@@ -399,7 +399,7 @@ mod _ (host : Host) {image : Image} {start : ℕ} {code : List Instruction}
             shows (at_label start n code has)
             (rw ((lands n here has).0, (lands n here has).1) (stays shows _))
 
-      runs_branch : (c : S.Condition) (n : ℕ) (is_taken : Bool)
+      runs_branch : (c : S.Condition) (n : ℕ) (is_taken : Bol)
           → Here (jump_if c n)
           → S.test c s.flags ≡ some is_taken
           → Leads host image start code readable writable cpu
@@ -416,7 +416,7 @@ mod _ (host : Host) {image : Image} {start : ℕ} {code : List Instruction}
                 (branch_spelled c n _) (rel_fits _) tt
                 (runs_baseline host (branch c n (pc - start + 6)) refl refl) refl
 
-          by_way : (way : Bool)
+          by_way : (way : Bol)
               → holds (to_cond c) given.flags ≡ some way
               → Leads host image start code readable writable cpu
                   (cond way (after_label n code) rest)

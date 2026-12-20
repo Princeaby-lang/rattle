@@ -63,7 +63,7 @@ from mathlib.Prelude.Algebra use
     add-mul, algebra_map, map-zero, mul-add, mul-one, mul-zero, mul_assoc, mul_comm, npow_rec_auto,
     one-mul, zero-mul, ℕ↑, -⟨◌+1⟩, ↑ℤ◌, ◌→+*◌, ◌≃+*◌, ◌⧸◌
 from mathlib.Prelude.Base use
-    Coded, El, Mul, One, ap, ap_proof, ap₂, congr_fun, dec, fun_ext, fun_ext⁻, in_all, in_eq,
+    Coded, El, Mul, One, ap, ap_prof, ap₂, congr_fun, dec, fun_ext, fun_ext⁻, in_all, in_eq,
     in_refl, recode, refl, subst⁻¹, sym, via, ℕ, ↔_refl, 𝟘, 𝟙, -◌, ◌*◌, ◌+◌, ◌•◌, ◌↔◌, ◌∈ᵖ◌, ◌∙◌,
     ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ⟦◌⟧
 from mathlib.Prelude.Basic use Quotient-coded, Set, Setoid-r, id, ⊥ₒ, ◌∘◌
@@ -162,7 +162,7 @@ pub mod UniformSpace where
       pub from mathlib.Topology.UniformSpace.Completion.UniformSpace.Completion.Continuous use
           «coe», extension, map
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous
 
   pub mod Continuous where
@@ -217,20 +217,20 @@ pub mod UniformSpace where
         ring-mul_assoc =
             let instance t = t3_space_of_regular_space {X = Completion α} in
             let m = continuous-mul {M = Completion α} in
-            let s = Root.Continuous.id' {X = Completion α × (Completion α × Completion α)} in
-            let f = Root.Continuous.fst s in
-            let d = Root.Continuous.snd s in
-            let g = Root.Continuous.fst d in
-            let h = Root.Continuous.snd d in
+            let s = Rot.Continuous.id' {X = Completion α × (Completion α × Completion α)} in
+            let f = Rot.Continuous.fst s in
+            let d = Rot.Continuous.snd s in
+            let g = Rot.Continuous.fst d in
+            let h = Rot.Continuous.snd d in
             λ a b c.
               induction_on₃ {p = λ x y z. x * y * z ≡ᵖ x * (y * z)} a b c
                 (IsClosed.eq
-                  (Root.Continuous.comp' m (
-                    Root.Continuous.prod_mk (Root.Continuous.comp' m (Root.Continuous.prod_mk f g))
+                  (Rot.Continuous.comp' m (
+                    Rot.Continuous.prod_mk (Rot.Continuous.comp' m (Rot.Continuous.prod_mk f g))
                       h))
-                  (Root.Continuous.comp' m (
-                    Root.Continuous.prod_mk f
-                      (Root.Continuous.comp' m (Root.Continuous.prod_mk g h)))))
+                  (Rot.Continuous.comp' m (
+                    Rot.Continuous.prod_mk f
+                      (Rot.Continuous.comp' m (Rot.Continuous.prod_mk g h)))))
                 λ a b c.
                   rw (← coe-mul a b, ← coe-mul (a * b) c, ← coe-mul, ← coe-mul, mul_assoc a b c)
                     in_refl
@@ -240,7 +240,7 @@ pub mod UniformSpace where
             let instance iuagα = t3_space_of_regular_space {X = Completion α} in
             λ a.
               induction_on a
-                (IsClosed.eq (Root.Continuous.const-mul Root.Continuous.id' 𝟙) Root.Continuous.id)
+                (IsClosed.eq (Rot.Continuous.const-mul Rot.Continuous.id' 𝟙) Rot.Continuous.id)
                 λ a. rw (← coe-one, ← coe-mul, one-mul a) in_refl
 
         pub ring-mul-one : (a : Completion α) → a * 𝟙 ≐ a
@@ -248,7 +248,7 @@ pub mod UniformSpace where
             let instance iuagα = t3_space_of_regular_space {X = Completion α} in
             λ a.
               induction_on a
-                (IsClosed.eq (Root.Continuous.mul-const Root.Continuous.id' 𝟙) Root.Continuous.id)
+                (IsClosed.eq (Rot.Continuous.mul-const Rot.Continuous.id' 𝟙) Rot.Continuous.id)
                 λ a. rw (← coe-one, ← coe-mul, mul-one a) in_refl
 
         pub ring-npow-zero :
@@ -267,8 +267,8 @@ pub mod UniformSpace where
             let instance iuagα = t3_space_of_regular_space {X = Completion α} in
             λ a.
               induction_on a
-                (IsClosed.eq (Root.Continuous.const-mul Root.Continuous.id' 𝟘)
-                  Root.Continuous.const)
+                (IsClosed.eq (Rot.Continuous.const-mul Rot.Continuous.id' 𝟘)
+                  Rot.Continuous.const)
                 λ a. rw (← coe-zero, ← coe-mul, zero-mul a) in_refl
 
         pub ring-mul-zero : (a : Completion α) → a * 𝟘 ≐ 𝟘
@@ -276,8 +276,8 @@ pub mod UniformSpace where
             let instance iuagα = t3_space_of_regular_space {X = Completion α} in
             λ a.
               induction_on a
-                (IsClosed.eq (Root.Continuous.mul-const Root.Continuous.id' 𝟘)
-                  Root.Continuous.const)
+                (IsClosed.eq (Rot.Continuous.mul-const Rot.Continuous.id' 𝟘)
+                  Rot.Continuous.const)
                 λ a. rw (← coe-zero, ← coe-mul, mul-zero a) in_refl
 
         pub ring-left_distrib : (a b c : Completion α) → a * (b + c) ≐ a * b + a * c
@@ -287,19 +287,19 @@ pub mod UniformSpace where
               induction_on₃ {p = λ x y z. x * (y + z) ≡ᵖ x * y + x * z} a b c
                 (let m = continuous-mul {M = Completion α} in
                   let d = continuous-add {M = Completion α} in
-                  let s = Root.Continuous.id' {X = Completion α × (Completion α × Completion α)} in
-                  let x = Root.Continuous.fst s in
-                  let t = Root.Continuous.snd s in
-                  let y = Root.Continuous.fst t in
-                  let z = Root.Continuous.snd t in
+                  let s = Rot.Continuous.id' {X = Completion α × (Completion α × Completion α)} in
+                  let x = Rot.Continuous.fst s in
+                  let t = Rot.Continuous.snd s in
+                  let y = Rot.Continuous.fst t in
+                  let z = Rot.Continuous.snd t in
                   IsClosed.eq
-                    (Root.Continuous.comp' m (
-                      Root.Continuous.prod_mk x
-                        (Root.Continuous.comp' d (Root.Continuous.prod_mk y z))))
-                    (Root.Continuous.comp' d (
-                      Root.Continuous.prod_mk
-                        (Root.Continuous.comp' m (Root.Continuous.prod_mk x y))
-                        (Root.Continuous.comp' m (Root.Continuous.prod_mk x z)))))
+                    (Rot.Continuous.comp' m (
+                      Rot.Continuous.prod_mk x
+                        (Rot.Continuous.comp' d (Rot.Continuous.prod_mk y z))))
+                    (Rot.Continuous.comp' d (
+                      Rot.Continuous.prod_mk
+                        (Rot.Continuous.comp' m (Rot.Continuous.prod_mk x y))
+                        (Rot.Continuous.comp' m (Rot.Continuous.prod_mk x z)))))
                 λ a b c.
                   rw (← coe-add b c, ← coe-mul a (b + c), ← coe-mul a b, ← coe-mul,
                       ← coe-add {α = α} _, mul-add)
@@ -312,19 +312,19 @@ pub mod UniformSpace where
               induction_on₃ {p = λ x y z. (x + y) * z ≡ᵖ x * z + y * z} a b c
                 (let m = continuous-mul {M = Completion α} in
                   let d = continuous-add {M = Completion α} in
-                  let s = Root.Continuous.id' {X = Completion α × (Completion α × Completion α)} in
-                  let x = Root.Continuous.fst s in
-                  let t = Root.Continuous.snd s in
-                  let y = Root.Continuous.fst t in
-                  let z = Root.Continuous.snd t in
+                  let s = Rot.Continuous.id' {X = Completion α × (Completion α × Completion α)} in
+                  let x = Rot.Continuous.fst s in
+                  let t = Rot.Continuous.snd s in
+                  let y = Rot.Continuous.fst t in
+                  let z = Rot.Continuous.snd t in
                   IsClosed.eq
-                    (Root.Continuous.comp' m (
-                      Root.Continuous.prod_mk
-                        (Root.Continuous.comp' d (Root.Continuous.prod_mk x y)) z))
-                    (Root.Continuous.comp' d (
-                      Root.Continuous.prod_mk
-                        (Root.Continuous.comp' m (Root.Continuous.prod_mk x z))
-                        (Root.Continuous.comp' m (Root.Continuous.prod_mk y z)))))
+                    (Rot.Continuous.comp' m (
+                      Rot.Continuous.prod_mk
+                        (Rot.Continuous.comp' d (Rot.Continuous.prod_mk x y)) z))
+                    (Rot.Continuous.comp' d (
+                      Rot.Continuous.prod_mk
+                        (Rot.Continuous.comp' m (Rot.Continuous.prod_mk x z))
+                        (Rot.Continuous.comp' m (Rot.Continuous.prod_mk y z)))))
                 λ a b c.
                   rw (← coe-add a b, ← coe-mul (a + b) c, ← coe-mul a c, ← coe-mul,
                       ← coe-add {α = α} _, add-mul)
@@ -390,7 +390,7 @@ pub mod UniformSpace where
       pub coe_ring_hom {ℓ} :
           {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃uα : UniformSpace α⦄
           ⦃trα : IsTopologicalRing α⦄ ⦃uagα : IsUniformAddGroup α⦄
-          → Root.Continuous ⟦ UniformSpace.Completion.coe_ring_hom {α = α} ⟧
+          → Rot.Continuous ⟦ UniformSpace.Completion.coe_ring_hom {α = α} ⟧
       unfolding DFunLike.coe UniformSpace.Completion.coe_ring_hom coe'
       coe_ring_hom {α} = UniformSpace.Completion.Continuous.coe α
 
@@ -410,16 +410,16 @@ pub mod UniformSpace where
           λ a b.
             induction_on₂ a b
               (IsClosed.eq
-                (Root.Continuous.comp' UniformSpace.Completion.Continuous.extension
+                (Rot.Continuous.comp' UniformSpace.Completion.Continuous.extension
                   (continuous-mul))
-                (Root.Continuous.comp' (continuous-mul) (
-                  Root.Continuous.prod_mk
-                    (Root.Continuous.comp'
+                (Rot.Continuous.comp' (continuous-mul) (
+                  Rot.Continuous.prod_mk
+                    (Rot.Continuous.comp'
                       (UniformSpace.Completion.Continuous.extension {f = ⟦ f ⟧})
-                      (Root.Continuous.fst Root.Continuous.id'))
-                    (Root.Continuous.comp'
+                      (Rot.Continuous.fst Rot.Continuous.id'))
+                    (Rot.Continuous.comp'
                       (UniformSpace.Completion.Continuous.extension {f = ⟦ f ⟧})
-                      (Root.Continuous.snd Root.Continuous.id')))))
+                      (Rot.Continuous.snd Rot.Continuous.id')))))
               λ _ _. simp (← coe-mul) (simp (extension-coe hf) (in_eq (simp RingHom.map-mul)))
 
       pub extension_hom-map-zero' :
@@ -435,16 +435,16 @@ pub mod UniformSpace where
           λ a b.
             induction_on₂ a b
               (IsClosed.eq
-                (Root.Continuous.comp' UniformSpace.Completion.Continuous.extension
+                (Rot.Continuous.comp' UniformSpace.Completion.Continuous.extension
                   (continuous-add))
-                (Root.Continuous.comp' (continuous-add) (
-                  Root.Continuous.prod_mk
-                    (Root.Continuous.comp'
+                (Rot.Continuous.comp' (continuous-add) (
+                  Rot.Continuous.prod_mk
+                    (Rot.Continuous.comp'
                       (UniformSpace.Completion.Continuous.extension {f = ⟦ f ⟧})
-                      (Root.Continuous.fst Root.Continuous.id'))
-                    (Root.Continuous.comp'
+                      (Rot.Continuous.fst Rot.Continuous.id'))
+                    (Rot.Continuous.comp'
                       (UniformSpace.Completion.Continuous.extension {f = ⟦ f ⟧})
-                      (Root.Continuous.snd Root.Continuous.id')))))
+                      (Rot.Continuous.snd Rot.Continuous.id')))))
               λ _ _. simp (← coe-add _) (simp (extension-coe hf) (in_eq (simp RingHom.map-add)))
 
     -- The completion extension as a ring morphism.
@@ -452,7 +452,7 @@ pub mod UniformSpace where
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃uα : UniformSpace α⦄ ⦃trα : IsTopologicalRing α⦄
         ⦃uagα : IsUniformAddGroup α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃uβ : UniformSpace β⦄ ⦃rβ : Ring β⦄
         ⦃uagβ : IsUniformAddGroup β⦄ ⦃trβ : IsTopologicalRing β⦄ (f : α →+* β)
-        (hf : Root.Continuous ⟦ f ⟧) ⦃cplβ : CompleteSpace β⦄ ⦃t0β : T0Space β⦄
+        (hf : Rot.Continuous ⟦ f ⟧) ⦃cplβ : CompleteSpace β⦄ ⦃t0β : T0Space β⦄
         → Completion α →+* β
     extension_hom f hf =
         let hf' : UniformContinuous ⟦ f ⟧ = UniformContinuous.AddMonoidHom_of_Continuous hf in
@@ -473,7 +473,7 @@ pub mod UniformSpace where
       pub extension_hom-coe {κ} :
           {β : Type κ} ⦃cβ : Coded β⦄ ⦃uβ : UniformSpace β⦄ ⦃rβ : Ring β⦄
           ⦃uagβ : IsUniformAddGroup β⦄ ⦃trβ : IsTopologicalRing β⦄ (f : α →+* β)
-          (hf : Root.Continuous ⟦ f ⟧) ⦃cplβ : CompleteSpace β⦄ ⦃t0β : T0Space β⦄ (a : α)
+          (hf : Rot.Continuous ⟦ f ⟧) ⦃cplβ : CompleteSpace β⦄ ⦃t0β : T0Space β⦄ (a : α)
           → ⟦ extension_hom f hf ⟧ (coe' a) ≡ ⟦ f ⟧ a
       unfolding DFunLike.coe extension_hom
       extension_hom-coe f hf a =
@@ -486,11 +486,11 @@ pub mod UniformSpace where
     pub map_ring_hom-Continuous-coe-comp {ℓ κ} :
         {α : Type ℓ} ⦃rα : Ring α⦄ ⦃uα : UniformSpace α⦄ {β : Type κ} ⦃cβ : Coded β⦄
         ⦃uβ : UniformSpace β⦄ ⦃rβ : Ring β⦄ ⦃uagβ : IsUniformAddGroup β⦄ ⦃trβ : IsTopologicalRing β⦄
-        (f : α →+* β) (hf : Root.Continuous ⟦ f ⟧)
-        → Root.Continuous ⟦ RingHom.comp coe_ring_hom f ⟧
+        (f : α →+* β) (hf : Rot.Continuous ⟦ f ⟧)
+        → Rot.Continuous ⟦ RingHom.comp coe_ring_hom f ⟧
     unfolding DFunLike.coe
     map_ring_hom-Continuous-coe-comp f hf =
-        Root.Continuous.comp UniformSpace.Completion.Continuous.coe_ring_hom hf
+        Rot.Continuous.comp UniformSpace.Completion.Continuous.coe_ring_hom hf
 
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃uα : UniformSpace α⦄
         ⦃trα : IsTopologicalRing α⦄ ⦃uagα : IsUniformAddGroup α⦄ {β : Type κ} ⦃cβ : Coded β⦄
@@ -498,23 +498,23 @@ pub mod UniformSpace where
         ⦃trβ : IsTopologicalRing β⦄ where
       -- The completion map as a ring morphism.
       unfoldable pub map_ring_hom :
-          (f : α →+* β) (hf : Root.Continuous ⟦ f ⟧) → Completion α →+* Completion β
+          (f : α →+* β) (hf : Rot.Continuous ⟦ f ⟧) → Completion α →+* Completion β
       map_ring_hom f hf =
           extension_hom (RingHom.comp coe_ring_hom f) (map_ring_hom-Continuous-coe-comp f hf)
 
-      pub map_ring_hom_apply : (f : α →+* β) (hf : Root.Continuous ⟦ f ⟧) {x : Completion α}
+      pub map_ring_hom_apply : (f : α →+* β) (hf : Rot.Continuous ⟦ f ⟧) {x : Completion α}
           → ⟦ map_ring_hom f hf ⟧ x ≡ map ⟦ f ⟧ x
       unfolding AbstractCompletion.map DFunLike.coe coe_ring_hom extension_hom map_ring_hom
           extension map
       map_ring_hom_apply f hf = refl
 
       pub coe-map_ring_hom :
-          (f : α →+* β) (hf : Root.Continuous ⟦ f ⟧) → ⟦ map_ring_hom f hf ⟧ ≡ map ⟦ f ⟧
+          (f : α →+* β) (hf : Rot.Continuous ⟦ f ⟧) → ⟦ map_ring_hom f hf ⟧ ≡ map ⟦ f ⟧
       unfolding AbstractCompletion.map DFunLike.coe coe_ring_hom extension_hom map_ring_hom
           extension map
       coe-map_ring_hom f hf = refl
 
-      pub map_ring_hom-coe : {f : α →+* β} (hf : Root.Continuous ⟦ f ⟧) (a : α)
+      pub map_ring_hom-coe : {f : α →+* β} (hf : Rot.Continuous ⟦ f ⟧) (a : α)
           → ⟦ map_ring_hom f hf ⟧ (coe' a) ≡ coe' (⟦ f ⟧ a)
       map_ring_hom-coe {f} hf a =
           rw (map_ring_hom_apply f hf, map-coe (UniformContinuous.AddMonoidHom_of_Continuous hf) a)
@@ -525,10 +525,10 @@ pub mod UniformSpace where
           {β : Type κ} ⦃cβ : Coded β⦄ ⦃uβ : UniformSpace β⦄ ⦃rβ : Ring β⦄
           ⦃uagβ : IsUniformAddGroup β⦄ ⦃trβ : IsTopologicalRing β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
           ⦃uγ : UniformSpace γ⦄ ⦃rγ : Ring γ⦄ ⦃uagγ : IsUniformAddGroup γ⦄
-          ⦃trγ : IsTopologicalRing γ⦄ {f : α →+* β} {g : β →+* γ} (hg : Root.Continuous ⟦ g ⟧)
-          (hf : Root.Continuous ⟦ f ⟧)
+          ⦃trγ : IsTopologicalRing γ⦄ {f : α →+* β} {g : β →+* γ} (hg : Rot.Continuous ⟦ g ⟧)
+          (hf : Rot.Continuous ⟦ f ⟧)
           → RingHom.comp (map_ring_hom g hg) (map_ring_hom f hf)
-            ≡ map_ring_hom (RingHom.comp g f) unfold DFunLike.coe in Root.Continuous.comp hg hf
+            ≡ map_ring_hom (RingHom.comp g f) unfold DFunLike.coe in Rot.Continuous.comp hg hf
       unfolding AbstractCompletion.map DFunLike.coe coe_ring_hom extension_hom map_ring_hom
           extension map
       map_ring_hom-comp {f} {g} hg hf = DFunLike.ext' (
@@ -536,7 +536,7 @@ pub mod UniformSpace where
             (UniformContinuous.AddMonoidHom_of_Continuous {f = f} hf))
 
       pub map_ring_hom-id :
-          map_ring_hom (RingHom.id α) (unfold DFunLike.coe in Root.Continuous.id)
+          map_ring_hom (RingHom.id α) (unfold DFunLike.coe in Rot.Continuous.id)
           ≡ RingHom.id (Completion α)
       unfolding AbstractCompletion.map DFunLike.coe coe_ring_hom extension_hom map_ring_hom
           extension map
@@ -545,8 +545,8 @@ pub mod UniformSpace where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃uα : UniformSpace α⦄
         ⦃trα : IsTopologicalRing α⦄ ⦃uagα : IsUniformAddGroup α⦄ {β : Type κ} ⦃cβ : Coded β⦄
         ⦃uβ : UniformSpace β⦄ ⦃rβ : Ring β⦄ ⦃uagβ : IsUniformAddGroup β⦄ ⦃trβ : IsTopologicalRing β⦄
-        (f : α ≃+* β) (hf : Root.Continuous ⟦ f ⟧)
-        (hf' : Root.Continuous ⟦ RingEquiv.symm f ⟧) where
+        (f : α ≃+* β) (hf : Rot.Continuous ⟦ f ⟧)
+        (hf' : Rot.Continuous ⟦ RingEquiv.symm f ⟧) where
       -- A ring isomorphism `α ≃+* β` between uniform rings, uniformly continuous in both
       -- directions, lifts to a ring isomorphism between corresponding uniform space completions.
       unfoldable pub map_ring_equiv : Completion α ≃+* Completion β
@@ -560,7 +560,7 @@ pub mod UniformSpace where
                 simp RingEquiv.to_ring_hom-eq-coe (RingEquiv.comp_symm f) in
               in_eq (
                 simp map_ring_hom-comp (
-                  ap_proof (map_ring_hom {α = β} {β = β}) e
+                  ap_prof (map_ring_hom {α = β} {β = β}) e
                     (mathlib.Topology.Continuous.Continuous.comp hf hf')
                   ∙ map_ring_hom-id)))
             let e : RingHom.comp (RingEquiv.to_ring_hom (RingEquiv.symm f))
@@ -569,7 +569,7 @@ pub mod UniformSpace where
                 simp RingEquiv.to_ring_hom-eq-coe (RingEquiv.symm_comp f) in
               in_eq (
                 simp map_ring_hom-comp (
-                  ap_proof (map_ring_hom {α = α} {β = α}) e (Root.Continuous.comp hf' hf)
+                  ap_prof (map_ring_hom {α = α} {β = α}) e (Rot.Continuous.comp hf' hf)
                   ∙ map_ring_hom-id))
 
       pub map_ring_equiv_symm_apply :
@@ -648,12 +648,12 @@ pub mod UniformSpace where
     comm_ring-mul_comm R =
         let instance t = t3_space_of_regular_space {X = Completion R} in
         let m = continuous-mul {M = Completion R} in
-        let s = Root.Continuous.id' {X = Completion R × Completion R} in
+        let s = Rot.Continuous.id' {X = Completion R × Completion R} in
         λ a b.
           induction_on₂ {p = λ x y. x * y ≡ᵖ y * x} a b
             (IsClosed.eq m (
-              Root.Continuous.comp' m
-                (Root.Continuous.prod_mk (Root.Continuous.snd s) (Root.Continuous.fst s))))
+              Rot.Continuous.comp' m
+                (Rot.Continuous.prod_mk (Rot.Continuous.snd s) (Rot.Continuous.fst s))))
             λ a b. rw (← coe-mul a b, ← coe-mul, mul_comm a b) in_refl
 
     instance abbrev pub comm_ring {ℓ} :

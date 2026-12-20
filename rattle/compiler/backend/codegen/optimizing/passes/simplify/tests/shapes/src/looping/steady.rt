@@ -1,15 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that loads at an index which it computes from what it keeps.
+//! A lop that loads at an index which it computes from what it keeps.
 
-use crate::lines::{bin, branch, give, jump, load, local, loop_loads, open, set, words};
+use crate::lines::{bin, branch, give, jump, load, local, lop_loads, open, set, words};
 use crate::{Run, zeroed};
 use machine::{Scale, Width};
 use mid::{Addr, Base, BinOp, Cond, Func, Index, Reg};
 use mid_flow::dom::Dom;
 use mid_flow::graph::Graph;
-use mid_flow::loops::Loops;
+use mid_flow::lops::Lops;
 use mid_func::build;
 use mid_func::operand::{imm, reg};
 
@@ -20,7 +20,7 @@ const ROW: Reg = Reg { id: 1 };
 const TURNS: Reg = Reg { id: 2 };
 
 /// Sums the word at three times the row, or with `moves` at three times the turn.
-fn sums_row(f: &mut Func, moves: bool) {
+fn sums_row(f: &mut Func, moves: bol) {
     let entry = open(f, 3);
     let (left, sum, index, word) = (local(f), local(f), local(f), local(f));
     let (round, after) = (build::label(f), build::label(f));
@@ -53,9 +53,9 @@ fn sums_row(f: &mut Func, moves: bool) {
 }
 
 pub fn cases(r: &mut Run) {
-    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Loops>());
+    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Lops>());
     sums_row(&mut r.f, false);
-    assert!(loop_loads(r.simplified(true), &mut g, &mut d, &mut l, 0) == 0);
+    assert!(lop_loads(r.simplified(true), &mut g, &mut d, &mut l, 0) == 0);
     sums_row(&mut r.f, true);
-    assert!(loop_loads(r.simplified(true), &mut g, &mut d, &mut l, 0) > 0);
+    assert!(lop_loads(r.simplified(true), &mut g, &mut d, &mut l, 0) > 0);
 }

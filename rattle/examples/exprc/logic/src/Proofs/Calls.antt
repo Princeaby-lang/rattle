@@ -5,7 +5,7 @@
 
 pub mod Returning
 mod Write
-from RattleX86Process.Proofs.Steps use switchTo_alone
+from RattleX86Process.Profs.Steps use switchTo_alone
 from RattleX86Thread.Kernel use IsSteady
 from RattleX86Thread.Plan use Handles, Plan, Sight
 from RattleX86Thread.Setup use IsSettled, Outside, Setup, Trace
@@ -53,12 +53,12 @@ dispatch-exit_group user call =
     rw (decode-callNumber user Sysno.exit_group call unfold numbering in refl, dispatch)
 
 ends_at_once : (state : State) (status : ExitStatus)
-    → state.isRoot ≡ true
+    → state.isRot ≡ true
     → State.alone state ≡ true
     → state.groupExit ≡ none
     → let last = processEnd 0 status state in (last.notice ≡ none) × (last.status ≡ some status)
 unfolding processEnd setGroupExit
-ends_at_once _ _ root alone alive = rw (alone, root) (refl, rw alive)
+ends_at_once _ _ rot alone alive = rw (alone, rot) (refl, rw alive)
 
 mod _ (setup : Setup) (world : Outside) (plan : Plan) (Seen : Sight) (user : UserRegs)
     (memory : Contents) (trace : Trace) where
@@ -75,7 +75,7 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) (Seen : Sight) (user : Use
           λ junk. (refl, seen junk))
 
   pub handles_paging : (address : U64) (access : Access) (cause : PageFaultCause) {place : PAddr}
-      → AddressSpace.lookup (State.space setup.kernel) access.kind (Bits.toNat address) ≡ some place
+      → AddressSpace.lokup (State.space setup.kernel) access.kind (Bits.toNat address) ≡ some place
       → ((junk : Bits 896) → Seen (clobber user junk) memory trace)
       → Handles setup world plan Seen
           (KernelEntry.fault (Exception.pageFault address access cause))
@@ -97,7 +97,7 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) (Seen : Sight) (user : Use
   handles_exit call passes ends =
       let settled = setup.is_settled in
       let (silent, over) =
-        ends_at_once (record setup.kernel { groupExit = none }) _ settled.is_root
+        ends_at_once (record setup.kernel { groupExit = none }) _ settled.is_rot
           (IsSettled-alone settled) refl in
       Stays-syscall world memory plan.Ends Back user _ trace call passes refl (
         rw (dispatch-exit_group user call, settled.exits_unseen)

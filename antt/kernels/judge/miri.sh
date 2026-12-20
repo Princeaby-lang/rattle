@@ -6,13 +6,13 @@
 # models, on Linux's road and on that of other systems. crates/antt-appendvec/miri.sh says where to run it.
 #
 #   kernels/judge/miri.sh       # run; when green, record it in kernels/judge/miri-checked (commit it)
-#   kernels/judge/miri.sh key   # print the key, which devloop.sh compares with the record; needs no Miri
+#   kernels/judge/miri.sh key   # print the key, which devlop.sh compares with the record; needs no Miri
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 CRATE=kernels/judge
 RECORD=$CRATE/miri-checked
 MANIFEST=Cargo.toml LOCK=Cargo.lock
-[[ ! -f tools/workspace/workspace.toml ]] || MANIFEST=tools/workspace/workspace.toml LOCK=tools/workspace/workspace.lock
+[[ ! -f tols/workspace/workspace.toml ]] || MANIFEST=tols/workspace/workspace.toml LOCK=tols/workspace/workspace.lock
 
 # The two files and this one, and of the workspace what antt-appendvec's key takes. The crate's other files cost no run.
 key() {
@@ -40,7 +40,7 @@ fi
 
 if ! cargo miri --version >/dev/null 2>&1 \
   || { command -v rustup >/dev/null && ! rustup component list --installed | grep '^rust-src' >/dev/null; }; then
-  echo "miri.sh: this toolchain lacks the miri or the rust-src component. Run: rustup component add miri rust-src. On a machine that times antt, do so under a separate RUSTUP_HOME." >&2
+  echo "miri.sh: this tolchain lacks the miri or the rust-src component. Run: rustup component add miri rust-src. On a machine that times antt, do so under a separate RUSTUP_HOME." >&2
   exit 2
 fi
 # (a fresh directory, so that no other checkout's program is run)
@@ -48,7 +48,7 @@ unset CARGO_UNSTABLE_FINE_GRAIN_LOCKING CARGO_BUILD_BUILD_DIR
 CARGO_TARGET_DIR=$(mktemp -d "${TMPDIR:-/tmp}/antt-judge-miri.XXXXXX")
 export CARGO_TARGET_DIR
 # shellcheck source=/dev/null
-source tools/workspace/own-workspace.sh
+source tols/workspace/own-workspace.sh
 trap 'rm -rf -- "$CARGO_TARGET_DIR"; leave_own_workspace' EXIT
 own_workspace
 
@@ -63,7 +63,7 @@ both() {
   MIRIFLAGS="$COMMON $flags -Zmiri-tree-borrows" cargo miri test -q -p antt-judge --lib ${road:+"$road"} "raw::tests::$2"
   wait "$stacked"
 }
-for road in "" "--config=tools/cfg/any-unix.toml"; do
+for road in "" "--config=tols/cfg/any-unix.toml"; do
   echo "== miri $road"
   both "$road" "" ""
   both "$road" threads "-Zmiri-many-seeds=$SEEDS"
@@ -74,6 +74,6 @@ if [[ "$(key)" != "$BEFORE" ]]; then
 fi
 {
   echo "$BEFORE"
-  echo "Miri passed on src/raw.rs with this key on $(date -u +%Y-%m-%d) ($(cargo miri --version), $(rustc --version)): its tests under Stacked Borrows and under Tree Borrows, with and without tools/cfg/any-unix.toml, each with $COMMON; those with threads over seeds $SEEDS. Written by kernels/judge/miri.sh; a claim by whoever ran it, which the gate checks for staleness and cannot check for truth."
+  echo "Miri passed on src/raw.rs with this key on $(date -u +%Y-%m-%d) ($(cargo miri --version), $(rustc --version)): its tests under Stacked Borrows and under Tree Borrows, with and without tols/cfg/any-unix.toml, each with $COMMON; those with threads over seeds $SEEDS. Written by kernels/judge/miri.sh; a claim by whoever ran it, which the gate checks for staleness and cannot check for truth."
 } >"$RECORD"
 echo "miri green (antt-judge's raw.rs); recorded in $RECORD: key $BEFORE"

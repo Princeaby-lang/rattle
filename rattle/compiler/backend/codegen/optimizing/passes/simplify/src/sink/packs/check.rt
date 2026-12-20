@@ -6,13 +6,13 @@
 
 ghost { from Rattle.mid.specs.Graph use graph };
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
 ghost { from Rattle.packs_theory.specs.Packed use Apart as Apart_, Beside, Misses, Packed, Reads };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Checks.Packing use
     AllTaken, Answers, ClearBelow, Movable, Movables, NoneTaken, OutputIs, PackedAt, Plain, Spared,
-    TakenFit, Took, Window, row_at
+    TakenFit, Tok, Window, row_at
 };
 ghost { from Rattle.simplify.specs.TheConstants use sink-packs-WINDOW as WINDOW };
 ghost { from RattleLemmas.Tests use Passes as T };
@@ -33,12 +33,12 @@ use mid_func::regs::{Regs, reads};
 #[derive(Drop)]
 pub struct Taken {
     /// The lines of the run that the target has had.
-    pub lines: [bool; WINDOW],
+    pub lines: [bol; WINDOW],
     pub list: Regs,
 }
 
 /// Whether the line may change places with its neighbors. An `Inst::Div` may trap, so it stays.
-pub fn is_movable(inst: &Inst) -> bool
+pub fn is_movable(inst: &Inst) -> bol
     ensures { T result → Movable inst.now }
 {
     match *inst {
@@ -48,7 +48,7 @@ pub fn is_movable(inst: &Inst) -> bool
     }
 }
 
-pub fn only_reads(inst: &Inst) -> bool
+pub fn only_reads(inst: &Inst) -> bol
     ensures { T result → Reads inst.now }
 {
     match *inst {
@@ -57,7 +57,7 @@ pub fn only_reads(inst: &Inst) -> bool
     }
 }
 
-fn misses(inst: &Inst, w: Width, at: Addr) -> bool
+fn misses(inst: &Inst, w: Width, at: Addr) -> bol
     ensures { T result → Misses inst.now w at }
 {
     match *inst {
@@ -67,7 +67,7 @@ fn misses(inst: &Inst, w: Width, at: Addr) -> bool
     }
 }
 
-fn is_beside(inst: &Inst, store: &Inst) -> bool
+fn is_beside(inst: &Inst, store: &Inst) -> bol
     ensures { T result → Beside inst.now store.now }
 {
     match *store {
@@ -77,7 +77,7 @@ fn is_beside(inst: &Inst, store: &Inst) -> bool
 }
 
 fn output_of(f: &Func, inst: &Inst) -> Option<Reg>
-    requires { Good f.now × Plain inst.now }
+    requires { God f.now × Plain inst.now }
     ensures { OutputIs inst.now result }
 {
     match edit::written_by(inst) {
@@ -88,9 +88,9 @@ fn output_of(f: &Func, inst: &Inst) -> Option<Reg>
 }
 
 /// Whether `other` neither reads nor writes the register that `inst` writes.
-fn spares(f: &Func, inst: &Inst, other: &Inst, list: &mut Regs) -> bool
-    requires { Good f.now × Plain inst.now × Plain other.now × Room_ list.old }
-    ensures { Room_ list.new × (T result → Spared inst.now other.now) }
+fn spares(f: &Func, inst: &Inst, other: &Inst, list: &mut Regs) -> bol
+    requires { God f.now × Plain inst.now × Plain other.now × Rom_ list.old }
+    ensures { Rom_ list.new × (T result → Spared inst.now other.now) }
 {
     let Some(dst) = output_of(f, inst) else {
         return true;
@@ -105,9 +105,9 @@ fn spares(f: &Func, inst: &Inst, other: &Inst, list: &mut Regs) -> bool
 }
 
 /// Whether the two lines do the same in either order.
-pub fn are_apart(f: &Func, a: &Inst, b: &Inst, list: &mut Regs) -> bool
-    requires { Good f.now × Room_ list.old }
-    ensures { Room_ list.new × (T result → Apart_ a.now b.now) }
+pub fn are_apart(f: &Func, a: &Inst, b: &Inst, list: &mut Regs) -> bol
+    requires { God f.now × Rom_ list.old }
+    ensures { Rom_ list.new × (T result → Apart_ a.now b.now) }
 {
     if !is_movable(a) || !is_movable(b) {
         return false;
@@ -125,8 +125,8 @@ pub fn are_apart(f: &Func, a: &Inst, b: &Inst, list: &mut Regs) -> bool
 }
 
 /// Whether row `y` of `target` is row `x` of `source`, or the same as a line on lanes.
-fn answers(source: &Func, target: &Func, x: usize, y: usize) -> bool
-    requires { Good source.now × Good target.now × (x < INSTS) × (y < INSTS) }
+fn answers(source: &Func, target: &Func, x: usize, y: usize) -> bol
+    requires { God source.now × God target.now × (x < INSTS) × (y < INSTS) }
     ensures { T result → Movable (row_at source.now x) → Answers source.now target.now x y }
 {
     if equal::inst(source, target, x, y) {
@@ -158,8 +158,8 @@ fn answers(source: &Func, target: &Func, x: usize, y: usize) -> bool
     same(b, reg(rhs))
 }
 
-fn are_movable(f: &Func, first: usize, len: usize) -> bool
-    requires { Good f.now × (first + len ≤ INSTS) }
+fn are_movable(f: &Func, first: usize, len: usize) -> bol
+    requires { God f.now × (first + len ≤ INSTS) }
     ensures { T result → Movables f.now first len }
 {
     for k in 0..len {
@@ -180,7 +180,7 @@ impl Taken {
         }
     }
 
-    fn is_all(&self, len: usize) -> bool
+    fn is_all(&self, len: usize) -> bol
         requires { TakenFit self.now × (len ≤ WINDOW) }
         ensures { T result → AllTaken self.now len }
     {
@@ -193,8 +193,8 @@ impl Taken {
     }
 
     /// Whether line `nth` is apart from each earlier one that is left.
-    fn is_clear(&mut self, f: &Func, first: usize, nth: usize) -> bool
-        requires { Good f.now × TakenFit self.old × (nth < WINDOW) × (first + nth < INSTS) }
+    fn is_clear(&mut self, f: &Func, first: usize, nth: usize) -> bol
+        requires { God f.now × TakenFit self.old × (nth < WINDOW) × (first + nth < INSTS) }
         ensures {
             TakenFit self.new
             × (self.new.lines ≡ self.old.lines)
@@ -213,10 +213,10 @@ impl Taken {
     }
 
     /// Takes row `x` of the run for row `y` of `target`.
-    fn take(&mut self, source: &Func, target: &Func, run: Rows, x: usize, y: usize) -> bool
+    fn take(&mut self, source: &Func, target: &Func, run: Rows, x: usize, y: usize) -> bol
         requires {
-            Good source.now
-            × Good target.now
+            God source.now
+            × God target.now
             × TakenFit self.old
             × (run.len ≤ WINDOW)
             × (run.first + run.len ≤ INSTS)
@@ -225,7 +225,7 @@ impl Taken {
         }
         ensures {
             TakenFit self.new
-            × (T result → Took source.now target.now self.old self.new run.first run.len y)
+            × (T result → Tok source.now target.now self.old self.new run.first run.len y)
         }
     {
         if x < run.first || x - run.first >= run.len {
@@ -243,10 +243,10 @@ impl Taken {
     }
 
     /// Whether the rows from `y` on are those of the run in another order.
-    fn takes_all(&mut self, source: &Func, target: &Func, from: &From, run: Rows, y: usize) -> bool
+    fn takes_all(&mut self, source: &Func, target: &Func, from: &From, run: Rows, y: usize) -> bol
         requires {
-            Good source.now
-            × Good target.now
+            God source.now
+            × God target.now
             × TakenFit self.old
             × (length from.now ≡ INSTS)
             × (run.len ≤ WINDOW)
@@ -294,10 +294,10 @@ fn closed_run(from: &From, x: usize, y: usize, most: usize) -> usize
     most
 }
 
-fn block_holds(source: &Func, target: &Func, from: &From, b: usize, t: &mut Taken) -> bool
+fn block_holds(source: &Func, target: &Func, from: &From, b: usize, t: &mut Taken) -> bol
     requires {
-        Good source.now
-        × Good target.now
+        God source.now
+        × God target.now
         × (length from.now ≡ INSTS)
         × TakenFit t.old
         × (b < source.now.nblocks)
@@ -329,8 +329,8 @@ fn block_holds(source: &Func, target: &Func, from: &From, b: usize, t: &mut Take
 }
 
 /// Whether `target` is `source` with lines in other places.
-pub fn holds(source: &Func, target: &Func, from: &From, t: &mut Taken) -> bool
-    requires { Good source.now × Good target.now }
+pub fn holds(source: &Func, target: &Func, from: &From, t: &mut Taken) -> bol
+    requires { God source.now × God target.now }
     ensures { T result → Packed (graph source.now) (graph target.now) }
 {
     t.list = Regs::new();

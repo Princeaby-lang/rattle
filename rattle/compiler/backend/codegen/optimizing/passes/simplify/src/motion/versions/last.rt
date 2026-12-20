@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop gets a copy for its last turn: where a turn takes the lesser of what is left and a
+//! A lop gets a copy for its last turn: where a turn takes the lesser of what is left and a
 //! number, as `chunks` does, so that the walk knows what each takes, or where what follows reads a
 //! value that lanes would hold.
 
 ghost { from Rattle.mid.specs.Grown use RowsStay, Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, INSTS };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost {
   from Rattle.simplify.specs.TheConstants use motion-versions-search-blocks-MAX_BLOCKS as MAX_BLOCKS
@@ -54,7 +54,7 @@ fn share_at(inst: &Inst) -> Option<Share> {
     })
 }
 
-fn is_rest(inst: &Inst, share: Share) -> bool {
+fn is_rest(inst: &Inst, share: Share) -> bol {
     match *inst {
         Inst::Bin {
             op: BinOp::Sub,
@@ -66,7 +66,7 @@ fn is_rest(inst: &Inst, share: Share) -> bool {
     }
 }
 
-fn takes_away(f: &Func, rows: Run, share: Share) -> bool
+fn takes_away(f: &Func, rows: Run, share: Share) -> bol
     requires { rows.first + rows.len ≤ INSTS }
 {
     for row in rows.first..rows.first + rows.len {
@@ -95,12 +95,12 @@ fn with_left(test: Test, left: Operand) -> Test {
 pub struct Choice {
     test: Test,
     less: u64,
-    is_last: bool,
+    is_last: bol,
 }
 
 /// For a turn that takes the lesser.
 pub fn find(f: &Func, blocks: &Blocks) -> Option<Choice>
-    requires { Good f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
+    requires { God f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
 {
     let rows = blocks.rows(f, 0);
     for row in rows.first..rows.first + rows.len {
@@ -123,7 +123,7 @@ pub fn find(f: &Func, blocks: &Blocks) -> Option<Choice>
 
 /// The step that the select takes round a ring, as `(i + 1) % n` does.
 fn ring_at(f: &Func, blocks: &Blocks, inst: &Inst) -> Option<Choice>
-    requires { Good f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
+    requires { God f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
 {
     let Inst::Select { test, no, .. } = *inst else {
         return None;
@@ -164,9 +164,9 @@ fn ring_at(f: &Func, blocks: &Blocks, inst: &Inst) -> Option<Choice>
     })
 }
 
-/// Whether a turn hands on what it took, and a number more.
-fn counts(f: &Func, blocks: &Blocks, handed: Operand, taken: Operand) -> bool
-    requires { Good f.now × Listed f.now blocks.now }
+/// Whether a turn hands on what it tok, and a number more.
+fn counts(f: &Func, blocks: &Blocks, handed: Operand, taken: Operand) -> bol
+    requires { God f.now × Listed f.now blocks.now }
 {
     let Some(Inst::Move { src, .. }) = writer(f, blocks, handed) else {
         return false;
@@ -184,9 +184,9 @@ fn counts(f: &Func, blocks: &Blocks, handed: Operand, taken: Operand) -> bool
     }
 }
 
-/// Whether a block of the loop ends by a test against the limit.
-fn ends_at(f: &Func, blocks: &Blocks, limit: Operand) -> bool
-    requires { Good f.now × Listed f.now blocks.now }
+/// Whether a block of the lop ends by a test against the limit.
+fn ends_at(f: &Func, blocks: &Blocks, limit: Operand) -> bol
+    requires { God f.now × Listed f.now blocks.now }
 {
     for k in 0..blocks.len {
         let term = f.blocks[blocks.list[k].id as usize % BLOCKS].term;
@@ -205,7 +205,7 @@ fn ends_at(f: &Func, blocks: &Blocks, limit: Operand) -> bool
 
 /// For a counter whose step goes round a ring in the last turns alone.
 pub fn find_ring(f: &Func, blocks: &Blocks) -> Option<Choice>
-    requires { Good f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
+    requires { God f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
 {
     for k in 0..blocks.len {
         let rows = blocks.rows(f, k);
@@ -218,7 +218,7 @@ pub fn find_ring(f: &Func, blocks: &Blocks) -> Option<Choice>
     None
 }
 
-fn stores(f: &Func, rows: Run, x: Operand) -> bool
+fn stores(f: &Func, rows: Run, x: Operand) -> bol
     requires { rows.first + rows.len ≤ INSTS }
 {
     for row in rows.first..rows.first + rows.len {
@@ -231,7 +231,7 @@ fn stores(f: &Func, rows: Run, x: Operand) -> bool
     false
 }
 
-fn moves(f: &Func, rows: Run, x: Operand) -> bool
+fn moves(f: &Func, rows: Run, x: Operand) -> bol
     requires { rows.first + rows.len ≤ INSTS }
 {
     for row in rows.first..rows.first + rows.len {
@@ -246,16 +246,16 @@ fn moves(f: &Func, rows: Run, x: Operand) -> bool
 
 /// Whether each turn makes the value for memory alone, as a lane is made. What a turn hands on, as a
 /// sum or a hash, is no such value.
-fn is_data(f: &Func, blocks: &Blocks, x: Operand) -> bool
-    requires { Good f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
+fn is_data(f: &Func, blocks: &Blocks, x: Operand) -> bol
+    requires { God f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
 {
     let rows = blocks.rows(f, 0);
     writer(f, blocks, x).is_some() && stores(f, rows, x) && !moves(f, rows, x)
 }
 
-fn stores_data(f: &Func, blocks: &Blocks, rows: Run) -> bool
+fn stores_data(f: &Func, blocks: &Blocks, rows: Run) -> bol
     requires {
-        Good f.now
+        God f.now
         × Listed f.now blocks.now
         × (0 < blocks.now.len)
         × (rows.first + rows.len ≤ INSTS)
@@ -271,9 +271,9 @@ fn stores_data(f: &Func, blocks: &Blocks, rows: Run) -> bool
     false
 }
 
-/// For a loop of one block, after which a value of the last turn is stored.
+/// For a lop of one block, after which a value of the last turn is stored.
 pub fn find_kept(f: &Func, blocks: &Blocks) -> Option<Choice>
-    requires { Good f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
+    requires { God f.now × Listed f.now blocks.now × (0 < blocks.now.len) }
 {
     let head = blocks.list[0];
     let term = &f.blocks[head.id as usize].term;
@@ -347,7 +347,7 @@ fn lessened(out: &mut Func, choice: Choice) -> Test
 /// Puts the test before the head. Both ways make a turn, and come back to it.
 pub fn write(f: &Func, out: &mut Func, plan: &mut Plan, blocks: &Blocks, choice: Choice)
     requires {
-        Good f.now
+        God f.now
         × Listed f.now blocks.now
         × (0 < blocks.now.len)
         × Sized out.old

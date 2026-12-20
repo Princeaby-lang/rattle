@@ -13,18 +13,18 @@ from Rattle.body.specs.Lemmas.Scopes use HasMarkedPath
 from Rattle.body.specs.Ranges use EntryIn, variables_of
 from Rattle.body.specs.Types.RangedStructureLowering use Lowering
 from Rattle.body.specs.Typing use in_operand
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.types.specs.Checks.Kinds use World
 from RattleLemmas.Quantifiers use All, AllWithin
 from native.List use drop, length, take
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List
 from std.Option use Option
 from std.Path use ◌≡◌
 
 abbrev pub ranged-scopes-add_arms : goal.ranged-scopes-add_arms-given {0}
 ranged-scopes-add_arms = record {
-  loop-arm = λ now. loops.Counted now.arm-iterator-initial now.arm-iterator λ arm-index.
+  lop-arm = λ now. lops.Counted now.arm-iterator-initial now.arm-iterator λ arm-index.
       let it = now.ranged.function.now in
       record {
         tasks : All (IsTask it) now.tasks.old;
@@ -48,21 +48,21 @@ ranged-scopes-add_arms = record {
 
 abbrev pub ranged-scopes-are_marked : goal.ranged-scopes-are_marked-given {0}
 ranged-scopes-are_marked = record {
-  loop-variable = λ now.
-      loops.Counted now.variable-iterator-initial now.variable-iterator
+  lop-variable = λ now.
+      lops.Counted now.variable-iterator-initial now.variable-iterator
         λ variable-index. AllWithin (IsMarked now.marks.now) now.variables.now 0 variable-index;
 }
 
 abbrev pub ranged-scopes-declare : goal.ranged-scopes-declare-given {0}
 ranged-scopes-declare = record {
-  loop-variable = λ now.
-      loops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index. record {
+  lop-variable = λ now.
+      lops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index. record {
         declares :
-            (new : List Bool)
+            (new : List Bol)
             → Declares now.marks.old (drop variable-index now.variables.now) new
             → Declares now.args.marks.old now.variables.now new;
         passes :
-            (new : List Bool)
+            (new : List Bol)
             → Declares now.args.marks.old now.variables.now new
             → Declares now.marks.old (drop variable-index now.variables.now) new;
       };
@@ -70,7 +70,7 @@ ranged-scopes-declare = record {
 
 abbrev pub ranged-scopes-finishes : goal.ranged-scopes-finishes-given {0}
 ranged-scopes-finishes = record {
-  loop-tasks = λ now.
+  lop-tasks = λ now.
       let it = now.ranged.function.now in
       let Holds = Fits now.args.lowering in
       record {
@@ -89,8 +89,8 @@ ranged-scopes-finishes = record {
 
 abbrev pub ranged-scopes-sees_operands : goal.ranged-scopes-sees_operands-given {0}
 ranged-scopes-sees_operands = record {
-  loop-operand = λ now.
-      loops.Counted now.operand-iterator-initial now.operand-iterator λ operand-index.
+  lop-operand = λ now.
+      lops.Counted now.operand-iterator-initial now.operand-iterator λ operand-index.
         (world : World)
         → All (λ it. All (IsMarked now.marks.now) (in_operand world now.ranged.function.now it))
             (take operand-index now.operands.now);
@@ -98,7 +98,7 @@ ranged-scopes-sees_operands = record {
 
 abbrev pub ranged-scopes-sees_place : goal.ranged-scopes-sees_place-given {0}
 ranged-scopes-sees_place = record {
-  loop-entry = λ now. record {
+  lop-entry = λ now. record {
     has : EntryIn now.ranged.function.now now.entry.now;
     leads :
         HasMarkedPath now.ranged.function.now now.marks.now now.entry.now
@@ -112,15 +112,15 @@ ranged-scopes-sees_place = record {
 
 abbrev pub ranged-scopes-unmark : goal.ranged-scopes-unmark-given {0}
 ranged-scopes-unmark = record {
-  loop-variable = λ now.
-      loops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index.
+  lop-variable = λ now.
+      lops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index.
         unmarked now.marks.old (drop variable-index now.variables.now)
         ≡ unmarked now.args.marks.old now.variables.now;
 }
 
 abbrev pub ranged-scopes-walks : goal.ranged-scopes-walks-given {0}
 ranged-scopes-walks = record {
-  loop-next = λ now.
+  lop-next = λ now.
       let it = now.ranged.function.now in
       let Holds = Fits now.args.lowering in
       record {

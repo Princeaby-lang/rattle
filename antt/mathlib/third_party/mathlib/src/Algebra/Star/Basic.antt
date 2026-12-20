@@ -108,7 +108,7 @@ mod AddMonoidHom where
 pub mod Equiv where
   pub from mathlib.Logic.Equiv.Defs.Equiv use Perm, inv_fun, mk, symm
   unfoldable pub from mathlib.Logic.Equiv.Defs.Equiv use trans
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Notation.Defs use star
   pub from mathlib.Prelude.Base use mere
 pub mod Injective where
@@ -143,7 +143,7 @@ pub mod RingHomInvPair where
   pub from mathlib.Algebra.Ring.CompTypeclasses.RingHomInvPair use mk
 pub mod Units where
   pub from mathlib.Algebra.Group.Units.Defs.Units use ext, inv-val, val-inv
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Notation.Defs use star
 
 -- `StarMemClass S G` states `S` is a type of subsets `s ⊆ G` closed under star.
@@ -161,7 +161,7 @@ pub mod StarMemClass where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (StarMemClass S R)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (star_mem : (s : S) (r : R) → r ∈ s → star r ∈ s) → StarMemClass S R
     mk star_mem = record { star_mem' = star_mem }
@@ -214,7 +214,7 @@ pub mod Injective where
   -- preserves `star` to a type with whose `star` is involutive.
   abbrev pub involutive_star {ℓ κ} :
       {R : Type ℓ} {S : Type κ} ⦃cS : Coded S⦄ (f : R → S) ⦃starR : Star R⦄ ⦃isS : InvolutiveStar S⦄
-      (hf : Injective f) (star : (x : R) → f (Root.star x) ≐ Root.star (f x))
+      (hf : Injective f) (star : (x : R) → f (Rot.star x) ≐ Rot.star (f x))
       → InvolutiveStar R
   involutive_star f ⦃starR⦄ hf star = record {
     to_star = starR;
@@ -275,7 +275,7 @@ pub mod Equiv where
             (equiv_right
               (Involutive.to_perm mathlib.Algebra.Notation.Defs.star isR.star_involutive'))
 
-      pub star_apply : (a : R) → ⟦ star ⟧ a ≡ Root.star a
+      pub star_apply : (a : R) → ⟦ star ⟧ a ≡ Rot.star a
       unfolding DFunLike.coe star
       star_apply a = refl
 
@@ -347,7 +347,7 @@ pub mod Injective where
   abbrev pub star_mul {ℓ κ} :
       {R : Type ℓ} {S : Type κ} ⦃cS : Coded S⦄ (f : R → S) ⦃starR : Star R⦄ ⦃mulR : Mul R⦄
       ⦃mulS : Mul S⦄ ⦃smS : StarMul S⦄ (hf : Injective f)
-      (star : (x : R) → f (Root.star x) ≐ Root.star (f x)) (mul : (x y : R) → f (x * y) ≐ f x * f y)
+      (star : (x : R) → f (Rot.star x) ≐ Rot.star (f x)) (mul : (x y : R) → f (x * y) ≐ f x * f y)
       → StarMul R
   star_mul f hf star mul = record {
     to_involutive_star = involutive_star f hf star;
@@ -920,7 +920,7 @@ pub mod StarHomClass where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (StarHomClass F R S)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (map_star : (f : F) (r : R) → ⟦ f ⟧⟨ flF ⟩ (star r) ≐ star (⟦ f ⟧⟨ flF ⟩ r))
         → StarHomClass F R S
@@ -981,9 +981,9 @@ pub from Units use star_mul as Units-star_mul, star_module as Units-star_module
 pub mod IsUnit where
   pub star {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : Monoid R⦄ ⦃smR : StarMul R⦄ {a : R}
       → IsUnit a
-      → IsUnit (Root.star a)
+      → IsUnit (Rot.star a)
   unfolding IsUnitᵖ ∃ᵖ
-  star h = obtain (out_ex h) λ u' hu. in_ex (Root.star u') (in_eq (ap Root.star (out_eq hu)))
+  star h = obtain (out_ex h) λ u' hu. in_ex (Rot.star u') (in_eq (ap Rot.star (out_eq hu)))
 
 pub is_unit-star {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : Monoid R⦄ ⦃smR : StarMul R⦄ {a : R}
     → IsUnit (star a) ↔ IsUnit a
@@ -1004,9 +1004,9 @@ pub mod Invertible where
   abbrev pub star {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃moR : MulOneClass R⦄ ⦃smR : StarMul R⦄ (r : R)
       ⦃invr : Invertible r⦄
-      → Invertible (Root.star r)
+      → Invertible (Rot.star r)
   star {R} r = record {
-    inv_of = Root.star (⅟ r);
+    inv_of = Rot.star (⅟ r);
     inv_of_mul_self' = unfold law in rw (← star-mul, mul-inv_of_self) (in_eq (star-one R));
     mul_inv_of_self' = unfold law in rw (← star-mul, inv_of-mul_self) (in_eq (star-one R));
   }
@@ -1022,62 +1022,62 @@ star-inv_of {R} r =
 pub mod IsLeftRegular where
   pub star {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R} (hx : IsLeftRegular x)
-      → IsRightRegular (Root.star x)
+      → IsRightRegular (Rot.star x)
   unfolding Injectiveᵖ
   star {R} {x} hx =
-      let g : (a b : R) → a * Root.star x ≡ b * Root.star x → a ≡ b = λ a b h. out_eq (
+      let g : (a b : R) → a * Rot.star x ≡ b * Rot.star x → a ≡ b = λ a b h. out_eq (
         star-Injective
         ⬝ a
         ⬝ b
         ⬝ (hx
-            ⬝ Root.star a
-            ⬝ Root.star b
+            ⬝ Rot.star a
+            ⬝ Rot.star b
             ⬝ in_eq (
-                sym (star-mul a (Root.star x) ∙ ap (◌* Root.star a) (star-star x))
-                ∙ ap Root.star h
-                ∙ star-mul b (Root.star x)
-                ∙ ap (◌* Root.star b) (star-star x)))) in
+                sym (star-mul a (Rot.star x) ∙ ap (◌* Rot.star a) (star-star x))
+                ∙ ap Rot.star h
+                ∙ star-mul b (Rot.star x)
+                ∙ ap (◌* Rot.star b) (star-star x)))) in
       enc g
 
 pub mod IsRightRegular where
   pub star {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R} (hx : IsRightRegular x)
-      → IsLeftRegular (Root.star x)
+      → IsLeftRegular (Rot.star x)
   unfolding Injectiveᵖ
   star {R} {x} hx =
-      let g : (a b : R) → Root.star x * a ≡ Root.star x * b → a ≡ b = λ a b h. out_eq (
+      let g : (a b : R) → Rot.star x * a ≡ Rot.star x * b → a ≡ b = λ a b h. out_eq (
         star-Injective
         ⬝ a
         ⬝ b
         ⬝ (hx
-            ⬝ Root.star a
-            ⬝ Root.star b
+            ⬝ Rot.star a
+            ⬝ Rot.star b
             ⬝ in_eq (
-                sym (star-mul (Root.star x) a ∙ ap (Root.star a *◌) (star-star x))
-                ∙ ap Root.star h
-                ∙ star-mul (Root.star x) b
-                ∙ ap (Root.star b *◌) (star-star x)))) in
+                sym (star-mul (Rot.star x) a ∙ ap (Rot.star a *◌) (star-star x))
+                ∙ ap Rot.star h
+                ∙ star-mul (Rot.star x) b
+                ∙ ap (Rot.star b *◌) (star-star x)))) in
       enc g
 
 pub mod IsRegular where
   pub star {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R} (hx : IsRegular x)
-      → IsRegular (Root.star x)
+      → IsRegular (Rot.star x)
   star hx = search (IsLeftRegular.star, IsRightRegular.star)
 
 pub mod IsRightRegular where
   pub star_iff {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R}
-      → IsRightRegular (Root.star x) ↔ IsLeftRegular x
+      → IsRightRegular (Rot.star x) ↔ IsLeftRegular x
   star_iff = grind (IsLeftRegular.star, star, star-star)
 
 pub mod IsLeftRegular where
   pub star_iff {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R}
-      → IsLeftRegular (Root.star x) ↔ IsRightRegular x
+      → IsLeftRegular (Rot.star x) ↔ IsRightRegular x
   star_iff = grind (star, IsRightRegular.star, star-star)
 
 pub mod IsRegular where
   pub star_iff {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R}
-      → IsRegular (Root.star x) ↔ IsRegular x
+      → IsRegular (Rot.star x) ↔ IsRegular x
   star_iff = Iff.trans iff (
       Iff.trans (Iff.and IsLeftRegular.star_iff IsRightRegular.star_iff)
         (Iff.trans and_comm (Iff.symm iff)))
@@ -1088,7 +1088,7 @@ pub mod Injective where
     -- map that preserves `star` and `+` to an additive star monoid.
     abbrev pub star_add_monoid :
         ⦃mR : AddMonoid R⦄ ⦃mS : AddMonoid S⦄ ⦃mS' : StarAddMonoid S⦄ (hf : Injective f)
-        (star : (x : R) → f (Root.star x) ≐ Root.star (f x))
+        (star : (x : R) → f (Rot.star x) ≐ Rot.star (f x))
         (add : (x y : R) → f (x + y) ≐ f x + f y)
         → StarAddMonoid R
     star_add_monoid hf star add = record {
@@ -1111,7 +1111,7 @@ pub mod Injective where
     -- injective map that preserves `star`, `*` and `+` to a star ring.
     abbrev pub star_ring :
         ⦃sR : NonUnitalNonAssocSemiring R⦄ ⦃sS : NonUnitalNonAssocSemiring S⦄ ⦃rS : StarRing S⦄
-        (hf : Injective f) (star : (x : R) → f (Root.star x) ≐ Root.star (f x))
+        (hf : Injective f) (star : (x : R) → f (Rot.star x) ≐ Rot.star (f x))
         (add : (x y : R) → f (x + y) ≐ f x + f y) (mul : (x y : R) → f (x * y) ≐ f x * f y)
         → StarRing R
     star_ring hf star add mul = record {
@@ -1125,7 +1125,7 @@ pub mod Injective where
       {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ (f : R → S) (𝕜 : Type μ)
       ⦃c𝕜 : Coded 𝕜⦄ ⦃star𝕜 : Star 𝕜⦄ ⦃smul𝕜R : SMul 𝕜 R⦄ ⦃starR : Star R⦄ ⦃smul𝕜S : SMul 𝕜 S⦄
       ⦃starS : Star S⦄ ⦃sm𝕜S : StarModule 𝕜 S⦄ (hf : Injective f)
-      (star : (x : R) → f (Root.star x) ≡ Root.star (f x))
+      (star : (x : R) → f (Rot.star x) ≡ Rot.star (f x))
       (smul : (r : 𝕜) (x : R) → f (r • x) ≡ r • f x)
       → StarModule 𝕜 R
   star_module f 𝕜 hf star smul =
@@ -1216,7 +1216,7 @@ pub mod IsProperStar where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsProperStar R)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (eq_zero_of_star_mul_self_eq_zero : (x : R) → star x * x ≡ 𝟘 → x ≐ 𝟘) → IsProperStar R
     mk eq_zero_of_star_mul_self_eq_zero = record {

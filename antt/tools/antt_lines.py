@@ -1,9 +1,9 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""For the programs that write antt text by rules on lines (tools/carry-nat, tools/carry-text).
+"""For the programs that write antt text by rules on lines (tols/carry-nat, tols/carry-text).
 
-`antt fmt` chooses where lines break, by their width. So such a program reads its source with those breaks taken out
+`antt fmt` choses where lines break, by their width. So such a program reads its source with those breaks taken out
 (`unbroken`), and its check holds a file to the words that it would write, however they are laid out (`same_words`).
 The layout is another test's to hold: crates/antt/tests/fmt_clean.rs. `unbroken/unbroken.py --cases` runs this file's own cases.
 """
@@ -118,7 +118,7 @@ def chained(text: str) -> str:
     )
 
 
-def same_words(a: str, b: str) -> bool:
+def same_words(a: str, b: str) -> bol:
     """Whether two texts differ only in white space, in the separators that `antt fmt` writes or leaves out by the layout,
     in lists that are `chained`, in lines that are `turned`, in how their plain imports are ordered and merged, and in the
     license lines at the top."""
@@ -232,4 +232,4 @@ def cases():
         for text, same, other in SAME
         if not same_words(text, same) or same_words(text, other)
     ]
-    sys.exit("\n".join(wrong) or print("tools/unbroken: its own cases pass"))
+    sys.exit("\n".join(wrong) or print("tols/unbroken: its own cases pass"))

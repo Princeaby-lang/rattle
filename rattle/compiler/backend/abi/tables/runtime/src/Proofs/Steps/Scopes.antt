@@ -11,19 +11,19 @@ from RattleTableRuntime.Keys use a_slot, is_global
 from RattleTableRuntime.Language use enter_scope
 from RattleTableRuntime.Meaning use
     Caller, Memory, Postcondition, Runs, in_cache, in_scratch, with_scratch
-from RattleTableRuntime.Proofs.Adopt use HasOuter
-from RattleTableRuntime.Proofs.Changes use same_or_not
-from RattleTableRuntime.Proofs.Peeking use has_that_head, peek_spec
-from RattleTableRuntime.Proofs.Rules use Returns, Since, enter, since
-from RattleTableRuntime.Proofs.Shapes.Offsets use but_first
-from RattleTableRuntime.Proofs.Steps.Applying use IsRun, applies_scope, keyed, one_run
-from RattleTableRuntime.Proofs.Steps.Decoding use same_inside
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Adopt use HasOuter
+from RattleTableRuntime.Profs.Changes use same_or_not
+from RattleTableRuntime.Profs.Peeking use has_that_head, peek_spec
+from RattleTableRuntime.Profs.Rules use Returns, Since, enter, since
+from RattleTableRuntime.Profs.Shapes.Offsets use but_first
+from RattleTableRuntime.Profs.Steps.Applying use IsRun, applies_scope, keyed, one_run
+from RattleTableRuntime.Profs.Steps.Decoding use same_inside
+from RattleTableRuntime.Profs.Steps.Frames use
     IsWordFor, below_frames, grown, reads_word, unchanged, with_tables
-from RattleTableRuntime.Proofs.Steps.Recipes use CodeAt, argument_word, code_header, recipe_at
-from RattleTableRuntime.Proofs.Steps.Started use
+from RattleTableRuntime.Profs.Steps.Recipes use CodeAt, argument_word, code_header, recipe_at
+from RattleTableRuntime.Profs.Steps.Started use
     code_table, started_if_filled, started_with_no_slots
-from RattleTableRuntime.Proofs.Steps.Starting use start_spec
+from RattleTableRuntime.Profs.Steps.Starting use start_spec
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Routines use enter_scope_procedure
 from RattleTableRuntime.Runtime use Calls, Tries
@@ -31,16 +31,16 @@ from RattleTableRuntime.Scratch use key_words
 from RattleTables.Executable use Executable, IsNested, environment_of
 from RattleTables.Format use ready_slot
 from RattleTables.Prepared use IsStarted
-from RattleTables.Proofs.Lists use inspect, is_inside
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.Lists use inspect, is_inside
+from RattleTables.Profs.View use same_view
 from RattleTables.Requests use Needs, has_layouts
 from RattleTables.Steps use arguments_of
 from RattleTables.Table use
     Item, Table, descriptor, fields_of, globals, or_zero, scope_item, scope_table, slot_at,
     uncallable, value_table, vtable
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some
@@ -70,9 +70,9 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
   scope_arguments (scope_table _ _ _) = inr (refl, refl)
 
   makes_scope :
-      {room : ℕ} (memory : Memory) (enclosing : Table) (needs : Needs) (environment : Environment)
+      {rom : ℕ} (memory : Memory) (enclosing : Table) (needs : Needs) (environment : Environment)
       (recipe outer address : ℕ)
-      → 21 ≤ room
+      → 21 ≤ rom
       → caller.MayRunOut
       → caller.is_trying ≡ false
       → IsCache caller.is_linked memory.tables
@@ -96,14 +96,14 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
           → Then result after)
       → (a b : ℕ)
       → Runs caller
-          (Calls caller (room - 1))
-          (Tries caller (room - 1))
+          (Calls caller (rom - 1))
+          (Tries caller (rom - 1))
           Then
           (but_first (but_first enter_scope_procedure.body))
           (λ _ _. ⊥)
           [ recipe, outer, address, a, b ]
           memory
-  makes_scope memory enclosing needs environment recipe outer _ has_room may_run_out is_outermost
+  makes_scope memory enclosing needs environment recipe outer _ has_rom may_run_out is_outermost
         is_cache is_nested has_recipe has_needs has_environment may_abort is_vtable has_outer Then
         goes_on _ _ =
       let table = scope_table id witness enclosing in
@@ -154,7 +154,7 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
         (below_frames caller omega, (omega only caller.scratch_fits, (below_frames caller omega,
         (below_frames caller omega, (below_frames caller omega, (_,
         (code_header caller.is_linked at).1, (below_frames caller omega,
-        applies_scope caller with_key (omega only has_room) may_run_out is_cache recipe id witness
+        applies_scope caller with_key (omega only has_rom) may_run_out is_cache recipe id witness
           enclosing (outer_is_generic caller.executable id witness enclosing has_environment)
           has_recipe is_nested key.0
           (one_run caller with_key (arguments_of table)
@@ -165,7 +165,7 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
             (λ no_slots. goes_on result after later (made.0,
               started_with_no_slots caller.is_linked later.is_cache result table needs made.0
                 has_needs
-                (omega only (no_slots, at.is_recipe.has_room,
+                (omega only (no_slots, at.is_recipe.has_rom,
                   ap (λ (it : Needs). it.slot_count)
                     (same_inside (sym at.has_needs ∙ has_needs))))),
             λ has_slots.
@@ -192,7 +192,7 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
                       goes_on result (with_tables after tables) so_far
                         (is_table, ready.1.1 tables.view (same_view _) ready.0),
                     λ _.
-                      start_spec caller (omega only has_room) may_run_out is_outermost table result
+                      start_spec caller (omega only has_rom) may_run_out is_outermost table result
                         recipe needs environment (with_tables after tables) grows.is_cache is_table
                         has_recipe has_needs has_environment may_abort Then
                         λ n last since_then started.
@@ -203,9 +203,9 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
                                 started.0 started.1))))))))))))))
 
   pub enter_scope_spec :
-      {room : ℕ} (memory : Memory) (enclosing : Table) (needs : Needs) (environment : Environment)
+      {rom : ℕ} (memory : Memory) (enclosing : Table) (needs : Needs) (environment : Environment)
       (recipe outer address : ℕ)
-      → 21 ≤ room
+      → 21 ≤ rom
       → caller.MayRunOut
       → caller.is_trying ≡ false
       → IsCache caller.is_linked memory.tables
@@ -220,10 +220,10 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
       → memory.tables.view.table_at address ≡ some (vtable witness)
       → ((item : Item) × (enclosing ≡ globals item))
         ⊎ (memory.tables.view.table_at outer ≡ some enclosing)
-      → Returns caller room enter_scope [ recipe, outer, address ] memory λ result after.
+      → Returns caller rom enter_scope [ recipe, outer, address ] memory λ result after.
         (after.tables.view.table_at result ≡ some (scope_table id witness enclosing))
         × IsStarted caller.executable after.tables.view result (scope_table id witness enclosing)
-  enter_scope_spec memory enclosing needs environment recipe outer address has_room may_run_out
+  enter_scope_spec memory enclosing needs environment recipe outer address has_rom may_run_out
         is_outermost is_cache is_nested has_recipe has_needs has_environment may_abort is_vtable
         has_outer Then goes_on =
       let table = scope_table id witness enclosing in
@@ -255,10 +255,10 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
               | suc (suc _) ↦ λ _ wrong. absurd (none-ne-some _ wrong)
             ])
       ] in
-      enter caller (omega only has_room) (refl,
+      enter caller (omega only has_rom) (refl,
         λ _ _. (own.0, in_cache own.1,
           peek_spec caller memory table (scope_item id) recipe own.0 outer ready_slot _ _
-            (omega only has_room) is_cache has_recipe header.1 header.2
+            (omega only has_rom) is_cache has_recipe header.1 header.2
             (has_that_head caller.executable (scope_item id) recipe _ _ has_recipe header.1 as_many
               key.0)
             is_nested (omega only (key.0, as_many)) (sym as_many) (λ _. key.1) _
@@ -279,7 +279,7 @@ mod _ (caller : Caller) (id : ℕ) (witness : Concrete) where
                           ]
                     ]),
                 λ _.
-                  makes_scope after enclosing needs environment recipe outer address has_room
+                  makes_scope after enclosing needs environment recipe outer address has_rom
                     may_run_out is_outermost later.is_cache is_nested has_recipe has_needs
                     has_environment may_abort (later.extends.table_at _ _ is_vtable)
                     (elim has_outer [

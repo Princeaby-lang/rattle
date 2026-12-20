@@ -6,7 +6,7 @@ mod Live {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.types use Label
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Reg-Type as Reg
@@ -23,7 +23,7 @@ from Rattle.select_base.specs.Lemmas.Places.Dying use dies_ok
 from Rattle.select_base.specs.Lemmas.Places.Listing use Unlive-none, Unlive-step
 from Rattle.select_base.specs.Views use Ready, block_of, out, source, tables, written_of
 from Rattle.select_base.types use cx-Cx as Cx, cx-Tables as Tables
-from RattleLemmas.Proofs.Rules use bounds, elements
+from RattleLemmas.Profs.Rules use bounds, elements
 from RattleLemmas.Tests use Passes, is_one_of
 from native.List use get_elem?, get_or, length, take
 from std.List use [], ◌∷◌
@@ -47,13 +47,13 @@ live-is_needed-writes-requires generics known = grind (usual, elements)
 
 pub live-is_needed-is_live-requires : goal.live-is_needed-is_live-requires-goal
 live-is_needed-is_live-requires generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.cx.old.f.now.insts known.args.cx.old.at
         known.element-cx-f-insts.value mid-types.Nop known.element-cx-f-insts.is) in
     let same_1 = sym (
-      bridge.element_is known.borrow-writes.new.regs known.loop-k.k
+      bridge.element_is known.borrow-writes.new.regs known.lop-k.k
         known.element-cx-s-list-regs.value (record { id = 0 }) known.element-cx-s-list-regs.is) in
     let pre = known.requires.ready_at in
     let c₀ = known.args.cx.old in
@@ -66,8 +66,8 @@ live-is_needed-is_live-requires generics known =
       (simp (same_0, same_1) at
         (bridge.beside known.element-cx-f-insts.value known.writes.ensures.value)).0 in
     let inv = (simp (same_0, same_1) at (bridge.beside known.element-cx-f-insts.value k-holds)).0 in
-    let up = known.loop-k-test.is in
-    let below = Fills-Below _ _ F.nregs fill ok.2 known.loop-k.k up in
+    let up = known.lop-k-test.is in
+    let below = Fills-Below _ _ F.nregs fill ok.2 known.lop-k.k up in
     bridge.but known.element-cx-f-insts.value
       (simp (same_0, same_1) (dies_ok generics.S-Chip.chip _ _ inv.2 below, refl))
 
@@ -77,7 +77,7 @@ live-is_needed-returns-then-is_live generics known =
       bridge.element_is known.args.cx.old.f.now.insts known.args.cx.old.at
         known.element-cx-f-insts.value mid-types.Nop known.element-cx-f-insts.is) in
     let same_1 = sym (
-      bridge.element_is known.borrow-writes.new.regs known.loop-k.k
+      bridge.element_is known.borrow-writes.new.regs known.lop-k.k
         known.element-cx-s-list-regs.value (record { id = 0 }) known.element-cx-s-list-regs.is) in
     let pre = known.requires.ready_at in
     let c₀ = known.args.cx.old in
@@ -89,8 +89,8 @@ live-is_needed-returns-then-is_live generics known =
     let fill =
       (simp (same_0, same_1, known.end-cx) at
         (bridge.beside known.element-cx-f-insts.value known.writes.ensures.value)).0 in
-    let up = known.loop-k-test.is in
-    let below = Fills-Below _ _ F.nregs fill ok.2 known.loop-k.k up in
+    let up = known.lop-k-test.is in
+    let below = Fills-Below _ _ F.nregs fill ok.2 known.lop-k.k up in
     let t₀ = tables c₀ in
     let t₁ : Tables = record {
       graph = t₀.graph;
@@ -130,16 +130,16 @@ live-is_needed-returns-then-is_live generics known =
                   reads = refl;
                 })
                 λ same.
-                  needed_here c₀ c₁ (written_of c₀) known.loop-k.k _ _ same up fill.0 fill.1 refl
+                  needed_here c₀ c₁ (written_of c₀) known.lop-k.k _ _ same up fill.0 fill.1 refl
                     below (sym live ∙ known.if-is_live.is) in
             (answer.0, answer.1, refl),
           refl))
 
-pub live-is_needed-loop-k-preserved : goal.live-is_needed-loop-k-preserved-goal
-live-is_needed-loop-k-preserved generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub live-is_needed-lop-k-preserved : goal.live-is_needed-lop-k-preserved-goal
+live-is_needed-lop-k-preserved generics known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -147,7 +147,7 @@ live-is_needed-loop-k-preserved generics known =
             bridge.element_is known.args.cx.old.f.now.insts known.args.cx.old.at
               known.element-cx-f-insts.value mid-types.Nop known.element-cx-f-insts.is) in
           let same_1 = sym (
-            bridge.element_is known.borrow-writes.new.regs known.loop-k.k
+            bridge.element_is known.borrow-writes.new.regs known.lop-k.k
               known.element-cx-s-list-regs.value (record { id = 0 })
               known.element-cx-s-list-regs.is) in
           let pre = known.requires.ready_at in
@@ -163,15 +163,15 @@ live-is_needed-loop-k-preserved generics known =
               (bridge.beside known.element-cx-f-insts.value known.writes.ensures.value)).0 in
           let inv =
             (simp (same_0, same_1) at (bridge.beside known.element-cx-f-insts.value k-holds)).0 in
-          let up = known.loop-k-test.is in
-          let below = Fills-Below _ _ F.nregs fill ok.2 known.loop-k.k up in
+          let up = known.lop-k-test.is in
+          let below = Fills-Below _ _ F.nregs fill ok.2 known.lop-k.k up in
           let live =
             (simp (same_0, same_1) at
               (bridge.beside known.element-cx-f-insts.value known.is_live.ensures.value)).0 in
           let cx₁ = (ready_cx generics) inv.2 in
           bridge.but known.element-cx-f-insts.value (
             simp (same_0, same_1) ((omega up,
-                  none_so_far cx₁ known.loop-k.k (tables cx₁).list _ up fill.0 refl below inv.1
+                  none_so_far cx₁ known.lop-k.k (tables cx₁).list _ up fill.0 refl below inv.1
                     (sym live ∙ known.if-is_live.is),
                   inv.2),
                 refl));
@@ -188,13 +188,13 @@ live-kill_writes-writes-requires generics known = grind (usual, elements)
 
 pub live-kill_writes-mark-requires : goal.live-kill_writes-mark-requires-goal
 live-kill_writes-mark-requires generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.cx.old.f.now.insts known.args.cx.old.at
         known.element-cx-f-insts.value mid-types.Nop known.element-cx-f-insts.is) in
     let same_1 = sym (
-      bridge.element_is known.loop-k.cx-s.list.regs known.loop-k.k
+      bridge.element_is known.lop-k.cx-s.list.regs known.lop-k.k
         known.element-cx-s-list-regs.value (record { id = 0 }) known.element-cx-s-list-regs.is) in
     let pre = known.requires.ready_at in
     let c₀ = known.args.cx.old in
@@ -207,17 +207,17 @@ live-kill_writes-mark-requires generics known =
     let fill =
       (simp (same_0, same_1) at
         (bridge.beside known.element-cx-f-insts.value known.writes.ensures.value)).0 in
-    let up = known.loop-k-test.is in
+    let up = known.lop-k-test.is in
     let up₂ = up in
-    let below = Fills-Below _ _ F.nregs fill ok.2 known.loop-k.k up₂ in
+    let below = Fills-Below _ _ F.nregs fill ok.2 known.lop-k.k up₂ in
     bridge.but known.element-cx-f-insts.value
       (simp (same_0, same_1) ((inv.2, rw inv.1 (omega (below, r.read.nregs))), refl))
 
-pub live-kill_writes-loop-k-preserved : goal.live-kill_writes-loop-k-preserved-goal
-live-kill_writes-loop-k-preserved generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub live-kill_writes-lop-k-preserved : goal.live-kill_writes-lop-k-preserved-goal
+live-kill_writes-lop-k-preserved generics known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -225,7 +225,7 @@ live-kill_writes-loop-k-preserved generics known =
             bridge.element_is known.args.cx.old.f.now.insts known.args.cx.old.at
               known.element-cx-f-insts.value mid-types.Nop known.element-cx-f-insts.is) in
           let same_1 = sym (
-            bridge.element_is known.loop-k.cx-s.list.regs known.loop-k.k
+            bridge.element_is known.lop-k.cx-s.list.regs known.lop-k.k
               known.element-cx-s-list-regs.value (record { id = 0 })
               known.element-cx-s-list-regs.is) in
           let inv =
@@ -233,7 +233,7 @@ live-kill_writes-loop-k-preserved generics known =
           let fill =
             (simp (same_0, same_1) at
               (bridge.beside known.element-cx-f-insts.value known.writes.ensures.value)).0 in
-          let up = known.loop-k-test.is in
+          let up = known.lop-k-test.is in
           let up₂ = up in
           let mk =
             (simp (same_0, same_1) at
@@ -252,7 +252,7 @@ live-kill_writes-loop-k-preserved generics known =
                     same_names = o.same_names;
                     same_outcome = o.same_outcome;
                   },
-                  Unlive-next _ _ _ _ _ x known.loop-k.k _ (ap (λ (b : Label). b.id) o.same_block)
+                  Unlive-next _ _ _ _ _ x known.lop-k.k _ (ap (λ (b : Label). b.id) o.same_block)
                     inv.4
                     (let m = mk.1 in
                       record {
@@ -272,8 +272,8 @@ live-kill_writes-loop-k-preserved generics known =
 
 pub live-kill_writes-returns : goal.live-kill_writes-returns-goal
 live-kill_writes-returns generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.cx.old.f.now.insts known.args.cx.old.at
         known.element-cx-f-insts.value mid-types.Nop known.element-cx-f-insts.is) in
@@ -281,7 +281,7 @@ live-kill_writes-returns generics known =
     let c₀ = known.args.cx.old in
     let inv =
       (simp (same_0, known.end-cx) at (bridge.beside known.element-cx-f-insts.value k-holds)).0 in
-    let stop = known.loop-k-test.is in
+    let stop = known.lop-k-test.is in
     let fill =
       (simp (same_0, known.end-cx) at
         (bridge.beside known.element-cx-f-insts.value known.writes.ensures.value)).0 in
@@ -290,7 +290,7 @@ live-kill_writes-returns generics known =
     let only : OnlyTables c₀ (record known.args.cx.old {
       f = known.args.cx.old.f;
       out = known.args.cx.old.out;
-      s = record { old = known.loop-k.cx-s; new = known.args.cx.old.s.new };
+      s = record { old = known.lop-k.cx-s; new = known.args.cx.old.s.new };
       block = known.args.cx.old.block;
       depth = known.args.cx.old.depth;
       first = known.args.cx.old.first;
@@ -315,7 +315,7 @@ live-kill_writes-returns generics known =
             (record known.args.cx.old {
               f = known.args.cx.old.f;
               out = known.args.cx.old.out;
-              s = record { old = known.loop-k.cx-s; new = known.args.cx.old.s.new };
+              s = record { old = known.lop-k.cx-s; new = known.args.cx.old.s.new };
               block = known.args.cx.old.block;
               depth = known.args.cx.old.depth;
               first = known.args.cx.old.first;
@@ -329,7 +329,7 @@ live-kill_writes-returns generics known =
               (tables (record known.args.cx.old {
                 f = known.args.cx.old.f;
                 out = known.args.cx.old.out;
-                s = record { old = known.loop-k.cx-s; new = known.args.cx.old.s.new };
+                s = record { old = known.lop-k.cx-s; new = known.args.cx.old.s.new };
                 block = known.args.cx.old.block;
                 depth = known.args.cx.old.depth;
                 first = known.args.cx.old.first;
@@ -338,7 +338,7 @@ live-kill_writes-returns generics known =
                 outcome = known.args.cx.old.outcome;
                 chip = known.args.cx.old.chip;
               }))
-              _ x known.loop-k.k _ inv.4 stop fill.0 fill.1 refl refl refl refl refl refl),
+              _ x known.lop-k.k _ inv.4 stop fill.0 fill.1 refl refl refl refl refl refl),
           refl))
 
 pub live-mark-returns : goal.live-mark-returns-goal
@@ -346,51 +346,51 @@ live-mark-returns known = search bounds
 
 pub live-revive_reads-mark-requires : goal.live-revive_reads-mark-requires-goal
 live-revive_reads-mark-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let same_0 = sym (
-      bridge.element_is known.loop-k.s.reads known.loop-k.k known.element-s-reads.value
+      bridge.element_is known.lop-k.s.reads known.lop-k.k known.element-s-reads.value
         (record { id = 0 }) known.element-s-reads.is) in
     let i = (simp same_0 at (bridge.beside known.element-s-reads.value k-holds)).0 in
-    let t = known.loop-k.s in
-    let k = known.loop-k.k in
+    let t = known.lop-k.s in
+    let k = known.lop-k.k in
     bridge.but known.element-s-reads.value (
       simp same_0 ((i.0,
           known.requires.2 _ (
             rw (← i.3, ← i.2)
-              (key_of t.reads t.nreads k record { id = 0 } (omega (i.2, known.loop-k-test.is))
-                (omega (i.0.reads, known.requires.1, i.2, known.loop-k-test.is))))),
+              (key_of t.reads t.nreads k record { id = 0 } (omega (i.2, known.lop-k-test.is))
+                (omega (i.0.reads, known.requires.1, i.2, known.lop-k-test.is))))),
         refl))
 
-pub live-revive_reads-loop-k-preserved : goal.live-revive_reads-loop-k-preserved-goal
-live-revive_reads-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub live-revive_reads-lop-k-preserved : goal.live-revive_reads-lop-k-preserved-goal
+live-revive_reads-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.loop-k.s.reads known.loop-k.k known.element-s-reads.value
+            bridge.element_is known.lop-k.s.reads known.lop-k.k known.element-s-reads.value
               (record { id = 0 }) known.element-s-reads.is) in
           let i = (simp same_0 at (bridge.beside known.element-s-reads.value k-holds)).0 in
           let m =
             (simp same_0 at
               (bridge.beside known.element-s-reads.value known.mark.ensures.value.1)).0 in
-          let k = known.loop-k.k in
-          let t = known.loop-k.s in
+          let k = known.lop-k.k in
+          let t = known.lop-k.s in
           let t₀ = known.args.s.old in
           let b = known.args.block.id in
           let d : Reg = record { id = 0 } in
           let x = get_or t.reads k d in
           let inside : k < length t.reads =
-            omega (i.0.reads, known.requires.1, i.2, known.loop-k-test.is) in
+            omega (i.0.reads, known.requires.1, i.2, known.lop-k-test.is) in
           let row : get_elem? t₀.reads k ≡ some x = rw (← i.3) (row_at t.reads k d inside) in
           bridge.but known.element-s-reads.value (
             simp same_0
               (((simp same_0 at
                     (bridge.beside known.element-s-reads.value known.mark.ensures.value.0)).0,
-                  omega (i.2, known.loop-k-test.is), m.nreads ∙ i.2, m.reads ∙ i.3, m.flow ∙ i.4,
+                  omega (i.2, known.lop-k-test.is), m.nreads ∙ i.2, m.reads ∙ i.3, m.flow ∙ i.4,
                   m.graph ∙ i.5, m.full ∙ i.6,
                   λ q h.
                     ⊎_elim (λ e. rw e m.here)

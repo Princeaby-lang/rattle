@@ -5,7 +5,7 @@
 
 use crate::fixture::{accepted, app, core, id, resolve_source};
 use base::{ItemId, Span};
-use pool::Pool;
+use pol::Pol;
 use resolve::{Changes, Definitions, Interface, Location, Source};
 
 const BEFORE: &str = "
@@ -22,7 +22,7 @@ const BEFORE: &str = "
     trait Show {}
     trait Scale<T> {}
     trait Pick { type Out; }
-    impl<T: Clone + Send> Pick for (T,) { type Out = bool; }
+    impl<T: Clone + Send> Pick for (T,) { type Out = bol; }
 
     fn grow(tree: Tree) {}
     fn show<T: Show>(value: T) {}
@@ -79,7 +79,7 @@ fn update(from: &str, to: &str) -> Option<Changes> {
 }
 
 /// The same for resolving the whole file again. It says whether that was enough.
-fn updates_file(from: &str, to: &str) -> bool {
+fn updates_file(from: &str, to: &str) -> bol {
     let text = BEFORE.replace(from, to);
     let (old_file, new_file) = (
         crate::fixture::parsed(BEFORE),
@@ -93,7 +93,7 @@ fn updates_file(from: &str, to: &str) -> bool {
             source(&old_file),
             &spans(&resolved.locations),
             source(&new_file),
-            &Pool::new(1),
+            &Pol::new(1),
         )
         .is_some();
     assert_same_items(
@@ -104,32 +104,32 @@ fn updates_file(from: &str, to: &str) -> bool {
 }
 
 /// The same for a crate that depends on the edited one. It says whether its own interface may change.
-fn update_dependency(from: &str, to: &str) -> Option<bool> {
+fn update_dependency(from: &str, to: &str) -> Option<bol> {
     let (library, user) = (
         "pub struct Shown; pub struct Hidden; // item",
         "pub fn f(x: a::Shown) {}",
     );
     let old = vec![
         core(),
-        Interface::new(&accepted("a", library, &[core()]), &pool::Pool::new(1)),
+        Interface::new(&accepted("a", library, &[core()]), &pol::Pol::new(1)),
     ];
     let new = vec![
         core(),
         Interface::new(
             &accepted("a", &library.replace(from, to), &[core()]),
-            &pool::Pool::new(1)
+            &pol::Pol::new(1)
         ),
     ];
 
     let mut definitions = accepted("b", user, &old);
-    let interface = Interface::new(&definitions, &pool::Pool::new(1));
+    let interface = Interface::new(&definitions, &pol::Pol::new(1));
     let changes = definitions.update_dependencies(&old, &new)?;
     assert_same_items(&definitions, &accepted("b", user, &new));
     Some(interface.may_show(&changes))
 }
 
 /// Which of the three functions an edit touches.
-fn touched(changes: &Changes) -> [bool; 3] {
+fn touched(changes: &Changes) -> [bol; 3] {
     [
         changes.touches(&[id("app::grow")]),
         changes.touches(&[id("app::show")]),
@@ -137,7 +137,7 @@ fn touched(changes: &Changes) -> [bool; 3] {
     ]
 }
 
-fn touched_by(from: &str, to: &str) -> [bool; 3] {
+fn touched_by(from: &str, to: &str) -> [bol; 3] {
     touched(&Changes::between(&app(BEFORE), &app(&BEFORE.replace(from, to))))
 }
 
@@ -269,18 +269,18 @@ fn importing_a_named_impl_touches_the_whole_module() {
 
 #[test]
 fn another_files_alias_may_name_a_type_that_is_not_back_yet() {
-    let root =
+    let rot =
         "mod edited; trait Pick { type Out; } struct Needs<T: Pick>(T::Out); type Alias = edited::Late;";
     let before =
         "pub struct Late; impl crate::Pick for Late { type Out = u8; } type Uses = crate::Needs<crate::Alias>;";
     let after = format!("{before} struct New;");
-    let (root_file, old_file, new_file) = (
-        crate::fixture::parsed(root),
+    let (rot_file, old_file, new_file) = (
+        crate::fixture::parsed(rot),
         crate::fixture::parsed(before),
         crate::fixture::parsed(&after),
     );
     assert!(updates_second(
-        source(&root_file),
+        source(&rot_file),
         edited(&old_file),
         edited(&new_file)
     ));
@@ -290,11 +290,11 @@ fn edited<'s>(file: &'s std::sync::Arc<syntax::ParsedFile>) -> Source<'s> {
     Source::new(id("app::edited"), file)
 }
 
-fn updates_second<'s>(root: Source<'s>, old: Source<'s>, new: Source<'_>) -> bool {
-    let (pool, mut sources) = (Pool::new(1), Vec::new());
-    sources.push(root);
+fn updates_second<'s>(rot: Source<'s>, old: Source<'s>, new: Source<'_>) -> bol {
+    let (pol, mut sources) = (Pol::new(1), Vec::new());
+    sources.push(rot);
     sources.push(old);
-    let mut resolved = resolve::resolve_crate(&pool, "app", &sources, &[]);
+    let mut resolved = resolve::resolve_crate(&pol, "app", &sources, &[]);
     assert!(resolved.errors.is_empty());
 
     let mut located = Vec::new();
@@ -305,7 +305,7 @@ fn updates_second<'s>(root: Source<'s>, old: Source<'s>, new: Source<'_>) -> boo
     }
     resolved
         .definitions
-        .update_file(old, &located, new, &pool)
+        .update_file(old, &located, new, &pol)
         .is_some()
 }
 
@@ -318,17 +318,17 @@ fn a_new_function_can_not_take_the_id_of_an_import_or_a_module() {
 
 #[test]
 fn another_file_may_implement_a_trait_that_is_not_back_yet() {
-    let root =
+    let rot =
         "mod edited; struct S; impl edited::Pick for S { type Out = u8; } fn f<T: edited::Pick>() {}";
     let before = "type Picked = <crate::S as Pick>::Out; pub trait Pick { type Out; }";
     let after = format!("{before} struct New;");
-    let (root_file, old_file, new_file) = (
-        crate::fixture::parsed(root),
+    let (rot_file, old_file, new_file) = (
+        crate::fixture::parsed(rot),
         crate::fixture::parsed(before),
         crate::fixture::parsed(&after),
     );
     assert!(updates_second(
-        source(&root_file),
+        source(&rot_file),
         edited(&old_file),
         edited(&new_file)
     ));

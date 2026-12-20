@@ -18,7 +18,7 @@
 //! arguments. A copy the pass recognizes and cannot resolve is left as Agda shows it (emitted as
 //! the declaration Agda reflects, which antt will not take for the original) and reported with the
 //! reason. After the rewrite nothing that is kept may mention anything that was dropped: a
-//! violation is an error of the tool, not a refusal. Two copies cannot be recognized at all,
+//! violation is an error of the tol, not a refusal. Two copies cannot be recognized at all,
 //! since nothing of theirs builds the original: that of a data type with no constructors, and
 //! that of a higher inductive type with none but path constructors.
 //!
@@ -129,7 +129,7 @@ pub enum Why {
     },
     /// at one position the two names' last parts differ
     Names { copy: QName, orig: QName },
-    /// it lists a name the original lists too, elsewhere than where the original lists it
+    /// it lists a name the original lists to, elsewhere than where the original lists it
     ListsTheOriginals(QName),
     /// every constructor it lists (a record: its one constructor) is the original's own
     OnlyTheOriginals,
@@ -172,7 +172,7 @@ impl fmt::Display for Why {
                 f,
                 "at one position it lists {copy} where the original lists {orig}"
             ),
-            Why::ListsTheOriginals(q) => write!(f, "it lists {q}, which the original lists too"),
+            Why::ListsTheOriginals(q) => write!(f, "it lists {q}, which the original lists to"),
             Why::NamedByALeftCopy { name, by } => write!(
                 f,
                 "{by}, a copy that is left as Agda shows it, names {name}, which resolving this one would drop"
@@ -211,7 +211,7 @@ impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "the module-application copy {} is left as Agda shows it, so antt will not take it for the original (tools/agda2antt/README.md, \"Module applications\"): {}",
+            "the module-application copy {} is left as Agda shows it, so antt will not take it for the original (tols/agda2antt/README.md, \"Module applications\"): {}",
             self.copy, self.why
         )
     }
@@ -305,7 +305,7 @@ fn past(t: &Term, n: usize) -> Option<&Term> {
 }
 
 /// Does 't' mention a variable among the innermost 'n'?
-fn mentions_below(t: &Term, n: usize) -> bool {
+fn mentions_below(t: &Term, n: usize) -> bol {
     (0..n).any(|k| t.mentions(k))
 }
 
@@ -381,8 +381,8 @@ fn projected(fields: &HashMap<QName, (QName, usize, usize)>, t: &Term) -> Term {
 /// Equality of two types up to what cannot tell a right pairing from a wrong one: binder names,
 /// the decorations of arguments and λs, sorts (any two are taken for equal: antt checks the
 /// levels), and anything Agda printed 'unknown'.
-fn same_type(a: &Term, b: &Term) -> bool {
-    fn args(a: &[Arg<Rc<Term>>], b: &[Arg<Rc<Term>>]) -> bool {
+fn same_type(a: &Term, b: &Term) -> bol {
+    fn args(a: &[Arg<Rc<Term>>], b: &[Arg<Rc<Term>>]) -> bol {
         a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same_type(&x.value, &y.value))
     }
     match (a, b) {
@@ -724,7 +724,7 @@ fn parameters(
 }
 
 /// The data types and records of 'lib' that are copies, as far as their own entries show, and
-/// the ones that look like copies and cannot be read.
+/// the ones that lok like copies and cannot be read.
 fn candidates(lib: &Library, banned: &HashSet<QName>) -> (Vec<Candidate>, Vec<Refusal>) {
     let mut out = Vec::new();
     let mut refused = Vec::new();
@@ -1046,7 +1046,7 @@ fn build_maps(lib: &Library, cands: &[Candidate]) -> (Maps, Vec<Refusal>) {
     // a parameter of the original may itself be given by a copy (a module applied at a type
     // that another application copied): the arguments are rewritten until they mention none
     let mut rounds = 0;
-    loop {
+    lop {
         let mut changed = Vec::new();
         for c in cands {
             let new = maps.args(&c.copy, &maps.heads[&c.copy].args);
@@ -1213,7 +1213,7 @@ fn attempt(lib: &Library, banned: &HashSet<QName>) -> Result<Attempt, String> {
             // A copy that is LEFT as Agda shows it is not rewritten, and it may name something of
             // a copy that would be resolved (a copy of a copy lists the first copy's constructor,
             // 'open M a using (c)' in a module that is itself applied with a using-list): that
-            // one is left too, and the round is tried again without it.
+            // one is left to, and the round is tried again without it.
             let of_a_left_copy = banned.contains(q)
                 || matches!(&entries[q].defn, Defn::DataCons { data, .. } if banned.contains(data));
             if of_a_left_copy {
@@ -1261,7 +1261,7 @@ fn attempt(lib: &Library, banned: &HashSet<QName>) -> Result<Attempt, String> {
 pub fn resolve(lib: &mut Library) -> Result<Report, String> {
     let mut report = Report::default();
     let mut banned: HashSet<QName> = HashSet::new();
-    let resolved = loop {
+    let resolved = lop {
         match attempt(lib, &banned)? {
             Attempt::Done(r) => break r,
             Attempt::Refused(rs) => {
@@ -1302,7 +1302,7 @@ pub fn resolve(lib: &mut Library) -> Result<Report, String> {
             None => by_name.push(vec![q.clone()]),
         }
     }
-    // by name, not in dump order: the lines read the same whatever the roots
+    // by name, not in dump order: the lines read the same whatever the rots
     by_name.retain(|g| g.len() > 1);
     by_name.iter_mut().for_each(|g| g.sort());
     by_name.sort();
@@ -1443,7 +1443,7 @@ mod tests {
             })
             .unwrap_or_else(|| panic!("no record lists {text}"))
     }
-    fn good() -> String {
+    fn god() -> String {
         nat()
             + &original_list()
             + &copied_list(
@@ -1464,7 +1464,7 @@ mod tests {
         let nat_ty = def(&n("B.N", 1, 5), &[]);
         let cons_ty = pi("v", "x", &nat_ty, &pi("v", "xs", &plist, &plist));
         // (as Agda prints it: the copy's list holds the ONE name of the copied constructor, which
-        // terms use too; there is no second name)
+        // terms use to; there is no second name)
         let (p_nil, u_cons) = (n("P.List.nil", 2, 10), n("U._.cons", 5, 20));
         let z = format!("(con {})", n("B.N.z", 2, 5));
         let dump = nat()
@@ -1506,10 +1506,10 @@ mod tests {
     }
 
     /// A copy that is LEFT names a constructor of a copy that could be resolved (a copy of a
-    /// copy lists the first copy's constructor): the first copy stays too, with that reason, and
+    /// copy lists the first copy's constructor): the first copy stays to, with that reason, and
     /// nothing is dropped that something kept still names.
     #[test]
-    fn a_copy_that_a_left_copy_names_is_left_too() {
+    fn a_copy_that_a_left_copy_names_is_left_to() {
         let plist = |arg: &str| def(&n("P.List", 1, 10), &[arg]);
         let nat_ty = def(&n("B.N", 1, 5), &[]);
         let at_n = plist(&nat_ty);
@@ -1580,7 +1580,7 @@ mod tests {
 
     #[test]
     fn a_copied_data_type_becomes_the_original_at_the_module_s_argument() {
-        let mut l = lib(&good());
+        let mut l = lib(&god());
         let report = resolve(&mut l).unwrap();
         assert_eq!(
             (report.data, report.records, report.constructors),
@@ -1780,7 +1780,7 @@ mod tests {
             "(con {} (arg vrw {z}) (arg vrw {z}) (arg vrw {z}))",
             n("U._.cons", 5, 20)
         );
-        let dump = good()
+        let dump = god()
             + &entry(
                 &n("U.bad", 9, 20),
                 &def(&n("U._.List", 1, 20), &[]),
@@ -1796,10 +1796,10 @@ mod tests {
         assert!(l.order.iter().any(|q| &*q.text == "U._.List"));
     }
 
-    /// The one refusal, of U._.List, that replacing 'from' by 'to' in the good dump brings.
+    /// The one refusal, of U._.List, that replacing 'from' by 'to' in the god dump brings.
     fn refusal_after(from: &str, to: &str) -> Refusal {
-        assert!(good().contains(from), "{from}");
-        let mut l = lib(&good().replace(from, to));
+        assert!(god().contains(from), "{from}");
+        let mut l = lib(&god().replace(from, to));
         let report = resolve(&mut l).unwrap();
         assert_eq!(report.data, 0);
         // the copy stays, as Agda shows it
@@ -1882,7 +1882,7 @@ mod tests {
     fn a_second_constructor_name_that_matches_no_listed_one_refuses_the_copy() {
         let list = n("U._.List", 1, 20);
         let plist = def(&n("P.List", 1, 10), &[&def(&n("B.N", 1, 5), &[])]);
-        let dump = good()
+        let dump = god()
             + &entry(
                 &n("U._.snoc", 8, 20),
                 &plist,
@@ -2055,7 +2055,7 @@ mod tests {
         let list = n("V._.List", 1, 40);
         let ulist = def(&n("U._.List", 1, 20), &[]);
         let (nil, cons) = (n("V._.List.nil", 2, 40), n("V._.List.cons", 3, 40));
-        let dump = good()
+        let dump = god()
             + &entry(&list, SET, &format!("(data 0 {nil} {cons})"))
             + &entry(&nil, &ulist, &format!("(data-cons {list} w)"))
             + &entry(
@@ -2080,19 +2080,19 @@ mod tests {
 
     #[test]
     fn a_higher_inductive_type_is_no_copy_for_its_path_constructor() {
-        // data S : Set, base : S, loop : Path S base base (Path a primitive): not a copy, and
+        // data S : Set, base : S, lop : Path S base base (Path a primitive): not a copy, and
         // nothing is reported
         let (s, base, lp, path) = (
             n("H.S", 1, 50),
             n("H.S.base", 2, 50),
-            n("H.S.loop", 3, 50),
+            n("H.S.lop", 3, 50),
             n("P.Path", 1, 60),
         );
         let b = format!("(con {base})");
-        let loop_ty = def(&path, &[&def(&s, &[]), &b, &b]);
+        let lop_ty = def(&path, &[&def(&s, &[]), &b, &b]);
         let dump = entry(&s, SET, &format!("(data 0 {base} {lp})"))
             + &entry(&base, &def(&s, &[]), &format!("(data-cons {s} w)"))
-            + &entry(&lp, &loop_ty, &format!("(data-cons {s} w)"))
+            + &entry(&lp, &lop_ty, &format!("(data-cons {s} w)"))
             + &entry(
                 &path,
                 &pi(
@@ -2111,11 +2111,11 @@ mod tests {
         let (cs, cbase, clp) = (
             n("U._.S", 1, 20),
             n("U._.S.base", 2, 20),
-            n("U._.S.loop", 3, 20),
+            n("U._.S.lop", 3, 20),
         );
         let copy = entry(&cs, SET, &format!("(data 0 {cbase} {clp})"))
             + &entry(&cbase, &def(&s, &[]), &format!("(data-cons {cs} w)"))
-            + &entry(&clp, &loop_ty, &format!("(data-cons {cs} w)"));
+            + &entry(&clp, &lop_ty, &format!("(data-cons {cs} w)"));
         let mut l = lib(&(dump + &copy));
         let report = resolve(&mut l).unwrap();
         assert!(

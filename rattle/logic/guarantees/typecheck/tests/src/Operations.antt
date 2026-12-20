@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from RattleIeee.Float use binary32
 from RattleLanguage.Syntax use
     BinaryOp, BulkOp, Ty, WideOp, acquire_release, add, array_term, assign, atomic_load, binary,
-    bit_or, bool, bulk, compare_bytes, copy, copy_bytes, deref, distance, fetch, fill_bytes, float,
+    bit_or, bol, bulk, compare_bytes, copy, copy_bytes, deref, distance, fetch, fill_bytes, float,
     funnel_shl, further, generic, i8, int, intrinsic, is_same, isize, known, load, lt, max, named,
     non_null, offset, operand, overflowing_add, part_term, raw_pointer, repeat, saturating_cast,
     select, skip, spawn, strict, sub, transmute, u128, u32, u64, unaligned, unit, usize, wake, wide,
@@ -18,7 +18,7 @@ from std.Path use refl
 
 pointers_only_compare : OnlyFirst {A = BinaryOp} lt bit_or λ operator.
     passes []
-      [ raw_pointer, non_null, bool ]
+      [ raw_pointer, non_null, bol ]
       (assign 2 (binary operator raw_pointer (copy 0) (copy 1)))
 pointers_only_compare = (refl, refl)
 
@@ -47,11 +47,11 @@ a_funnels_halves_agree : OnlyFirst {A = ℕ} 0 1 λ low.
 a_funnels_halves_agree = (refl, refl)
 
 a_cast_saturates_to_an_integer :
-    OnlyFirst {A = Ty} byte bool λ ty.
+    OnlyFirst {A = Ty} byte bol λ ty.
       passes [] [ float binary32, ty ] (assign 1 (saturating_cast (float binary32) ty (copy 0)))
 a_cast_saturates_to_an_integer = (refl, refl)
 
-a_parameter_can_be_selected : OnlyFirst {A = Ty} bool byte λ ty.
+a_parameter_can_be_selected : OnlyFirst {A = Ty} bol byte λ ty.
     passes []
       [ ty, generic 0 ]
       (assign 1 (intrinsic (select (generic 0)) [ copy 0, copy 1, copy 1 ]))
@@ -65,18 +65,18 @@ or_repeated : OnlyFirst {A = Ty} (generic 0) byte λ ty.
 or_repeated = (refl, refl)
 
 a_transmute_takes_its_own_type :
-    OnlyFirst {A = Ty} bool byte
-      λ ty. passes [] [ ty, byte ] (assign 1 (intrinsic (transmute bool byte) [ copy 0 ]))
+    OnlyFirst {A = Ty} bol byte
+      λ ty. passes [] [ ty, byte ] (assign 1 (intrinsic (transmute bol byte) [ copy 0 ]))
 a_transmute_takes_its_own_type = (refl, refl)
 
 and_keeps_a_scalars_size :
-    OnlyFirst {A = Ty} bool
+    OnlyFirst {A = Ty} bol
       (int u32)
       λ ty. passes [] [ byte, ty ] (assign 1 (intrinsic (transmute byte ty) [ copy 0 ]))
 and_keeps_a_scalars_size = (refl, refl)
 
 a_stack_size_is_a_u64 : OnlyFirst {A = Ty} (int u64) usize λ ty.
-    passes [] [ raw_pointer, ty, bool ] (assign 2 (intrinsic spawn [ copy 0, copy 0, copy 1 ]))
+    passes [] [ raw_pointer, ty, bol ] (assign 2 (intrinsic spawn [ copy 0, copy 0, copy 1 ]))
 a_stack_size_is_a_u64 = (refl, refl)
 
 -- Terms 4 and 6 are two tables' witnesses, and 5 and 7 their `Item`s.
@@ -122,5 +122,5 @@ a_comparison_gives_a_sign = (refl, refl)
 
 only_any_is_compared :
     OnlyFirst {A = ℕ} 4 1
-      λ n. passes [ part_term 1 2 ] [ bool ] (assign 0 (is_same (known 4) (known n)))
+      λ n. passes [ part_term 1 2 ] [ bol ] (assign 0 (is_same (known 4) (known n)))
 only_any_is_compared = (refl, refl)

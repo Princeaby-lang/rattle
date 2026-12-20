@@ -41,9 +41,9 @@ use mathlib.Logic.Function.Basic.Function
 from mathlib.Logic.Function.Defs use ◌on◌
 from mathlib.Logic.Pairwise use Pairwise, Pairwiseᵖ
 from mathlib.Order.Basic use lt-or-lt_iff_ne
-from mathlib.Order.BooleanAlgebra.Basic use BooleanAlgebra-to_biheyting_algebra
-from mathlib.Order.BooleanAlgebra.Defs use
-    BooleanAlgebra-to_bot, BooleanAlgebra-to_top, Prop-boolean_algebra
+from mathlib.Order.BoleanAlgebra.Basic use BoleanAlgebra-to_biheyting_algebra
+from mathlib.Order.BoleanAlgebra.Defs use
+    BoleanAlgebra-to_bot, BoleanAlgebra-to_top, Prop-bolean_algebra
 from mathlib.Order.BoundedOrder.Basic use
     BoundedOrder-to_order_bot, OrderBot, OrderBot-to_bot, Pi-has_bot, Pi-has_top, le-bot_iff
 from mathlib.Order.Defs.Lattice use
@@ -62,7 +62,7 @@ from mathlib.Order.Heyting.Basic use
     GeneralizedCoheytingAlgebra-to_lattice
 from mathlib.Order.Notation use ⊤, ⊥ₒ
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Nonempty, ap, by_em, dec, decode, enc, enc_iff, eq-true, eqv, false, fun_ext,
+    Bol, Coded, El, Nonempty, ap, by_em, dec, decode, enc, enc_iff, eq-true, eqv, false, fun_ext,
     iff_by, in_all, in_and, in_eq, in_true, insert, logic, obtain, of_true, or_elim, or_inl, or_inr,
     out_and, out_eq, out_ex, out_false, out_iff, propext, refl, subst, suppose_not, sym, true, Ω,
     ∀ᵖ, ∃, ∃₂, ∅, ∥∥₁_map, ∨_em, ⊤ᵖ, ↥◌, ◌<◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌, ◌∨₁◌, ◌∩◌, ◌∪◌,
@@ -123,7 +123,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Core.Ext.Subtype use ext_iffᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Nonempty, insert
   pub from mathlib.Logic.Pairwise use Pairwise
   pub from mathlib.Order.Disjoint use Disjoint
@@ -133,23 +133,23 @@ mod Root where
 
 pub mod Pairwise where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub on_Bool : {r : α → α → Ω} ⦃symmr : Std.Symm r⦄ {a b : α}
-        → Pairwise (r on λ (c : Bool). cond c a b) ↔ El (r a b)
+    pub on_Bol : {r : α → α → Ω} ⦃symmr : Std.Symm r⦄ {a b : α}
+        → Pairwise (r on λ (c : Bol). cond c a b) ↔ El (r a b)
     unfolding Pairwiseᵖ
-    on_Bool {r} {a} {b} =
+    on_Bol {r} {a} {b} =
         (λ h.
             Pairwise.unfold h true false λ e. subst (λ c. elim c [ false ↦ ⊥ | true ↦ Unit ]) e tt,
-          λ hab. let g : (i j : Bool) → i ≢ j → El (r (cond i a b) (cond j a b)) = go hab in enc g)
+          λ hab. let g : (i j : Bol) → i ≢ j → El (r (cond i a b) (cond j a b)) = go hab in enc g)
       where
-        go : El (r a b) → (i j : Bool) → i ≢ j → El (r (cond i a b) (cond j a b))
+        go : El (r a b) → (i j : Bol) → i ≢ j → El (r (cond i a b) (cond j a b))
         go hab true true n = absurd (n refl)
         go hab false false n = absurd (n refl)
         go hab true false n = hab
         go hab false true n = symm {r = r} hab
 
-    pub Disjoint_on_Bool : ⦃oα : PartialOrder α⦄ ⦃oα' : OrderBot α⦄ {a b : α}
+    pub Disjoint_on_Bol : ⦃oα : PartialOrder α⦄ ⦃oα' : OrderBot α⦄ {a b : α}
         → Pairwise (Disjointᵖ on λ c. cond c a b) ↔ Disjoint a b
-    Disjoint_on_Bool = on_Bool {r = Disjointᵖ}
+    Disjoint_on_Bol = on_Bol {r = Disjointᵖ}
 
 pub mod Std where
   pub mod Symm where
@@ -271,7 +271,7 @@ pub mod Set where
       pub emptyᵖ : (r : α → α → Ω) → Pairwiseᵖ ∅ r ≡ ⊤ᵖ
       emptyᵖ r = eq-true (empty r)
 
-      mod _ {κ} {ι : Type κ} ⦃cι : Coded ι⦄ ⦃neι : Root.Nonempty ι⦄ (s : Set α) (f : α → ι) where
+      mod _ {κ} {ι : Type κ} ⦃cι : Coded ι⦄ ⦃neι : Rot.Nonempty ι⦄ (s : Set α) (f : α → ι) where
         pub iff_exists_forall : {r : ι → ι → Ω} ⦃equivιr : IsEquiv ι r⦄
             → Pairwise s (r on f) ↔ ∃ λ (z : ι). (x : α) → x ∈ s → El (r (f x) z)
         iff_exists_forall {r} =
@@ -389,29 +389,29 @@ pub mod Set where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Ω} where
       mod _ {s : Set α} {a : α} where
         pub insert : (hs : Pairwise s r) (h : (b : α) → b ∈ s → a ≢ b → El (r a b) × El (r b a))
-            → Pairwise (Root.insert a s) r
+            → Pairwise (Rot.insert a s) r
         insert hs h = grind pairwise_insert
 
         pub insert_of_not_mem :
             (ha : a ∉ s) (hs : Pairwise s r) (h : (b : α) → b ∈ s → El (r a b) × El (r b a))
-            → Pairwise (Root.insert a s) r
+            → Pairwise (Rot.insert a s) r
         insert_of_not_mem ha hs h = grind pairwise_insert_of_not_mem
 
         pub insert_of_symm_of_not_mem : ⦃symmr : Std.Symm r⦄ (ha : a ∉ s)
-            → Pairwise (Root.insert a s) r ↔ Pairwise s r × ((b : α) → b ∈ s → El (r a b))
+            → Pairwise (Rot.insert a s) r ↔ Pairwise s r × ((b : α) → b ∈ s → El (r a b))
         insert_of_symm_of_not_mem ha =
             Iff.trans (pairwise_insert_of_not_mem ha) (λ h. (h.0, λ b hb. (h.1 b hb).0),
               λ h. (h.0, λ b hb. (h.1 b hb, (Std.Symm.iff {r = r} a b).0 (h.1 b hb))))
 
         pub insert_of_symm :
             ⦃symmr : Std.Symm r⦄ (hs : Pairwise s r) (h : (b : α) → b ∈ s → a ≢ b → El (r a b))
-            → Pairwise (Root.insert a s) r
+            → Pairwise (Rot.insert a s) r
         insert_of_symm hs h = grind pairwise_insert_of_symm
 
         pub insert_of_symm_of_refl :
             ⦃symmr : Std.Symm r⦄ ⦃reflr : Std.Refl r⦄ (hs : Pairwise s r)
             (h : (b : α) → b ∈ s → El (r a b))
-            → Pairwise (Root.insert a s) r
+            → Pairwise (Rot.insert a s) r
         insert_of_symm_of_refl hs h = grind pairwise_insert_of_symm_of_refl
 
       pub pair : {a b : α} → Pairwise ｛ a ， b ｝ˢ r ↔ (a ≢ b → El (r a b) × El (r b a))
@@ -442,9 +442,9 @@ pub mod Set where
             implies_congr)
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-      pub univ : {r : α → α → Ω} → Pairwise Set.univ r ↔ Root.Pairwise r
-      univ = (λ h. Root.Pairwise.fold λ i j. Set.Pairwise.unfold h i (mem-univ i) j (mem-univ j),
-          λ h. fold λ x _ y _. Root.Pairwise.unfold h x y)
+      pub univ : {r : α → α → Ω} → Pairwise Set.univ r ↔ Rot.Pairwise r
+      univ = (λ h. Rot.Pairwise.fold λ i j. Set.Pairwise.unfold h i (mem-univ i) j (mem-univ j),
+          λ h. fold λ x _ y _. Rot.Pairwise.unfold h x y)
 
       pub bot_iff : {s : Set α} → Pairwise s ⊥ₒ ↔ Subsingleton s
       bot_iff = (λ h. Subsingleton.fold λ x hx y hy. eq h hx hy out_false,
@@ -518,7 +518,7 @@ pub mod Set where
   pub mod Pairwise where
     pub subtype {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (s : Set α) (r : α → α → Ω)
         → Pairwise s r
-        → Root.Pairwise λ (x y : ↥ s). r x.0 y.0
+        → Rot.Pairwise λ (x y : ↥ s). r x.0 y.0
     subtype s r h = grind Up.Basic.Pairwise.subtype_iff_Pairwise-Set
 
 mod _ {ℓ κ} {α : Type ℓ} {ι : Type κ} ⦃oα : PartialOrder α⦄ ⦃oα' : OrderBot α⦄ (s : Set ι)
@@ -587,7 +587,7 @@ pub mod Set where
       ⦃oα' : OrderBot α⦄ {s : Set ι} {f : ι → α} {i : ι} where
     pub pairwise_disjoint-insert :
         PairwiseDisjoint (insert i s) f
-        ↔ PairwiseDisjoint s f × ((j : ι) → j ∈ s → i ≢ j → Root.Disjoint (f i) (f j))
+        ↔ PairwiseDisjoint s f × ((j : ι) → j ∈ s → i ≢ j → Rot.Disjoint (f i) (f j))
     unfolding PairwiseDisjointᵖ Pairwiseᵖ
     pairwise_disjoint-insert = (λ h. let q = L.0 h in (q.0, q.1), λ (a, b). L.1 (a, b))
       where
@@ -598,7 +598,7 @@ pub mod Set where
 
     pub pairwise_disjoint-insert_of_not_mem : (hi : i ∉ s)
         → PairwiseDisjoint (insert i s) f
-          ↔ PairwiseDisjoint s f × ((j : ι) → j ∈ s → Root.Disjoint (f i) (f j))
+          ↔ PairwiseDisjoint s f × ((j : ι) → j ∈ s → Rot.Disjoint (f i) (f j))
     unfolding PairwiseDisjointᵖ Pairwiseᵖ
     pairwise_disjoint-insert_of_not_mem hi =
         (λ h. let q = L.0 h in (q.0, q.1), λ (a, b). L.1 (a, b))
@@ -612,11 +612,11 @@ pub mod PairwiseDisjoint where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {ι : Type κ} ⦃cι : Coded ι⦄ ⦃oα : PartialOrder α⦄
       ⦃oα' : OrderBot α⦄ {s : Set ι} {f : ι → α} (hs : PairwiseDisjoint s f) where
     pub insert : {i : ι} (h : (j : ι) → j ∈ s → i ≢ j → Disjoint (f i) (f j))
-        → PairwiseDisjoint (Root.insert i s) f
+        → PairwiseDisjoint (Rot.insert i s) f
     insert h = grind Set.pairwise_disjoint-insert
 
     pub insert_of_not_mem : {i : ι} (hi : i ∉ s) (h : (j : ι) → j ∈ s → Disjoint (f i) (f j))
-        → PairwiseDisjoint (Root.insert i s) f
+        → PairwiseDisjoint (Rot.insert i s) f
     insert_of_not_mem hi h = grind Set.pairwise_disjoint-insert_of_not_mem
 
     pub image_of_le : {g : ι → ι} (hg : f ∘ g ≤ f) → PairwiseDisjoint (g '' s) f
@@ -655,7 +655,7 @@ pub mod Set where
       → PairwiseDisjoint (s ∪ t) f
         ↔ PairwiseDisjoint s f
           × (PairwiseDisjoint t f
-              × ((i : ι) → i ∈ s → (j : ι) → j ∈ t → i ≢ j → Root.Disjoint (f i) (f j)))
+              × ((i : ι) → i ∈ s → (j : ι) → j ∈ t → i ≢ j → Rot.Disjoint (f i) (f j)))
   unfolding PairwiseDisjointᵖ
   pairwise_disjoint-union {f} = Pairwise.union_of_symm ⦃symmr = Std.Symm.comap {r = Disjointᵖ} f⦄
 

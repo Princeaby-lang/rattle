@@ -18,7 +18,7 @@ structure FredConfig where
   /-- The stack in use. -/
   level : StackLevel
   /-- A delivery that stays on the current stack skips one shadow-stack slot. -/
-  skipsSlot : Bool
+  skipsSlot : Bol
   /-- It also skips this many 64-byte lines of the stack. -/
   skippedLines : Bits 3
   /-- For external interrupts of kernel code. -/
@@ -27,7 +27,7 @@ structure FredConfig where
 
 def FredConfig.toBits (c : FredConfig) : Bits 64 :=
   c.handlerPage ++ 0#1 ++ c.interruptLevel ++ c.skippedLines ++ 0#2 ++
-    Bits.ofBool 1 c.skipsSlot ++ 0#1 ++ c.level
+    Bits.ofBol 1 c.skipsSlot ++ 0#1 ++ c.level
 
 def FredConfig.ofBits (x : Bits 64) : FredConfig :=
   { level := x.slice 0 2, skipsSlot := x.bit 3, skippedLines := x.slice 6 3

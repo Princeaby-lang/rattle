@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Choosing one of two values.
+-- Chosing one of two values.
 
 from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.ids.types use Label
@@ -33,33 +33,33 @@ from Rattle.to_mid.specs.Lemmas.Statements.Operating use acting
 from Rattle.to_mid.specs.Lemmas.Values.Reading use is_flag, tested
 from Rattle.to_mid.types use builder-Builder as Builder, function-Lowering as Lowering
 from Rattle.wide_run.specs.Run use Bytes
-from RattleDenotation.Context use as_bool
+from RattleDenotation.Context use as_bol
 from RattleDenotation.Expressions use read
 from RattleLanguage.Options use all, bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 tests_flag :
     {pass : Lowering} {it : Run} {graph : Graph} {scope : Scope} {known : Known} {now : MirState}
-    (source : Operand) (flag : Bool) (regs : Regs) (bytes : Bytes)
+    (source : Operand) (flag : Bol) (regs : Regs) (bytes : Bytes)
     → Fits it graph pass
     → IsSettled it scope known now
     → is_closed it.plan.is_open (operand_of source) ≡ true
-    → bind (read it.context known.locals (operand_of source)) as_bool ≡ some flag
+    → bind (read it.context known.locals (operand_of source)) as_bol ≡ some flag
     → Shows it known now regs bytes
     → test regs (Test.Int Cond.Ne Width.W8 (word_for source) (Word.Imm 0)) ≡ flag
 tests_flag {it} {known} {now} source flag regs bytes fits settled closed found shows =
-    let (value, is_read, is_bool) =
-      bind_found (read it.context known.locals (operand_of source)) as_bool found in
+    let (value, is_read, is_bol) =
+      bind_found (read it.context known.locals (operand_of source)) as_bol found in
     let (_, is_word, _, has) =
-      word_of_operand it settled (operand_of source) (word_for source) (Value.bool flag)
-        (is_word_for fits source closed) (is_read ∙ ap some (is_flag value flag is_bool)) refl in
+      word_of_operand it settled (operand_of source) (word_for source) (Value.bol flag)
+        (is_word_for fits source closed) (is_read ∙ ap some (is_flag value flag is_bol)) refl in
     let is_bit : is_word.number < 2 = grind_qf only is_word.is_number in
     tested regs (word_for source) flag
       ((has now regs bytes shows).0 ∙ is_word.is_all (omega only is_bit) ∙ is_word.is_number)
@@ -91,8 +91,8 @@ lowers_select old first _ forked between _ otherwise done local condition on_tru
       (still ∙ same,
         conclude _ (begun ▸ taken ▸ crossed ▸ other ▸ joined_up)
           λ it _ from _ fits (end_false, (top_false, (end_true,
-                    (top_true, (((entered, branching, is_yes), _), room), (_, is_true)),
-                    (((_, leaves, (_, is_no)), _), more_room)),
+                    (top_true, (((entered, branching, is_yes), _), rom), (_, is_true)),
+                    (((_, leaves, (_, is_no)), _), more_rom)),
                   (_, is_false)),
                 ((jumps, found), _))
               _ admits _.
@@ -108,7 +108,7 @@ lowers_select old first _ forked between _ otherwise done local condition on_tru
                 × (is_closed it.plan.is_open (operand_of on_false) ≡ true) =
               grind_qf only all_closed in
             let joined = found_block fits done found in
-            let picks : (flag : Bool)
+            let picks : (flag : Bol)
                 → get_elem? it.graph.blocks (cond flag entered.id otherwise.id)
                   ≡ some (cond flag top_true top_false) =
               elim [
@@ -123,11 +123,11 @@ lowers_select old first _ forked between _ otherwise done local condition on_tru
                   (picks flag)))
               (then_jumps done.id
                 (copy_rule it (scope_of old) _ (taken_by forked) top_true end_true local
-                  (operand_of on_true) room.depth is_free (is_true (free_for _ free) closed.1))
+                  (operand_of on_true) rom.depth is_free (is_true (free_for _ free) closed.1))
                 leaves joined)
               (then_jumps done.id
                 (copy_rule it (scope_of old) _ (taken_by between) top_false end_false local
                   (operand_of on_false)
-                  (omega only (room.depth, taken.advances.depth, more_room.depth)) is_free
+                  (omega only (rom.depth, taken.advances.depth, more_rom.depth)) is_free
                   (is_false (free_for _ free) closed.2))
                 jumps joined))

@@ -3,7 +3,7 @@
 
 -- The machine never gets stuck: a thread that hasn't returned has a step, and so has `main` always.
 -- So no claim about all runs holds just because a run stops short. An allocation may have
--- no step but running out of room. A sleeper has to wake up first, which it always may.
+-- no step but running out of rom. A sleeper has to wake up first, which it always may.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌
 from Prim.Native.String use String
@@ -29,7 +29,7 @@ from RattleMachine.Machine use
     State, StepBy, aborted, calls_platform, exhausts, faulted, halts, has_returned,
     misuses_platform, moves, performs, returned, runs_out, spawns, violates
 from RattleMachine.Thread use
-    Caller, Computation, Thread, at_node, calls, chooses, reserves, returns
+    Caller, Computation, Thread, at_node, calls, choses, reserves, returns
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, latest_writes, may_write,
     needs_a_number, perform, perform_atomic, perform_plain, plain_access, reads, send_buffers,
@@ -38,10 +38,10 @@ from RattleMemory.Memory use
     BlockKind, Memory, MemoryChoice, ThreadId, access, block_id, deallocate, find_block,
     holds_static, is_pages, is_stack, is_thread_local, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use Result, assume, done, impossible, require, required, undefined, ◌>>=◌
-from RattleTrees.Node use choose, fault, fin, op, ret
-from native.Bool use eqb, leb
+from RattleTrees.Node use chose, fault, fin, op, ret
+from native.Bol use eqb, leb
 from native.List use get_elem?, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -66,7 +66,7 @@ after (done a) _ _ rest = rest a
 after undefined _ _ _ = record { is_possible = tt }
 after impossible _ stuck _ = absurd stuck.is_possible
 
-either : {A : Type 0} (b : Bool) (first second : Result A)
+either : {A : Type 0} (b : Bol) (first second : Result A)
     → Goes first
     → Goes second
     → Goes (cond b first second)
@@ -80,13 +80,13 @@ pub by_option : {A Goal : Type 0} (found : Option A)
 by_option none missing _ = missing refl
 by_option (some a) _ present = present a refl
 
-pub checking : {B : Type 0} (b : Bool) (next : Unit {0} → Result B)
+pub checking : {B : Type 0} (b : Bol) (next : Unit {0} → Result B)
     → Goes (next tt)
     → Goes (require b >>= next)
 checking true _ goes = goes
 checking false _ _ = record { is_possible = tt }
 
-pub assuming : {B : Type 0} (b : Bool) (next : Unit {0} → Result B)
+pub assuming : {B : Type 0} (b : Bol) (next : Unit {0} → Result B)
     → b ≡ true
     → Goes (next tt)
     → Goes (assume b >>= next)
@@ -104,7 +104,7 @@ fits_a_word _ bits32 _ small = small
 fits_a_word _ bits64 (pos n) small = grind_qf only small
 fits_a_word _ bits64 (negsuc n) small = grind_qf only small
 
-requiring : {B : Type 0} (b : Bool) (next : Unit {0} → Result B)
+requiring : {B : Type 0} (b : Bol) (next : Unit {0} → Result B)
     → ((u : Unit {0}) → Goes (next u))
     → Goes (require b >>= next)
 requiring b next goes = checking b next (goes tt)
@@ -132,7 +132,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) where
         after (access memory pointer size) _ access_goes
           λ found. checking found.1.writable _ finishes))
 
-  free_goes : (may_free : BlockKind → Bool) → Goes (deallocate memory pointer size may_free)
+  free_goes : (may_free : BlockKind → Bol) → Goes (deallocate memory pointer size may_free)
   free_goes may_free =
       after (access memory pointer size) _ access_goes
         λ found. checking (eqb size found.1.addresses.size && may_free found.1.kind) _ finishes
@@ -207,8 +207,8 @@ mod _ (target : Target) (me : ThreadId) where
       after _ _ (plain_load target me world first.start first.size 1) λ header.
         let list = row.list header.0 operands in
         after _ _ (plain_load target me header.1 list.start list.size 1) λ loaded.
-          needing (row.footprint header.0 loaded.0 operands) _ λ footprint.
-            after _ _ (sending_goes footprint.sent loaded.1)
+          needing (row.fotprint header.0 loaded.0 operands) _ λ fotprint.
+            after _ _ (sending_goes fotprint.sent loaded.1)
               λ sent. requiring (row.accepts sent.0) _ λ _. finishes
 
   reply_goes : (it : OpenCall) (world : World)
@@ -364,13 +364,13 @@ mod _ (program : Program) (threads : List Thread) (world : World) (me : ThreadId
       (_, halts _ (returned value) (rw first))
   progress (at_node (ret value) (caller ∷ callers)) _ = (_, moves (returns value caller callers))
   progress (at_node fault _) _ = (_, halts _ faulted refl)
-  progress (at_node (choose (fin n) next) callers) _ =
-      (_, moves (chooses (fin n) next callers (0, native.Nat.zero-lt-suc n)))
-  progress (at_node (choose arity next) callers) _ = (_, moves (chooses arity next callers 0))
+  progress (at_node (chose (fin n) next) callers) _ =
+      (_, moves (choses (fin n) next callers (0, native.Nat.zero-lt-suc n)))
+  progress (at_node (chose arity next) callers) _ = (_, moves (choses arity next callers 0))
   progress (at_node (op (inr invocation) next) callers) _ =
       (_, moves (calls invocation next callers))
-  progress (at_node (op (inl (reserve room)) next) callers) _ =
-      (_, moves (reserves room next callers))
+  progress (at_node (op (inl (reserve rom)) next) callers) _ =
+      (_, moves (reserves rom next callers))
   progress (at_node (op (inl (abort kind)) _) _) _ = (_, halts _ (aborted kind) refl)
   progress (at_node (op (inl (system_call name operands)) next) callers) _ =
       by_call name operands next callers _ refl

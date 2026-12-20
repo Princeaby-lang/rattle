@@ -73,7 +73,7 @@ from mathlib.Prelude.Algebra use
     NonUnitalNonAssocCommSemiring-to_comm_magma, NonUnitalNonAssocRing-to_add_comm_group,
     NonUnitalNonAssocRing-to_non_unital_non_assoc_semiring, NonUnitalNonAssocSemiring-to_distrib,
     NonUnitalNonAssocSemiring-to_mul_zero_class, PosMulStrictMono-to_pos_mul_mono, Real-archimedean,
-    Real-floor_ring, Ring-to_semiring, SMulZeroClass-to_smul, Semifield-to_comm_group_with_zero,
+    Real-flor_ring, Ring-to_semiring, SMulZeroClass-to_smul, Semifield-to_comm_group_with_zero,
     Semifield-to_comm_semiring, Semifield-to_division_semiring, Semiring-to_add_comm_monoid,
     Semiring-to_non_assoc_semiring, SubNegMonoid-to_add_monoid, SubNegMonoid-to_sub,
     SubtractionCommMonoid-to_add_comm_monoid, SubtractionMonoid-to_sub_neg_monoid, abs,
@@ -160,8 +160,8 @@ mod IsClosed where
 mod IsOpen where
   pub from mathlib.Topology.Constructions.IsOpen use IsOpenEmbedding-subtype_val
   pub from mathlib.Topology.Continuous.IsOpen use preimage
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
-  pub from mathlib.Topology.Order.OrderClosed.IsOpen use ioo
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Order.OrderClosed.IsOpen use io
 
 mod LipschitzWith where
   pub from mathlib.Topology.EMetricSpace.Lipschitz.LipschitzWith use continuous
@@ -175,11 +175,11 @@ mod Set where
   pub from mathlib.Data.Set.Basic.Set use mem-union_left, mem-union_right
   pub from mathlib.Data.Set.Insert.Set use mem-singleton_iff
   pub from mathlib.Data.Set.Operations.Set use mem-compl_iff, mem-preimage, mem-range_self, range
-  pub from mathlib.Order.Interval.Set.Defs.Set use Ioo, mem-Icc, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use Io, mem-Icc, mem-Io
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, wrap
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc
 
-mod Root where
+mod Rot where
   pub from mathlib.Geometry.Convex.ConvexSpace.Defs use convex_comb_pair
   pub from mathlib.Prelude.Base use mere
 
@@ -209,7 +209,7 @@ pub mod IsConvexDist where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsConvexDist X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (dist_i_convex_comb_fst_snd_le : (f : StdSimplex ℝ (X × X))
@@ -469,7 +469,7 @@ pub mod Continuous where
       {X : Type ℓ} ⦃cX : Coded X⦄ ⦃conX : ConvexSpace ℝ X⦄ ⦃metX : MetricSpace X⦄
       ⦃cdX : IsConvexDist X⦄
       → Continuous λ (x : ↥ (Set.Icc 𝟘ℝ 𝟙) × (X × X)).
-        Root.convex_comb_pair x.0.0
+        Rot.convex_comb_pair x.0.0
           (𝟙 - x.0.0)
           (unfold Set Set.Icc ◌∈ᵖ◌ in x.0.1 ⬝₀)
           (unfold Set Set.Icc ◌∈ᵖ◌ in ↔_mpr sub_nonneg (x.0.1 ⬝₁))
@@ -510,7 +510,7 @@ pub mod Continuous where
       (hx : ContinuousOn x (f ⁻¹' ｛ 𝟘 ｝ˢ ᶜ)) (hy : ContinuousOn y (f ⁻¹' ｛ 𝟙 ｝ˢ ᶜ))
       (hx' : Bornology.IsBounded (Set.range x)) (hy' : Bornology.IsBounded (Set.range y))
       → Continuous λ (i : T).
-        Root.convex_comb_pair
+        Rot.convex_comb_pair
           (f i)
           (𝟙 - f i)
           (hf0 i)
@@ -534,11 +534,11 @@ pub mod Continuous where
             ⬝ Set.mem-union_right (Set.range x) (Set.mem-range_self b) in
           let s : (j : T) → 𝟘 ≤ 𝟙 - f j = λ j. sub_nonneg.1 (hf1 j) in
           let e : (j : T) → f j + (𝟙 - f j) ≐ 𝟙 = λ j. in_eq (add-sub_cancel (f j) 𝟙) in
-          let cc : T → X → X → X = λ j. Root.convex_comb_pair (f j) (𝟙 - f j) (hf0 j) (s j) (e j) in
-          by_em (t ∈ f ⁻¹' Set.Ioo 𝟘 𝟙)
+          let cc : T → X → X → X = λ j. Rot.convex_comb_pair (f j) (𝟙 - f j) (hf0 j) (s j) (e j) in
+          by_em (t ∈ f ⁻¹' Set.Io 𝟘 𝟙)
             (λ hi.
               (IsOpenEmbedding.ContinuousAt-iff
-                  (IsOpen.IsOpenEmbedding-subtype_val (IsOpen.preimage hf IsOpen.ioo))
+                  (IsOpen.IsOpenEmbedding-subtype_val (IsOpen.preimage hf IsOpen.io))
                   {x = (t, hi)}).0
                 (continuous_at (
                   comp₃ convex_comb_pair
@@ -607,7 +607,7 @@ pub mod Continuous where
                                 (rw (Real.dist-eq, abs-sub_comm) at (Metric.mem-ball.0 (h ⬝₁))) hD0
                                 hr')))
                     λ no. suppose_not λ _. ni (Set.mem-preimage.1 (
-                        Set.mem-Ioo.1
+                        Set.mem-Io.1
                           (Classical.by_contradiction
                               λ h. nz (le_antisymm_iff.1 (not-lt.0 h, hf0 t)),
                             Classical.by_contradiction
@@ -619,8 +619,8 @@ pub mod Continuous where
       cancel3 : (D r : ℝ) (hD : D ≢ 𝟘) → D * (r / D / # 3) ≡ r / # 3
       cancel3 D r hD = field_simp (in_field ℝ ⨾ hD) (reify terms) found tt
 
-      io : (w : Subtype λ (z : T). z ∈ᵖ f ⁻¹' Set.Ioo 𝟘 𝟙) → 𝟘 < f w.0 × f w.0 < 𝟙
-      io w = let m : w.0 ∈ f ⁻¹' Set.Ioo 𝟘 𝟙 = w.1 in Set.mem-Ioo.0 (Set.mem-preimage.0 m)
+      io : (w : Subtype λ (z : T). z ∈ᵖ f ⁻¹' Set.Io 𝟘 𝟙) → 𝟘 < f w.0 × f w.0 < 𝟙
+      io w = let m : w.0 ∈ f ⁻¹' Set.Io 𝟘 𝟙 = w.1 in Set.mem-Io.0 (Set.mem-preimage.0 m)
 
       away : (c : ℝ) (t : T) (h : f t ≢ c) → t ∈ f ⁻¹' ｛ c ｝ˢ ᶜ
       away c t h = Set.mem-preimage.1 ((Set.mem-compl_iff _ _).1 λ k. h (Set.mem-singleton_iff.0 k))

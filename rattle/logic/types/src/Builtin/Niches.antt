@@ -40,11 +40,11 @@ from RattleSep.Places.OwnTags {𝓁} use read_own_tag
 from RattleSep.Places.Padding {𝓁} use remainder_halves
 from RattleSep.Places.Runs {𝓁} use offset_twice
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc', comm, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Shared {𝓁} use read_close, readable, some_twice, variant_readable
@@ -57,7 +57,7 @@ from RattleTypes.Rules.Loans {𝓁} use
 from RattleTypes.Rules.Ownership {𝓁} use share
 from RattleTypes.Setting {𝓁} use lender
 from native.List use get_elem?
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -98,7 +98,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub niche_included : (c : Concrete) (α β : Lifetime) (p : Pointer)
       → included α β ∗ niche_readable c β p ⊢ niche_readable c α p
   niche_included c α β p =
-      comm _ _ ⨾ for_each_beside _ _ λ z. choosing _ z (comm _ _ ⨾ fractured_included _ _ _)
+      comm _ _ ⨾ for_each_beside _ _ λ z. chosing _ z (comm _ _ ⨾ fractured_included _ _ _)
 
   pub niche_place :
       (c : Concrete) (α : Lifetime) (p : Pointer) → niche_readable c α p ⊢ truth (IsPlace c p)
@@ -115,7 +115,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     v ← obtain "place" itself
     have [ "place" ] [ "bytes", "value" ] itself
     have [ "bytes", "niche" ] [ "bytes" ] (niche_in (concrete_of T) p v a)
-    exact [ "bytes", "value" ] (choosing _ v itself)
+    exact [ "bytes", "value" ] (chosing _ v itself)
 
   -- The type gets one half of its niche, and the other stays readable.
   pub lend_with_niche : (T : Name) (age : ℕ) (β : Lifetime) (m : Model) (p : Pointer)
@@ -130,7 +130,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let rest = flent_place T (half whole) m p
     let niche = frange p (niche_bytes (concrete_of T)) z.0
     update [ "bytes", "value" ] [ "rest", "rest back" ]
-        (entailed (choosing _ v itself) ▸ ghost _ (make_loan age β rest))
+        (entailed (chosing _ v itself) ▸ ghost _ (make_loan age β rest))
     update [ "niche" ] [ "niche", "niche back" ] (ghost _ (make_loan age β (niche (half whole))))
     update [ "rest" ] [ "shared" ] (entailed (as_borrow _ _) ▸ share _ β T (half whole) m p)
     update [ "niche" ] [ "niche" ] (entailed (as_borrow _ _) ▸ fracture _ β niche (half whole))
@@ -140,11 +140,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ eventually_mono _ _ (with_niche T m p z.0))
     update [ "back" ] [ "lender" ] (ghost _ (make_promise age β (fplace T m p)))
     finish [ "shared", "niche", "lender" ]
-        (assoc' _ _ _ ⨾ mono (mono itself (choosing _ z itself)) itself)
+        (assoc' _ _ _ ⨾ mono (mono itself (chosing _ z itself)) itself)
 
   -- ---- The niche of what is readable already
 
-  -- A part of a fractured borrow is one too. Out of the share r it gets the share `less r`.
+  -- A part of a fractured borrow is one to. Out of the share r it gets the share `less r`.
   pub fractured_part :
       {G : Assertion} {α : Lifetime} {X : Type 0} {Φ : Share → Formula} (Ψ : X → Share → Formula)
       (less : Share → Share) (σ : Token)
@@ -162,7 +162,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "opened", "whole" ] [ "part", "_", "alive" ]
         (lend_one _ (mean part -∗ mean (Φ r)) σ (Φ r) part (⊑_refl {α = α}) (comm _ _ ⨾ applied _))
     update [ "part" ] [ "part" ] (fracture _ α (Ψ x) (less r))
-    finish [ "part", "alive" ] (mono (choosing _ x itself) itself)
+    finish [ "part", "alive" ] (mono (chosing _ x itself) itself)
 
   pub niche_of_readable : (c : Concrete) (α : Lifetime) (p : Pointer) (v : Value) (σ : Token)
       → σ.lifetime ⊑ α
@@ -206,7 +206,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → Update (world G) (fractured α fremainder ∗ alive σ) (variant_readable c α p k ∗ alive σ)
     variant_of_remainder _ σ live is_apart =
         fractured_part (λ (_ : Unit {0}) r. fatom (has_variant c r p k)) half σ live remainder_laws
-          (λ r. choosing _ tt (read_own_tag r p is_apart))
+          (λ r. chosing _ tt (read_own_tag r p is_apart))
         ▸ entailed (mono (for_each λ _. itself) itself)
 
     tag_of_field : {types : List Concrete} (source : TagInField c k types)
@@ -214,7 +214,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     unfolding field_pointer
     tag_of_field source = for_each λ z.
         let own = niche_bytes source.type in
-        choosing _ (z.0, source.is_tag z.0 z.2)
+        chosing _ (z.0, source.is_tag z.0 z.2)
           (along (λ x. fractured α λ r. fatom (has_bytes r x own.size z.0))
               (offset_twice p (offset_in (fields_for c k) source.index) own.start)
             ⨾ along (λ bytes. fractured α (frange p bytes z.0)) source.same_bytes)
@@ -244,7 +244,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         fractured_part {Φ = frange p (tag_bytes c) a}
           (λ (_ : Unit {0}) r. fatom (has_variant c r p k)) half σ live
           (record { split = λ r. run_split _ _ _ _; join = λ r. run_join _ _ _ _ _ })
-          (λ r. choosing _ tt (tag_read r variant.has_variants is_place is_tag))
+          (λ r. chosing _ tt (tag_read r variant.has_variants is_place is_tag))
         ▸ entailed (mono (for_each λ _. itself) itself)
 
   -- The variant is readable, and so is the niche, for an enum around this one.
@@ -274,4 +274,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         along (λ bytes. fractured α (frange p bytes z.0))
           (niche_is_tag is_place.has_layout variant.has_variants))
     finish [ "variant", "niche", "alive" ]
-        (assoc' _ _ _ ⨾ mono (mono itself (choosing _ (z.0, is_place, z.1.outside) itself)) itself)
+        (assoc' _ _ _ ⨾ mono (mono itself (chosing _ (z.0, is_place, z.1.outside) itself)) itself)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the doors keep to themselves, with a stand-in behind them that says yes to everything.
+//! What the dors keep to themselves, with a stand-in behind them that says yes to everything.
 
 use super::*;
 use crate::behind::{Answer, Copies};
@@ -18,7 +18,7 @@ type Reads = Arc<Mutex<Vec<ItemRef>>>;
 struct SaysYes(Reads, OnceLock<Box<dyn std::any::Any + Send + Sync>>);
 
 impl Copies for SaysYes {
-    fn part(&self, _: Showing<'_>, _: (ItemRef, bool)) -> Vec<u8> {
+    fn part(&self, _: Showing<'_>, _: (ItemRef, bol)) -> Vec<u8> {
         Vec::new()
     }
     fn gift(&self, _: Showing<'_>, _: DefId, _: TmId) -> Vec<u8> {
@@ -41,7 +41,7 @@ impl Behind for SaysYes {
     }
     fn trusts(&self, _: DataId, _: &DataSig) {}
     fn given(&self, _: Showing<'_>, _: DefId) {}
-    fn binds(&self, _: Showing<'_>, _: &str, _: Option<usize>, _: ItemRef) -> bool {
+    fn binds(&self, _: Showing<'_>, _: &str, _: Option<usize>, _: ItemRef) -> bol {
         true
     }
 }
@@ -128,7 +128,7 @@ const ITEMS: [(&str, Maker); 7] = [
 /// A session's identity is the address of a heap byte, distinct among LIVE sessions only. A prepared
 /// item and a load are owned values that can outlive their session. Each holds a share of that byte
 /// for as long as it lives, so the allocator cannot hand the address to a later session meanwhile.
-/// The shares are counted here. (A test that only opens later sessions and looks at their addresses
+/// The shares are counted here. (A test that only opens later sessions and loks at their addresses
 /// passes with no share held, whenever the allocator happens not to give the address out again.)
 #[test]
 fn what_is_made_for_a_session_holds_a_share_of_its_token_for_life() {
@@ -228,18 +228,18 @@ fn debug_text_does_not_tell_two_sessions_apart() {
     assert_eq!(texts[0], texts[1]);
 }
 
-/// After a panic under the lock on names no door admits and nothing is judged, on any hand. What is open can still be dropped.
+/// After a panic under the lock on names no dor admits and nothing is judged, on any hand. What is open can still be dropped.
 #[test]
 fn a_poisoned_session_admits_nothing() {
-    type Door = fn(&mut Globals, TmId, TmId);
-    let doors: [Door; 5] = [
+    type Dor = fn(&mut Globals, TmId, TmId);
+    let dors: [Dor; 5] = [
         |g, ty, tm| _ = g.add_definition("new", &[], ty, tm),
         |g, ty, _| _ = g.add_assumed_definition("new", &[], ty),
         |g, ty, tm| _ = g.judge(&[], Statement::Holds { ty, tm }),
         |g, ty, tm| _ = g.hand().add_definition("new", &[], ty, tm),
         |g, _, _| _ = g.end_group(true),
     ];
-    for door in doors {
+    for dor in dors {
         let mut g = globals();
         let (ty, tm) = (ty(&g, 1), ty(&g, 0));
         g.begin_group();
@@ -249,7 +249,7 @@ fn a_poisoned_session_admits_nothing() {
             resume_unwind(Box::new(()))
         };
         assert!(catch_unwind(AssertUnwindSafe(unwinds)).is_err());
-        let run = AssertUnwindSafe(|| door(&mut g, ty, tm));
+        let run = AssertUnwindSafe(|| dor(&mut g, ty, tm));
         let why = catch_unwind(run).expect_err("refused");
         let why = why.downcast_ref::<String>().expect("words");
         assert!(why.contains("half changed"), "{why}");
@@ -259,7 +259,7 @@ fn a_poisoned_session_admits_nothing() {
 /// `X` mentions `M`, and `M` mentions `T`. [`Globals::trace_within_mentions`] lets `X` read what is built in and what it mentions, directly
 /// or through what it mentions, whether or not it also read the items on the way. It refuses a read of anything else.
 #[test]
-fn a_read_is_looked_for_through_everything_that_the_item_mentions() {
+fn a_read_is_loked_for_through_everything_that_the_item_mentions() {
     let reads = Reads::default();
     let mut g = reading(reads.clone());
     let n = g.add_data(&unit_data()).expect("yes");
@@ -269,7 +269,7 @@ fn a_read_is_looked_for_through_everything_that_the_item_mentions() {
     let (type1, type0) = (ty(&g, 1), ty(&g, 0));
     let [t, u] = ["T", "U"].map(|x| g.add_definition(x, &[], type1, type0).expect("yes"));
     let m = g.add_definition("M", &[], type1, named(&g, t));
-    let (m, fiber) = (m.expect("yes"), g.lookup("Prim.Fiber").expect("built in"));
+    let (m, fiber) = (m.expect("yes"), g.lokup("Prim.Fiber").expect("built in"));
     let of_m = named(&g, m);
     let of_both = {
         let ts = g.terms();
@@ -304,10 +304,10 @@ fn a_read_is_looked_for_through_everything_that_the_item_mentions() {
     assert_eq!(held(&both, of_both), Ok(()));
 }
 
-/// What a door's walk refuses, it refuses after the block is closed, and the block stays closed as dead nodes. The one-shot door has spent its
-/// candidate's id; `prepare_definition` has kept its own, which `abandon_prepared` spends. Then the doors go on.
+/// What a dor's walk refuses, it refuses after the block is closed, and the block stays closed as dead nodes. The one-shot dor has spent its
+/// candidate's id; `prepare_definition` has kept its own, which `abandon_prepared` spends. Then the dors go on.
 #[test]
-fn an_item_refused_by_its_doors_walk_leaves_its_block_closed() {
+fn an_item_refused_by_its_dors_walk_leaves_its_block_closed() {
     for one_shot in [false, true] {
         let mut g = globals();
         // a node whose run is cut away under it and filled again, so that it names a later node

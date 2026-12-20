@@ -5,9 +5,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -23,7 +23,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -40,7 +40,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -67,7 +67,7 @@ call_in_a_hole zero = zero
 call_in_a_hole (suc n) = {! call_in_a_hole (suc n) !}
 
 -- has-holes
-kept_blank_in_a_sketch : Bool → ℕ → ℕ
+kept_blank_in_a_sketch : Bol → ℕ → ℕ
 kept_blank_in_a_sketch b zero = ?
 kept_blank_in_a_sketch b (suc n) = kept_blank_in_a_sketch _ n
 
@@ -105,8 +105,8 @@ filled : S1 → WB → ℕ → ℕ
 filled base wleaf acc = acc
 filled base (wsup g) (suc k) = filled base (g zero) (suc (suc k))
 filled base (wsup g) acc = filled base (g zero) (suc acc)
-filled (loop i) wleaf acc = id acc
-filled (loop i) (wsup g) acc = filled (loop i) (g zero) (suc acc)
+filled (lop i) wleaf acc = id acc
+filled (lop i) (wsup g) acc = filled (lop i) (g zero) (suc acc)
 
 -- rejected NotStructural match-not-structural
 goal_before_a_refused_call : ℕ → ℕ
@@ -154,9 +154,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -172,7 +172,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -189,7 +189,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -218,7 +218,7 @@ pattern abbrev nn : Opt ℕ
 nn = none
 
 -- rejected Scope definition-is-no-pattern
-abbrev_in_absurd : Opt Bool → Fin zero → ℕ
+abbrev_in_absurd : Opt Bol → Fin zero → ℕ
 abbrev_in_absurd nn i = elim i [ ]
 abbrev_in_absurd (some b) i = zero
 
@@ -245,14 +245,14 @@ abbrev_under_path (merid _ i) = zero
 owed_face_under_a_binder : S1 → ℕ → ℕ
 owed_face_under_a_binder base zero = zero
 owed_face_under_a_binder base (suc k) = zero
-owed_face_under_a_binder (loop i) zero = zero
-owed_face_under_a_binder (loop i) (suc k) = _
+owed_face_under_a_binder (lop i) zero = zero
+owed_face_under_a_binder (lop i) (suc k) = _
 
 -- unsolved
 owed_face_under_a_binder2 : S1 → ℕ → ℕ
-owed_face_under_a_binder2 x = elim x as (λ _. ℕ → ℕ) [ base ↦ λ y. zero | loop i ↦ λ y. _ ]
+owed_face_under_a_binder2 x = elim x as (λ _. ℕ → ℕ) [ base ↦ λ y. zero | lop i ↦ λ y. _ ]
 
-blank_motive_inner_elim : ℕ → Bool → ℕ
+blank_motive_inner_elim : ℕ → Bol → ℕ
 blank_motive_inner_elim n v = elim n as (λ _. _) [ zero ↦ elim v [ true ↦ zero | false ↦ zero ] | suc k ↦ k ]
 
 seal : ℕ → ℕ
@@ -282,7 +282,7 @@ abbrev dn : {n : ℕ} → Q (suc n) → Q n
 dn v = q
 
 mutual
-  block_reading : Bool → {n : ℕ} → Q n → ℕ
+  block_reading : Bol → {n : ℕ} → Q n → ℕ
   block_reading true {n = zero} h = zero
   block_reading true {n = suc n} h = block_reading' (dn h)
   block_reading false h = zero
@@ -307,7 +307,7 @@ subject_is_defined : ℕ → ℕ → ℕ
 subject_is_defined zero h = zero
 subject_is_defined (suc v) h = let w = suc v in elim w [ zero ↦ subject_is_defined v (K zero w) | suc k ↦ k ]
 
-implicit_before_a_face : (i : 𝕀) {n : ℕ} → [ i = 0 ] → Bool → ℕ
+implicit_before_a_face : (i : 𝕀) {n : ℕ} → [ i = 0 ] → Bol → ℕ
 implicit_before_a_face i = elim [ true ↦ zero | false ↦ zero ]
 
 -- rejected ScrutineeInCase scrutinee-used-in-a-case
@@ -384,12 +384,12 @@ same_name3 {n = suc m} = same_name3 {n = m} ⦃n = q⦄
 -- rejected BoundaryMismatch boundary-condition-failed-after-waiting
 dear_to_tell : (a : ℕ) → Q a → S1 → ℕ → ℕ
 dear_to_tell a h s zero = zero
-dear_to_tell a h s (suc n) = let m : ℕ = _ in let g : Q m = q in let r : ℕ = elim s [ base ↦ dear_to_tell _ g base n | loop i ↦ dear_to_tell a h base n ] in K r (id {A = Id ℕ m a} refl)
+dear_to_tell a h s (suc n) = let m : ℕ = _ in let g : Q m = q in let r : ℕ = elim s [ base ↦ dear_to_tell _ g base n | lop i ↦ dear_to_tell a h base n ] in K r (id {A = Id ℕ m a} refl)
 
 abbrev app2 : {A : Type 0} → (A → ℕ) → A → ℕ
 app2 f a = f a
 
-two_forms_wait : Bool → ℕ → ℕ
+two_forms_wait : Bol → ℕ → ℕ
 two_forms_wait b n = app2 (elim [ zero ↦ n | suc j ↦ j ]) (elim b [ true ↦ n | false ↦ n ])
 
 data Twice : Type 0 where
@@ -411,13 +411,13 @@ open_level_and_blank : ℕ → ℕ
 open_level_and_blank zero = kx zero refl
 open_level_and_blank (suc n) = n
 
-same_name4 : {n : Bool} → ⦃n : ℕ⦄ → ℕ
+same_name4 : {n : Bol} → ⦃n : ℕ⦄ → ℕ
 same_name4 ⦃n = zero⦄ = zero
 same_name4 ⦃n = suc m⦄ = same_name4 {n = true} ⦃n = m⦄
 
 mutual
-  whole_body_in_a_block : Bool → Type 0
-  whole_body_in_a_block = elim [ true ↦ ℕ | false ↦ Bool ]
+  whole_body_in_a_block : Bol → Type 0
+  whole_body_in_a_block = elim [ true ↦ ℕ | false ↦ Bol ]
 
 kept_beside_an_unfold : ℕ → ℕ
 kept_beside_an_unfold zero = zero
@@ -441,7 +441,7 @@ kept_when_wide (suc n) x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16
 module _ (d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 d14 d15 d16 d17 d18 d19 : 𝕀) where
   -- unsolved
   many_dimensions : ℕ → S1 → ℕ
-  many_dimensions n s = let T : Type 0 = _ in let t : T = coe 0 0 (_. _) n in elim (id s) [ base ↦ _ | loop i ↦ t ]
+  many_dimensions n s = let T : Type 0 = _ in let t : T = coe 0 0 (_. _) n in elim (id s) [ base ↦ _ | lop i ↦ t ]
 
 module _ (i : 𝕀) where
   whole_body_at_a_subtype : (ℕ → ℕ) [ i = 0 ↦ elim [ zero ↦ zero | suc n ↦ suc n ] ]

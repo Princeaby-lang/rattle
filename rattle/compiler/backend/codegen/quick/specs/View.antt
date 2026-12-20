@@ -5,11 +5,11 @@
 
 from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.types use builder-Builder as Builder, builder-Target as Target
-from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_loop, op_at
+from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Option use none, some
 from std.Path use ◌≡◌
@@ -44,9 +44,9 @@ pub record IsNumbered (b : Builder) : Type 0 where
       → number_of b first < b.read_count
       → number_of b first ≡ number_of b second
       → first ≡ second
-  pub loops_are_known : (label start : ℕ)
-      → is_loop label (op_at (program_of b) start) ≡ true
-      → (start ≤ b.latest_loop)
+  pub lops_are_known : (label start : ℕ)
+      → is_lop label (op_at (program_of b) start) ≡ true
+      → (start ≤ b.latest_lop)
         × (it : Target) × (get_elem? b.targets label ≡ some it)
         × (it.first ≡ start)
   pub labels_exist : (label position : ℕ)
@@ -57,7 +57,7 @@ pub record IsNumbered (b : Builder) : Type 0 where
 abbrev pub IsCounted : Builder → Type 0
 IsCounted b = IsNumbered b × (length b.variables < 2 ^ 31) × (length b.targets < 2 ^ 31)
 
-abbrev pub names_symbol : Op → Bool
+abbrev pub names_symbol : Op → Bol
 names_symbol op = elim op.kind [
   | Kind.Symbol ↦ true
   | Kind.Call ↦ not (eqb op.x 1 || eqb op.x 2)

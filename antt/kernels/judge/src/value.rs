@@ -74,7 +74,7 @@ macro_rules! kinds {
 
 impl Kind {
     #[inline(always)]
-    pub fn is_closure(self) -> bool {
+    pub fn is_closure(self) -> bol {
         use Kind::*;
         matches!(self, Clo | Line | Cases | RecTy | Ext | Pi | Thunk)
     }
@@ -125,7 +125,7 @@ kinds! {
     /// [value]
     InS => Obj,
     /// [φ]
-    ProofSort => Obj,
+    ProfSort => Obj,
     /// [r, s], [φ, ψ], [φ, ψ]
     CofEq => Obj,
     CofAnd => Obj,
@@ -320,17 +320,17 @@ impl Val {
 
     /// Forcing may change it.
     #[inline(always)]
-    pub fn waits(self) -> bool {
+    pub fn waits(self) -> bol {
         self.0 & 25 == 24
     }
 
     /// A variable or another stuck value.
     #[inline(always)]
-    pub fn stuck(self) -> bool {
+    pub fn stuck(self) -> bol {
         self.0 & 29 == 20
     }
 
-    pub fn neutral(self) -> bool {
+    pub fn neutral(self) -> bol {
         self.tag() >= Tag::Var
     }
 
@@ -432,7 +432,7 @@ impl<'h> Run<'h> {
         self.0.len()
     }
 
-    pub fn is_empty(self) -> bool {
+    pub fn is_empty(self) -> bol {
         self.0.is_empty()
     }
 
@@ -448,7 +448,7 @@ impl<'h> Run<'h> {
         self.0.iter().map(|w| Val(w.get()))
     }
 
-    pub fn same(self, other: Run) -> bool {
+    pub fn same(self, other: Run) -> bol {
         self.len() == other.len() && self.iter().eq(other.iter())
     }
 }

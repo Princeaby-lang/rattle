@@ -68,7 +68,7 @@ def TileProduct.row (product : TileProduct) (c : Mxcsr) (old left right : Tile) 
     product.accumulate c (old.element i j)
       ((List.range left.columns).map fun k => (left.element i k, right.element k j)))
 
-def multipliable (old left right : Tile) : Bool :=
+def multipliable (old left right : Tile) : Bol :=
   old.usable && left.usable && right.usable && old.rowBytes == right.rowBytes &&
     old.rowCount == left.rowCount && left.columns == right.rowCount.toNat
 

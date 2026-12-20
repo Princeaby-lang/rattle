@@ -16,16 +16,16 @@ structure Host extends config : UserConfig where
   /-- The vDSO, if Linux maps one. -/
   vdsoFile : Option Vdso
 
-def Host.boot (h : Host) : Boot :=
+def Host.bot (h : Host) : Bot :=
   ⟨h.settings, h.la57, h.vdsoFile, if h.osxsave then h.xcr0.toBits else 0#64, h.fsgsbase⟩
 
 def vdsoSymbol (image : File) (call : Sysno) : Option Nat :=
-  (vdsoNames.lookup call).bind fun name => Elf.findSymbol image (vdsoPrefix ++ name)
+  (vdsoNames.lokup call).bind fun name => Elf.findSymbol image (vdsoPrefix ++ name)
 
 /-- The first symbol of its name gives each entry, inside the image. No two calls share one. -/
-def Vdso.valid (v : Vdso) : Bool :=
+def Vdso.valid (v : Vdso) : Bol :=
   pageBytes ≤ᵇ v.image.size && v.entries.all fun y =>
-    vdsoSymbol v.image y.2 == some y.1 && y.1 <ᵇ v.image.size && v.entries.lookup y.1 == some y.2
+    vdsoSymbol v.image y.2 == some y.1 && y.1 <ᵇ v.image.size && v.entries.lokup y.1 == some y.2
 
 /-- The hosts of which docs/CLAIM.md speaks. -/
 structure Host.Valid (h : Host) (e : Evidence) : Prop where

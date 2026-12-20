@@ -21,12 +21,12 @@ from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use Rvalue, Ty, u32
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Value, aggregate, int
-from RattleMirOptimizer.Proofs.Locals.Numbers use int_has_type
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives
+from RattleMirOptimizer.Profs.Locals.Numbers use int_has_type
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives
 from RattleSpecializer.Code use Instruction, Op
 from RattleSpecializer.Meaning use AreAmong, Ready
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -37,7 +37,7 @@ key_of_number zero _ (never, _) = absurd (omega only never)
 key_of_number (suc _) _ (_, small) = ap some (grind_qf only small)
 
 mod _ (scene : Scene) (visit : Visit scene.Index) (number first : ℕ) (x : Value) (key : ℕ) where
-  pub can_tag : (by_variant : Bool)
+  pub can_tag : (by_variant : Bol)
       → (by_variant ≡ true → ¬ (get_elem? scene.world.variables number ≡ some 1))
         × (by_variant ≡ false → get_elem? scene.world.variables number ≡ some 1)
       → HasKey scene visit number first x key
@@ -51,7 +51,7 @@ mod _ (scene : Scene) (visit : Visit scene.Index) (number first : ℕ) (x : Valu
       is_itself zero (aggregate _ _ _) never = absurd (none-ne-some key never)
       is_itself (suc _) (aggregate _ _ _) never = absurd (none-ne-some key never)
       is_itself _ _ _ = refl
-  can_tag false (_, is_bool) (inr (never, _, _, _, _, _)) = absurd (never (is_bool refl))
+  can_tag false (_, is_bol) (inr (never, _, _, _, _, _)) = absurd (never (is_bol refl))
 
 abbrev pub tag_row : (value : ℕ) → Instruction
 tag_row value = record { op = Op.variant_of; ty = 10; a = value; b = 0; c = 0; folds = false }
@@ -122,7 +122,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
         at_hand = named.at_hand;
       }
 
-  mod _ (old middle new : State) (number only value tag : ℕ) (by_variant : Bool) where
+  mod _ (old middle new : State) (number only value tag : ℕ) (by_variant : Bol) where
     abbrev Found : Ready → Condition scene.Index → Condition scene.Index
     Found ready Here = Since scene.world ready NoVariable Here λ _ l.
         (x : Value) × Holds scene.world l number x × Has scene.world l value x × CanTag by_variant x
@@ -218,7 +218,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
   -- The callee returns, and the test is computed.
   pub tests_result :
       (visit : Visit scene.Index) (old new : State) (ready : Ready) (number value tag : ℕ)
-      (test : Instruction) (by_variant : Bool)
+      (test : Instruction) (by_variant : Bol)
       → (by_variant ≡ true → ¬ (get_elem? scene.world.variables number ≡ some 1))
         × (by_variant ≡ false → get_elem? scene.world.variables number ≡ some 1)
       → CanTest scene visit number test

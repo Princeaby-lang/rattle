@@ -61,7 +61,7 @@ pub mod StateT where
   unfoldable pub from mathlib.Core.Control.State.StateT use bind, mk, pure, run
 pub mod WriterT where
   pub from mathlib.Control.Monad.Writer.WriterT use mk, run
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Prelude.Basic use monad_lift
 
@@ -141,7 +141,7 @@ pub mod LawfulMonadCont where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (LawfulMonadCont {ℓ, κ} m)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         ⦃to_lawful_monad : LawfulMonad m⦄
@@ -550,7 +550,7 @@ pub mod ContT where
     pub run-monad_lift :
         ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ ⦃monadm : Monad m⦄ {α : Type ℓ} ⦃cα : Coded α⦄
         (x : m ⟨ α ⟩) (k : α → m ⟨ r ⟩)
-        → run (Root.monad_lift ⦃i = monad_lift_t_of_monad_lift m m λ a. ContT r m a.carrier⦄ x) k
+        → run (Rot.monad_lift ⦃i = monad_lift_t_of_monad_lift m m λ a. ContT r m a.carrier⦄ x) k
           ≡ x >>=⟨ monadm.to_bind ⟩ k
     unfolding mk run
     run-monad_lift x k = refl
@@ -559,9 +559,9 @@ pub mod ContT where
         ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ ⦃monadm : Monad m⦄ ⦃lmm : LawfulMonad m⦄ {α : Type ℓ}
         ⦃cα : Coded α⦄ {β : Type ℓ} ⦃cβ : Coded β⦄ (x : m ⟨ α ⟩) (f : α → m ⟨ β ⟩)
         → let instance i = monad_lift_t_of_monad_lift m m λ a. ContT r m a.carrier in
-          Root.monad_lift {m = m} {n = λ a. ContT r m a.carrier} (x >>=⟨ monadm.to_bind ⟩ f) ≡ (
-            Root.monad_lift {m = m} {n = λ a. ContT r m a.carrier} x
-            >>=⟨ monad.to_bind ⟩ (Root.monad_lift {m = m} {n = λ a. ContT r m a.carrier} ∘ f))
+          Rot.monad_lift {m = m} {n = λ a. ContT r m a.carrier} (x >>=⟨ monadm.to_bind ⟩ f) ≡ (
+            Rot.monad_lift {m = m} {n = λ a. ContT r m a.carrier} x
+            >>=⟨ monad.to_bind ⟩ (Rot.monad_lift {m = m} {n = λ a. ContT r m a.carrier} ∘ f))
     unfolding mk run
     monad_lift-bind x f = ext λ k. LawfulMonad.bind_assoc {m = m} x f k
 
@@ -627,7 +627,7 @@ pub mod ExceptT where
       → MonadCont.Label α (λ a. ExceptT ε m a.carrier ⦃cα = a.coded⦄) β
   mk_label {m} {ε} a = record {
     apply = λ a'.
-        Root.monad_lift {n = λ a. ExceptT ε m a.carrier ⦃cα = a.coded⦄}
+        Rot.monad_lift {n = λ a. ExceptT ε m a.carrier ⦃cα = a.coded⦄}
           ⦃i = monad_lift_t_of_monad_lift m m (λ a. ExceptT ε m a.carrier ⦃cα = a.coded⦄)
             ⦃mlno = monad_lift⦄⦄
           (a.apply (Except.ok a'));

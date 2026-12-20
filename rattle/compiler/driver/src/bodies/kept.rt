@@ -10,7 +10,7 @@ use crate::error::Diagnostic;
 use base::ItemId;
 use foreign::Crossing;
 use mir_library::{Bodies, Change, Declared, Defined, changes_since};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use types::Items;
@@ -22,7 +22,7 @@ pub struct KeptBodies {
     /// Those of no item.
     others: Vec<Arc<Given>>,
     in_order: Vec<Arc<Given>>,
-    /// Those of the roots that cross to foreign code.
+    /// Those of the rots that cross to foreign code.
     crossings: Vec<ItemId>,
     /// The ids of the constants that would make the functions cross.
     constants: HashSet<ItemId>,
@@ -144,7 +144,7 @@ impl KeptBodies {
         }
     }
 
-    fn may_cross(&self, id: ItemId) -> bool {
+    fn may_cross(&self, id: ItemId) -> bol {
         self.constants.contains(&id) || self.crossings.contains(&id)
     }
 }
@@ -154,11 +154,11 @@ impl Session {
     pub fn bodies_again(
         &mut self,
         kept: &mut KeptBodies,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Edited, Vec<Diagnostic>> {
-        let batches = self.check_layouts(pool)?;
-        let interface = self.current_interface(false, pool);
-        let (mut roots, _) = self.named_roots(&interface, pool)?;
+        let batches = self.check_layouts(pol)?;
+        let interface = self.current_interface(false, pol);
+        let (mut rots, _) = self.named_rots(&interface, pol)?;
 
         let (ids, touched) = (self.all_batches(), self.lasting.renew_given());
         let some = match &touched {
@@ -169,18 +169,18 @@ impl Session {
             Some(replaced) => replaced,
             None => {
                 let (earlier, items) = (&*kept, self.items());
-                let all = pool.map(&batches, |batch| earlier.given_by(batch, items));
+                let all = pol.map(&batches, |batch| earlier.given_by(batch, items));
                 kept.replace(all)
             }
         };
         let changes = changes_since(&removed, &added);
         kept.renew_crossings(&added, &changes);
-        roots.extend_from_slice(&kept.crossings);
+        rots.extend_from_slice(&kept.crossings);
         Ok(Edited {
             removed,
             added,
             changes,
-            rest: self.with_externs(Vec::new(), Vec::new(), roots),
+            rest: self.with_externs(Vec::new(), Vec::new(), rots),
         })
     }
 }
@@ -190,7 +190,7 @@ fn key_of(batch: &Checked) -> Option<ItemId> {
 }
 
 /// An attribute can change while the MIR stays the same.
-fn has_hints(batch: &Checked, functions: &[Defined], items: &Items) -> bool {
+fn has_hints(batch: &Checked, functions: &[Defined], items: &Items) -> bol {
     let mut position = 0usize;
     'parts: for part in &batch.parts {
         'functions: while position < part.functions.end

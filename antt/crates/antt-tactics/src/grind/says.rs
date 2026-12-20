@@ -80,8 +80,8 @@ pub struct Statements {
     parts: Map<St, Rc<[St]>>,
     sides: Map<St, Rc<[Option<Rc<[St]>>]>>,
     terms: Map<St, N>,
-    judged: Map<Val, bool>,
-    pub convert: Map<(St, St, bool), Option<bool>>,
+    judged: Map<Val, bol>,
+    pub convert: Map<(St, St, bol), Option<bol>>,
     predicates: Map<u32, Option<Predicate>>,
 }
 
@@ -177,7 +177,7 @@ impl Search<'_, '_, '_> {
             View::Record(..) | View::RecTy(..) => {
                 let fields = self.tc.m.tele(head, FIELDS);
                 let apart = |(k, &t)| {
-                    !self.tc.m.terms.mentions(t, 0, k as u32) && !self.tc.m.terms.rooted(t)
+                    !self.tc.m.terms.mentions(t, 0, k as u32) && !self.tc.m.terms.roted(t)
                 };
                 match fields.iter().enumerate().all(apart) && !self.has_a_private_field(head) {
                     true => Says::Each,
@@ -212,7 +212,7 @@ impl Search<'_, '_, '_> {
             .then_some(())?;
         let (level, x) = self.tc.rigid(dom);
         let end = self.tc.m.pi_cod(pi, x);
-        let end = (self.tc.a_look(A_LOOK, |tc| tc.m.force(end))).or_broken(&self.broken)?;
+        let end = (self.tc.a_lok(A_LOOK, |tc| tc.m.force(end))).or_broken(&self.broken)?;
         (self.tc.m.reach(end, &mut Default::default()) <= level).then_some(end)
     }
 
@@ -223,20 +223,20 @@ impl Search<'_, '_, '_> {
         };
         let (a, b, ty) = self.tc.ends(head)?;
         let (m, depth) = (&mut *self.tc.m, self.cx.depth as usize);
-        if m.terms.mentions(family, 0, 1) || m.terms.rooted(family) {
+        if m.terms.mentions(family, 0, 1) || m.terms.roted(family) {
             let i = m.fresh(head.flags());
             let at = m.raw([Val::dim(i)]);
             let line = m.family(head, at);
             let line = m.open(line);
             if line.flags() & atom_bit(i) != 0 {
-                let same = self.tc.a_look(A_LOOK, |tc| tc.m.conv_ty(depth, line, ty));
+                let same = self.tc.a_lok(A_LOOK, |tc| tc.m.conv_ty(depth, line, ty));
                 (same.or_broken(&self.broken)?).then_some(())?;
             }
         }
         Some([ty, a, b])
     }
 
-    pub fn has_a_private_field(&mut self, head: Val) -> bool {
+    pub fn has_a_private_field(&mut self, head: Val) -> bol {
         let View::Record(r, ..) = self.view(head) else {
             return false;
         };
@@ -244,7 +244,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// The call's author could write field `k` of this record type.
-    pub fn is_public(&self, head: Val, k: usize) -> bool {
+    pub fn is_public(&self, head: Val, k: usize) -> bol {
         !matches!(self.view(head), View::Record(r, ..) if self.tc.field_hidden(r, k as u32))
     }
 
@@ -256,7 +256,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// See `states`. The count of types is lowered only by a share under a tenth, and `grind_qf` has none.
-    pub fn is_a_statement(&mut self, it: St) -> Try<bool> {
+    pub fn is_a_statement(&mut self, it: St) -> Try<bol> {
         let is = match self.statements.all[it.0 as usize].1 {
             Some((_, Says::Le(..) | Says::Eq(..) | Says::Empty | Says::Sum | Says::Opaque)) => true,
             Some((_, Says::Data)) => false,
@@ -296,7 +296,7 @@ impl Search<'_, '_, '_> {
 
     /// A statement is a stuck type, a path, data with indices, paths or no constructor, a record with a field that is a statement, a
     /// function into one, or data with no recursion in which each constructor has such a field (for `grind_qf`: any field).
-    fn states(&mut self, ty: Val, depth: u32) -> bool {
+    fn states(&mut self, ty: Val, depth: u32) -> bol {
         self.descend();
         let head = self.force(ty);
         let deep = if self.may_be_put_off() {
@@ -343,8 +343,8 @@ impl Search<'_, '_, '_> {
         is
     }
 
-    /// The fields that are records are looked at last, so that a chain of records is not gone through.
-    fn a_field_states(&mut self, head: Val, depth: u32) -> bool {
+    /// The fields that are records are loked at last, so that a chain of records is not gone through.
+    fn a_field_states(&mut self, head: Val, depth: u32) -> bol {
         let named = self.tc.m.named_later(self.tc.m.tele(head, FIELDS));
         let (mut records, mut at) = (Vec::new(), Vec::new());
         for (k, named) in named.into_iter().enumerate() {
@@ -365,7 +365,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A record with no field, or with fields of such records only.
-    pub fn holds_nothing(&mut self, ty: Val, deep: u32) -> bool {
+    pub fn holds_nothing(&mut self, ty: Val, deep: u32) -> bol {
         self.descend();
         let head = self.force(ty);
         deep > 0
@@ -444,7 +444,7 @@ impl Search<'_, '_, '_> {
         })
     }
 
-    fn holds_a_function(&mut self, it: St) -> bool {
+    fn holds_a_function(&mut self, it: St) -> bol {
         let (mut todo, mut left) = (vec![self.ty(it)], DEEP);
         while let Some(ty) = todo.pop().filter(|_| left > 0) {
             left -= 1;
@@ -496,7 +496,7 @@ impl Search<'_, '_, '_> {
         })
     }
 
-    pub fn is_bottom(&mut self, it: St) -> bool {
+    pub fn is_bottom(&mut self, it: St) -> bol {
         let head = self.force(self.ty(it));
         head.tag() == Tag::Data && self.tc.m.aux(head) == self.kit.bottom.0.0
     }

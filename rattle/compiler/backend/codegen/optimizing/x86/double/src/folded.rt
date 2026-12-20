@@ -21,7 +21,7 @@ const MAX_AHEAD: usize = 16;
 struct Load {
     dst: Vreg,
     mem: Mem,
-    long: bool,
+    long: bol,
 }
 
 fn load_of(inst: Inst) -> Option<Load> {
@@ -47,7 +47,7 @@ fn load_of(inst: Inst) -> Option<Load> {
 }
 
 impl Load {
-    fn is_in(self, src: Xm) -> bool {
+    fn is_in(self, src: Xm) -> bol {
         match src {
             Xm::Xmm { xmm } => xmm.n == self.dst.n,
             Xm::Mem { .. } => false,
@@ -116,7 +116,7 @@ impl Load {
 }
 
 /// Whether the line writes a vector register and nothing else, so that the check keeps its loads.
-fn only_makes_vector(inst: Inst) -> bool {
+fn only_makes_vector(inst: Inst) -> bol {
     match inst {
         Inst::Nop => true,
         Inst::Move {
@@ -151,8 +151,8 @@ fn reader(f: &Func, load: Load, row: usize, end: usize) -> Option<(usize, Inst)>
     None
 }
 
-/// Whether a loop has such a load, which makes the pass worth running where no rows pair.
-pub fn may_fold(f: &Func) -> bool {
+/// Whether a lop has such a load, which makes the pass worth running where no rows pair.
+pub fn may_fold(f: &Func) -> bol {
     for b in 0..f.nblocks {
         let insts = insts_of(f, b);
         let end = insts.first as usize + insts.len as usize;

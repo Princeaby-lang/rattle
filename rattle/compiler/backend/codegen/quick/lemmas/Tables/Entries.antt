@@ -9,26 +9,26 @@ from Rattle.flat.specs.Internal.Log use ForgetsBelow
 from Rattle.flat.specs.Lemmas.Tables.Building use
     ends_earlier, follows_pushes, same_floats, same_values, suits_any, suits_later
 from Rattle.flat.specs.Lemmas.Tables.Knowing use found_last
-from Rattle.flat.specs.Lemmas.Tables.Numbering use IsLoopAt
+from Rattle.flat.specs.Lemmas.Tables.Numbering use IsLopAt
 from Rattle.flat.specs.Lemmas.Tables.Opening use Opens, opens_alike, renumbered, still_aware
 from Rattle.flat.specs.Open use
     AddsLabel, AddsSymbol, AddsVariable, Builds, Follows, IsJumpAt, IsOpenAs, Restarts, count,
     unaimed, unknown
 from Rattle.flat.specs.View use number_of, program_of
 from Rattle.flat.types use builder-Builder as Builder, builder-Knowledge as Knowledge
-from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_loop, nothing, op_at
+from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_lop, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use MayRead, is_any
 from Rattle.o3_bytes.specs.Lemmas.Lists use get_elem?-append
 from Rattle.object.types use symbol-Symbol as Symbol
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleMirOptimizer.Proofs.Lists use found_below, found_in_snoc, snoc_length
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleMirOptimizer.Profs.Lists use found_below, found_in_snoc, snoc_length
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or-eq_default, get_or-replicate, length,
     length-replicate, replicate
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -50,7 +50,7 @@ builds_symbol old new symbol _ added = record {
           (same_floats old new (rw added.keeps refl)) (λ _ _ found. rw added.keeps found,
             λ index it found. rw added.adds (get_elem?-append old.symbols _ index it found))
 
-pub variable_opens : (old new : Builder) (is_float : Bool) (result : ℕ)
+pub variable_opens : (old new : Builder) (is_float : Bol) (result : ℕ)
     → AddsVariable old new is_float result
     → Opens old new
 variable_opens old new is_float _ added _ whole _ was = record {
@@ -88,7 +88,7 @@ variable_opens old new is_float _ added _ whole _ was = record {
                         snoc_length old.variables (unknown is_float))))
                   refl
 
-pub builds_variable : (old new : Builder) (is_float : Bool) (result : ℕ)
+pub builds_variable : (old new : Builder) (is_float : Bol) (result : ℕ)
     → AddsVariable old new is_float result
     → Builds old new (λ _. Unit) λ _. Unit
 builds_variable old new is_float result added = record {
@@ -167,7 +167,7 @@ pub restarts : (old emptied forgotten new : Builder)
     → emptied ≡ record old {
       ops = [ record nothing { kind = Kind.Constant; class = 0 } ];
       read_count = 0;
-      latest_loop = 0;
+      latest_lop = 0;
       is_reached = true;
       changes = [];
       links = [];
@@ -221,7 +221,7 @@ restarts old emptied forgotten new is_emptied forgets is_new =
       λ label from.
         plain (λ it. ¬ (is_jump_to label it ≡ true)) from (λ never. cc only never)
           λ never. cc only never in
-    let is_open : (is_checked : Bool) (whole : Program) → IsOpenAs new whole is_checked = λ _ _.
+    let is_open : (is_checked : Bol) (whole : Program) → IsOpenAs new whole is_checked = λ _ _.
       record {
         is_numbered = record {
           reads_are_few = omega only reads;
@@ -230,8 +230,8 @@ restarts old emptied forgotten new is_emptied forgets is_new =
                 (λ never. absurd (cc only never)) λ never. absurd (cc only never);
           numbers_fit = λ variable. inr (unnumbered variable);
           numbers_differ = λ _ _ never _. absurd (omega only (never, reads));
-          loops_are_known = λ label start.
-              plain (λ it. is_loop label it ≡ true → IsLoopAt new label start) start
+          lops_are_known = λ label start.
+              plain (λ it. is_lop label it ≡ true → IsLopAt new label start) start
                 (λ never. absurd (cc only never)) λ never. absurd (cc only never);
           labels_exist = λ label position.
               plain
@@ -243,7 +243,7 @@ restarts old emptied forgotten new is_emptied forgets is_new =
         };
         is_aware = record {
           has_any = omega only one;
-          loop_is_past = rw (one, is_new, forgets.keeps, is_emptied) omega;
+          lop_is_past = rw (one, is_new, forgets.keeps, is_emptied) omega;
           knows = λ variable now found. rw (each variable now found).2 (record {
             holds = λ never. absurd (omega only never);
             held = record {
@@ -298,7 +298,7 @@ restarts old emptied forgotten new is_emptied forgets is_new =
               rw (each variable now found).2 (suits_any new variable (omega only one));
           logged = λ _ _ never. absurd (cc only (rw (is_new, forgets.keeps, is_emptied) at never));
         };
-        fine = λ rooms. record {
+        fine = λ roms. record {
           starts = rw ops;
           each = λ _ inside. absurd (omega only (inside, one));
           variables = λ position.
@@ -312,7 +312,7 @@ restarts old emptied forgotten new is_emptied forgets is_new =
             logged =
                 λ _ _ never. absurd (cc only (rw (is_new, forgets.keeps, is_emptied) at never));
           };
-          rooms = rooms;
+          roms = roms;
           is_open = λ whole _. is_open false whole;
           may_read = λ whole _ position.
               plain (λ it. MayRead whole it position) position

@@ -9,12 +9,12 @@ from Rattle.flat.specs.Lemmas.Tables.Knowing use by_position, is_next
 from Rattle.flat.specs.Open use Pushes, count
 from Rattle.flat.specs.View use IsNumbered, number_of, program_of
 from Rattle.flat.types use builder-Builder as Builder, builder-Target as Target
-from Rattle.flat_ir.specs.Program use is_jump_to, is_label, is_loop, op_at
+from Rattle.flat_ir.specs.Program use is_jump_to, is_label, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
 from native.List use get_elem?, get_elem? as slice_get, length, set
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some as Some
@@ -44,9 +44,9 @@ found_beside (_ ∷ _) (suc _) zero _ _ = refl
 found_beside (_ ∷ rest) (suc index) (suc other) new differs =
     found_beside rest index other new λ same. differs (ap suc same)
 
-abbrev pub IsLoopAt : Builder → (label start : ℕ) → Type 0
-IsLoopAt b label start =
-    (start ≤ b.latest_loop)
+abbrev pub IsLopAt : Builder → (label start : ℕ) → Type 0
+IsLopAt b label start =
+    (start ≤ b.latest_lop)
     × (it : Target) × (get_elem? b.targets label ≡ some it)
     × (it.first ≡ start)
 
@@ -62,8 +62,8 @@ pub record IsNearlyNumbered (b : Builder) : Type 0 where
       → number_of b first < b.read_count
       → number_of b first ≡ number_of b second
       → first ≡ second
-  pub loops_are_known :
-      (label start : ℕ) → is_loop label (op_at (program_of b) start) ≡ true → IsLoopAt b label start
+  pub lops_are_known :
+      (label start : ℕ) → is_lop label (op_at (program_of b) start) ≡ true → IsLopAt b label start
   pub labels_exist : (label position : ℕ)
       → (is_label label (op_at (program_of b) position) ≡ true)
         ⊎ (is_jump_to label (op_at (program_of b) position) ≡ true)
@@ -75,7 +75,7 @@ nearly numbered = record {
   reads_are_numbered = numbered.reads_are_numbered;
   numbers_fit = numbered.numbers_fit;
   numbers_differ = numbered.numbers_differ;
-  loops_are_known = numbered.loops_are_known;
+  lops_are_known = numbered.lops_are_known;
   labels_exist = numbered.labels_exist;
 }
 
@@ -139,7 +139,7 @@ numbers_one_more old new variable small numbered numbers =
                       (sym is_old ∙ same ∙ also_old)
               ]
             ];
-            loops_are_known = rw keeps numbered.loops_are_known;
+            lops_are_known = rw keeps numbered.lops_are_known;
             labels_exist = rw keeps numbered.labels_exist;
           },
             omega only (own, more))
@@ -153,10 +153,10 @@ pub numbered_after : (old new : Builder) (op : Op)
       × (length new.targets ≡ length old.targets)
     → (op.kind ≡ Kind.Get → number_of old op.c < old.read_count)
     → ((label start : ℕ)
-        → is_loop label (op_at (program_of old) start) ≡ true
-        → IsLoopAt old label start
-        → IsLoopAt new label start)
-    → ((label : ℕ) → is_loop label op ≡ true → IsLoopAt new label (count old))
+        → is_lop label (op_at (program_of old) start) ≡ true
+        → IsLopAt old label start
+        → IsLopAt new label start)
+    → ((label : ℕ) → is_lop label op ≡ true → IsLopAt new label (count old))
     → ((label : ℕ)
         → (is_label label op ≡ true) ⊎ (is_jump_to label op ≡ true)
         → label < length old.targets)
@@ -173,9 +173,9 @@ numbered_after old new op pushes numbered (reads, numbers, labels) is_read keeps
       numbers_differ = λ first second fits same.
           numbered.numbers_differ first second (rw (numbers, reads) at fits)
             (sym (numbers first) ∙ same ∙ numbers second);
-      loops_are_known = λ label start.
-          by_position old new op pushes (λ it. is_loop label it ≡ true → IsLoopAt new label start)
-            start (λ _ is_it. keeps label start is_it (numbered.loops_are_known label start is_it))
+      lops_are_known = λ label start.
+          by_position old new op pushes (λ it. is_lop label it ≡ true → IsLopAt new label start)
+            start (λ _ is_it. keeps label start is_it (numbered.lops_are_known label start is_it))
             (λ same is_it. rw same (starts label is_it)) λ never. absurd (cc only never);
       labels_exist = λ label position.
           by_position old new op pushes

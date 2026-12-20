@@ -10,7 +10,7 @@ ghost { from Rattle.codegen.specs.Internal.Pieces use AreJoined, IsLinkOf, IsLin
 ghost { from Rattle.object.types use symbol-Symbol as Symbols };
 ghost { from Rattle.runtime.specs.Object use wanted_by };
 ghost { from Rattle.x64_linking.specs.Foreign use HoldsForeign };
-ghost { from RattleInstances.Proofs.Calls.Trees use Foreign };
+ghost { from RattleInstances.Profs.Calls.Trees use Foreign };
 ghost { from RattleLemmas.Results use IfOk };
 
 use crate::copies::later::Shared;
@@ -21,7 +21,7 @@ use crate::{BuildError, Linked, Piece, Unlinked, fills, system_calls};
 use base::{ItemId, Name};
 use limits::{CompilationConfig, FUNCTIONS_PER_LINK_BATCH};
 use object::{Batch, Declaration, Definition, Object, Symbol};
-use pool::Pool;
+use pol::Pol;
 use runtime::{Calls, RuntimeConfig};
 use std::collections::HashSet;
 
@@ -33,7 +33,7 @@ pub fn link_pieces<level l>(
     main: ItemId,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Linked, BuildError>
 where
     l >= 1,
@@ -43,13 +43,13 @@ where
     let (origins, batches) = join(pieces, limits)?;
     used::check_none(origins.as_slice())?;
     let entry = entry_point(origins.as_slice(), main)?;
-    let calls = system_calls::in_origins(origins.as_slice(), pool);
+    let calls = system_calls::in_origins(origins.as_slice(), pol);
 
     let unlinked = Unlinked::of(&batches, &entry, &[]);
     let (objects, holders) = with_runtime(batches, entry, &calls, Vec::new(), limits, config)?;
     let all = objects.as_slice();
     let locals = link::thread_locals(all);
-    let outcome = link::link(all, pool);
+    let outcome = link::link(all, pol);
 
     // As in `link_program`.
     std::mem::forget(objects);
@@ -70,7 +70,7 @@ pub fn link_with<level l>(
     main: ItemId,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Linked, BuildError>
 where
     l >= 1,
@@ -96,7 +96,7 @@ where
     let (objects, holders) = with_runtime(batches, declared, &Calls::all(), first, limits, config)?;
     let all = objects.as_slice();
     let locals = link::thread_locals(all);
-    let outcome = link::link(all, pool);
+    let outcome = link::link(all, pol);
     std::mem::forget(objects);
     match outcome {
         Ok(executable) => Ok(Linked::new(
@@ -116,7 +116,7 @@ pub fn executable_with_copies<level l>(
     main: ItemId,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<link::Rope, BuildError>
 where
     l >= 1,
@@ -134,7 +134,7 @@ where
         main,
         limits,
         config,
-        pool,
+        pol,
     )?;
     Ok(bytes)
 }
@@ -149,7 +149,7 @@ pub fn executable_beside<level l>(
     main: ItemId,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(link::Rope, Unlinked), BuildError>
 where
     l >= 1,
@@ -163,7 +163,7 @@ where
 {
     let (origins, joined) = join_whole(pieces, limits)?;
     let declared = entry_point(origins.as_slice(), main)?;
-    let sides = crate::compare::at_once::covered(crates, main, origins.as_slice(), pool)?;
+    let sides = crate::compare::at_once::covered(crates, main, origins.as_slice(), pol)?;
     used::check(&sides, copies)?;
     let later = declared_later(origins.as_slice(), crates, &joined);
     let (entry, definitions, first) = match crate::copies::start(
@@ -177,7 +177,7 @@ where
     add_in_batches(definitions, &mut batches);
     add_in_batches(more, &mut batches);
     let sources = origins.as_slice();
-    let calls = system_calls::in_origins(sources, pool);
+    let calls = system_calls::in_origins(sources, pol);
     let declared = declared.with_symbol(entry);
     let unlinked = Unlinked::of(&batches, &declared, &first);
     let (objects, holders) = with_runtime(batches, declared, &calls, first, limits, config)?;
@@ -185,7 +185,7 @@ where
     let locals = link::thread_locals(all);
     let ids = locals.as_slice();
     crate::locals::check_both(ids, holders.as_slice(), crates)?;
-    let outcome = link::link(all, pool);
+    let outcome = link::link(all, pol);
 
     std::mem::forget(objects);
     match outcome {

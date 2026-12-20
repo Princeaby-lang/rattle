@@ -112,7 +112,7 @@ fn nested_regions(relations: &mut Relations, scope: &Scope<'_>, mut at: Compound
     ensures valid { result.end ≤ relations.new.tables.regions }
 {
     let mut outer = Stack::new();
-    'parts: loop {
+    'parts: lop {
         if let Some(part) = at.read_leaves(relations, scope) {
             let mut inner = Compound::new(relations, scope, &part);
             if inner.read_leaves(relations, scope).is_some() {
@@ -183,7 +183,7 @@ fn ready_regions(relations: &mut Relations, scope: &Scope<'_>, term: &Term<'_>) 
 
 /// Whether an associated type in it is taken from a witness that has yet to be read.
 #[inline(always)]
-fn needs_witness(relations: &Relations, scope: &Scope<'_>, term: &Term<'_>) -> bool
+fn needs_witness(relations: &Relations, scope: &Scope<'_>, term: &Term<'_>) -> bol
     requires { Reads scope.now relations.now.tables term.now }
 {
     let table = term.home.table;
@@ -195,7 +195,7 @@ fn needs_witness(relations: &Relations, scope: &Scope<'_>, term: &Term<'_>) -> b
     matches!(table.head_at(term.ty), Head::Part(_)) && known_whole(relations, scope, term).is_none()
 }
 
-fn nested_needs_witness(relations: &Relations, scope: &Scope<'_>, term: &Term<'_>) -> bool
+fn nested_needs_witness(relations: &Relations, scope: &Scope<'_>, term: &Term<'_>) -> bol
     requires { Reads scope.now relations.now.tables term.now }
 {
     let mut walk = Preorder::new(term.ty);
@@ -212,7 +212,7 @@ fn nested_needs_witness(relations: &Relations, scope: &Scope<'_>, term: &Term<'_
 }
 
 #[inline(always)]
-pub fn needs_machine(table: &Table, ty: Ty) -> bool
+pub fn needs_machine(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     for &part in table.children_at(ty) {
@@ -223,7 +223,7 @@ pub fn needs_machine(table: &Table, ty: Ty) -> bool
     is_for_machine(table.head_at(ty))
 }
 
-fn nested_needs_machine(table: &Table, ty: Ty) -> bool
+fn nested_needs_machine(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     let mut walk = Preorder::new(ty);
@@ -272,7 +272,7 @@ impl<'a> Compound<'a> {
     }
 
     #[inline]
-    fn is_opened(&self) -> bool {
+    fn is_opened(&self) -> bol {
         let instance = &self.whole.instance;
         (instance.is_header || !instance.binder.is_empty()) && !self.lifetimes.is_empty()
     }

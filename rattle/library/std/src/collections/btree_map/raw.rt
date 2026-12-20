@@ -17,19 +17,19 @@ use core::marker::Model;
 use core::mem::{self, needs_drop};
 
 pub(crate) struct RawMap<K, V> {
-    pub(super) root: Node<K, V>,
+    pub(super) rot: Node<K, V>,
     pub(super) len: usize,
     pub(super) insertions: Trend,
     pub(super) removals: Trend,
 
-    pub(super) ghost is_tree: { IsTree (shape_of root) },
-    pub(super) ghost counts: { len ≡ length root.all },
+    pub(super) ghost is_tree: { IsTree (shape_of rot) },
+    pub(super) ghost counts: { len ≡ length rot.all },
 }
 
 impl<K, V> Model for RawMap<K, V> {
     ghost Value = { specs.raw_tree.RawMap K V };
     ghost RawMap = {
-        λ root len _ _. record { entries = root.all; len = len; rank = root.rank; shape = shape_of root }
+        λ rot len _ _. record { entries = rot.all; len = len; rank = rot.rank; shape = shape_of rot }
     };
 }
 
@@ -56,7 +56,7 @@ unsafe impl<#[may_dangle] K: Drop, #[may_dangle] V: Drop> Drop for RawMap<K, V> 
     {
         // A smaller map is one leaf, which drops in order by itself.
         if self.len > 2 * LEAST && (needs_drop::<K>() || needs_drop::<V>()) {
-            self.root.clear();
+            self.rot.clear();
             self.len = 0;
         }
     }
@@ -69,7 +69,7 @@ impl<K, V> RawMap<K, V> {
         ensures len { result.len ≡ 0 }
     {
         RawMap {
-            root: Node::new(),
+            rot: Node::new(),
             len: 0,
             insertions: NO_TREND,
             removals: NO_TREND,
@@ -79,7 +79,7 @@ impl<K, V> RawMap<K, V> {
     pub(crate) fn destroy_empty(self)
         requires { length self.entries ≡ 0 }
     {
-        let Node { entries, children } = self.into_root();
+        let Node { entries, children } = self.into_rot();
         entries.destroy_empty();
         children.destroy_empty();
     }
@@ -95,7 +95,7 @@ impl<K, V> RawMap<K, V> {
         self.len
     }
 
-    pub(crate) fn is_empty(&self) -> bool
+    pub(crate) fn is_empty(&self) -> bol
         ensures { result ≡ eqb self.now.len 0 }
     {
         self.len == 0
@@ -117,17 +117,17 @@ impl<K, V> RawMap<K, V> {
         ensures fits { result.len < 2 ^ 64 }
     {
         let len = self.len();
-        IntoEntries::new(self.into_root(), len)
+        IntoEntries::new(self.into_rot(), len)
     }
 
     #[inline]
-    pub(super) fn into_root(mut self) -> Node<K, V>
+    pub(super) fn into_rot(mut self) -> Node<K, V>
         ensures { (result.all ≡ self.entries) × IsTree (shape_of result) }
     {
-        let root = mem::replace(&mut self.root, Node::new());
+        let rot = mem::replace(&mut self.rot, Node::new());
         self.len = 0;
         unsafe { mem::forget_linear(self) };
-        root
+        rot
     }
 }
 
@@ -139,7 +139,7 @@ impl<K: Ord, V> RawMap<K, V> {
         ensures {
             specs.raw_tree.IsValid K-Ord.cmp self.now
             → specs.btree.seen result
-                ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now.entries
+                ≡ specs.btree.lokup (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now.entries
         }
     {
         Some(self.get_key_value(key)?.1)
@@ -174,7 +174,7 @@ impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
     pub(crate) fn insert(&mut self, key: K, value: V) -> Option<V>
         ensures {
             specs.raw_tree.IsValid K-Ord.cmp self.old
-            → (result ≡ specs.btree.lookup (K-Ord.cmp key) self.old.entries)
+            → (result ≡ specs.btree.lokup (K-Ord.cmp key) self.old.entries)
               × specs.raw_tree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value)
         }
         ensures drops { (old : V) → result ≡ Some old → K-Drop.dropped key }
@@ -185,7 +185,7 @@ impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
     pub(super) fn try_put(&mut self, key: K, value: V) -> Result<Option<V>, (K, V)>
         ensures puts {
             (old : _) → result ≡ Ok old → specs.raw_tree.IsValid K-Ord.cmp self.old
-            → (old ≡ specs.btree.lookup (K-Ord.cmp key) self.old.entries)
+            → (old ≡ specs.btree.lokup (K-Ord.cmp key) self.old.entries)
               × specs.raw_tree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value)
         }
         ensures drops { (old : V) → result ≡ Ok (Some old) → K-Drop.dropped key }
@@ -196,7 +196,7 @@ impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
         }
         ensures absent {
             (entry : _) → result ≡ Err entry → specs.raw_tree.IsValid K-Ord.cmp self.old
-            → specs.btree.lookup (K-Ord.cmp key) self.old.entries ≡ None
+            → specs.btree.lokup (K-Ord.cmp key) self.old.entries ≡ None
         }
     {
         self.try_put_by(key, value, ByOrd)
@@ -207,13 +207,13 @@ impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
         K: OrdKey<Q>,
         ensures {
             specs.raw_tree.IsValid K-Ord.cmp self.old
-            → (result ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old.entries)
+            → (result ≡ specs.btree.lokup (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old.entries)
               × specs.raw_tree.Alters K-Ord.cmp self.old self.new (specs.against Q-Ord.cmp K-Borrow.borrowed key)
                   None None
         }
         ensures drops {
             specs.raw_tree.IsValid K-Ord.cmp self.old → (stored : K)
-            → specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old.entries ≡ Some stored
+            → specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old.entries ≡ Some stored
             → K-Drop.dropped stored
         }
     {
@@ -222,15 +222,15 @@ impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
     }
 }
 
-/// Follows the removal of an entry from the root's tree.
+/// Follows the removal of an entry from the rot's tree.
 #[inline]
-pub(super) fn lose_one<K: Drop, V: Drop>(root: &mut Node<K, V>, len: &mut usize)
-    requires { IsShort (shape_of root.old) }
-    ensures keeps { root.new.all ≡ root.old.all }
-    ensures shape { IsTree (shape_of root.new) }
+pub(super) fn lose_one<K: Drop, V: Drop>(rot: &mut Node<K, V>, len: &mut usize)
+    requires { IsShort (shape_of rot.old) }
+    ensures keeps { rot.new.all ≡ rot.old.all }
+    ensures shape { IsTree (shape_of rot.new) }
     ensures len { len.new ≡ len.old - 1 }
 {
-    root.shrink();
+    rot.shrink();
     *len = one_fewer(*len);
 }
 

@@ -14,8 +14,8 @@ from Rattle.x64.types use
 from Rattle.x64_double_theory.specs.Table use Gets, Same, Table, Zips
 from Rattle.x64_halves.types use Halves, Name, Term, Value
 from Rattle.x64_support.specs.Vectors use to_doubles
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.Path use ◌≡◌
 
 -- ---- lines of one function alone
@@ -39,7 +39,7 @@ Follows a b = (g : ℕ → ℕ) → reached g b ≡ (reached g a + 16) % 2 ^ 64
 pub data WidenedBy (d x : Vreg) : Whole → Long → Type 0 where
   lanes : (w : Width) → WidenedBy d x (Whole.Lanes LaneOp.Extend w) (Long.Widen true w d (Xm.Xmm x))
   floats :
-      (i : Bool) → WidenedBy d x (Whole.Packed (to_doubles i)) (Long.WidenFloats i d (Xm.Xmm x))
+      (i : Bol) → WidenedBy d x (Whole.Packed (to_doubles i)) (Long.WidenFloats i d (Xm.Xmm x))
 
 -- what a paired operation may name: no more of a register than a half
 abbrev pub Within : Op → Type 0
@@ -68,7 +68,7 @@ pub data GrowsFour : Width → Width → Width → Type 0 where
   words : GrowsFour Width.W16 Width.W32 Width.W64
 
 -- one step of a widening of a word
-pub data GrowStep (t : Table) : Bool → Width → Name → Value → Table → Type 0 where
+pub data GrowStep (t : Table) : Bol → Width → Name → Value → Table → Type 0 where
   zip : {w : Width} {a : Name} {v : Value} {t' : Table}
       → Zips t w a Name.Zero v t'
       → GrowStep t false w a v t'
@@ -77,7 +77,7 @@ pub data GrowStep (t : Table) : Bool → Width → Name → Value → Table → 
       → GrowStep t true w a v t'
 
 -- both halves of the lanes of u of the name a at the width v
-pub data Grows (s : Bool) : Width → Width → Name → Table → Value → Value → Table → Type 0 where
+pub data Grows (s : Bol) : Width → Width → Name → Table → Value → Value → Table → Type 0 where
   four : {u m v : Width} {a : Name} {p l h : Value} {t t₁ t₂ t₃ : Table}
       → GrowsFour u m v
       → GrowStep t s u a p t₁

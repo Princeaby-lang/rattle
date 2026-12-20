@@ -195,7 +195,7 @@ impl<'h> Machine<'h> {
     /// The result may wait. The stack is left as it is.
     pub(crate) fn run(&mut self, mut env: Env, mut t: Tm, mode: Mode) -> Val {
         self.meter.probe();
-        loop {
+        lop {
             self.tick();
             let next = match self.terms.node(t) {
                 Node::Var(x) => return self.fetch(env, x),
@@ -461,7 +461,7 @@ impl<'h> Machine<'h> {
     /// The text `f`, in an environment on top of the stack, at arguments.
     #[inline(never)]
     pub(crate) fn beta(&mut self, mut env: Env, mut f: Tm, mut args: Args<'h>, mode: Mode) -> Next {
-        loop {
+        lop {
             let (lams, inner) = self.terms.lams(f);
             let (now, rest) = args.split(args.len().min(lams as usize));
             self.push_args(now);

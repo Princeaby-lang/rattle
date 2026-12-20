@@ -10,7 +10,7 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use at_end, at_set_same, drop_at, 
 from Rattle.core.specs.Unsafe.Slot use filled
 from Rattle.alloc.crate.invariants.Vec {𝓁} use run_count
 use Rattle.alloc.crate.needs {𝓁} as needs
-from Rattle.alloc.crate.proofs.Vec.Slots use
+from Rattle.alloc.crate.profs.Vec.Slots use
     are_full, contents_filled, full_at, is_filled, run_after, run_append, run_around, run_empty,
     run_first, run_is, run_moved, run_same, run_set, run_split, runs
 from Rattle.alloc.specs.Lemmas.Clearing use clears_next, find_next
@@ -21,7 +21,7 @@ from RattleOwnership.References use MutValue, RefValue
 from native.List use
     drop, get_elem?, length, length-eq-zero_iff, lengths, replicate, set, take, take_left,
     take_of_length-le
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -88,21 +88,21 @@ vec-gap-drop_run-returns _ known = λ i outside. grind
 
 pub vec-gap-drop_run-clear-ends : needs.vec-gap-drop_run-clear-ends-goal
 vec-gap-drop_run-clear-ends _ known ends value is =
-    let now = known.loop-start in
+    let now = known.lop-start in
     let is_next = run_first now.slots now.start known.args.end value grind grind in
     let (index, at) = find_next now.invariant.3 value _ is_next in
     ends index value at
 
 pub vec-gap-drop_run-clear-allowed : needs.vec-gap-drop_run-clear-allowed-goal
 vec-gap-drop_run-clear-allowed _ known (value, is, panics) =
-    let now = known.loop-start in
+    let now = known.lop-start in
     let is_next = run_first now.slots now.start known.args.end value grind grind in
     let (index, at) = find_next now.invariant.3 value _ is_next in
     (index, value, at, panics)
 
-pub vec-gap-drop_run-loop-start-preserved : needs.vec-gap-drop_run-loop-start-preserved-goal
-vec-gap-drop_run-loop-start-preserved _ known =
-    let now = known.loop-start in
+pub vec-gap-drop_run-lop-start-preserved : needs.vec-gap-drop_run-lop-start-preserved-goal
+vec-gap-drop_run-lop-start-preserved _ known =
+    let now = known.lop-start in
     let end = known.args.end in
     let (value, at) = full_at now.slots now.start now.start end grind grind grind in
     let first = run_first now.slots now.start end value at grind in
@@ -285,26 +285,26 @@ vec-into_iter-impl-DoubleEndedIterator-for-IntoIter-T-A-next_back-returns _ know
 pub vec-removing-retained-tight-settled : needs.vec-removing-retained-tight-settled-goal
 vec-removing-retained-tight-settled _ _ _ _ = grind run_count
 
-pub vec-removing-retained-loose-settled : needs.vec-removing-retained-loose-settled-goal
-vec-removing-retained-loose-settled _ _ _ _ = grind run_count
+pub vec-removing-retained-lose-settled : needs.vec-removing-retained-lose-settled-goal
+vec-removing-retained-lose-settled _ _ _ _ = grind run_count
 
 pub vec-removing-retained_mut-tight-settled : needs.vec-removing-retained_mut-tight-settled-goal
 vec-removing-retained_mut-tight-settled _ _ _ _ = grind run_count
 
-pub vec-removing-retained_mut-loose-settled : needs.vec-removing-retained_mut-loose-settled-goal
-vec-removing-retained_mut-loose-settled _ _ _ _ = grind run_count
+pub vec-removing-retained_mut-lose-settled : needs.vec-removing-retained_mut-lose-settled-goal
+vec-removing-retained_mut-lose-settled _ _ _ _ = grind run_count
 
 pub vec-removing-deduped-tight-settled : needs.vec-removing-deduped-tight-settled-goal
 vec-removing-deduped-tight-settled _ _ _ _ = grind run_count
 
-pub vec-removing-deduped-loose-settled : needs.vec-removing-deduped-loose-settled-goal
-vec-removing-deduped-loose-settled _ _ _ _ = grind run_count
+pub vec-removing-deduped-lose-settled : needs.vec-removing-deduped-lose-settled-goal
+vec-removing-deduped-lose-settled _ _ _ _ = grind run_count
 
 pub vec-removing-deduped_by-tight-settled : needs.vec-removing-deduped_by-tight-settled-goal
 vec-removing-deduped_by-tight-settled _ _ _ _ = grind run_count
 
-pub vec-removing-deduped_by-loose-settled : needs.vec-removing-deduped_by-loose-settled-goal
-vec-removing-deduped_by-loose-settled _ _ _ _ = grind run_count
+pub vec-removing-deduped_by-lose-settled : needs.vec-removing-deduped_by-lose-settled-goal
+vec-removing-deduped_by-lose-settled _ _ _ _ = grind run_count
 
 mod _ {A : Type 0} (s : List (Option A)) (kept start end tail : ℕ) (x : A)
     (has_runs : HasRuns s kept start end tail) (apart : kept < start × start < end)
@@ -358,13 +358,13 @@ vec-gap-impl-Gap-T-A-settle_first-returns-clause-takes _ known =
     let dropped = is_dropped it.slots it.kept it.start it.end it.tail x grind grind grind in
     elim known.if-is_kept.branch [ inl way ↦ grind lengths | inr way ↦ grind lengths ]
 
-mod _ {State A : Type 0} (gives : State → RefValue A → Bool → State → Type 𝓁) (start : State)
+mod _ {State A : Type 0} (gives : State → RefValue A → Bol → State → Type 𝓁) (start : State)
     (elements : List A) where
   abbrev Leads : State → (front middle : List A) → Type 𝓁
   Leads state front middle =
       (later : List A) → Retains gives state middle later → Retains gives start elements (front ++ later)
 
-  one_settled : {state next : State} {front middle : List A} (x : A) (is_kept : Bool)
+  one_settled : {state next : State} {front middle : List A} (x : A) (is_kept : Bol)
       (new_front rest : List A)
       → Leads state front middle
       → gives state (record { now = x }) is_kept next
@@ -397,8 +397,8 @@ vec-removing-retained-tight-preserved g known =
         known.keep.ensures.value ahead grind,
       grind, grind append_assoc)
 
-pub vec-removing-retained-loose-init : needs.vec-removing-retained-loose-init-goal
-vec-removing-retained-loose-init g known =
+pub vec-removing-retained-lose-init : needs.vec-removing-retained-lose-init-goal
+vec-removing-retained-lose-init g known =
     let it = known.tight in
     let next = known.after-tight.gap in
     let stays = take_left it.gap.front it.gap.middle in
@@ -413,9 +413,9 @@ vec-removing-retained-loose-init g known =
       | inr way ↦ (grind, rw (way.keep-is, way.gap-is) it.invariant.1, grind, grind, grind)
     ]
 
-pub vec-removing-retained-loose-preserved : needs.vec-removing-retained-loose-preserved-goal
-vec-removing-retained-loose-preserved g known =
-    let it = known.loose in
+pub vec-removing-retained-lose-preserved : needs.vec-removing-retained-lose-preserved-goal
+vec-removing-retained-lose-preserved g known =
+    let it = known.lose in
     let x = known.first-2.result.now in
     let next = known.borrow-settle_first.new in
     let ahead : x ∷ next.middle ≡ it.gap.middle = grind in
@@ -430,7 +430,7 @@ vec-removing-retained-loose-preserved g known =
 pub vec-removing-retained-returns-clause-retains :
     needs.vec-removing-retained-returns-clause-retains-goal
 vec-removing-retained-returns-clause-retains g known =
-    let it = known.loose in
+    let it = known.lose in
     let none_left : it.gap.middle ≡ [] = (length-eq-zero_iff it.gap.middle).0 grind in
     let same : it.gap.front ++ [] ≡ known.close.result = grind append-nil in
     subst (Retains g.F-FnMut.post known.args.keep known.args.elements) same
@@ -440,19 +440,19 @@ vec-removing-retained-returns-clause-retains g known =
 pub vec-removing-retained-returns-clause-stayed :
     needs.vec-removing-retained-returns-clause-stayed-goal
 vec-removing-retained-returns-clause-stayed g known =
-    let it = known.loose in
+    let it = known.lose in
     let none_left : it.gap.middle ≡ [] = (length-eq-zero_iff it.gap.middle).0 grind in
     let same : it.gap.front ≡ known.close.result = grind append-nil in
     grind
 
-mod _ {State A : Type 0} (gives : State → MutValue A → Bool → State → Type 𝓁) (start : State)
+mod _ {State A : Type 0} (gives : State → MutValue A → Bol → State → Type 𝓁) (start : State)
     (elements : List A) where
   abbrev LeadsChanged : State → (front middle : List A) → Type 𝓁
   LeadsChanged state front middle =
       (later : List A) → RetainsChanged gives state middle later
       → RetainsChanged gives start elements (front ++ later)
 
-  one_changed : {state next : State} {front middle : List A} (x : MutValue A) (is_kept : Bool)
+  one_changed : {state next : State} {front middle : List A} (x : MutValue A) (is_kept : Bol)
       (new_front rest : List A)
       → LeadsChanged state front middle
       → gives state x is_kept next
@@ -474,8 +474,8 @@ vec-removing-retained_mut-tight-preserved g known =
       one_changed g.F-FnMut.post _ _ known.first_mut.result known.keep.result next.front next.middle
         known.tight.invariant.1 known.keep.ensures.value grind grind)
 
-pub vec-removing-retained_mut-loose-init : needs.vec-removing-retained_mut-loose-init-goal
-vec-removing-retained_mut-loose-init g known =
+pub vec-removing-retained_mut-lose-init : needs.vec-removing-retained_mut-lose-init-goal
+vec-removing-retained_mut-lose-init g known =
     let it = known.tight in
     let next = known.after-tight.gap in
     elim known.after-tight.branch [
@@ -486,17 +486,17 @@ vec-removing-retained_mut-loose-init g known =
       | inr way ↦ (grind lengths, rw (way.keep-is, way.gap-is) it.invariant.1)
     ]
 
-pub vec-removing-retained_mut-loose-preserved : needs.vec-removing-retained_mut-loose-preserved-goal
-vec-removing-retained_mut-loose-preserved g known =
+pub vec-removing-retained_mut-lose-preserved : needs.vec-removing-retained_mut-lose-preserved-goal
+vec-removing-retained_mut-lose-preserved g known =
     let next = known.borrow-settle_first.new in
     (grind lengths,
       one_changed g.F-FnMut.post _ _ known.first_mut-2.result known.keep-is_kept.result next.front next.middle
-        known.loose.invariant.1 known.keep-is_kept.ensures.value grind grind)
+        known.lose.invariant.1 known.keep-is_kept.ensures.value grind grind)
 
 pub vec-removing-retained_mut-returns-clause-retains :
     needs.vec-removing-retained_mut-returns-clause-retains-goal
 vec-removing-retained_mut-returns-clause-retains g known =
-    let it = known.loose in
+    let it = known.lose in
     let none_left : it.gap.middle ≡ [] = (length-eq-zero_iff it.gap.middle).0 grind in
     let same : it.gap.front ++ [] ≡ known.close.result = grind append-nil in
     subst (RetainsChanged g.F-FnMut.post known.args.keep known.args.elements) same
@@ -517,22 +517,22 @@ vec-editing-fill-returns-then-len-eq0 _ known = ([],
     known.end-slots ∙ (length-eq-zero_iff known.borrow-fill_in_bulk.new).0 grind,
     no_clones _ _ _ [] grind refl)
 
-pub vec-editing-fill-loop-index-init : needs.vec-editing-fill-loop-index-init-goal
-vec-editing-fill-loop-index-init _ known =
+pub vec-editing-fill-lop-index-init : needs.vec-editing-fill-lop-index-init-goal
+vec-editing-fill-lop-index-init _ known =
     let none = run_empty known.borrow-fill_in_bulk.new 0 0 omega in
     (grind, grind, grind, no_clones _ known.args.value 0 _ refl none)
 
-pub vec-editing-fill-loop-index-preserved :
-    needs.vec-editing-fill-loop-index-preserved-goal
-vec-editing-fill-loop-index-preserved _ known =
-    let it = known.loop-index in
+pub vec-editing-fill-lop-index-preserved :
+    needs.vec-editing-fill-lop-index-preserved-goal
+vec-editing-fill-lop-index-preserved _ known =
+    let it = known.lop-index in
     (grind, grind runs, grind runs,
       one_more _ known.args.value it.index known.index.result (run it.slots 0 it.index) _
         known.clone.result it.invariant.3 (inr known.clone.ensures.value) grind (grind runs))
 
 pub vec-editing-fill-returns : needs.vec-editing-fill-returns-goal
 vec-editing-fill-returns _ known =
-    let it = known.loop-index in
+    let it = known.lop-index in
     let new = known.args.slots.new in
     let len = length known.args.slots.old in
     let all : run it.slots 0 it.index ++ [ known.args.value ] ≡ run new 0 len = grind runs in

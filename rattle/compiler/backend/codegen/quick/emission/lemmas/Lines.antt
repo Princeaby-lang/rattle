@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from Rattle.flat_emission.specs.Internal use Call, function, line_of, scene
 from Rattle.flat_emission.specs.Lemmas.Processor use
-    HasEffect, Leads, Processor, ShownAt, granted, leads_by, leads_by_bump, leads_sooner, run_from
+    HasEffect, Leads, Processor, ShownAt, granted, leads_by, leads_by_bump, leads_soner, run_from
 from Rattle.flat_ir.specs.Operators use x86_floats
 from Rattle.flat_machine.specs.Internal.Selected use joined, moving_rsp, prologue
 from Rattle.flat_machine.specs.Lines use
@@ -29,13 +29,13 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use pos
 from RattleLemmas.Memory use allowed, can_read, load_bytes
 from RattleLemmas.Processor use IsWellFormed, at
-from RattleLemmas.Proofs.Memory use allowed_of_each
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Memory use allowed_of_each
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleLemmas.Widths use bytes, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
 from native.Nat use div-div-eq-div-mul, pow-succ'
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -136,7 +136,7 @@ mod _ (it : Call) where
 -- ## One line
 
 -- These always run, with one effect.
-abbrev pub always_runs : Line → Bool
+abbrev pub always_runs : Line → Bol
 always_runs (here _) = false
 always_runs (jump _) = false
 always_runs (branch _ _) = false
@@ -169,7 +169,7 @@ has_effect _ _ trap never _ = cc
 has_effect it i _ _ found = it.behaves.each i _ found tt
 
 pub runs_line :
-    (it : Call) {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0} {count : ℕ}
+    (it : Call) {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0} {count : ℕ}
     (i : ℕ) (line : Line) (core : Core) (cpu : Cpu Registers) (after : State)
     → always_runs line ≡ true
     → get_elem? it.lines i ≡ some line
@@ -208,7 +208,7 @@ loads_digits memory (suc count) kept bits small each =
 
 -- Memory has the image's bytes, and code may be read.
 pub runs_spread :
-    (it : Call) {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0} {count : ℕ}
+    (it : Call) {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0} {count : ℕ}
     (i : ℕ) (lane : Width) (register bits : ℕ) (core : Core) (cpu : Cpu Registers)
     → get_elem? it.lines i ≡ some (spreads lane register bits)
     → IsWellFormed core
@@ -243,7 +243,7 @@ runs_spread it {readable} {writable} i lane register bits core cpu found fits sh
       run_from (processor it) (spread_if_at lane register bits kept next) core cpu
         (at next (spread lane register bits given)) from fits shown (rw (may, has, same)) rest
 
-mod _ (it : Call) {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0} {count i : ℕ}
+mod _ (it : Call) {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0} {count i : ℕ}
     {core : Core} where
   pub leads_from_same : {j : ℕ}
       → i ≡ j
@@ -297,4 +297,4 @@ mod _ (it : Call) {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registe
       let next : i + 1 ≡ suc i = omega in
       leads_by_bump operator _ (it.behaves.address (suc i)) new_rsp writes
         (has_effect it i _ refl (head_is_at it i _ [] listed)) fits value
-        λ after bumped. leads_sooner omega (rw next at rest after bumped)
+        λ after bumped. leads_soner omega (rw next at rest after bumped)

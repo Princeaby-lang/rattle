@@ -13,7 +13,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U64);
@@ -25,7 +25,7 @@ const ROW_LENGTH: usize = 40;
 const MAIN: u64 = 1;
 
 fn main() {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     for is_changed in [false, true] {
         let crates = vec![Bodies::new(
             vec![storing(is_changed)],
@@ -34,7 +34,7 @@ fn main() {
         )];
         let library = Library::new(&crates, CompilationConfig::default());
         let main = ItemId::from_bits(MAIN);
-        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
         let source = optimized.functions()[0].source.as_ref();
         let function = &source.expect("it has a body").function;
         let is_rebuilt = builds_before_store(function.get().body);
@@ -42,7 +42,7 @@ fn main() {
     }
 }
 
-fn builds_before_store(body: Body<'_>) -> bool {
+fn builds_before_store(body: Body<'_>) -> bol {
     let mut has_built = false;
     for statement in body {
         if let Statement::Store(..) = statement {
@@ -54,7 +54,7 @@ fn builds_before_store(body: Body<'_>) -> bool {
 }
 
 /// Builds a row of its argument, loads a word, and stores the row.
-fn storing(is_changed: bool) -> Defined {
+fn storing(is_changed: bol) -> Defined {
     let mut terms = TermBuf::new();
     terms.push(&Term::FixedArray(WORD, ROW_LENGTH as u64));
 

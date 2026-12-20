@@ -16,7 +16,7 @@ while [ "$1" != -- ]; do
 done
 shift
 
-# Any other path could place a library where the search for axioms doesn't look.
+# Any other path could place a library where the search for axioms doesn't lok.
 for path in "$folder" "${layout[@]%%=*}"; do
   if [[ ! $path =~ ^[[:alnum:]_-]+(/[[:alnum:]_-]+)*$ ]]; then
     echo "$path: a library's folder has to be a relative path of letters, digits, - and _" >&2

@@ -10,29 +10,29 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Statement
 from RattleSpecializer.Code use Instruction, Listing, Op, Other, Store, blank, reads_a, reads_b
 from RattleSpecializer.Meaning use Written, variable
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- The numbers below `count` that pass the test, in order.
-abbrev pub select : (test : ℕ → Bool) (count : ℕ) → List ℕ
+abbrev pub select : (test : ℕ → Bol) (count : ℕ) → List ℕ
 select _ zero = []
 select test (suc last) = cond (test last) (select test last ++ [ last ]) (select test last)
 
 -- How many of them there are, which is the new number of `count` if that passes.
-abbrev pub rank : (test : ℕ → Bool) (count : ℕ) → ℕ
+abbrev pub rank : (test : ℕ → Bol) (count : ℕ) → ℕ
 rank _ zero = 0
 rank test (suc last) = cond (test last) (suc (rank test last)) (rank test last)
 
-abbrev pub is_storage : Op → Bool
+abbrev pub is_storage : Op → Bol
 is_storage Op.storage = true
 is_storage _ = false
 
-abbrev pub is_removable : Statement → Bool
+abbrev pub is_removable : Statement → Bol
 is_removable (Mir.assign _ (Mir.intrinsic (Mir.repeat _) _)) = true
 is_removable (Mir.assign _ (Mir.intrinsic (Mir.transmute _ _) _)) = true
 is_removable (Mir.assign _ (Mir.bit_cast _ _ _)) = true
@@ -42,11 +42,11 @@ is_removable _ = false
 
 -- What `mark` chose. Nothing is assumed of how.
 pub record Plan : Type 0 where
-  pub is_used : (position : ℕ) → Bool
-  pub is_read : (variable : ℕ) → Bool
-  -- The block or loop whose exit does the same as going on from just before this position.
+  pub is_used : (position : ℕ) → Bol
+  pub is_read : (variable : ℕ) → Bol
+  -- The block or lop whose exit does the same as going on from just before this position.
   pub next : (position : ℕ) → Option ℕ
-  -- The same, for an exit from a block or a loop, and for the end of a switch.
+  -- The same, for an exit from a block or a lop, and for the end of a switch.
   pub leads : (position : ℕ) → Option ℕ
 
 mod _ (store : Store) (listing : Listing) (plan : Plan) where
@@ -54,10 +54,10 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
   row position = get_or listing position blank
 
   -- Storage stays even if nothing uses it, and an end goes as its start does.
-  abbrev pub starts_kept : (position : ℕ) → Bool
+  abbrev pub starts_kept : (position : ℕ) → Bol
   starts_kept position = is_storage (row position).op || plan.is_used position
 
-  abbrev pub is_kept : (position : ℕ) → Bool
+  abbrev pub is_kept : (position : ℕ) → Bol
   is_kept position = starts_kept (cond (closes (row position).op) (row position).c position)
 
   abbrev pub renumbered : (value : ℕ) → ℕ
@@ -110,7 +110,7 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
   Suits here _ Op.call = Stays here
   Suits here _ Op.return = Stays here
   Suits here _ (Op.abort _) = Stays here
-  Suits here _ Op.loop = Stays here
+  Suits here _ Op.lop = Stays here
   Suits here _ Op.unreachable = (plan.next here ≡ none) × IfUsed here Unit (EndsDropped (suc here))
   Suits here _ Op.storage = plan.next here ≡ none
   Suits here it Op.exit =
@@ -126,7 +126,7 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
       (target : ℕ) × (plan.next here ≡ some target)
       × (plan.leads it.c ≡ some target)
       × ((target ≡ it.c) ⊎ (plan.next (suc here) ≡ some target))
-  Suits here it Op.end_loop = (plan.next here ≡ some it.c) × (plan.leads it.c ≡ some it.c)
+  Suits here it Op.end_lop = (plan.next here ≡ some it.c) × (plan.leads it.c ≡ some it.c)
   Suits here it Op.case =
       IsNoneOr (plan.next here) (plan.leads it.c)
       × IfUsed it.c Unit (
@@ -165,7 +165,7 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
 
   -- Where a kept `Get` may still read what a variable holds.
   pub record Liveness : Type 0 where
-    pub is_live : (position variable : ℕ) → Bool
+    pub is_live : (position variable : ℕ) → Bol
     pub is_read : (here number : ℕ) → is_live here number ≡ true → plan.is_read number ≡ true
     pub before : (here number : ℕ) → is_live (suc here) number ≡ true → is_live here number ≡ true
     pub gets : (here : ℕ)
@@ -176,8 +176,8 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
         → (row here).op ≡ Op.set
         → plan.is_used here ≡ false
         → is_live (suc here) (row here).c ≡ false
-    pub loops : (here number : ℕ)
-        → (row here).op ≡ Op.end_loop
+    pub lops : (here number : ℕ)
+        → (row here).op ≡ Op.end_lop
         → is_live (suc (row here).c) number ≡ true
         → is_live here number ≡ true
 

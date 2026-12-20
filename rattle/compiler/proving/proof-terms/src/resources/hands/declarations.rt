@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The goals of proofs by hand, and their place in the certificate.
+//! The goals of profs by hand, and their place in the certificate.
 
 use super::Hand;
 use crate::Role;
@@ -38,7 +38,7 @@ impl<'a> Builder<'a> {
         )
     }
 
-    /// Declares the claims and each goal. Gives the certificate's `hands` and `hand_proofs`.
+    /// Declares the claims and each goal. Gives the certificate's `hands` and `hand_profs`.
     pub(crate) fn declare_hands(
         &mut self,
         tables: Expr<'a>,
@@ -95,30 +95,30 @@ impl<'a> Builder<'a> {
         );
     }
 
-    /// Gives their proofs.
+    /// Gives their profs.
     pub(super) fn declare_hand_goals(&mut self, scene: Expr<'a>) -> Expr<'a> {
-        let (x, entry, mut proofs) = (self.exprs, self.exprs.the("entry"), Vec::new());
+        let (x, entry, mut profs) = (self.exprs, self.exprs.the("entry"), Vec::new());
         for hand in &self.resources.hands.all.clone() {
             if hand.site != self.openings.here() {
                 continue;
-            } else if let Some(proof) = hand.proof {
-                proofs.push(proof);
+            } else if let Some(prof) = hand.prof {
+                profs.push(prof);
                 continue;
             }
 
-            let (mut goal, mut proof) = (
-                x.call("HandLaw", &[scene, x.number(count(proofs.len()))]),
-                self.hand_proof(&hand.name),
+            let (mut goal, mut prof) = (
+                x.call("HandLaw", &[scene, x.number(count(profs.len()))]),
+                self.hand_prof(&hand.name),
             );
             if self.is_starred() {
                 goal = x.arrow(x.call("PassedScalars", &[entry]), goal);
-                proof = x.apply(proof, &[x.the("scalars")]);
+                prof = x.apply(prof, &[x.the("scalars")]);
             }
             self.declare_hand_goal(&hand.name, goal);
             self.declare_views(hand, x.call("Handed", &[scene]));
-            proofs.push(proof);
+            profs.push(prof);
         }
-        x.nested(&proofs, x.unit())
+        x.nested(&profs, x.unit())
     }
 
     fn declare_views(&mut self, hand: &Hand<'a>, handed_type: Expr<'a>) {
@@ -191,14 +191,14 @@ impl<'a> Builder<'a> {
         self.declare_at_entry(self.written_name(suffix), Role::Abbreviation, ty, body);
     }
 
-    /// Of every proof that the author writes in the logic.
+    /// Of every prof that the author writes in the logic.
     pub(crate) fn hand_names(&self) -> Vec<String> {
         let mut names: Vec<String> = self
             .resources
             .hands
             .all
             .iter()
-            .filter(|it| it.proof.is_none())
+            .filter(|it| it.prof.is_none())
             .map(|it| it.name.clone())
             .collect();
         names.extend(self.resources.starred_calls.names());
@@ -214,12 +214,12 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// Makes a definition under the entry also take the author's proofs.
-    pub(crate) fn over_hand_proofs(
+    /// Makes a definition under the entry also take the author's profs.
+    pub(crate) fn over_hand_profs(
         &self,
         mut ty: Expr<'a>,
         mut body: Expr<'a>,
-        is_closed: bool,
+        is_closed: bol,
     ) -> (Expr<'a>, Expr<'a>) {
         let x = self.exprs;
         if self.is_starred() && !is_closed {
@@ -231,12 +231,12 @@ impl<'a> Builder<'a> {
             body = x.function(&["scalars"], body);
         }
         for hand in self.own_hand_names().iter().rev() {
-            let (proof, goal) = (
-                x.common(&format!("{hand}-proof")),
+            let (prof, goal) = (
+                x.common(&format!("{hand}-prof")),
                 x.apply(self.cite(&format!("{hand}-goal")), &[x.the("entry")]),
             );
             ty = x.pi(
-                proof,
+                prof,
                 if is_closed {
                     self.at_any_entry(goal)
                 } else {
@@ -244,16 +244,16 @@ impl<'a> Builder<'a> {
                 },
                 ty,
             );
-            body = x.lambda(proof, body);
+            body = x.lambda(prof, body);
         }
         (ty, body)
     }
 
-    /// The variables that `over_hand_proofs` binds.
-    pub(crate) fn hand_proofs_given(&self) -> Vec<Expr<'a>> {
+    /// The variables that `over_hand_profs` binds.
+    pub(crate) fn hand_profs_given(&self) -> Vec<Expr<'a>> {
         let mut all = Vec::new();
         for hand in &self.own_hand_names() {
-            all.push(self.exprs.the(&format!("{hand}-proof")));
+            all.push(self.exprs.the(&format!("{hand}-prof")));
         }
         if self.is_starred() {
             all.push(self.exprs.the("scalars"));
@@ -261,13 +261,13 @@ impl<'a> Builder<'a> {
         all
     }
 
-    pub(crate) fn hand_proofs_here(&self) -> Vec<Expr<'a>> {
+    pub(crate) fn hand_profs_here(&self) -> Vec<Expr<'a>> {
         let x = self.exprs;
         self.own_hand_names()
             .iter()
             .map(|hand| {
                 x.apply(
-                    x.the(&format!("{hand}-proof")),
+                    x.the(&format!("{hand}-prof")),
                     &[x.library("these_builtins"), x.the("entry")],
                 )
             })

@@ -34,7 +34,7 @@ use limits::CompilationConfig;
 use mir::PackedFunction;
 use mir_library::Bodies;
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 pub use shelves::Shelved;
 pub use specializer::{DEFAULT_FUEL, Policy};
 use specializer::{Library, Shelf};
@@ -57,11 +57,11 @@ pub fn compile(
     config: Config,
     limits: CompilationConfig,
     workers: &mut Vec<o3_worker::Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     if let Some(optimizer) = config.optimizer() {
-        let crate_id = ItemId::root(crate_name);
-        return optimize::compile(crate_id, crates, optimizer.budget, limits, workers, pool);
+        let crate_id = ItemId::rot(crate_name);
+        return optimize::compile(crate_id, crates, optimizer.budget, limits, workers, pol);
     }
 
     let (own, below) = crates.split_first().ok_or(BuildError::NoMain)?;
@@ -70,7 +70,7 @@ pub fn compile(
         // With no fuel, the baseline generator compiles every function.
         Generator::Baseline | Generator::Optimizing => Policy::with_exposed(0),
     };
-    specialize(crate_name, own, below, policy, limits, pool)
+    specialize(crate_name, own, below, policy, limits, pol)
 }
 
 /// `below` has what each crate under this one exports.
@@ -80,7 +80,7 @@ pub fn specialize<'a>(
     below: &'a [Bodies],
     policy: Policy,
     limits: CompilationConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     specialize_crate(
         crate_name,
@@ -89,7 +89,7 @@ pub fn specialize<'a>(
         policy,
         limits,
         Afterward::Exits,
-        pool,
+        pol,
     )
 }
 
@@ -108,13 +108,13 @@ pub fn specialize_crate<'a>(
     policy: Policy,
     limits: CompilationConfig,
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     let own_shelf = shelves::of_one(&*own);
     let lower_shelf = shelves::below(vec![&*own], &*below);
     let foreign = foreign_functions(own.foreign().to_vec(), &*below);
     compile_shelves(
-        ItemId::root(crate_name),
+        ItemId::rot(crate_name),
         &own_shelf,
         &lower_shelf,
         &foreign,
@@ -123,7 +123,7 @@ pub fn specialize_crate<'a>(
         policy,
         limits,
         afterward,
-        pool,
+        pol,
     )
 }
 
@@ -134,19 +134,19 @@ pub fn specialize_program<'a>(
     below: &'a [Bodies],
     policy: Policy,
     limits: CompilationConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     let afterward = Afterward::Exits;
     compile_from(
         Scope::Program,
         None,
         main_crate,
-        Shelved::new(own, pool),
+        Shelved::new(own, pol),
         below,
         policy,
         limits,
         afterward,
-        pool,
+        pol,
     )
 }
 
@@ -160,11 +160,11 @@ pub fn compile_reached<'a>(
     policy: Policy,
     limits: CompilationConfig,
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
-    let shelved = Shelved::new(own, pool);
+    let shelved = Shelved::new(own, pol);
     compile_shelved(
-        main_crate, imported, shelved, below, policy, limits, afterward, pool,
+        main_crate, imported, shelved, below, policy, limits, afterward, pol,
     )
 }
 
@@ -177,9 +177,9 @@ pub fn compile_shelved<'a>(
     policy: Policy,
     limits: CompilationConfig,
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
-    imported.insert(ItemId::root(main_crate).child("main"));
+    imported.insert(ItemId::rot(main_crate).child("main"));
     compile_from(
         Scope::Program,
         Some(imported),
@@ -189,7 +189,7 @@ pub fn compile_shelved<'a>(
         policy,
         limits,
         afterward,
-        pool,
+        pol,
     )
 }
 
@@ -202,7 +202,7 @@ fn compile_from<'a>(
     policy: Policy,
     limits: CompilationConfig,
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     if let Some(entries) = &mut entries {
         entries.extend(own.linked.iter().copied());
@@ -210,7 +210,7 @@ fn compile_from<'a>(
     let lower_shelf = shelves::below(own.crates.iter().collect(), &*below);
     let foreign = foreign_functions(foreign_functions(Vec::new(), own.crates), &*below);
     let compiled = compile_shelves(
-        ItemId::root(main_crate),
+        ItemId::rot(main_crate),
         &own.shelf,
         &lower_shelf,
         &foreign,
@@ -219,11 +219,11 @@ fn compile_from<'a>(
         policy,
         limits,
         afterward,
-        pool,
+        pol,
     );
 
     if let Afterward::Exits = afterward {
-        parallel::leave(pool, vec![own]);
+        parallel::leave(pol, vec![own]);
     }
     compiled
 }
@@ -265,7 +265,7 @@ enum Scope {
     Program,
 }
 
-fn roots(library: &Library<'_, '_>, scope: Scope, entries: Option<&HashSet<ItemId>>) -> Vec<ItemId>
+fn rots(library: &Library<'_, '_>, scope: Scope, entries: Option<&HashSet<ItemId>>) -> Vec<ItemId>
     ensures { AllAre (IsOwn library.now) result }
 {
     if let Scope::Crate = scope {
@@ -282,7 +282,7 @@ fn roots(library: &Library<'_, '_>, scope: Scope, entries: Option<&HashSet<ItemI
     ids
 }
 
-fn is_entry(library: &Library<'_, '_>, id: ItemId, entries: Option<&HashSet<ItemId>>) -> bool {
+fn is_entry(library: &Library<'_, '_>, id: ItemId, entries: Option<&HashSet<ItemId>>) -> bol {
     match entries {
         Some(entries) => entries.contains(&id),
         None => library.own_function(id).is_some_and(|it| !it.is_generic),
@@ -317,19 +317,19 @@ fn compile_shelves<'s, 'a>(
     policy: Policy,
     limits: CompilationConfig,
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     let library = Library::new(own, vec![below], limits);
     if let Some(id) = library.clash().or(foreign_clash(&library, foreign)) {
         return Err(BuildError::SameId(id));
     }
-    let ids = roots(&library, scope, entries);
+    let ids = rots(&library, scope, entries);
     let goal = Goal {
         crate_id,
         scope,
         afterward,
     };
-    let mut compiled = tries::compile(goal, &library, &ids, policy, pool)?;
+    let mut compiled = tries::compile(goal, &library, &ids, policy, pol)?;
     compiled.object = linking::with_foreign(compiled.object, foreign);
     Ok(compiled)
 }

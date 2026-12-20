@@ -30,13 +30,13 @@ impl PartialOrd for Job {
 }
 
 impl PartialEq<u32> for Job {
-    fn eq(&self, id: &u32) -> bool {
+    fn eq(&self, id: &u32) -> bol {
         self.id == *id
     }
 }
 
 impl PartialEq<Job> for u64 {
-    fn eq(&self, job: &Job) -> bool {
+    fn eq(&self, job: &Job) -> bol {
         *self == job.cost as u64
     }
 }
@@ -50,12 +50,12 @@ enum Tree {
 struct Padded<T, const N: usize>(T);
 
 impl<T: PartialEq, const N: usize, const M: usize> PartialEq<Padded<T, M>> for Padded<T, N> {
-    fn eq(&self, other: &Padded<T, M>) -> bool {
+    fn eq(&self, other: &Padded<T, M>) -> bol {
         self.0 == other.0
     }
 }
 
-fn across<A: PartialEq<B>, B>(one: A, other: B) -> bool {
+fn across<A: PartialEq<B>, B>(one: A, other: B) -> bol {
     one == other
 }
 
@@ -67,14 +67,14 @@ mod tightened {
 }
 
 /// Neither has a bound on `T` itself.
-fn are_equal<T>(first: T, second: T) -> bool
+fn are_equal<T>(first: T, second: T) -> bol
 where
     for<'a> &'a T: PartialEq,
 {
     &first == &second
 }
 
-fn is_before<'a, T, U>(first: &'a T, second: &'a U) -> bool
+fn is_before<'a, T, U>(first: &'a T, second: &'a U) -> bol
 where
     &'a T: PartialOrd<&'a U>,
 {
@@ -85,7 +85,7 @@ where
 struct Level<T>(T);
 
 impl<T> PartialEq<&Box<Level<T>>> for &Level<T> {
-    fn eq(&self, _: &&Box<Level<T>>) -> bool {
+    fn eq(&self, _: &&Box<Level<T>>) -> bol {
         false
     }
 }

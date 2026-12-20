@@ -12,7 +12,7 @@ from Rattle.std.specs.Collections.Nodes.Sides use back, front
 from Rattle.std.specs.Collections.Sifting {𝓁} use Keeper, Sifts
 from RattleOwnership.References use RefValue
 from native.List use drop, length, set, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use Lift
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -22,7 +22,7 @@ mod _ {State K V : Type 0} (gives : Keeper State K V) where
   SoFar start all kept rest now =
       (done : List (K × V)) × (all ≡ done ++ rest) × Sifts gives start done kept now
 
-  kept_then : (is_kept : Bool) (entry : K × V) (kept some more : List (K × V))
+  kept_then : (is_kept : Bol) (entry : K × V) (kept some more : List (K × V))
       → kept ≡ cond is_kept (entry ∷ some) some
       → kept ++ more ≡ cond is_kept (entry ∷ some ++ more) (some ++ more)
   kept_then true _ _ _ more is = ap (λ it. it ++ more) is
@@ -58,7 +58,7 @@ mod _ {State K V : Type 0} (gives : Keeper State K V) where
           (joined start now next done kept part left sifts then))
 
   pub then_one : {start now next : State} {all kept rest : List (K × V)}
-      (old : K × V) (value : V) (is_kept : Bool) (new_kept more : List (K × V))
+      (old : K × V) (value : V) (is_kept : Bol) (new_kept more : List (K × V))
       → SoFar start all kept rest now
       → gives now (record { now = old.0 }, record { old = old.1; new = value }) is_kept next
       → rest ≡ old ∷ more
@@ -181,10 +181,10 @@ mod _ {K V : Type 0} where
       (ap (λ it. first.all ++ entry ∷ it) both.0, both.1)
 
 mod _ {State K V : Type 0} (gives : Keeper State K V) where
-  -- The loop of an inner node visits a child, and then the entry after it.
+  -- The lop of an inner node visits a child, and then the entry after it.
   pub visits : {start now middle next : State} {all left : List (K × V)}
       (i : ℕ) (entries : List (K × V)) (children : List (Node K V)) (child : Node K V) (own : K × V)
-      (value : V) (is_kept : Bool)
+      (value : V) (is_kept : Bol)
       → SoFar gives start all (front i entries children) (back i entries children) now
       → HasAt children i child
       → HasAt entries i own
@@ -199,9 +199,9 @@ mod _ {State K V : Type 0} (gives : Keeper State K V) where
         gave refl refl
 
 -- A set's keys fare as a vector's elements do, if the map's closure holds the set's.
-mod _ {Outer State K : Type 0} (test : State → RefValue K → Bool → State → Type 𝓁)
+mod _ {Outer State K : Type 0} (test : State → RefValue K → Bol → State → Type 𝓁)
     (inner : Outer → State) where
-  key_kept : (is_kept : Bool) (key : K) (kept some : List (K × Unit {0}))
+  key_kept : (is_kept : Bol) (key : K) (kept some : List (K × Unit {0}))
       → kept ≡ cond is_kept ((key, tt) ∷ some) some
       → keys kept ≡ cond is_kept (key ∷ keys some) (keys some)
   key_kept true _ _ _ is = ap keys is

@@ -32,7 +32,7 @@ impl Subst {
 const MOST: usize = 1 << 22;
 
 enum Cof {
-    Known(bool),
+    Known(bol),
     Var(Atom),
     Sym(SymId),
     Eq(Val, Val),
@@ -46,7 +46,7 @@ struct Clause {
     /// in the order of the variables
     map: Vec<(Atom, Val)>,
     /// some variable goes to a variable
-    linked: bool,
+    linked: bol,
     symbols: Vec<SymId>,
     seen: Set<Val>,
 }
@@ -71,7 +71,7 @@ impl Clause {
     }
 
     /// False if the clause has become inconsistent.
-    fn equate(&mut self, r: Val, s: Val) -> bool {
+    fn equate(&mut self, r: Val, s: Val) -> bol {
         let (r, s) = (self.dim(r), self.dim(s));
         let (to, from) = if r.payload() < s.payload() {
             (r, s)
@@ -106,7 +106,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    pub fn is_cof(&self, v: Val) -> bool {
+    pub fn is_cof(&self, v: Val) -> bol {
         match v.as_imm() {
             Some((imm, _)) => matches!(imm, Imm::Top | Imm::Bot | Imm::CofVar | Imm::Symbol),
             None => matches!(
@@ -210,7 +210,7 @@ impl<'h> Machine<'h> {
         image
     }
 
-    fn true_in(&mut self, c: Val, clause: &Clause, known: &mut Map<Val, bool>) -> bool {
+    fn true_in(&mut self, c: Val, clause: &Clause, known: &mut Map<Val, bol>) -> bol {
         self.meter.probe();
         self.tick();
         match self.cof_view(c) {
@@ -325,13 +325,13 @@ impl<'h> Machine<'h> {
         (symbols.into_iter()).fold(all, |all, p| self.cof_and(all, Val::imm(Imm::Symbol, p.0)))
     }
 
-    pub fn entails(&mut self, a: Val, b: Val) -> bool {
+    pub fn entails(&mut self, a: Val, b: Val) -> bol {
         a == b || self.clauses(a).all(|s| self.holds_under(b, s))
     }
 
     /// Whether `s` makes the cofibration ⊤. It is read as a tree, with nothing made; the first long reading, and all
-    /// after one that took four times as many formers as there are, go by substitution, which remembers shared parts.
-    pub(crate) fn holds_under(&mut self, c: Val, s: Subst) -> bool {
+    /// after one that tok four times as many formers as there are, go by substitution, which remembers shared parts.
+    pub(crate) fn holds_under(&mut self, c: Val, s: Subst) -> bol {
         let known = self.conv.clauses.get(c, Val::STAR);
         let mut left = known.map_or(256, |most| (most.0 >> 1) as u32);
         if let Some(holds) = self.read_under(c, s, &mut left) {
@@ -359,9 +359,9 @@ impl<'h> Machine<'h> {
         (seen.len() as u64).min(1 << 29)
     }
 
-    fn read_under(&mut self, mut c: Val, s: Subst, left: &mut u32) -> Option<bool> {
+    fn read_under(&mut self, mut c: Val, s: Subst, left: &mut u32) -> Option<bol> {
         self.meter.probe();
-        loop {
+        lop {
             self.tick();
             let (a, b) = match self.cof_view(c) {
                 Cof::Eq(r, to) => return Some(self.subst_atom(r, s) == self.subst_atom(to, s)),
@@ -382,7 +382,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    pub fn equivalent(&mut self, a: Val, b: Val) -> bool {
+    pub fn equivalent(&mut self, a: Val, b: Val) -> bol {
         self.entails(a, b) && self.entails(b, a)
     }
 

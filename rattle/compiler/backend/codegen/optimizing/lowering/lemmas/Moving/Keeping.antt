@@ -21,7 +21,7 @@ from Rattle.o3_tracking.specs.Homes use
     seen_at, spot_of, uses
 from Rattle.o3_tracking.specs.Known use
     IsInCallers, IsSettled, Known, Run, Scope, base, covers, is_home_of, is_read_at, is_spot_of,
-    room_of, size_of, this, types
+    rom_of, size_of, this, types
 from Rattle.o3_tracking.specs.Operands use home_byte
 from Rattle.o3_tracking.specs.Statements use ground_at
 from Rattle.to_mid.specs.Internal.Locals use at_base
@@ -40,15 +40,15 @@ from Rattle.x64_refinement.specs.Convention use padded
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Return use in_padded
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use any_found, by_test
+from RattleFunction.Profs.Blocks use any_found, by_test
 from RattleIntegers.Integer use pos
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, overlap, range
 from RattleLanguage.Options use is_some
 from RattleLemmas.Memory use can_write
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -101,7 +101,7 @@ pub own_home : (it : Run) (builder : Builder) (home : Home) (planned : Homes.Hom
 own_home _ _ _ _ _ (inl own) = own
 own_home it _ _ planned is_plain (inr (start, _, shared)) = absurd (by_base start.base _ _ shared)
   where
-    by_base : (own : Base) (offset room : ℕ) → ¬ (IsSharedAt it planned own offset room)
+    by_base : (own : Base) (offset rom : ℕ) → ¬ (IsSharedAt it planned own offset rom)
     by_base Base.Area _ _ (is_it, _) = cc only (rw is_it at is_plain)
     by_base (Base.Reg _) _ _ (_, inl is_it, _) = cc only (rw is_it at is_plain)
     by_base (Base.Reg _) _ _ (_, inr is_it, _) = cc only (rw is_it at is_plain)
@@ -148,8 +148,8 @@ written_at it _ _ planned at written (inr (first, same, shared)) is_memory =
     let is_first : at ≡ first = cc only (same, is_memory) in
     rw is_first (by_base first.base _ _ shared)
   where
-    by_base : (own : Base) (offset room : ℕ)
-        → IsSharedAt it planned own offset room
+    by_base : (own : Base) (offset rom : ℕ)
+        → IsSharedAt it planned own offset rom
         → IsWrittenAt it planned (origin it own + offset)
     by_base Base.Area _ _ (is_it, _) = absurd (false≢true (sym (rw is_it at written)))
     by_base (Base.Reg _) _ _ (_, inl is_it, _) = absurd (false≢true (sym (rw is_it at written)))
@@ -241,8 +241,8 @@ mod _ (pass : Lowering) (ready : IsReady pass) (it : Run) (graph : Graph)
       (address : Addr)
       → home.source ≡ Source.Memory address
       → ((is_in_area address ≡ true)
-          × ((base it ≤ start) × (start + room_of it local ≤ base it + scope.depth)))
-        ⊎ ((is_in_area address ≡ false) × IsInCallers it start (room_of it local))
+          × ((base it ≤ start) × (start + rom_of it local ≤ base it + scope.depth)))
+        ⊎ ((is_in_area address ≡ false) × IsInCallers it start (rom_of it local))
 
   abbrev pub StartsAt : Home → (start : ℕ) → Type 0
   StartsAt home start =
@@ -298,7 +298,7 @@ mod _ (pass : Lowering) (ready : IsReady pass) (it : Run) (graph : Graph)
     starts_in_area is_low _ _ _ = ap some (omega only is_low)
 
     lies_in_area :
-        offset + room_of it local ≤ scope.depth → LiesAt local (held Base.Area) (base it + offset)
+        offset + rom_of it local ≤ scope.depth → LiesAt local (held Base.Area) (base it + offset)
     lies_in_area is_taken _ same = inl (cc only same, omega only is_taken)
 
     kept_in_area : it.plan.home local ≡ in_area offset → IsKept local (held Base.Area)
@@ -671,8 +671,8 @@ mod _ (pass : Lowering) (ready : IsReady pass) (it : Run) (graph : Graph)
       ];
     }
       where
-        is_not_used : (own : Base) (at room : ℕ)
-            → IsSharedAt it (it.plan.home local) own at room
+        is_not_used : (own : Base) (at rom : ℕ)
+            → IsSharedAt it (it.plan.home local) own at rom
             → (register : ℕ) → it.plan.is_pinned register ≡ false
             → mentions (at_base own 0) register ≡ false
         is_not_used Base.Area _ _ _ _ _ = refl

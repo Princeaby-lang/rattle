@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Programs that read to the eye as a proof of `Empty` and say something else, because they hold a
+//! Programs that read to the eye as a prof of `Empty` and say something else, because they hold a
 //! character that cannot be seen, or that is drawn out of its place. Each must be refused at that
 //! character with nothing admitted.
 //!
@@ -44,31 +44,31 @@ fn stops_at(checked: &Checked, src: &str, hidden: char) {
     assert!(checked.decls.is_empty(), "{:?}", checked.decls);
 }
 
-/// `·` stands for the hidden character: the second `Empty` is another name, and is `Bool`.
+/// `·` stands for the hidden character: the second `Empty` is another name, and is `Bol`.
 const SECOND_EMPTY: &str = "\
 data Empty : Type 0 where
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 abbrev Empty· : Type 0
-Empty· = Bool
+Empty· = Bol
 
 abbrev bad : Empty·
 bad = true
 ";
 
-/// Here the blanks inside `Bool·→·Empty` are the hidden character, so the three words are one name.
+/// Here the blanks inside `Bol·→·Empty` are the hidden character, so the three words are one name.
 const ONE_NAME: &str = "\
 data Empty : Type 0 where
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev Bool·→·Empty : Type 0
-Bool·→·Empty = Bool
+abbrev Bol·→·Empty : Type 0
+Bol·→·Empty = Bol
 
-abbrev bad : Bool·→·Empty
+abbrev bad : Bol·→·Empty
 bad = true
 ";
 
@@ -111,18 +111,18 @@ fn three_words_joined_by_blanks_that_are_not_white_space_are_refused() {
 }
 
 /// Two right-to-left letters, and no control character. A display draws the last line but one as
-/// `abbrev bad : \u{5D1} -- \u{5D0}`, with the type and the comment in each other's place: a proof of `Empty`.
+/// `abbrev bad : \u{5D1} -- \u{5D0}`, with the type and the comment in each other's place: a prof of `Empty`.
 #[test]
 fn right_to_left_letters_that_swap_a_type_and_a_comment_are_refused() {
     antt_terms::with_large_stack(|stack| {
         let src = "\
 data Empty : Type 0 where
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 abbrev \u{5D0} : Type 0
-\u{5D0} = Bool
+\u{5D0} = Bol
 
 abbrev \u{5D1} : Type 0
 \u{5D1} = Empty
@@ -150,8 +150,8 @@ fn what_the_eye_reads_is_rejected() {
         let src = "\
 data Empty : Type 0 where
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 abbrev bad : Empty
 bad = true
@@ -163,7 +163,7 @@ bad = true
     });
 }
 
-/// The same across an import: `Thm` imports `Empty·` (which is `Bool`) from `Base` and declares an
+/// The same across an import: `Thm` imports `Empty·` (which is `Bol`) from `Base` and declares an
 /// `Empty` of its own. Both modules are refused, a clean module that imports `Base` gets nothing
 /// from it, and a module NAME that holds the character is no module name.
 #[test]
@@ -177,12 +177,12 @@ fn a_hidden_character_does_not_cross_an_import() {
         let write = |name: &str, text: &str| common::write(dir.join(name), text).expect("write");
         write("antt-project.json", r#"{ "name": "t" }"#);
         let base = put(
-            "pub data Bool : Type 0 where\n  true false : Bool\n\nabbrev pub Empty· : Type 0\nEmpty· = Bool\n",
+            "pub data Bol : Type 0 where\n  true false : Bol\n\nabbrev pub Empty· : Type 0\nEmpty· = Bol\n",
         );
         let thm = put(
             "from t.Base use true, Empty·\n\npub data Empty : Type 0 where\n\nabbrev pub bad : Empty·\nbad = true\n",
         );
-        let user = "from t.Base use Bool, true\n\nabbrev pub u : Bool\nu = true\n";
+        let user = "from t.Base use Bol, true\n\nabbrev pub u : Bol\nu = true\n";
         write("src/Base.antt", &base);
         write("src/Thm.antt", &thm);
         write("src/User.antt", user);
@@ -211,23 +211,23 @@ fn a_hidden_character_does_not_cross_an_import() {
     });
 }
 
-/// A library that looks checked and holds an unchecked file. `src/` shows two modules, `Two.antt` and
+/// A library that loks checked and holds an unchecked file. `src/` shows two modules, `Two.antt` and
 /// `Thm.antt`; the second's name ends in a zero-width space, so it is no `.antt` file and the walk
 /// that lists a library's modules would pass over it. `antt check <directory>` must not say that
 /// the library is accepted: it fails, names the file with the hidden character written out, and
 /// does not check the library.
 #[test]
-fn a_file_that_only_looks_like_a_module_fails_the_librarys_check() {
-    let root = std::env::temp_dir().join(format!("antt-hidden-file-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).unwrap();
-    let write = |rel: &str, text: &str| common::write(root.join(rel), text).unwrap();
+fn a_file_that_only_loks_like_a_module_fails_the_librarys_check() {
+    let rot = std::env::temp_dir().join(format!("antt-hidden-file-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).unwrap();
+    let write = |rel: &str, text: &str| common::write(rot.join(rel), text).unwrap();
     write("antt-project.json", r#"{"name":"l"}"#);
     write("src/Two.antt", "data Two : Type 0 where\n  ff tt : Two\n");
     let check = || {
         std::process::Command::new(common::antt_program())
             .args(["check", "--no-cache"])
-            .arg(&root)
+            .arg(&rot)
             .output()
             .unwrap()
     };
@@ -250,8 +250,8 @@ fn a_file_that_only_looks_like_a_module_fails_the_librarys_check() {
         "the character itself is printed: {said:?}"
     );
     // named on the command line, the file is not checked as whatever its extension makes it, with
-    // a verdict that reads as `Thm.antt`'s; nor is it looked into by any other command
-    let hidden = root.join("src/Thm.antt\u{200b}");
+    // a verdict that reads as `Thm.antt`'s; nor is it loked into by any other command
+    let hidden = rot.join("src/Thm.antt\u{200b}");
     let hidden = hidden.to_str().unwrap();
     let place = format!("{hidden}:1:1");
     for args in [
@@ -284,5 +284,5 @@ fn a_file_that_only_looks_like_a_module_fails_the_librarys_check() {
         assert_eq!(out.status.code(), Some(2), "{said}");
         assert!(said.contains("is not UTF-8"), "{said}");
     }
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
 }

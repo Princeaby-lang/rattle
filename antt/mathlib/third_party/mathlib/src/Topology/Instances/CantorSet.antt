@@ -65,16 +65,16 @@ from mathlib.Prelude.Analysis use
     NonUnitalSeminormedRing-to_seminormed_add_comm_group, Real-decidable_le, Real-field,
     Real-has_nat_cast, Real-normed_add_comm_group, ℝ, ℝ#, 𝟘ℝ, 𝟙ℝ
 from mathlib.Prelude.Base use
-    #', Bool, El, Fin, ap, ap₂, by_em, dec, enc, false, fun_ext, fun_ext⁻, in_all, in_and, in_eq,
+    #', Bol, El, Fin, ap, ap₂, by_em, dec, enc, false, fun_ext, fun_ext⁻, in_all, in_and, in_eq,
     in_ex, in_left, in_right, logic, obtain, or_elim, or_inl, or_inr, refl, suc, suppose_not, sym,
     true, zero, ℕ, ∀ᵖ, ∃ᵖ, 𝟘, 𝟙, -◌, ↥◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌⁻¹, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌,
     ◌∪◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    Antitone, Bijective, Bool-finite, ChainCompletePartialOrder-to_partial_order,
+    Antitone, Bijective, Bol-finite, ChainCompletePartialOrder-to_partial_order,
     Equiv-equiv_like-coe, LinearOrder-to_partial_order, SemilatticeInf-to_partial_order, Set, cond,
     ite-eq_left, ite-eq_right, ne_of_gt, set_of, if◌then◌else◌, ⋂◌, ◌''◌, ◌⊆◌
 from mathlib.Prelude.Topology use
-    Bool-discrete_topology, Bool-topological_space, Continuous, Fin-topological_space, IsClosed,
+    Bol-discrete_topology, Bol-topological_space, Continuous, Fin-topological_space, IsClosed,
     IsCompact
 from mathlib.Solve.Omega use nat_arith
 from mathlib.SolverAdapter.Clearing use field_simp
@@ -204,7 +204,7 @@ mod Tendsto where
   pub from mathlib.Analysis.SpecificLimits.Normed.Tendsto use pow-at_top-nhds-zero_of_abs-lt-one
   pub from mathlib.Topology.Algebra.Group.ContinuousDiv.Tendsto use sub-nhds-zero_iff
   pub from mathlib.Topology.Algebra.Group.Defs.Tendsto use neg
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Order.Basic.Tendsto use of_Tendsto_of_Tendsto_of_le_of_le
 
 mod Units where
@@ -496,8 +496,8 @@ cantor_sequence-mem-cantor_set hx (suc n') =
 -- `pre_cantor_set n` into two parts.
 -- Given `x ∈ cantor_set`, the point `x` lies in one of the intervals of `pre_cantor_set n`.
 -- This function tracks which of the two intervals in `pre_cantor_set (n + 1)`
--- contains `x` at each step, producing the corresponding path as a stream of booleans.
-unfoldable pub cantor_to_binary : (x : ℝ) → Stream' Bool
+-- contains `x` at each step, producing the corresponding path as a stream of boleans.
+unfoldable pub cantor_to_binary : (x : ℝ) → Stream' Bol
 cantor_to_binary x =
     Stream'.map (λ x. if x ∈ᵖ Set.Icc 𝟘ℝ (𝟙 / # 3) then false else true) (cantor_sequence x)
 
@@ -506,16 +506,16 @@ cantor_to_binary x =
 unfoldable pub cantor_to_ternary : (x : ℝ) → Stream' (Fin 3)
 cantor_to_ternary x = Stream'.map (λ x. cond x (#' 2) (#' 0)) (cantor_to_binary x)
 
-pub of_digits-Bool_to_Fin-three-mem-cantor_set :
-    (f : ℕ → Bool) → Real.of_digits {b = 3} (λ i. cond (f i) (#' 2) (#' 0)) ∈ cantor_set
-of_digits-Bool_to_Fin-three-mem-cantor_set f =
+pub of_digits-Bol_to_Fin-three-mem-cantor_set :
+    (f : ℕ → Bol) → Real.of_digits {b = 3} (λ i. cond (f i) (#' 2) (#' 0)) ∈ cantor_set
+of_digits-Bol_to_Fin-three-mem-cantor_set f =
     of_digits-zero-two-sequence-mem-cantor_set λ n. grind nat_arith
 
 pub cantor_to_ternary-ne-one : {x : ℝ} {n : ℕ} → Stream'.get (cantor_to_ternary x) n ≢ #' 1
 unfolding cantor_to_ternary
 cantor_to_ternary-ne-one = rw Stream'.get-map (h _)
   where
-    h : (b : Bool) → cond b (#' {α = Fin 3} 2) (#' 0) ≢ #' 1
+    h : (b : Bol) → cond b (#' {α = Fin 3} 2) (#' 0) ≢ #' 1
     h true = λ e. grind e
     h false = λ e. grind e
 
@@ -581,7 +581,7 @@ pub cantor_sequence-eq_self_sub-sum-cantor_to_ternary : (x : ℝ) (n : ℕ)
     → Stream'.get (cantor_sequence x) n
       ≡ (x - ∑∈ (Finset.range n) λ i. Real.of_digits_term (Stream'.get (cantor_to_ternary x)) i)
         * # 3 ^ n
-unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr Multiset.map
+unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr Multiset.map
     Multiset.range Multiset.sum Stream'.get Stream'.iterate cantor_sequence
 cantor_sequence-eq_self_sub-sum-cantor_to_ternary x zero =
     sym (ap₂ ◌*◌ (sub-zero x) (pow-zero _) ∙ mul-one x)
@@ -654,54 +654,54 @@ cantor_set-eq-zero-two-of_digits = Set.ext λ x.
         obtain {P = λ a. ((i : ℕ) → a i ≢ #' 1) × Real.of_digits a ≡ x} (dec x')
           λ (_ : ℕ → Fin 3) ha. rw (← ha.1) (of_digits-zero-two-sequence-mem-cantor_set ha.0))
 
--- ## The Cantor set is homeomorphic to `ℕ → Bool`
+-- ## The Cantor set is homeomorphic to `ℕ → Bol`
 
 -- Canonical bijection between the Cantor set and infinite binary tree.
-unfoldable pub cantor_set_equiv_nat_to_bool : ↥ cantor_set ≃ (ℕ → Bool)
+unfoldable pub cantor_set_equiv_nat_to_bol : ↥ cantor_set ≃ (ℕ → Bol)
 unfolding Stream'.get Stream'.map cantor_to_ternary
-cantor_set_equiv_nat_to_bool =
+cantor_set_equiv_nat_to_bol =
     Equiv.mk (λ x. Stream'.get (cantor_to_binary x.0))
       (λ y. (Real.of_digits λ i. cond (y i) (#' 2) (#' 0),
-        of_digits-Bool_to_Fin-three-mem-cantor_set y))
+        of_digits-Bol_to_Fin-three-mem-cantor_set y))
       (in_all λ (_, hx). simp Subtype.mk-inj_eq (in_eq (of_digits-cantor_to_ternary hx)))
       (in_all λ y. in_eq (
         fun_ext λ n. inj _ _ (
           fun_ext⁻
             (of_digits-zero-two-sequence_unique (λ _. cantor_to_ternary-ne-one) (λ m. ne (y m))
-              (of_digits-cantor_to_ternary (of_digits-Bool_to_Fin-three-mem-cantor_set y)))
+              (of_digits-cantor_to_ternary (of_digits-Bol_to_Fin-three-mem-cantor_set y)))
             n)))
   where
-    inj : (a b : Bool) → cond a (#' {α = Fin 3} 2) (#' 0) ≡ cond b (#' 2) (#' 0) → a ≡ b
+    inj : (a b : Bol) → cond a (#' {α = Fin 3} 2) (#' 0) ≡ cond b (#' 2) (#' 0) → a ≡ b
     inj false false _ = refl
     inj true true _ = refl
     inj false true e = grind e
     inj true false e = grind e
 
-    ne : (b : Bool) → cond b (#' {α = Fin 3} 2) (#' 0) ≢ #' 1
+    ne : (b : Bol) → cond b (#' {α = Fin 3} 2) (#' 0) ≢ #' 1
     ne false e = grind e
     ne true e = grind e
 
-pub cantor_set_homeomorph_nat_to_bool-symm-Continuous :
-    Continuous ⟦ Equiv.symm cantor_set_equiv_nat_to_bool ⟧
-unfolding DFunLike.coe cantor_set_equiv_nat_to_bool
-cantor_set_homeomorph_nat_to_bool-symm-Continuous =
+pub cantor_set_homeomorph_nat_to_bol-symm-Continuous :
+    Continuous ⟦ Equiv.symm cantor_set_equiv_nat_to_bol ⟧
+unfolding DFunLike.coe cantor_set_equiv_nat_to_bol
+cantor_set_homeomorph_nat_to_bol-symm-Continuous =
     Continuous.Subtype-mk
       (Continuous.comp Real.Continuous.of_digits (
         Continuous.pi λ i.
           Continuous.comp' {g = λ a1. cond a1 (#' 2) (#' 0)} Continuous.of_DiscreteTopology
             (Continuous.apply i)))
-      of_digits-Bool_to_Fin-three-mem-cantor_set
+      of_digits-Bol_to_Fin-three-mem-cantor_set
 
--- Canonical homeomorphism between the Cantor set and `ℕ → Bool`.
-unfoldable pub cantor_set_homeomorph_nat_to_bool : ↥ cantor_set ≃ₜ (ℕ → Bool)
-cantor_set_homeomorph_nat_to_bool =
+-- Canonical homeomorphism between the Cantor set and `ℕ → Bol`.
+unfoldable pub cantor_set_homeomorph_nat_to_bol : ↥ cantor_set ≃ₜ (ℕ → Bol)
+cantor_set_homeomorph_nat_to_bol =
     Homeomorph.symm
-      (Continuous.homeo_of_equiv_compact_to_t2 cantor_set_homeomorph_nat_to_bool-symm-Continuous)
+      (Continuous.homeo_of_equiv_compact_to_t2 cantor_set_homeomorph_nat_to_bol-symm-Continuous)
 
 -- The Cantor space is homeomorphic to a countable product of copies of itself.
-unfoldable pub cantor_space_homeomorph_nat_to_cantor_space : (ℕ → Bool) ≃ₜ (ℕ → ℕ → Bool)
+unfoldable pub cantor_space_homeomorph_nat_to_cantor_space : (ℕ → Bol) ≃ₜ (ℕ → ℕ → Bol)
 cantor_space_homeomorph_nat_to_cantor_space =
-    Homeomorph.trans (Homeomorph.pi_congr_left {Y = λ _. Bool} (Equiv.symm Nat.pair_equiv))
+    Homeomorph.trans (Homeomorph.pi_congr_left {Y = λ _. Bol} (Equiv.symm Nat.pair_equiv))
       Homeomorph.pi_curry
 
 -- ── rulesets

@@ -44,12 +44,12 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Niches {𝓁} use remainder_place
 from RattleSep.Places.OwnTags {𝓁} use HasOwnTag, tag_is_apart
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', comm, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Niches {𝓁} use variant_of_remainder
 from RattleTypes.Builtin.Owned {𝓁} use
@@ -68,8 +68,8 @@ from RattleTypes.Rules.Ownership {𝓁} use
 from RattleTypes.Rules.Threadless {𝓁} use
     by_shape, each_half, in_both, in_either, in_holds, in_some, in_true
 from RattleTypes.Setting {𝓁} use borrow
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -77,16 +77,16 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev later : {A : Type 0} → (ℕ → A) → ℕ → A
 later f i = f (suc i)
 
-abbrev pub EachPin {ℓ} : (Name → Type ℓ) → (fields : Name) (is_pin : ℕ → Bool) → Type ℓ
+abbrev pub EachPin {ℓ} : (Name → Type ℓ) → (fields : Name) (is_pin : ℕ → Bol) → Type ℓ
 EachPin P (args T rest) is_pin = (is_pin 0 ≡ true → P T) × EachPin P rest λ i. is_pin (suc i)
 EachPin _ _ _ = Unit
 
-abbrev pub EveryPin {ℓ} : (Name → Type ℓ) → (variants : Name) (is_pin : ℕ → ℕ → Bool) → Type ℓ
+abbrev pub EveryPin {ℓ} : (Name → Type ℓ) → (variants : Name) (is_pin : ℕ → ℕ → Bol) → Type ℓ
 EveryPin P (args fields rest) is_pin =
     EachPin P fields (is_pin 0) × EveryPin P rest λ k. is_pin (suc k)
 EveryPin _ _ _ = Unit
 
-pub pins_at {ℓ} : (P : Name → Type ℓ) (k : ℕ) (variants : Name) (is_pin : ℕ → ℕ → Bool)
+pub pins_at {ℓ} : (P : Name → Type ℓ) (k : ℕ) (variants : Name) (is_pin : ℕ → ℕ → Bol)
     → EveryPin P variants is_pin
     → EachPin P (name_at variants k) (is_pin k)
 pins_at _ zero (args _ _) _ every = every.0
@@ -109,19 +109,19 @@ no_pins _ _ = tt
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- The fields
 
-  as_field : (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+  as_field : (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
       → place T m p ⊢ mean (ffield_place is_pin T m p)
   as_field true T m p = pin T m p
   as_field false _ _ _ = itself
 
-  field_cases : (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+  field_cases : (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
       → mean (ffield_place is_pin T m p)
         ⊢ place T m p or given (is_pin ≡ true) (holds T m (pinned_at p))
   field_cases true _ _ _ = either (on_left _) (give refl ⨾ on_right _)
   field_cases false _ _ _ = on_left _
 
   from_plain :
-      (last : Assertion) (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+      (last : Assertion) (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → field_places fields m address last ⊢ mean (ffield_places fields is_pin m address) ∗ last
   from_plain last (args T rest) is_pin m address =
       mono (as_field (is_pin 0) T (left_of m) (address 0))
@@ -129,7 +129,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ assoc' _ _ _
   from_plain _ _ _ _ _ = add_emp
 
-  from_pinned : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  from_pinned : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → mean (fsome_field_pinned fields is_pin m address)
         ⊢ mean (ffield_places fields is_pin m address)
   from_pinned (args T rest) is_pin m address =
@@ -144,7 +144,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   from_pinned _ _ _ _ = for_each λ no. absurd no
 
   plain_or_pinned :
-      (last : Assertion) (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+      (last : Assertion) (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → mean (ffield_places fields is_pin m address) ∗ last
         ⊢ field_places fields m address last
           or (mean (fsome_field_pinned fields is_pin m address) ∗ last)
@@ -160,19 +160,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     exact [ "one", "rest", "last" ] (assoc' _ _ _ ⨾ mono (give e ⨾ on_left _) itself ⨾ on_right _)
   plain_or_pinned _ _ _ _ _ = second _ ⨾ on_left _
 
-  field_defining : (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+  field_defining : (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
       → mean (ffield_place is_pin T m p) ⊢ defining (ffield_place is_pin T m p)
   field_defining true _ _ _ = itself
   field_defining false _ _ _ = itself
 
-  places_defining : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  places_defining : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → let P = ffield_places fields is_pin m address in mean P ⊢ defining P
   places_defining (args T rest) is_pin m address =
       mono (field_defining (is_pin 0) T (left_of m) (address 0))
         (places_defining rest (later is_pin) (right_of m) (later address))
   places_defining _ _ _ _ = itself
 
-  some_defining : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  some_defining : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → let P = fsome_field_pinned fields is_pin m address in mean P ⊢ defining P
   some_defining (args T rest) is_pin m address =
       either
@@ -183,14 +183,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (mono itself (some_defining rest (later is_pin) (right_of m) (later address)) ⨾ on_right _)
   some_defining _ _ _ _ = itself
 
-  field_unpins : (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+  field_unpins : (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
       → (is_pin ≡ true → Unpin T)
       → mean (ffield_place is_pin T m p) ⊢ place T m p
   field_unpins true _ m p it = (it refl).unpin m p
   field_unpins false _ _ _ _ = itself
 
   fields_unpin :
-      (last : Assertion) (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+      (last : Assertion) (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → EachPin Unpin fields is_pin
       → mean (ffield_places fields is_pin m address) ∗ last ⊢ field_places fields m address last
   fields_unpin last (args T rest) is_pin m address each =
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- Subtypes
 
   mod _ (Δ : Lifetime) where
-    field_lengthens : {U : Name} (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+    field_lengthens : {U : Name} (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
         → Subtype U (shortened Δ T)
         → immortal Δ ∗ mean (ffield_place is_pin U m p) ⊢ mean (ffield_place is_pin T m p)
     field_lengthens true T m p below = by do
@@ -214,7 +214,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     places_lengthen : (fields low : Name)
         → Subtype low (shortened Δ fields)
-        → (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+        → (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
         → immortal Δ ∗ mean (ffield_places low is_pin m address)
           ⊢ mean (ffield_places fields is_pin m address)
     places_lengthen (args T rest) _ (sub_args {b} s t) is_pin m address =
@@ -224,7 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     some_lengthens : (fields low : Name)
         → Subtype low (shortened Δ fields)
-        → (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+        → (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
         → immortal Δ ∗ mean (fsome_field_pinned low is_pin m address)
           ⊢ mean (fsome_field_pinned fields is_pin m address)
     some_lengthens (args T rest) (args _ b) (sub_args s t) is_pin m address = by do
@@ -245,7 +245,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub data_lengthens : {low : Name} (c : Concrete) (variants : Name)
         → Subtype low (shortened Δ variants)
-        → (is_pin : ℕ → ℕ → Bool) (m : Model) (p : Pointer)
+        → (is_pin : ℕ → ℕ → Bol) (m : Model) (p : Pointer)
         → immortal Δ ∗ mean (fpinned_data c low is_pin m p)
           ⊢ mean (fpinned_data c variants is_pin m p)
     data_lengthens {low} c variants all_below is_pin m p = by do
@@ -328,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   same_mark (sub_args ghosts _) = same_ghosts ghosts
   same_mark _ = refl
 
-  abbrev pub allows_pinned_states : Name → Bool
+  abbrev pub allows_pinned_states : Name → Bol
   allows_pinned_states (item _ _ a) = may_be_pinned a
   allows_pinned_states (elastic _ _ a) = may_be_pinned a
   allows_pinned_states _ = false
@@ -355,7 +355,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   fields_are_empty : (Δ : Lifetime) (fields low : Name)
       → Subtype low (shortened Δ fields)
-      → (is_pin : ℕ → Bool) → EachPin NeverPinned fields is_pin
+      → (is_pin : ℕ → Bol) → EachPin NeverPinned fields is_pin
       → (m : Model) (address : ℕ → Pointer) → IsEmpty (fsome_field_pinned low is_pin m address)
   fields_are_empty Δ (args T rest) (args _ b) (sub_args s t) is_pin each m address =
       both_are_empty
@@ -370,7 +370,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- A type whose `pin` fields are never pinned has no pinned state, at any subtype.
   pub data_is_empty : {low : Name} (Δ : Lifetime) (c : Concrete) (variants : Name)
       → Subtype low (shortened Δ variants)
-      → (is_pin : ℕ → ℕ → Bool) → ((k : ℕ) → EachPin NeverPinned (name_at variants k) (is_pin k))
+      → (is_pin : ℕ → ℕ → Bol) → ((k : ℕ) → EachPin NeverPinned (name_at variants k) (is_pin k))
       → (m : Model) (p : Pointer) → IsEmpty (fpinned_data c low is_pin m p)
   data_is_empty {low} Δ c variants below is_pin each m p = all_are_empty λ _.
       let k = variant_number m in
@@ -466,7 +466,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         borrowed_either (fplace T m p) (fholds T m (pinned_at p)) (share_place T m p)
           (share_state T m p)
 
-    share_field : (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+    share_field : (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
         → Update
             (world G)
             (borrow β (ffield_place is_pin T m p) ∗ alive σ)
@@ -478,14 +478,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     SharesFields P fields m address =
         Update (world G) (borrow β P ∗ alive σ) (mean (fshared_fields β fields m address) ∗ alive σ)
 
-    share_places : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+    share_places : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
         → SharesFields (ffield_places fields is_pin m address) fields m address
     share_places (args T rest) is_pin m address =
         borrowed_both _ _ (share_field (is_pin 0) T (left_of m) (address 0))
           (share_places rest (later is_pin) (right_of m) (later address))
     share_places _ _ _ _ = entailed (mono forget itself)
 
-    share_some : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+    share_some : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
         → SharesFields (fsome_field_pinned fields is_pin m address) fields m address
     share_some (args T rest) is_pin m address =
         borrowed_either _ _
@@ -514,7 +514,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       finish [ "padding", "tag", "alive" ] (assoc' _ _ _ ⨾ mono (give is_place) itself)
 
     pub share_data :
-        ⦃B : HasBuiltins⦄ (c : Concrete) (variants : Name) (is_pin : ℕ → ℕ → Bool) (m : Model)
+        ⦃B : HasBuiltins⦄ (c : Concrete) (variants : Name) (is_pin : ℕ → ℕ → Bol) (m : Model)
         (p : Pointer)
         → Update
             (world G)
@@ -531,18 +531,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       is_place ← obtain "rest" itself
       have [ "rest" ] [ "padding", "tag" ] itself
       update [ "padding", "tag", "fields" ] [ "shared" ] (
-          entailed (mono (choosing _ (as_variant variants m shape) itself) itself)
+          entailed (mono (chosing _ (as_variant variants m shape) itself) itself)
           ▸ pack_shared_elastic G B.structs c (args (datum (a_witness c)) variants) β m p is_place)
       finish [ "shared", "alive" ] itself
 
 -- ---- The whole value
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (variants : Name) (is_pin : ℕ → ℕ → Bool)
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (variants : Name) (is_pin : ℕ → ℕ → Bol)
     (m : Model) (p : Pointer) where
   abbrev its_fields : Name
   its_fields = name_at variants (variant_number m)
 
-  abbrev its_pins : ℕ → Bool
+  abbrev its_pins : ℕ → Bol
   its_pins = is_pin (variant_number m)
 
   abbrev address_of : ℕ → Pointer
@@ -620,13 +620,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (variants : Name) (is
 -- ---- A pinned value can go wherever its fields can
 
 mod _ {relied_on : Rules} {K : Known relied_on} where
-  in_field : (is_pin : Bool) (T : Name) (m : Model) (p : Pointer)
+  in_field : (is_pin : Bol) (T : Name) (m : Model) (p : Pointer)
       → IsSend K T
       → Threadless K (ffield_place is_pin T m p)
   in_field true _ _ _ is = hlevel (by_shape, is)
   in_field false _ _ _ is = hlevel (by_shape, is)
 
-  in_field_places : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  in_field_places : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → IsSend K fields
       → Threadless K (ffield_places fields is_pin m address)
   in_field_places (args T rest) is_pin m address is =
@@ -635,7 +635,7 @@ mod _ {relied_on : Rules} {K : Known relied_on} where
         (in_field_places rest (later is_pin) (right_of m) (later address) each.1)
   in_field_places _ _ _ _ _ = in_true
 
-  in_some_field : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  in_some_field : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → IsSend K fields
       → Threadless K (fsome_field_pinned fields is_pin m address)
   in_some_field (args T rest) is_pin m address is =
@@ -649,7 +649,7 @@ mod _ {relied_on : Rules} {K : Known relied_on} where
   in_some_field _ _ _ _ _ = hlevel by_shape
 
   pub in_pinned_data :
-      ⦃D : Declarations⦄ (c : Concrete) (variants : Name) (is_pin : ℕ → ℕ → Bool) (m : Model)
+      ⦃D : Declarations⦄ (c : Concrete) (variants : Name) (is_pin : ℕ → ℕ → Bol) (m : Model)
       (p : Pointer)
       → IsSend K (name_at variants (variant_number m))
       → Threadless K (fpinned_data c variants is_pin m p)

@@ -10,11 +10,11 @@ from RattleLanguage.Bytes use Bytes, number_bytes
 from RattleLanguage.Floats use float_size, is_pattern, some_nan
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use float_layout, maybe_nan_layout, pattern_bytes, read_pattern
-from RattleLanguage.Proofs.Bytes use Agree, read_written_number
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Bytes use Agree, read_written_number
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Target use Target
 from RattleLanguage.Value use Value, eqb_Format, float, maybe_nan, no_provenance
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
@@ -26,7 +26,7 @@ pub choices_are_nans :
     (format : Format) (choice : ℕ) → nan_bits format (some_nan format choice) ≡ true
 choices_are_nans format choice = by_bits (choice % 256 ^ float_size format) _ refl
   where
-    by_bits : (bits : ℕ) (b : Bool)
+    by_bits : (bits : ℕ) (b : Bol)
         → nan_bits format bits ≡ b
         → nan_bits format (cond b bits (to_bits format canonical_nan)) ≡ true
     by_bits _ true is_nan = is_nan
@@ -39,7 +39,7 @@ pub nans_are_choices : (format : Format) (bits : ℕ)
 nans_are_choices format bits small is_nan =
     let same =
       native.Nat.mod-eq_of_lt
-        ((native.Bool.ltb-eq-true_iff bits (256 ^ float_size format)).0 small) in
+        ((native.Bol.ltb-eq-true_iff bits (256 ^ float_size format)).0 small) in
     ap (λ n. cond (nan_bits format n) n (to_bits format canonical_nan)) same
     ∙ ap (λ b. cond b bits (to_bits format canonical_nan)) is_nan
 
@@ -70,7 +70,7 @@ mod _ (target : Target) (format : Format) where
         only_if_found (is_pattern format bits)
           (number_bytes target.endianness (float_size format) bits no_provenance) encodes in
       read_written_number target.endianness (float_size format) bits no_provenance bytes
-        ((native.Bool.ltb-eq-true_iff bits _).0 small)
+        ((native.Bol.ltb-eq-true_iff bits _).0 small)
         (subst⁻¹ (Agree (float_size format) bytes) same agree)
 
   pub float_reads_back : (value : Value) → ReadsBack (float_layout target format) value
@@ -80,7 +80,7 @@ mod _ (target : Target) (format : Format) where
         λ written. rw (pattern_reads_back bits encoded bytes written agree)
   float_reads_back _ = λ _ encoded _ never _. absurd (none-ne-some encoded never)
 
-  number_reads_back : (bits : ℕ) (encoded bytes : Bytes) (b : Bool)
+  number_reads_back : (bits : ℕ) (encoded bytes : Bytes) (b : Bol)
       → nan_bits format bits ≡ b
       → cond b none (pattern_bytes target format bits) ≡ some encoded
       → Agree (float_size format) bytes encoded

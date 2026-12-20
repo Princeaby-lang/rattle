@@ -13,44 +13,44 @@ namespace X86
 
 /-- The host's paging controls, as they were at entry. -/
 structure HostPaging where
-  (lma la57 pae pse nxe cd : Bool)
+  (lma la57 pae pse nxe cd : Bol)
   pat : Bits 64
   deriving DecidableEq
 
-def HostPaging.sameMode (a b : HostPaging) : Bool :=
+def HostPaging.sameMode (a b : HostPaging) : Bol :=
   a.lma == b.lma && a.la57 == b.la57 && a.pae == b.pae
 
 structure EptControls where
   /-- From the EPT pointer: five levels, accessed and dirty flags, checks of the kernel's shadow
   stacks, and write-back tables. -/
-  (fiveLevels accessedDirty shadowStacks writeBack : Bool)
+  (fiveLevels accessedDirty shadowStacks writeBack : Bol)
   /-- Separate execute permissions for user and kernel pages. -/
-  modeBased : Bool
+  modeBased : Bol
   /-- A separate permission to set flags in the guest's tables. -/
-  pagingWrite : Bool
+  pagingWrite : Bol
   /-- What the processor supports. -/
-  (executeOnly pages2m pages1g : Bool)
+  (executeOnly pages2m pages1g : Bol)
   deriving DecidableEq
 
 structure NptControls where
   /-- Read-only guest page tables (ROGPT), the guest-mode execute trap (GMET), which stops the
   kernel from running user pages, and checks of supervisor shadow stacks (SSS). -/
-  (rogpt gmet sss : Bool)
+  (rogpt gmet sss : Bol)
   deriving DecidableEq
 
 /-- The second page table. -/
 inductive NestedPaging
-  | ept (root : Nat) (controls : EptControls)
+  | ept (rot : Nat) (controls : EptControls)
   | npt (cr3 : Bits 64) (controls : NptControls)
   deriving DecidableEq
 
 /-- One use of a guest-physical page: by whom, through which linear page, and whether for code. -/
 structure GuestUse where
   asid : Bits 32
-  eptRoot : Option Nat
+  eptRot : Option Nat
   pcid : Bits 12
   linear : Option Nat
-  code : Bool
+  code : Bol
   frame : Nat
   deriving DecidableEq
 
@@ -69,16 +69,16 @@ structure GuestSpace where
   /-- The top entries of PAE paging as last loaded, under EPT. -/
   pdptes : List (Bits 64)
   /-- How many pages may still be logged as dirty, counted at entry, if they are logged. -/
-  logRoom : Option Nat
+  logRom : Option Nat
   /-- The use that the second table refused, until the exit is over. -/
   refused : Option GuestUse
   apicPage : Option ApicPage
-  /-- Walks made under other ASIDs may miss `apicPage` too. -/
-  sharesMisses : Bool
+  /-- Walks made under other ASIDs may miss `apicPage` to. -/
+  sharesMisses : Bol
   deriving DecidableEq
 
 def GuestSpace.blank : GuestSpace :=
   { asid := 0#32, nested := none, host := ⟨false, false, false, false, false, false, 0#64⟩
-    pdptes := [], logRoom := none, refused := none, apicPage := none, sharesMisses := false }
+    pdptes := [], logRom := none, refused := none, apicPage := none, sharesMisses := false }
 
 end X86

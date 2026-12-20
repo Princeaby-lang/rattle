@@ -80,7 +80,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Core.Prelude.Subtype use coded
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Shift.Basic use shift_functor, shift_functor_add
 
 -- A differential object in a category with zero morphisms and a shift is an object `obj` equipped
@@ -108,14 +108,14 @@ pub mod DifferentialObject where
     pub d_squared {μ} :
         ⦃𝒞 : Category {κ, μ} C⦄ ⦃zmC : HasZeroMorphisms 𝒞⦄ ⦃shiftCS : HasShift S 𝒞⦄
         (o : DifferentialObject S 𝒞)
-        → o.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ o.d ≡ 𝟘
+        → o.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ o.d ≡ 𝟘
     d_squared o = dec o.d_squared'
 
   pub d_squared_assoc {ℓ κ μ} :
       {S : Type ℓ} ⦃cS : Coded S⦄ ⦃mS : AddMonoidWithOne S⦄ {C : Type κ} ⦃cC : Coded C⦄
       ⦃𝒞 : Category {κ, μ} C⦄ ⦃zmC : HasZeroMorphisms 𝒞⦄ ⦃shiftCS : HasShift S 𝒞⦄
       (o : DifferentialObject S 𝒞) {Z : C} (h : o.obj ⇧⟨ shiftCS ⟩ 𝟙 ⇧⟨ shiftCS ⟩ 𝟙 ⟶⟨ 𝒞 ⟩ Z)
-      → o.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ o.d ≫ h ≡ 𝟘 ≫ h
+      → o.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ o.d ≫ h ≡ 𝟘 ≫ h
   d_squared_assoc o h = grind (d_squared, Reassoc.eq-whisker', Category.assoc)
 
   -- A morphism of differential objects is a morphism commuting with the differentials.
@@ -124,7 +124,7 @@ pub mod DifferentialObject where
       (X Y : DifferentialObject S 𝒞) : Type μ where
     -- The morphism between underlying objects of the two differentiable objects.
     pub f : X.obj ⟶⟨ 𝒞 ⟩ Y.obj
-    pub comm' : X.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ f ≐ f ≫ Y.d
+    pub comm' : X.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ f ≐ f ≫ Y.d
 
   pub mod Hom where
     mod _ {ℓ κ μ} {S : Type ℓ} ⦃cS : Coded S⦄ ⦃mS : AddMonoidWithOne S⦄ {C : Type κ} ⦃cC : Coded C⦄
@@ -135,7 +135,7 @@ pub mod DifferentialObject where
             λ _. Id.refl
 
       pub comm : {X Y : DifferentialObject S 𝒞} (f : Hom X Y)
-          → X.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ f.f ≡ f.f ≫ Y.d
+          → X.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ f.f ≡ f.f ≫ Y.d
       comm f = dec f.comm'
 
       pub ext : {X Y : DifferentialObject S 𝒞} {x y : Hom X Y} (f : x.f ≡ y.f) → x ≡ y
@@ -146,7 +146,7 @@ pub mod DifferentialObject where
 
       pub comm_assoc :
           {X Y : DifferentialObject S 𝒞} (f : Hom X Y) {Z : C} (h : Y.obj ⇧⟨ shiftCS ⟩ 𝟙 ⟶⟨ 𝒞 ⟩ Z)
-          → X.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ f.f ≫ h ≡ f.f ≫ Y.d ≫ h
+          → X.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ f.f ≫ h ≡ f.f ≫ Y.d ≫ h
       comm_assoc f h =
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (dec f.comm') h ∙ Category.assoc _ _ _
 
@@ -269,7 +269,7 @@ pub mod DifferentialObject where
   mod _ {ℓ κ μ} {S : Type ℓ} ⦃cS : Coded S⦄ ⦃mS : AddMonoidWithOne S⦄ {C : Type κ} ⦃cC : Coded C⦄
       ⦃𝒞 : Category {κ, μ} C⦄ ⦃zmC : HasZeroMorphisms 𝒞⦄ ⦃shiftCS : HasShift S 𝒞⦄ where
     instance abbrev pub has_zero_hom :
-        ⦃pzmC : Functor.PreservesZeroMorphisms (Root.shift_functor {A = S} 𝒞 𝟙)⦄
+        ⦃pzmC : Functor.PreservesZeroMorphisms (Rot.shift_functor {A = S} 𝒞 𝟙)⦄
         {X Y : DifferentialObject S 𝒞}
         → Zero (X ⟶⟨ DifferentialObjectᶜ S 𝒞 ⟩ Y)
     has_zero_hom = record {
@@ -282,13 +282,13 @@ pub mod DifferentialObject where
     }
 
     pub zero-f :
-        ⦃pzmC : Functor.PreservesZeroMorphisms (Root.shift_functor {A = S} 𝒞 𝟙)⦄
+        ⦃pzmC : Functor.PreservesZeroMorphisms (Rot.shift_functor {A = S} 𝒞 𝟙)⦄
         (P Q : DifferentialObject S 𝒞)
         → (⇓ (𝟘 {α = P ⟶⟨ DifferentialObjectᶜ S 𝒞 ⟩ Q})).f ≡ 𝟘
     zero-f P Q = refl
 
     instance abbrev pub has_zero_morphisms :
-        ⦃pzmC : Functor.PreservesZeroMorphisms (Root.shift_functor {A = S} 𝒞 𝟙)⦄
+        ⦃pzmC : Functor.PreservesZeroMorphisms (Rot.shift_functor {A = S} 𝒞 𝟙)⦄
         → HasZeroMorphisms (DifferentialObjectᶜ S 𝒞)
     has_zero_morphisms = record {
       zero = λ _ _. has_zero_hom;
@@ -336,7 +336,7 @@ pub mod DifferentialObject where
     iso_app_trans f g = refl
 
     mod _ {X Y : DifferentialObject S 𝒞} (f : X.obj ≅⟨ 𝒞 ⟩ Y.obj)
-        (hf : X.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ f.hom ≐ f.hom ≫ Y.d) where
+        (hf : X.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ f.hom ≐ f.hom ≫ Y.d) where
       -- An isomorphism of differential objects can be constructed
       -- from an isomorphism of the underlying objects that commutes with the differentials.
       unfoldable pub mk_iso : X ≅⟨ DifferentialObjectᶜ S 𝒞 ⟩ Y
@@ -346,7 +346,7 @@ pub mod DifferentialObject where
           f = f.inv;
           comm' =
               rw (← Functor.map_iso-inv,
-                  Iso.comp-inv-eqᵖ (Functor.map_iso (Root.shift_functor 𝒞 𝟙) f), Category.assoc,
+                  Iso.comp-inv-eqᵖ (Functor.map_iso (Rot.shift_functor 𝒞 𝟙) f), Category.assoc,
                   Iso.eq-inv-compᵖ, Functor.map_iso-hom, out_eq hf)
                 in_refl;
         });
@@ -427,7 +427,7 @@ pub mod DifferentialObject where
       (S : Type ℓ) ⦃cS : Coded S⦄ ⦃mS : AddMonoidWithOne S⦄ (C : Type κ) ⦃cC : Coded C⦄
       ⦃𝒞 : Category {κ, μ} C⦄ ⦃zoC : HasZeroObject 𝒞⦄ ⦃zmC : HasZeroMorphisms 𝒞⦄
       ⦃shiftCS : HasShift S 𝒞⦄
-      ⦃pzmC : Functor.PreservesZeroMorphisms (Root.shift_functor {A = S} 𝒞 𝟙)⦄
+      ⦃pzmC : Functor.PreservesZeroMorphisms (Rot.shift_functor {A = S} 𝒞 𝟙)⦄
       → HasZeroObject (DifferentialObjectᶜ S 𝒞)
   has_zero_object S C ⦃𝒞⦄ =
       let z : DifferentialObject S 𝒞 = record {
@@ -450,7 +450,7 @@ pub mod DifferentialObject where
                   default = ⇑ record {
                     f = 𝟘;
                     comm' = in_eq (
-                        rw (Functor.map-zero (Root.shift_functor 𝒞 𝟙) Y.obj _, comp-zero,
+                        rw (Functor.map-zero (Rot.shift_functor 𝒞 𝟙) Y.obj _, comp-zero,
                           zero-comp));
                   };
                 };
@@ -468,7 +468,7 @@ pub mod DifferentialObject where
   HomSubtype S C ⦃𝒞⦄ FC CC ⦃flFC⦄ X Y =
       let instance i𝒞 = 𝒞.to_category_struct in
       Subtype λ (f : FC X.obj Y.obj).
-        X.d ≫ Root.shift_functor {A = S} 𝒞 𝟙 $₁ ConcreteCategory-of_hom 𝒞 CC {f = flFC} f
+        X.d ≫ Rot.shift_functor {A = S} 𝒞 𝟙 $₁ ConcreteCategory-of_hom 𝒞 CC {f = flFC} f
         ≡ᵖ ConcreteCategory-of_hom 𝒞 CC {f = flFC} f ≫ Y.d
 
   pub mod HomSubtype where
@@ -554,21 +554,21 @@ pub mod DifferentialObject where
         record {
           obj = λ X. record {
             obj = X.obj ⇧⟨ shiftCS ⟩ n;
-            d = Root.shift_functor 𝒞 n $₁ X.d ≫ (shift_comm 𝒞 X.obj 𝟙 n).hom;
+            d = Rot.shift_functor 𝒞 n $₁ X.d ≫ (shift_comm 𝒞 X.obj 𝟙 n).hom;
             d_squared' =
                 unfold law in
                 let instance i = is_equivalence_shift_functor C ⦃𝒞 = 𝒞⦄ n in
                 rw (Functor.map-comp, Category.assoc, shift_comm-hom-comp_assoc,
-                    ← Functor.map-comp_assoc (Root.shift_functor 𝒞 n) X.d
-                      (Root.shift_functor {A = S} 𝒞 𝟙 $₁ X.d),
+                    ← Functor.map-comp_assoc (Rot.shift_functor 𝒞 n) X.d
+                      (Rot.shift_functor {A = S} 𝒞 𝟙 $₁ X.d),
                     d_squared X,
-                    Functor.map-zero (Root.shift_functor 𝒞 n) X.obj
+                    Functor.map-zero (Rot.shift_functor 𝒞 n) X.obj
                       (X.obj ⇧⟨ shiftCS ⟩ 𝟙 ⇧⟨ shiftCS ⟩ 𝟙))
                   (in_eq zero-comp);
           };
           map = λ _ _ f. record {
             out = record {
-              f = Root.shift_functor 𝒞 n $₁ (⇓ f).f;
+              f = Rot.shift_functor 𝒞 n $₁ (⇓ f).f;
               comm' =
                   unfold law in
                   in_eq (
@@ -585,7 +585,7 @@ pub mod DifferentialObject where
         ⦃shiftCS : HasShift S 𝒞⦄ (n : S) where
       pub shift_functor-obj-d : (X : DifferentialObject S 𝒞)
           → ((shift_functor 𝒞 n).obj X).d
-            ≡ Root.shift_functor 𝒞 n $₁ X.d ≫ (shift_comm 𝒞 X.obj 𝟙 n).hom
+            ≡ Rot.shift_functor 𝒞 n $₁ X.d ≫ (shift_comm 𝒞 X.obj 𝟙 n).hom
       shift_functor-obj-d X = refl
 
       pub shift_functor-obj-obj :
@@ -594,7 +594,7 @@ pub mod DifferentialObject where
 
       pub shift_functor-map-f :
           {X Y : DifferentialObject S 𝒞} (f : X ⟶⟨ DifferentialObjectᶜ S 𝒞 ⟩ Y)
-          → (⇓ (shift_functor 𝒞 n $₁ f)).f ≡ Root.shift_functor 𝒞 n $₁ (⇓ f).f
+          → (⇓ (shift_functor 𝒞 n $₁ f)).f ≡ Rot.shift_functor 𝒞 n $₁ (⇓ f).f
       shift_functor-map-f f = refl
 
     -- The shift functor on `DifferentialObject S C` is additive.
@@ -608,7 +608,7 @@ pub mod DifferentialObject where
         NatIso.of_components
           (λ X.
             mk_iso (shift_add 𝒞 X.obj m n)
-              let α = Root.shift_functor_add 𝒞 m n in
+              let α = Rot.shift_functor_add 𝒞 m n in
                 let G =
                   mathlib.CategoryTheory.Shift.Basic.shift_functor 𝒞 m
                   ⋙ mathlib.CategoryTheory.Shift.Basic.shift_functor 𝒞 n in
@@ -626,19 +626,19 @@ pub mod DifferentialObject where
                               {A = S},
                             Iso.inv-hom-id-app_assoc, Functor.map-comp,
                             Category.assoc {obj = C}))))))
-          λ _ _ f. in_eq (ext (NatTrans.naturality (⇓ (Root.shift_functor_add 𝒞 m n).hom) (⇓ f).f))
+          λ _ _ f. in_eq (ext (NatTrans.naturality (⇓ (Rot.shift_functor_add 𝒞 m n).hom) (⇓ f).f))
 
     mod _ {κ μ} (C : Type κ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ ⦃zmC : HasZeroMorphisms 𝒞⦄
         ⦃shiftCS : HasShift S 𝒞⦄ (m n : S) (X : DifferentialObject S 𝒞) where
       pub shift_functor_add-inv-app-f :
           (⇓ ((⇓ (shift_functor_add 𝒞 m n).inv).app X)).f
-          ≡ (⇓ (Root.shift_functor_add 𝒞 m n).inv).app X.obj
+          ≡ (⇓ (Rot.shift_functor_add 𝒞 m n).inv).app X.obj
       unfolding mk_iso shift_functor_add
       shift_functor_add-inv-app-f = refl
 
       pub shift_functor_add-hom-app-f :
           (⇓ ((⇓ (shift_functor_add 𝒞 m n).hom).app X)).f
-          ≡ (⇓ (Root.shift_functor_add 𝒞 m n).hom).app X.obj
+          ≡ (⇓ (Rot.shift_functor_add 𝒞 m n).hom).app X.obj
       unfolding mk_iso shift_functor_add
       shift_functor_add-hom-app-f = refl
 
@@ -687,8 +687,8 @@ pub mod DifferentialObject where
             shift_functor_add_assoc_hom-app m₁ m₂ m₃ X.obj
             ∙ ap
                 (λ u.
-                  (u ≫ ((Root.shift_functor_add 𝒞 m₁ (m₂ + m₃)).hom.out.app X.obj))
-                  ≫ ((Root.shift_functor_add 𝒞 m₂ m₃).hom.out.app
+                  (u ≫ ((Rot.shift_functor_add 𝒞 m₁ (m₂ + m₃)).hom.out.app X.obj))
+                  ≫ ((Rot.shift_functor_add 𝒞 m₂ m₃).hom.out.app
                       ((mathlib.CategoryTheory.Shift.Basic.shift_functor 𝒞 m₁).obj X.obj)))
                 (eq_to_hom-app
                     (in_eq (

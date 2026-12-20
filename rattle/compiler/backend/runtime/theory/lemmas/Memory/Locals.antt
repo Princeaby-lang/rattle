@@ -1,26 +1,26 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The linker gives the thread locals no more room than MIR says that they need.
+-- The linker gives the thread locals no more rom than MIR says that they need.
 
 from Prim.Native.Nat use min, suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
-from Rattle.link.specs.Link use is_thread_local, local_ids, locals_footprint, slot_size
+from Rattle.link.specs.Link use is_thread_local, local_ids, locals_fotprint, slot_size
 from Rattle.object.specs.Object use Definition, symbol_of
 from Rattle.object.types use symbol-Symbol as Symbol, symbol-Symbol as Symbols
-from RattleBehavior.Locals use AreDistinct, LocalsNeed, room_for_local, room_for_locals
+from RattleBehavior.Locals use AreDistinct, LocalsNeed, rom_for_local, rom_for_locals
 from RattleLanguage.Options use any
 from RattleLanguage.Types use Declarations
-from RattleLemmas.Proofs.Lists.Sums use sum_by-cons
+from RattleLemmas.Profs.Lists.Sums use sum_by-cons
 from RattleLemmas.Quantifiers use All, AllPairs
-from native.Bool use eqb
-from std.Bool use false
+from native.Bol use eqb
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Path use refl, ◌≡◌
 
-abbrev pub FitsRoom : Declarations → Definition → Type 0
-FitsRoom declarations it = elim (symbol_of it) [
-  | Symbols.ThreadLocal id ↦ slot_size it.contents < room_for_local declarations id
+abbrev pub FitsRom : Declarations → Definition → Type 0
+FitsRom declarations it = elim (symbol_of it) [
+  | Symbols.ThreadLocal id ↦ slot_size it.contents < rom_for_local declarations id
   | _ ↦ is_thread_local it.contents ≡ false
 ]
 
@@ -57,10 +57,10 @@ are_distinct (first ∷ rest) differ =
 mod _ (declarations : Declarations) where
   abbrev IsLess : List Definition → Type 0
   IsLess all =
-      (locals_footprint all ≡ 0)
-      ⊎ (locals_footprint all < room_for_locals declarations (local_ids all))
+      (locals_fotprint all ≡ 0)
+      ⊎ (locals_fotprint all < rom_for_locals declarations (local_ids all))
 
-  is_less : (all : List Definition) → All (FitsRoom declarations) all → IsLess all
+  is_less : (all : List Definition) → All (FitsRom declarations) all → IsLess all
   is_less [] _ = inl refl
   is_less (first ∷ rest) fit =
       by_symbol (is_less rest λ i d inside. fit (suc i) d (omega only inside)) _ refl
@@ -75,11 +75,11 @@ mod _ (declarations : Declarations) where
 
   pub needed_size : (all : List Definition)
       → AllPairs (λ a b. symbol_of a ≢ symbol_of b) all
-      → All (FitsRoom declarations) all
+      → All (FitsRom declarations) all
       → (size : ℕ) × LocalsNeed declarations size
-        × (size ≤ locals_footprint all + 1)
-        × ((locals_footprint all ≡ 0) ⊎ (locals_footprint all < size))
+        × (size ≤ locals_fotprint all + 1)
+        × ((locals_fotprint all ≡ 0) ⊎ (locals_fotprint all < size))
   needed_size all differ fit =
-      (min (locals_footprint all + 1) (room_for_locals declarations (local_ids all)),
+      (min (locals_fotprint all + 1) (rom_for_locals declarations (local_ids all)),
         (local_ids all, are_distinct all differ, omega), omega,
         elim (is_less all fit) [ inl nothing ↦ inl nothing | inr less ↦ inr (omega only less) ])

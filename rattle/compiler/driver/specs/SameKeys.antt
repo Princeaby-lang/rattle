@@ -7,7 +7,7 @@ from Rattle.core.specs.Traits.Cmp use is_eq, nat_cmp
 from Rattle.driver.types use query-Key as Key
 from RattleLemmas.Tests use IsTrue
 from native.List use get_or
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -38,23 +38,23 @@ id_of (Key.Layout id) = id
 id_of (Key.Header id) = id
 id_of _ = 0
 
-abbrev pub is_alone : Key → Bool
+abbrev pub is_alone : Key → Bol
 is_alone Key.Generators = true
 is_alone Key.Imported = true
 is_alone Key.Owners = true
 is_alone Key.MadeUp = true
 is_alone _ = false
 
-abbrev pub same_number : ℕ → ℕ → Bool
+abbrev pub same_number : ℕ → ℕ → Bol
 same_number x y = is_eq (nat_cmp x y)
 
-abbrev pub same_key : Key → Key → Bool
+abbrev pub same_key : Key → Key → Bol
 same_key a b =
     same_number (place a) (place b)
     && (is_alone a || ((same_number (id_of a) (id_of b) && true) && true))
 
 -- What a test answers on each two kinds of key.
-abbrev pub answers : (Key → Key → Bool) → (x y : ℕ) → List (List Bool)
+abbrev pub answers : (Key → Key → Bol) → (x y : ℕ) → List (List Bol)
 answers test x y = map (λ a. map (test a) (kinds y)) (kinds x)
 
 at_place : {A : Type 0} (f : Key → A) (other : A) (a : Key)
@@ -71,7 +71,7 @@ at_place _ _ Key.MadeUp = refl
 at_place _ _ (Key.Layout _) = refl
 at_place _ _ (Key.Header _) = refl
 
-answer_for : (test : Key → Key → Bool) (a b : Key)
+answer_for : (test : Key → Key → Bol) (a b : Key)
     → get_or (get_or (answers test (id_of a) (id_of b)) (place a) []) (place b) false ≡ test a b
 answer_for test a b =
     ap (λ row. get_or row (place b) false) (at_place (λ a. map (test a) (kinds (id_of b))) [] a)
@@ -103,7 +103,7 @@ same_parts a b places ids =
     ∙ ap₂ (λ id at. get_or (map (λ it. it) (kinds id)) at Key.Owners) ids places
     ∙ at_place (λ it. it) Key.Owners b
 
-pub is_exact : {test : Key → Key → Bool}
+pub is_exact : {test : Key → Key → Bol}
     → ((x y : ℕ) → answers test x y ≡ answers same_key x y)
     → (a b : Key) → IsTrue (test a b)
     → a ≡ b

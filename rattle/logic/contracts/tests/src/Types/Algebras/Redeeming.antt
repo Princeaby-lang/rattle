@@ -13,11 +13,11 @@ mod Redeeming {𝓁} where
 from Prim.Native.Nat use ℕ, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_proof
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Small {𝓁} use HasNumber, by_a_fault, gives_only
 from RattleContractsTests.Support.Targets use Chip, ValidTarget, as_target
 from RattleContractsTests.Types.Algebras.Tickets {𝓁} use
@@ -34,7 +34,7 @@ from RattleOwnership.Formula {𝓁} use Formula, Row, fown, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Algebras {𝓁} use felement
 from RattleOwnership.Formula.Binders use fgiven, fsome, ftruth
 from RattleOwnership.Model use number
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
@@ -45,14 +45,14 @@ from RattleSep.Statements.Steps {𝓁} use comparing, returning, rewriting
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use basic, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use basic, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Rules.Algebras {𝓁} use elements_compose
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_element
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
@@ -118,18 +118,18 @@ main_contract =
 pub data HolderDeclares : Callee → Row → Type (𝓁 + 1) where
   main_declared : HolderDeclares (callee 0 []) (row_of main_contract)
 
-abbrev main_code : (asks : Bool) → Function
+abbrev main_code : (asks : Bol) → Function
 main_code asks = fn [] (Ty.int u8) [ Ty.int u8 ] λ n.
     let redeeming =
       call n (function 422 []) [ copy n, constant Ty.unit 0 ] ⨟ return (copy n) ⨟ skip in
     call n (function 420 []) []
     ⨟ cond asks (call n (function 421 []) [ copy n ] ⨟ redeeming) redeeming
 
-abbrev app : (asks : Bool) → Crate
+abbrev app : (asks : Bol) → Crate
 app asks =
     crate (record no_exports { specs = one_triple_each HolderDeclares }) [ (0, main_code asks) ]
 
--- ---- Proofs
+-- ---- Profs
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (below : Sees library.exports) where
   has_tickets : Defines 9000 tickets_type
@@ -141,7 +141,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (below : Sees library.exports) where
         update [] [ "issuer" ] (ghost _ (new_element tallies (some 0, 0)))
         γ ← obtain "issuer" itself
         returning refl
-        leaving [ "issuer" ] refl (choosing _ (γ, refl) itself)
+        leaving [ "issuer" ] refl (chosing _ (γ, refl) itself)
   library_proved _ _ issue_declared =
       implementing issue_code [] issue_contract nothing_known refl refl λ γ τ t _ _. do
         update [ "pre" ] [ "both" ] (basic (issue has_tickets γ 0 1))
@@ -183,11 +183,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (below : Sees library.exports) where
 abbrev linked : ValidTarget → Executable
 linked target = gives_only target [ library, app true ] 1
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
     → InExecutable (linked target)
-    → ExecutableProof (linked target)
-proof target inside =
-    plain_proof inside refl
+    → ExecutableProf (linked target)
+prof target inside =
+    plain_prof inside refl
       (apart (inside.sees.0 & no_more) λ R S runtime below. library_proved ⦃R = R⦄ ⦃S = S⦄ below,
         (apart (inside.sees.0 & inside.sees.1.0 & no_more)
           λ R S runtime below this. app_proved ⦃R = R⦄ ⦃S = S⦄ below,
@@ -196,7 +196,7 @@ proof target inside =
         (λ _. ((refl, tt), itself)) λ _ _. itself)
 
 pub redeems_a_ticket : (target : ValidTarget) → IsAdequate (linked target)
-redeems_a_ticket target = passes (linked target) (record { checks = refl; proof = proof target })
+redeems_a_ticket target = passes (linked target) (record { checks = refl; prof = prof target })
 
 it_runs : HasARun λ chip. linked (as_target chip)
 it_runs = refl

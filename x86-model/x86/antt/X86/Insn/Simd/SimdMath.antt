@@ -17,7 +17,7 @@ use X86.Config.ChipResult.ChipResult.{bf16DenormalScaled, bf16InfinityInvalid, b
 use X86.Config.Choice.Choice.{fixupNeverFaults, reduceKeepsDenormal, scaleLosesUnderflow}
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqNat, false, id, mulNat, subNat, true, !◌, if◌then◌else◌,
+  Bol, List, Nat, [], addNat, divNat, eqNat, false, id, mulNat, subNat, true, !◌, if◌then◌else◌,
   ◌!=◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌∷◌,
 }
 use X86.Insn.Simd.Estimate.{Accuracy, estimateLanes}
@@ -52,7 +52,7 @@ use X86.Syntax.VecShape.{
 }
 
 -- Whether the value of a lane is computed as if all exceptions were masked.
-unfoldable pub FloatUnaryOp-asMasked : FloatUnaryOp → Sem Bool
+unfoldable pub FloatUnaryOp-asMasked : FloatUnaryOp → Sem Bol
 FloatUnaryOp-asMasked (reduce _) = do
   let m = (← regs).mxcsr
   usuallyIf reduceKeepsDenormal true
@@ -61,14 +61,14 @@ FloatUnaryOp-asMasked (round _) = pure false
 FloatUnaryOp-asMasked getexp = pure false
 FloatUnaryOp-asMasked (getmant _ _ _) = pure false
 
-unfoldable pub FloatUnaryOp-lane : (op : FloatUnaryOp) (p : Precision) (asMasked : Bool) → LaneFn p
+unfoldable pub FloatUnaryOp-lane : (op : FloatUnaryOp) (p : Precision) (asMasked : Bol) → LaneFn p
 FloatUnaryOp-lane op p asMasked = λ c _ _ x.
     FloatUnaryOp-apply (Precision-format p) (if asMasked then Mxcsr.allMasked c else c) x op
 
 unfoldable pub FloatBinaryOp-lane : (op : FloatBinaryOp) (p : Precision) → LaneFn p
 FloatBinaryOp-lane op p = λ c old x y. FloatBinaryOp-apply (Precision-format p) c old x y op
 
-unfoldable pub twoToFour : (t : FloatFormat) (x : Bits (FloatFormat-width t)) → Bool
+unfoldable pub twoToFour : (t : FloatFormat) (x : Bits (FloatFormat-width t)) → Bol
 twoToFour t x = Bits.field x t.fraction t.exponent == 2 ^ (t.exponent - 1)
 
 -- A power just above -512, or -4096 for doubles, scales a number from 2 to 4 to a quiet zero.

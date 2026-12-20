@@ -22,7 +22,7 @@ def index : TscMsr → Bits 32
 
 def ofIndex (x : Bits 32) : Option TscMsr := [tsc, tscAdjust].find? (·.index == x)
 
-def implemented (c : CpuModel) : TscMsr → Bool
+def implemented (c : CpuModel) : TscMsr → Bol
   | tsc => true
   | tscAdjust => c.has .tscAdjust
 

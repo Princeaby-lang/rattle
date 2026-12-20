@@ -7,15 +7,15 @@
 -- for reading from either end.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Text.Str use is_utf8
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
-abbrev pub item : (is_back : Bool) (bytes : List ℕ) (index : ℕ) → ℕ
+abbrev pub item : (is_back : Bol) (bytes : List ℕ) (index : ℕ) → ℕ
 item is_back bytes index = get_or bytes (cond is_back (length bytes - 1 - index) index) 0
 
 abbrev pub Nowhere : (ℕ → Type 0) → (low high : ℕ) → Type 0
@@ -25,16 +25,16 @@ pub record OccursIn (x : ℕ → ℕ) (m : ℕ) (h : ℕ → ℕ) (n position : 
   pub fits : position + m ≤ n
   pub reads : (j : ℕ) → j < m → h (position + j) ≡ x j
 
-abbrev pub Occurs : (is_back : Bool) (text needle : List ℕ) (position : ℕ) → Type 0
+abbrev pub Occurs : (is_back : Bol) (text needle : List ℕ) (position : ℕ) → Type 0
 Occurs is_back text needle =
     OccursIn (item is_back needle) (length needle) (item is_back text) (length text)
 
-pub record Skips (is_back : Bool) (text needle : List ℕ) (start end : ℕ) : Type 0 where
+pub record Skips (is_back : Bol) (text needle : List ℕ) (start end : ℕ) : Type 0 where
   pub low : start ≤ end
   pub high : end ≤ length text
   pub absent : Nowhere (Occurs is_back text needle) start end
 
-abbrev pub Finds : (is_back : Bool) (text needle : List ℕ) (start : ℕ) → Option ℕ → Type 0
+abbrev pub Finds : (is_back : Bol) (text needle : List ℕ) (start : ℕ) → Option ℕ → Type 0
 Finds is_back text needle start (some position) =
     Skips is_back text needle start position × Occurs is_back text needle position
 Finds is_back text needle start none = Skips is_back text needle start (length text)
@@ -84,17 +84,17 @@ pub record IsCut (x : ℕ → ℕ) (m cut shift kept : ℕ) : Type 0 where
 
 -- ---- Greatest suffixes
 
-abbrev pub precedes : (is_falling : Bool) (one other : ℕ) → Bool
+abbrev pub precedes : (is_falling : Bol) (one other : ℕ) → Bol
 precedes is_falling one other = cond is_falling (ltb other one) (ltb one other)
 
-abbrev pub Precedes : (is_falling : Bool) (one other : ℕ) → Type 0
+abbrev pub Precedes : (is_falling : Bol) (one other : ℕ) → Type 0
 Precedes is_falling one other = precedes is_falling one other ≡ true
 
 -- The suffix at `s` is less than the one at `c`: it ends first, or has the lesser value where they first differ.
 pub record IsBeaten (lt : ℕ → ℕ → Type 0) (x : ℕ → ℕ) (m s c : ℕ) : Type 0 where
   pub at : ℕ
   pub same : (t : ℕ) → t < at → x (s + t) ≡ x (c + t)
-  pub room : c + at < m
+  pub rom : c + at < m
   pub ends : (s + at ≡ m) ⊎ ((s + at < m) × lt (x (s + at)) (x (c + at)))
 
 abbrev pub IsMaxSuffix : (lt : ℕ → ℕ → Type 0) (x : ℕ → ℕ) (m start : ℕ) → Type 0

@@ -20,7 +20,7 @@ from RattleLanguage.Operators use
 from RattleLanguage.Options use bind, is_some, only_if, repeat, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Impl, Local, Mode, Operand, Place, Rvalue, TraitId, Ty, address_of,
-    align_from, align_of, any_nan, binary, bit_cast, c_function_pointer, cast, choose_bits,
+    align_from, align_of, any_nan, binary, bit_cast, c_function_pointer, cast, chose_bits,
     const_value, constant, construct, copy, deref, element_of, extract, field_of, from_table,
     function, function_pointer, further, indirect, indirect_c, int, intrinsic, is_same, known, load,
     method, mul_add, operand, rounding_cast, saturating_cast, size_from, size_of, static_pointer,
@@ -28,15 +28,15 @@ from RattleLanguage.Syntax use
     unary, variant_at, variant_of
 from RattleLanguage.Target use Target, address_space, has_intrinsic, int_align
 from RattleLanguage.Types use
-    Concrete, Declarations, array_of, as_const, from_args, instantiate, lookup, maybe_uninit_of,
+    Concrete, Declarations, array_of, as_const, from_args, instantiate, lokup, maybe_uninit_of,
     part_of, same_type, scalar, simd_of, variants_of, witness_of
 from RattleLanguage.Value use
-    Callee, Pointer, Provenance, Value, aggregate, any_bytes, bool, float, from_values, int,
+    Callee, Pointer, Provenance, Value, aggregate, any_bytes, bol, float, from_values, int,
     maybe_nan, ptr, to_c_function, to_function, to_table, to_values, uninit, unit
-from RattleTrees.Node use Arity, choose, fin, ω
-from native.Bool use eqb, ltb
+from RattleTrees.Node use Arity, chose, fin, ω
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌
 from std.Option use Option, none, some
 
@@ -71,7 +71,7 @@ method_of declarations (witness_of id arguments) trait index more = do
   impl ← declarations.impls id
   environment ← instantiate declarations impl.generics (from_args arguments)
   entry ← get_elem? impl.methods index
-  own ← traverse (lookup environment) entry.1
+  own ← traverse (lokup environment) entry.1
   only_if (eqb impl.trait trait) (record { id = entry.0; generic_args = own ++ more })
 method_of _ _ _ _ _ = none
 
@@ -80,7 +80,7 @@ load_from context ty pointer =
     bind (type_layout context ty)
       λ layout. performs (on_memory (load pointer layout.size layout.align)) layout.decode
 
-abbrev pub holds_of : {A : Type 0} → Option A → (A → Bool) → Bool
+abbrev pub holds_of : {A : Type 0} → Option A → (A → Bol) → Bol
 holds_of (some a) test = test a
 holds_of none _ = false
 
@@ -93,7 +93,7 @@ argument_count (witness_of _ arguments) = length (from_args arguments)
 argument_count _ = 0
 
 -- A witness that lacks some of its impl's arguments has no methods.
-abbrev pub declares_method : (witness : Concrete) → TraitId → (index : ℕ) → Impl → Bool
+abbrev pub declares_method : (witness : Concrete) → TraitId → (index : ℕ) → Impl → Bol
 declares_method witness trait index impl =
     eqb impl.trait trait
     && ltb index (length impl.methods)
@@ -103,7 +103,7 @@ declares_method witness trait index impl =
 abbrev pub with_bits : Value → Option Action
 with_bits (maybe_nan format (some bits)) = gives (float format bits)
 with_bits (maybe_nan format none) =
-    some (choose ω λ choice. some (float format (some_nan format choice)))
+    some (chose ω λ choice. some (float format (some_nan format choice)))
 with_bits _ = none
 
 abbrev pub gives_in : Mode → Value → Option Action
@@ -118,8 +118,8 @@ needed_align (element_of place _) align = needed_align place align
 needed_align (further place _) align = needed_align place align
 needed_align (unaligned _) _ = 1
 
-abbrev pub unless_too_deep : Bool → Option Action → Option Action
-unless_too_deep too_deep = cond too_deep (performs (abort type_overflow) absurd)
+abbrev pub unless_to_deep : Bol → Option Action → Option Action
+unless_to_deep to_deep = cond to_deep (performs (abort type_overflow) absurd)
 
 -- A constant of a `maybe_uninit` type is uninitialized.
 abbrev pub scalar_value : Context → Ty → (bits : ℕ) → Option Value
@@ -142,7 +142,7 @@ mod _ (context : Context) (locals : Locals) where
   read_as ty source = bind (read source) λ value. only_if (has_type context value ty) value
 
   abbrev pub read_generic : GenericArg → Option Concrete
-  read_generic (known index) = lookup context.environment index
+  read_generic (known index) = lokup context.environment index
   read_generic (from_table source) = bind (read source) as_witness
   read_generic (table_part source index) = bind (bind (read source) as_witness) λ witness.
       part_of context.declarations context.declarations.limits.max_type_depth witness index
@@ -154,7 +154,7 @@ mod _ (context : Context) (locals : Locals) where
     only_if (eqb impl.trait context.declarations.any_trait) witness
 
   abbrev pub read_known : GenericArg → Option Concrete
-  read_known (known index) = lookup context.environment index
+  read_known (known index) = lokup context.environment index
   read_known _ = none
 
   abbrev pub read_callee : FunctionRef → Option Callee
@@ -168,22 +168,22 @@ mod _ (context : Context) (locals : Locals) where
   read_callee (indirect source) = bind (read source) as_callee
   read_callee (indirect_c source) = bind (read source) as_c_callee
 
-  -- A witness declares this part or method, but it is too deep to have a value. Safe code can
+  -- A witness declares this part or method, but it is to deep to have a value. Safe code can
   -- build such a witness, so using one aborts.
-  abbrev pub part_too_deep : GenericArg → Bool
-  part_too_deep (table_part source index) =
+  abbrev pub part_to_deep : GenericArg → Bol
+  part_to_deep (table_part source index) =
       not (is_some (read_generic (table_part source index)))
       && holds_of (bind (read_generic (from_table source)) (impl_of context.declarations))
           λ impl. ltb index (length impl.parts)
-  part_too_deep _ = false
+  part_to_deep _ = false
 
-  abbrev pub callee_too_deep : FunctionRef → Bool
-  callee_too_deep (method source trait index _) =
-      part_too_deep source
+  abbrev pub callee_to_deep : FunctionRef → Bol
+  callee_to_deep (method source trait index _) =
+      part_to_deep source
       || holds_of (read_generic source) λ witness.
         not (is_some (method_of context.declarations witness trait index []))
         && holds_of (impl_of context.declarations witness) (declares_method witness trait index)
-  callee_too_deep _ = false
+  callee_to_deep _ = false
 
   -- A C pointer is a bare code address, so no Rattle pointer can be made from it.
   abbrev pub read_pointee : FunctionRef → Option Callee
@@ -222,7 +222,7 @@ mod _ (context : Context) (locals : Locals) where
 
   abbrev pub any_pointer : (provenance : (origin : ℕ) → Provenance) → Option Action
   any_pointer provenance = some (
-      choose (nonzero_addresses context.declarations.target)
+      chose (nonzero_addresses context.declarations.target)
         λ choice. some (pointer_to provenance choice.0))
 
   abbrev pub cast_by : (Ty → Value → Option Value) → (from to : Ty) → Operand → Option Value
@@ -249,7 +249,7 @@ mod _ (context : Context) (locals : Locals) where
   evaluate (rounding_cast mode from to source) =
       cast_by (rounded_value mode) from to source >>= gives_in mode
   evaluate (bit_cast from to source) = cast_by reinterpreted_value from to source >>= gives
-  evaluate (choose_bits format source) = read_as (Ty.maybe_nan format) source >>= with_bits
+  evaluate (chose_bits format source) = read_as (Ty.maybe_nan format) source >>= with_bits
   evaluate (construct ty variant sources) = do
     own ← concrete context ty
     fields ← traverse read sources
@@ -280,18 +280,18 @@ mod _ (context : Context) (locals : Locals) where
       bind (concrete context ty)
         λ own. with_layout context own λ layout. gives (usize_value context layout.align)
   -- Unlike `size_of`, these fault on a type with no layout.
-  evaluate (size_from source) = unless_too_deep (part_too_deep source) (
+  evaluate (size_from source) = unless_to_deep (part_to_deep source) (
       bind (bind (read_generic source) (layout_of context.declarations))
         λ layout. gives (usize_value context layout.size))
-  evaluate (align_from source) = unless_too_deep (part_too_deep source) (
+  evaluate (align_from source) = unless_to_deep (part_to_deep source) (
       bind (bind (read_generic source) (layout_of context.declarations))
         λ layout. gives (usize_value context layout.align))
   evaluate (function_pointer target) =
-      unless_too_deep (callee_too_deep target)
+      unless_to_deep (callee_to_deep target)
         do callee ← read_pointee target; any_pointer λ origin. to_function origin callee
   evaluate (c_function_pointer id) = any_pointer λ origin. to_c_function origin id
   evaluate (table_pointer index) = do
-    witness ← lookup context.environment index
+    witness ← lokup context.environment index
     any_pointer λ origin. to_table origin witness
   evaluate (static_pointer id) = performs (on_memory (find_static id)) λ pointer. some (ptr pointer)
   evaluate (thread_local_pointer id) = do
@@ -304,11 +304,11 @@ mod _ (context : Context) (locals : Locals) where
     performs (on_world (find_thread_local id layout.size layout.align))
         λ pointer. some (ptr pointer)
   evaluate (const_value index) =
-      bind (bind (lookup context.environment index) as_const) λ n. gives (usize_value context n)
-  evaluate (is_same left right) = unless_too_deep (part_too_deep left) (
+      bind (bind (lokup context.environment index) as_const) λ n. gives (usize_value context n)
+  evaluate (is_same left right) = unless_to_deep (part_to_deep left) (
       bind (read_any left) λ a.
-        unless_too_deep (part_too_deep right)
-          (bind (read_any right) λ b. gives (bool (same_type a b))))
+        unless_to_deep (part_to_deep right)
+          (bind (read_any right) λ b. gives (bol (same_type a b))))
   evaluate (intrinsic name sources) =
       cond (has_intrinsic context.declarations.target name)
         (traverse read sources >>= intrinsic_action context name) none

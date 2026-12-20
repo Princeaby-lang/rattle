@@ -8,8 +8,8 @@ from Rattle.mid.specs.Graph use Code, Graph, Line, plain, return
 from Rattle.mid.specs.Shape use Successor
 from Rattle.mid.types use Inst, Operand, Reg-Type as Reg
 from Rattle.simplify_theory.specs.Carried use Reads
-from Rattle.simplify_theory.specs.Pooled use
-    Pooled, Pools, Serves, done, load_of, loads, sets, stays
+from Rattle.simplify_theory.specs.Poled use
+    Poled, Pols, Serves, done, load_of, loads, sets, stays
 from Rattle.simplify_theory.specs.Uses use end_inputs
 from RattleIntegers.Integer use pos
 from native.List use get_elem?
@@ -39,12 +39,12 @@ source = record { blocks = [ (moving, return [ Operand.Reg value ]) ]; params = 
 abbrev result : Graph
 result = record { blocks = [ (loading 0, return [ Operand.Reg value ]) ]; params = []; area = 0 }
 
-first_row : Pools numbers 1 none none moving (loading 0)
+first_row : Pols numbers 1 none none moving (loading 0)
 first_row = sets image omega (loads image value 0 7 refl omega omega (done (inl refl)))
 
 blocks : (l : ℕ) (c : Code)
     → get_elem? source.blocks l ≡ some c
-    → (ys : List Line) × Pools numbers 1 none none c.0 ys
+    → (ys : List Line) × Pols numbers 1 none none c.0 ys
       × (get_elem? result.blocks l ≡ some (ys, c.1))
       × Reads 1 (end_inputs c.1)
       × ((k : ℕ) → Successor c.1 k → Serves none none)
@@ -52,8 +52,8 @@ blocks zero c e =
     rw (← some-injective _ c e) (loading 0, first_row, refl, (omega, tt), λ _ _. inl refl)
 blocks (suc l) c e = absurd (none-ne-some c e)
 
-pub pooled : Pooled numbers source result
-pooled = record {
+pub poled : Poled numbers source result
+poled = record {
   n = 1;
   area = refl;
   params = refl;
@@ -78,7 +78,7 @@ differ : (a : ℕ) → a ≡ 24 → (a ≡ 0) → ⊥
 differ a e z = omega
 
 wrong_load :
-    {o : Option Reg} (ys : List Line) → Pools numbers 1 none o moving ys → distance ys ≡ 24 → ⊥
+    {o : Option Reg} (ys : List Line) → Pols numbers 1 none o moving ys → distance ys ≡ 24 → ⊥
 wrong_load _ (stays i low rest) e = differ 0 e refl
 wrong_load _ (sets i high rest) e = differ 0 e refl
 wrong_load _ (loads j d k v got small low rest) e =
@@ -87,10 +87,10 @@ wrong_load _ (loads j d k v got small low rest) e =
     let nine : some 9 ≡ some v = subst (λ (r : ℕ). get_elem? numbers r ≡ some v) is got in
     let same : 9 ≡ v = some-injective 9 v nine in let seven : v ≡ 7 = refl in omega
 
-pub wrong_row : Pools numbers 1 none none moving (loading 1) → ⊥
+pub wrong_row : Pols numbers 1 none none moving (loading 1) → ⊥
 wrong_row (sets i high rest) = wrong_load _ rest refl
 
 -- ---- nothing sets the register that the next block starts with
-pub not_handed : Pools numbers 1 (some image) none [] [] → ⊥
+pub not_handed : Pols numbers 1 (some image) none [] [] → ⊥
 not_handed (done (inl e)) = none-ne-some image (sym e)
 not_handed (done (inr e)) = none-ne-some image (sym e)

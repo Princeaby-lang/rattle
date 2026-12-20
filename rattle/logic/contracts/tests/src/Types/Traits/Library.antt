@@ -18,7 +18,7 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Types use
     Concrete, Declarations, GenericArgs, a_const, array_of, instance_of, no_args, same_type,
     to_args, witness_of
-from RattleLanguage.Value use Callee, Pointer, Value, aggregate, bool, ptr, to_values
+from RattleLanguage.Value use Callee, Pointer, Value, aggregate, bol, ptr, to_values
 from RattleLanguageTests.Layouts use struct
 from RattleMachineTests.Build use over
 from RattleOwnership.Builtin {𝓁} use datum_model, datum_witness
@@ -34,8 +34,8 @@ from RattleOwnership.Needs use Needs
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Meaning {𝓁} use no_type
-from RattleOwnership.Values use FieldValues, bool_type, pointer_of
-from RattleSep.Statements.Scalars use bool_of
+from RattleOwnership.Values use FieldValues, bol_type, pointer_of
+from RattleSep.Statements.Scalars use bol_of
 from RattleSep.Statements.Symbolic use IsAnyWitness
 from RattleSep.Typing use field_values
 from RattleSpecs.Bounds {𝓁} use generic_method, provided
@@ -46,8 +46,8 @@ from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
 from RattleSpecs.Markers {𝓁} use IsCopy, Markers
 from RattleSpecs.Witness {𝓁} use HasPart, any_caller
 from RattleTriples.Fold use partial_fold
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, ◌∙◌, ◌≡◌
@@ -64,15 +64,15 @@ abbrev pub simple :
 simple parameters result Ghost arguments κ =
     contract parameters result Ghost arguments (λ _. anywhere) λ _. κ
 
--- ---- trait Ord { ghost order; ghost laws; fn le(a: Self, b: Self) -> bool }, which keeps both values
+-- ---- trait Ord { ghost order; ghost laws; fn le(a: Self, b: Self) -> bol }, which keeps both values
 --      trait Key { type Hash; }
 --      struct Ring<K: Key, O: Ord for K::Hash, const N: usize>([K::Hash; N]), sorted by O
 
 abbrev pub le_contract : Name → Order → Contract
 le_contract T le =
-    simple [ concrete_of T, concrete_of T ] bool_type (Model × Model × Value × Value)
+    simple [ concrete_of T, concrete_of T ] bol_type (Model × Model × Value × Value)
       (λ g. [ g.2, g.3 ]) [] (λ g. fown T g.0 g.2 ⋆ fown T g.1 g.3)
-      λ g v. fgiven (bool (le g.0 g.1) ≡ v) (fown T g.0 g.2 ⋆ fown T g.1 g.3)
+      λ g v. fgiven (bol (le g.0 g.1) ≡ v) (fown T g.0 g.2 ⋆ fown T g.1 g.3)
 
 abbrev pub ring_of : (key : Concrete) → ℕ → Concrete
 ring_of key n = instance_of 320 (to_args [ key, a_const n ])
@@ -128,27 +128,27 @@ ring_meaning a =
             (number_of (datum_model (arg_1 ghosts)));
     }
 
--- fn is_below<K, O, N>(ring: &mut Ring<K, O, N>, x: K::Hash) -> bool requires { N > 0 } { O::le(x, ring.0[0]) }
+-- fn is_below<K, O, N>(ring: &mut Ring<K, O, N>, x: K::Hash) -> bol requires { N > 0 } { O::le(x, ring.0[0]) }
 abbrev pub is_below_contract : (key : Concrete) (Hash : Name) → Order → ℕ → Contract
 is_below_contract key Hash le n =
-    simple [ reference, concrete_of Hash ] bool_type (Model × Model × Pointer × Value)
+    simple [ reference, concrete_of Hash ] bol_type (Model × Model × Pointer × Value)
       (λ g. [ ptr g.2, g.3 ]) [] (λ g. fplace (Ring key Hash le n) g.0 g.2 ⋆ fown Hash g.1 g.3)
       λ g v.
         fgiven
-          ((bool_of v ≡ true → IsBelowAll le n g.1 g.0)
-            × (IsBelowAll le n g.1 g.0 → bool_of v ≡ true))
+          ((bol_of v ≡ true → IsBelowAll le n g.1 g.0)
+            × (IsBelowAll le n g.1 g.0 → bol_of v ≡ true))
           (fplace (Ring key Hash le n) g.0 g.2)
 
--- ---- trait Sink { ghost is_even; fn is_even() -> bool }
---      trait Show { ghost depth; fn show<W: Sink>(&self) -> bool }
---      impl<W: Sink> Sink for Indent<W> { fn is_even() -> bool { !W::is_even() } }
---      impl Show for &dyn Show { fn show<W: Sink>(&self) -> bool { (**self).show::<Indent<W>>() } }
+-- ---- trait Sink { ghost is_even; fn is_even() -> bol }
+--      trait Show { ghost depth; fn show<W: Sink>(&self) -> bol }
+--      impl<W: Sink> Sink for Indent<W> { fn is_even() -> bol { !W::is_even() } }
+--      impl Show for &dyn Show { fn show<W: Sink>(&self) -> bol { (**self).show::<Indent<W>>() } }
 
-abbrev pub answer_contract : Lifetime → Bool → Contract
+abbrev pub answer_contract : Lifetime → Bol → Contract
 answer_contract β b =
-    simple [] bool_type (Unit {0}) (λ _. []) β (λ _. ftrue) λ _ v. ftruth (bool b ≡ v)
+    simple [] bol_type (Unit {0}) (λ _. []) β (λ _. ftrue) λ _ v. ftruth (bol b ≡ v)
 
-abbrev pub flipped : ℕ → Bool → Bool
+abbrev pub flipped : ℕ → Bol → Bol
 flipped zero b = b
 flipped (suc n) b = flipped n (not b)
 
@@ -157,13 +157,13 @@ dyn_ref = instance_of 321 no_args
 
 -- A type, its witness and its ghost member.
 abbrev pub SomeSink : Type 0
-SomeSink = Concrete × Concrete × Bool
+SomeSink = Concrete × Concrete × Bol
 
 mod _ ⦃D : Declarations⦄ where
-  abbrev pub is_sink : (witness : Concrete) → Bool → Bound
+  abbrev pub is_sink : (witness : Concrete) → Bol → Bound
   is_sink w b = has_method w 22 0 (answer_contract [] b)
 
-  abbrev pub show_contract : Name → Model → Lifetime → Bool → Contract
+  abbrev pub show_contract : Name → Model → Lifetime → Bol → Contract
   show_contract T x β b = fn_contract T x (answer_contract β b)
 
   abbrev pub show_spec : Name → Model → Lifetime → (depth : ℕ) → SomeSink → Row

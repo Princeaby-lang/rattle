@@ -60,7 +60,7 @@ pub trait Chip: Forms {
 
     /// Whether the places are distinct, and each is a register other than the stack pointer that a
     /// callee need not keep, or one of the first `words` on the stack, in rising order.
-    fn are_distinct(sigs: &Signatures, ats: Run, words: u32) -> bool
+    fn are_distinct(sigs: &Signatures, ats: Run, words: u32) -> bol
         requires { AtsOk sigs.now ats × (words ≤ 65536) }
         ensures {
             T result
@@ -102,11 +102,11 @@ pub trait Halves: Chip {
 /// A processor's code for two lines on mates.
 pub trait Joins: Halves {
     /// Whether the processor has code for the operation.
-    fn has_way(op: LaneOp, w: Width) -> bool;
+    fn has_way(op: LaneOp, w: Width) -> bol;
 
     /// Puts the halves of the product in `low` and `high`. A processor with no such instruction
     /// refuses.
-    fn product(cx: &mut CxOf<Self>, signed: bool, low: Reg, high: Reg, of: Sides)
+    fn product(cx: &mut CxOf<Self>, signed: bol, low: Reg, high: Reg, of: Sides)
         requires {
             Ready_ Self-Chip.chip cx.old × RegOk cx.old low × RegOk cx.old high × SidesOk cx.old of
         }
@@ -114,7 +114,7 @@ pub trait Joins: Halves {
 
     /// The word and the carry of one step of a carry chain. A processor with no such instruction
     /// refuses.
-    fn carried(cx: &mut CxOf<Self>, less: bool, sum: Reg, carry: Reg, a: Reg, b: Reg, c: Reg)
+    fn carried(cx: &mut CxOf<Self>, less: bol, sum: Reg, carry: Reg, a: Reg, b: Reg, c: Reg)
         requires {
             Ready_ Self-Chip.chip cx.old
             × RegOk cx.old sum
@@ -140,7 +140,7 @@ pub trait Joins: Halves {
 
     /// A register whose low word is `op` of `low`, and whose high word is `op` of `high`. A
     /// shift has one count. For `ZipLow` the high word is `ZipHigh` of the same operands. An
-    /// operation that the processor lacks comes here too, and is refused.
+    /// operation that the processor lacks comes here to, and is refused.
     fn together(cx: &mut CxOf<Self>, op: LaneOp, w: Width, low: Sides, high: Sides) -> Vreg
         requires { Ready_ Self-Chip.chip cx.old × SidesOk cx.old low × SidesOk cx.old high }
         ensures { Together Self-Chip.chip cx.old cx.new result op w low high };
@@ -177,7 +177,7 @@ pub trait Selects: Joins {
         requires { Ready_ Self-Chip.chip cx.old × AddrOk cx.old addr }
         ensures { Nothing Self-Chip.chip cx.old cx.new };
 
-    fn copy(cx: &mut CxOf<Self>, dst: Addr, src: Addr, len: u32, apart: bool)
+    fn copy(cx: &mut CxOf<Self>, dst: Addr, src: Addr, len: u32, apart: bol)
         requires { Ready_ Self-Chip.chip cx.old × AddrOk cx.old dst × AddrOk cx.old src }
         ensures { LineSelected Self-Chip.chip cx.old cx.new (MidInst.Copy dst src len apart) };
 

@@ -6,31 +6,31 @@
 from Prim.Native.Nat use ℕ, ◌*◌
 from RattleIeee.Compare use below, eq, level, lt
 from RattleIeee.Float use Float, Format, down, fin, is_nan, nan, up
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
-from RattleSep.Proofs.Ieee.Fits use down_pos
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
+from RattleSep.Profs.Ieee.Fits use down_pos
 from RattleX86Floats.Formats use Pattern, compared, default_controls, float_of, layout_of
-from RattleX86Floats.Proofs.Exact use add-finite, one_pos
-from RattleX86Floats.Proofs.Numbers use ltb_same
-from RattleX86Floats.Proofs.Patterns use Denotes-unpack
+from RattleX86Floats.Profs.Exact use add-finite, one_pos
+from RattleX86Floats.Profs.Numbers use ltb_same
+from RattleX86Floats.Profs.Patterns use Denotes-unpack
 from RattleX86Floats.Results use IsOutcome, has_nan, satisfies
 from RattleX86Floats.Values use Denotes, finites, infinities
-from RattleX86Words.Proofs.Equality use beq-Bool
+from RattleX86Words.Profs.Equality use beq-Bol
 from X86.Arith.FloatCompare use FloatOrder-flags, FloatPredicate-answer, FloatPredicate-bit
 use X86.Arith.Ieee as Model
 from X86.Arith.Ieee use FloatOrder, FloatValue, compare, equal, finite, greater, less, unordered
-from X86.Base.Bits use ofBool, toNat
+from X86.Base.Bits use ofBol, toNat
 from X86.State.Control use Flags
 from X86.State.Mxcsr use Mxcsr, RoundMode
 from X86.Syntax.Simd use FloatPredicate
 from native.Nat use mul-pos
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.Path use ap, ◌∙◌, ◌≡◌
 
-abbrev outcome : (is_less is_equal is_greater : Bool) → FloatOrder
+abbrev outcome : (is_less is_equal is_greater : Bol) → FloatOrder
 outcome is_less is_equal is_greater =
     cond is_equal equal (cond is_less less (cond is_greater greater unordered))
 
-compare-finite : (s : Bool) (a : ℕ) (t : Bool) (b : ℕ)
+compare-finite : (s : Bol) (a : ℕ) (t : Bol) (b : ℕ)
     → compare (finite s a) (finite t b) ≡ outcome (below s a t b) (level s a t b) (below t b s a)
 unfolding compare Model.isNan Model.sub Model.negate
 compare-finite s a t b = rw (add-finite s a (not t) b) grind_qf
@@ -50,10 +50,10 @@ compare-eq-outcome {format} (finites s u m e left _) (finites t v n f right _) =
     ∙ grind_qf only (alike a b u v omega omega, alike b a v u omega omega,
         alike 0 a 0 u omega omega, alike 0 b 0 v omega omega)
 compare-eq-outcome (infinities s) (infinities t) =
-    unfold compare Model.isNan Model.sub Model.negate Model.add in grind_qf (beq-Bool s (not t))
+    unfold compare Model.isNan Model.sub Model.negate Model.add in grind_qf (beq-Bol s (not t))
 compare-eq-outcome _ _ = unfold compare Model.isNan Model.sub Model.negate Model.add in grind_qf
 
-abbrev IsOneOf : (a b c d : Bool) → Type 0
+abbrev IsOneOf : (a b c d : Bol) → Type 0
 IsOneOf a b c d = (a ≡ not (b || c || d)) × ((b && c) || (b && d) || (c && d) ≡ false)
 
 has_one_outcome : (x y : Float) → IsOneOf (is_nan x || is_nan y) (lt x y) (eq x y) (lt y x)
@@ -61,7 +61,7 @@ has_one_outcome (fin _ _ _) (fin _ _ _) = grind_qf
 has_one_outcome (nan _ _ _) (nan _ _ _) = grind_qf
 has_one_outcome _ _ = grind_qf
 
-IsOutcome-outcome : (is_unordered is_less is_equal is_greater : Bool)
+IsOutcome-outcome : (is_unordered is_less is_equal is_greater : Bol)
     → IsOneOf is_unordered is_less is_equal is_greater
     → IsOutcome (outcome is_less is_equal is_greater) is_unordered is_less is_equal is_greater
 IsOutcome-outcome _ false false false only_one = grind_qf
@@ -86,16 +86,16 @@ mod _ (format : Format) (mxcsr : Mxcsr) (a b : Pattern format) where
 
   pub FloatPredicate-bit_value : (predicate : FloatPredicate)
       → (FloatPredicate-bit predicate (layout_of format) (default_controls mxcsr) a b).value
-        ≡ ofBool 1 (satisfies predicate (float_of format a) (float_of format b))
+        ≡ ofBol 1 (satisfies predicate (float_of format a) (float_of format b))
   unfolding FloatPredicate-bit FloatPredicate-answer
   FloatPredicate-bit_value predicate =
       let x = float_of format a in
       let y = float_of format b in
-      ap (ofBool 1) (
+      ap (ofBol 1) (
         ap (FloatPredicate-answer predicate) compared-eq-outcome
         ∙ answers (lt x y) (eq x y) (lt y x))
     where
-      answers : (is_less is_equal is_greater : Bool)
+      answers : (is_less is_equal is_greater : Bol)
           → FloatPredicate-answer predicate (outcome is_less is_equal is_greater)
             ≡ cond is_equal predicate.equal (
                 cond is_less predicate.less (cond is_greater predicate.greater predicate.unordered))

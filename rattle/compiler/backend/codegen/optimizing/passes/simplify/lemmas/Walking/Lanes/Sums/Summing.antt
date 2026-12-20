@@ -38,22 +38,22 @@ from Rattle.walk_rules.specs.Lemmas.Arms.Kit use Zx
 from Rattle.walk_rules.specs.Lemmas.Gives use Makes-Move
 from Rattle.walk_theory.specs.Facts use Fact, Meets, current
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Widths use w16
 from RattleLemmas.Words use truncate
 from native.Decide use dec_lt
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- lines before a rule
 pub Before-step :
-    (w₀ w w₁ : Walk) (P Q Q' A : List Fact → (ℕ → Bool) → Type 0) (p q q' a : Word) (o : Operand)
+    (w₀ w w₁ : Walk) (P Q Q' A : List Fact → (ℕ → Bol) → Type 0) (p q q' a : Word) (o : Operand)
     → Before w₀ w P Q p q
     → Valued w w₁ Dest.Fresh A a o
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Q fs sc
         → A fs sc
@@ -68,9 +68,9 @@ Before-step w₀ w w₁ P Q Q' A p q q' a o B V f = record {
 }
 
 -- the same lines, for a rule that asks for less
-pub Before-by : (w₀ w : Walk) (P Q Q' : List Fact → (ℕ → Bool) → Type 0) (p q q' : Word)
+pub Before-by : (w₀ w : Walk) (P Q Q' : List Fact → (ℕ → Bol) → Type 0) (p q q' : Word)
     → Before w₀ w P Q p q
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Q fs sc
         → Q' fs sc × Implies (current w.version.nth ∷ fs) q q')
@@ -104,7 +104,7 @@ set_other : (t : List Operand) (k j : ℕ) (r : Operand) → ¬ (j ≡ k) → at
 set_other t k j r n = get_or-set_other t k j r no_operand n
 
 -- ---- the words, one by one, into the list of totals
-abbrev pub filled : Bytes → Operand → List Operand → ℕ → List Fact → (ℕ → Bool) → Type 0
+abbrev pub filled : Bytes → Operand → List Operand → ℕ → List Fact → (ℕ → Bol) → Type 0
 filled f z t k fs sc = Has sc z × Words f fs sc × ((j : ℕ) → j < k → Has sc (at_k t j))
 
 abbrev pub filled_word : Bytes → Operand → List Operand → ℕ → Word
@@ -199,7 +199,7 @@ pub Filling-step :
         r
     → Filling w₀ w₂ f z (set t k r) (k + 1)
 Filling-step w₀ w w₂ f z t k r F few V =
-    let room : k < length t = rw F.size (omega F.most) in
+    let rom : k < length t = rw F.size (omega F.most) in
     let more = Live-more (out_of w) (out_of w₂) V.stepped.regs in
     let word = at_k f.words (f.len - 1 - k) in
     record {
@@ -207,7 +207,7 @@ Filling-step w₀ w w₂ f z t k r F few V =
       most = F.most;
       size = length-set t k r ∙ F.size;
       zero_live = more z F.zero_live;
-      live = λ i l. set_cases (Live (out_of w₂)) t k i r room V.indexes (more _ (F.live i l));
+      live = λ i l. set_cases (Live (out_of w₂)) t k i r rom V.indexes (more _ (F.live i l));
       before =
           Before-step w₀ w w₂ (Words f) (filled f z t k) (filled f z (set t k r) (k + 1))
             (Both word z) (words_word f) (filled_word f z t k) (filled_word f z (set t k r) (k + 1))
@@ -220,7 +220,7 @@ Filling-step w₀ w w₂ f z t k r F few V =
                   ((up z has_z, λ i l. up _ (has_w i l),
                       λ j l. elim (dec_lt j k) [
                         | yes below ↦ rw (set_below t k j r below) (up _ (has_t j below))
-                        | no above ↦ let e : j ≡ k = omega in rw (e, set_at t k r room) g.result
+                        | no above ↦ let e : j ≡ k = omega in rw (e, set_at t k r rom) g.result
                       ]),
                     λ area ρ ρ' ε m under v e.
                       let (zero_at, value) = zero_some z ρ' _ v e in
@@ -228,14 +228,14 @@ Filling-step w₀ w w₂ f z t k r F few V =
                         λ τ agrees at facts.
                           let z_τ : operand τ z ≡ 0 = Agrees-Has sc ρ' τ z has_z agrees ∙ zero_at in
                           let sum =
-                            fill_sum f.words t f.len k r ρ' τ few room
+                            fill_sum f.words t f.len k r ρ' τ few rom
                               (λ j l. Agrees-Has sc ρ' τ _ (has_w j l) agrees)
                               (λ j l. Agrees-Has sc ρ' τ _ (has_t j l) agrees) at in
                           zero_word z τ _ z_τ ∙ ap some (ap (truncate w16) sum ∙ value))));
     }
 
 -- ---- the totals, folded in two until one is left
-abbrev pub folded : Operand → List Operand → ℕ → List Fact → (ℕ → Bool) → Type 0
+abbrev pub folded : Operand → List Operand → ℕ → List Fact → (ℕ → Bol) → Type 0
 folded z t n fs sc = Has sc z × ((j : ℕ) → j < n → Has sc (at_k t j))
 
 abbrev pub folded_word : Operand → List Operand → ℕ → Word
@@ -366,7 +366,7 @@ Halving-step w₀ w w₂ f z t n h k r H few V =
     let most = H.most in
     let upper = H.upper in
     let lower = H.lower in
-    let room : k < length t = rw H.size omega in
+    let rom : k < length t = rw H.size omega in
     let more = Live-more (out_of w) (out_of w₂) V.stepped.regs in
     let x = at_k t k in
     let y = at_k t (h + k) in
@@ -378,7 +378,7 @@ Halving-step w₀ w w₂ f z t n h k r H few V =
       far = omega;
       size = length-set t k r ∙ H.size;
       zero_live = more z H.zero_live;
-      live = λ i l. set_cases (Live (out_of w₂)) t k i r room V.indexes (more _ (H.live i l));
+      live = λ i l. set_cases (Live (out_of w₂)) t k i r rom V.indexes (more _ (H.live i l));
       before =
           Before-step w₀ w w₂ (Words f) (folded z t n) (folded z (set t k r) n) (Both x y)
             (words_word f) (halved_word z t n h k) (halved_word z (set t k r) n h (k + 1))
@@ -390,7 +390,7 @@ Halving-step w₀ w w₂ f z t n h k r H few V =
                   let up = Has-more sc _ (widen-Inside sc g.lines) in
                   ((up z has_z,
                       λ j l.
-                        set_cases (Has (widen sc g.lines)) t k j r room g.result
+                        set_cases (Has (widen sc g.lines)) t k j r rom g.result
                           (up _ (has_t j l))),
                     λ area ρ ρ' ε m under v e.
                       let φ = m.space.floats in
@@ -428,7 +428,7 @@ Halving-step w₀ w w₂ f z t n h k r H few V =
                               λ j l d. stays j omega d in
                           let at_k_is : operand τ (at_k (set t k r) k)
                               ≡ result φ (LaneOp.Each BinOp.Add) Width.W64 X Y =
-                            ap (operand τ) (set_at t k r room) ∙ at in
+                            ap (operand τ) (set_at t k r rom) ∙ at in
                           let sum =
                             fold_sum (ops_sum t h ρ') (ops_sum (set t k r) h τ) X Y R
                               (operand τ (at_k (set t k r) k)) low (rw at_k_is (add_cut φ X Y)) in

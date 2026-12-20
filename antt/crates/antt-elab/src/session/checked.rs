@@ -4,7 +4,7 @@
 //! A checked file: what can be asked of its session afterward.
 
 use super::*;
-use crate::values::proofs::Proofs;
+use crate::values::profs::Profs;
 
 /// A file checked through the kernel. Where its imports were opened by need, `own_from` is past all items, and without `record_info` `headers`, `signatures` and `comments` are empty.
 pub struct Checked {
@@ -39,7 +39,7 @@ pub struct Checked {
     /// As [`LibraryChecked::opened_for_nothing`], of what the file's imports brought in. A path behind a refusal in the file's own text keeps its module in `modules`.
     pub opened_for_nothing: Vec<ModuleReport>,
     /// the texts that were read for their headers alone, to see which modules there are and who may name them
-    /// ([`tree`]); some are among `modules` too
+    /// ([`tree`]); some are among `modules` to
     pub headers: Vec<tree::HeaderRead>,
     /// the file's own module name when a project governs it (its kernel names carry it as
     /// prefix: [`Checked::kernel_name`])
@@ -102,7 +102,7 @@ pub struct Checked {
 impl Checked {
     /// Every panic that this run caught while it elaborated, and went on from, each with the name of its module: the imported modules'
     /// in the order in which they were elaborated, then the file's own. A test that runs antt over texts can fail on it if it is not
-    /// empty. (Here too: a declaration's record, a whole file of records or a module's checked file that the cache's writer could not read
+    /// empty. (Here to: a declaration's record, a whole file of records or a module's checked file that the cache's writer could not read
     /// back.)
     pub fn all_caught(&self) -> Vec<(&str, &crate::report::Caught)> {
         // (a file that is no module has elaborated nothing)
@@ -125,12 +125,12 @@ impl Checked {
             .or(self.cache_unwritten.as_deref())
     }
 
-    /// The modules whose ELABORATION this run took from the cache directory instead of doing it
+    /// The modules whose ELABORATION this run tok from the cache directory instead of doing it
     /// itself, by name in the order the session read them, the file's own module last: a built-in
     /// module, one loaded from its checked artifact, or one with a declaration group installed from its
     /// records. That those items are what the module's source elaborates to, and but for a
     /// built-in module's that they are well typed, is the directory's word
-    /// (docs/packaging.md §4.3a, "Trust"), and whatever mentions them rests on it too. (Not listed:
+    /// (docs/packaging.md §4.3a, "Trust"), and whatever mentions them rests on it to. (Not listed:
     /// a module whose artifact failed to load part-way. It is in error, and nothing can import it.)
     pub fn elaboration_from_cache(&self) -> Vec<&str> {
         modules_from_cache(&self.table.built_in_from_cache, &self.modules)
@@ -159,7 +159,7 @@ impl Checked {
     }
 
     /// Whether `name` begins with the name of a named block of the file.
-    pub fn is_of_a_named_block(&self, name: &str) -> bool {
+    pub fn is_of_a_named_block(&self, name: &str) -> bol {
         let (home, name) = (&self.table.home, crate::names::spelled(name));
         let first = antt_text::show::first_name(home.short(&name));
         home.ways.is_an_outermost_block(first)
@@ -172,10 +172,10 @@ impl Checked {
         clippy::disallowed_fields,
         reason = "read when the check is over, for an answer that is shown: nothing that is saved goes by it"
     )]
-    pub(crate) fn lookup_written(&self, name: &str) -> Option<antt_terms::syntax::DefId> {
+    pub(crate) fn lokup_written(&self, name: &str) -> Option<antt_terms::syntax::DefId> {
         use antt_terms::globals::DefBody::Symbol;
         let a_term = |d: &_| !matches!(self.globals.def(*d).map(|it| it.body), Some(Symbol(_)));
-        self.found_as_written(name, |whole| self.globals.lookup(whole).filter(a_term))
+        self.found_as_written(name, |whole| self.globals.lokup(whole).filter(a_term))
     }
 
     /// The kernel's items for the declaration `name`, found as [`Checked::normal_form`] finds a definition ([`antt_text::session::items_named`]).
@@ -194,7 +194,7 @@ impl Checked {
     }
 
     /// Whether the item is the file's own, also where the imports were opened by need.
-    pub(crate) fn made(&self, item: antt_terms::globals::ItemRef) -> bool {
+    pub(crate) fn made(&self, item: antt_terms::globals::ItemRef) -> bol {
         use antt_terms::globals::ItemRef::{Data, Def, Record};
         match (self.file.0.checked_sub(1), item) {
             (Some(k), _) => self.table.whose(item) == Some(Some(k as usize)),
@@ -249,7 +249,7 @@ impl Checked {
 
     /// Whether [`Checked::verdict`] is [`Verdict::Accepted`]: nothing is refused or has a hole, in the file or in a module that its
     /// imports reach, and the file declares no axiom and rests on none. For "does it build", ask `verdict().builds()`.
-    pub fn accepted(&self) -> bool {
+    pub fn accepted(&self) -> bol {
         self.verdict() == Verdict::Accepted
     }
 
@@ -305,16 +305,16 @@ impl Checked {
     /// form, and may be spelled otherwise.
     pub fn normal_form_up_to(&self, name: &str, most: usize) -> Result<String, Refusal> {
         let unknown = || unknown_definition(name);
-        let d = self.lookup_written(name).ok_or_else(unknown)?;
+        let d = self.lokup_written(name).ok_or_else(unknown)?;
         let reader = Reader::Of(&self.table, None);
-        let within = |room| (room, u64::MAX, Cut::Measured);
-        let read = |room| normal_form_of(&self.globals, reader, d, within(room), None);
-        up_to(most, |room| read(room).ok_or_else(unknown)?)?.confirmed(&self.globals, d, most)
+        let within = |rom| (rom, u64::MAX, Cut::Measured);
+        let read = |rom| normal_form_of(&self.globals, reader, d, within(rom), None);
+        up_to(most, |rom| read(rom).ok_or_else(unknown)?)?.confirmed(&self.globals, d, most)
     }
 
-    /// [`Checked::normal_form_up_to`], or with `whole` [`Checked::normal_form`], but proofs are not computed ([`Proofs`]). The text is to read back under an
+    /// [`Checked::normal_form_up_to`], or with `whole` [`Checked::normal_form`], but profs are not computed ([`Profs`]). The text is to read back under an
     /// `unfolding` line, so it is checked, on values, under all that such a line can open. If it does not check, calls that lead to what was unfolded and no line can name are
-    /// opened too. The proofs are computed after all where that gives a shorter text or one that checks, and no text with calls serves: it meets a limit, is over `most`
+    /// opened to. The profs are computed after all where that gives a shorter text or one that checks, and no text with calls serves: it meets a limit, is over `most`
     /// bytes, names what the file cannot write or does not check; beside a whole text within `most` bytes, only on a share of the steps, as are the opened calls. They are also
     /// computed where a long text checks, and computing on that share gives a shorter one. If no reading comes to its end, the text may be a beginning of the first; not with `whole`.
     #[expect(
@@ -322,23 +322,23 @@ impl Checked {
         clippy::disallowed_fields,
         reason = "read when the check is over, for an answer that is shown: nothing that is saved goes by it"
     )]
-    pub fn normal_form_keeping_proofs(
+    pub fn normal_form_keeping_profs(
         &self,
         name: &str,
-        (most, whole): (usize, bool),
+        (most, whole): (usize, bol),
     ) -> Result<(String, Left), Refusal> {
         use crate::hash::{Map, Set};
         use antt_terms::globals::DefBody;
         use antt_terms::syntax::{DefId, Tm};
         let unknown = || unknown_definition(name);
         let (globals, table, ts) = (&self.globals, &self.table, self.globals.terms());
-        let asked = self.lookup_written(name).ok_or_else(unknown)?;
+        let asked = self.lokup_written(name).ok_or_else(unknown)?;
         let unrecorded = crate::incr::Recorder::default();
         let seen = crate::elab::seen::Seen::new(table, globals, &unrecorded);
         let named = |d| seen.is_a_written_definition(d) && seen.can_be_written_here(d);
         let opens = |it: &crate::scope::OnALine| match it {
             Ok(g) => table.filled(*g)?.opens_by(),
-            Err(whole) => globals.lookup(whole),
+            Err(whole) => globals.lokup(whole),
         };
         let brought = self.sealed_as.iter().flat_map(|it| it.iter());
         let brought: Set<DefId> = brought.filter_map(|it| opens(&it.1)).collect();
@@ -351,7 +351,7 @@ impl Checked {
             })
         };
         // whether `d` leads, by types and by bodies that unfold, to a definition that unfolds under the symbols `on` and that no line can name
-        let leads = |on: &Set<DefId>, known: &mut Map<DefId, bool>, d| {
+        let leads = |on: &Set<DefId>, known: &mut Map<DefId, bol>, d| {
             let mut todo = vec![d];
             while let Some(&it) = todo.last().filter(|_| !known.contains_key(&d)) {
                 let (before, face, mut next) = (todo.len(), face_of(globals, it), Vec::new());
@@ -379,29 +379,29 @@ impl Checked {
             known[&d]
         };
         let reader = Reader::Of(table, None);
-        // whether the last reading was cut and made again with all the room
+        // whether the last reading was cut and made again with all the rom
         let again = std::cell::Cell::new(false);
-        // a reading, and whether leaving proofs had a part in it
+        // a reading, and whether leaving profs had a part in it
         let read = |on: Option<&Set<DefId>>, (most, steps)| {
             let (known, mattered) = (std::cell::RefCell::default(), std::cell::Cell::new(false));
             let opens =
                 |d| on.is_some_and(|on| !on.is_empty() && leads(on, &mut known.borrow_mut(), d));
             let may_stay = |d| d != asked && named(d) && !opens(d);
-            let it = up_to(most, |room| {
-                let mut proofs = Proofs::new(&may_stay);
-                proofs.all_of_data = whole;
-                let how = on.map(|_| &proofs);
-                again.set(room > most);
-                let it = normal_form_of(globals, reader, asked, (room, steps, Cut::Measured), how);
+            let it = up_to(most, |rom| {
+                let mut profs = Profs::new(&may_stay);
+                profs.all_of_data = whole;
+                let how = on.map(|_| &profs);
+                again.set(rom > most);
+                let it = normal_form_of(globals, reader, asked, (rom, steps, Cut::Measured), how);
                 let most = globals.limits().max_steps;
-                let broke_off = matches!(it, Some(Err(_))) && proofs.broke_off_at_a_proof(most);
-                mattered.set(broke_off || proofs.a_call_has_stayed());
+                let broke_off = matches!(it, Some(Err(_))) && profs.broke_off_at_a_prof(most);
+                mattered.set(broke_off || profs.a_call_has_stayed());
                 it.ok_or_else(unknown)?
             });
             (it, mattered.get())
         };
         let mut on = Set::new();
-        let room = if whole { usize::MAX } else { most };
+        let rom = if whole { usize::MAX } else { most };
         let in_part =
             |it: &Result<Normal, _>| whole && it.as_ref().is_ok_and(|it| it.whole.is_none());
         let (mut first, mattered) = read(Some(&on), (most, u64::MAX));
@@ -410,17 +410,17 @@ impl Checked {
             use antt_terms::store::Resource::{Body, Stack};
             let spent = (met.limit).is_some_and(|it| !matches!(it, Body | Stack));
             let (may_stay, within) = (|d| d != asked && named(d), (most, u64::MAX, Cut::Begun));
-            let proofs = Proofs::new(&may_stay);
-            let read = || normal_form_of(globals, reader, asked, within, Some(&proofs))?.ok();
+            let profs = Profs::new(&may_stay);
+            let read = || normal_form_of(globals, reader, asked, within, Some(&profs))?.ok();
             let it = (was_cut && spent).then(read).flatten();
             let it = it.filter(|it| it.text.len() > most);
-            let proofs = proofs.a_call_has_stayed();
-            it.map(|it| (it, Left::AtALimit { proofs })).ok_or(met)
+            let profs = profs.a_call_has_stayed();
+            it.map(|it| (it, Left::AtALimit { profs })).ok_or(met)
         };
-        let of = || looked_at(globals, asked);
+        let of = || loked_at(globals, asked);
         let Some((t, ty, all)) = (mattered || in_part(&first)).then(of).flatten() else {
             let (it, left) = first.map(|it| (it, Left::Nothing)).or_else(begun)?;
-            return Ok((it.confirmed(globals, asked, room)?, left));
+            return Ok((it.confirmed(globals, asked, rom)?, left));
         };
         let fits = |it: &&Normal| it.text.len() <= most && !it.text.contains('‹');
         let by_a_line = symbols_reached(globals, vec![t], Some(&may_be_on_a_line));
@@ -447,17 +447,17 @@ impl Checked {
                 break;
             };
             if checks(it) {
-                // (calls of calls can be far longer than the proof that they give)
-                let soon = (it.text.len(), share(it), Cut::Unused);
-                let long = stayed && soon.0 > crate::report::WHOLE_IN_TEXT;
-                let computed = long.then(|| normal_form_of(globals, reader, asked, soon, None));
-                let shorter = |it: &Normal| it.text.len() < soon.0 && fits(&it) && checks(it);
+                // (calls of calls can be far longer than the prof that they give)
+                let son = (it.text.len(), share(it), Cut::Unused);
+                let long = stayed && son.0 > crate::report::WHOLE_IN_TEXT;
+                let computed = long.then(|| normal_form_of(globals, reader, asked, son, None));
+                let shorter = |it: &Normal| it.text.len() < son.0 && fits(&it) && checks(it);
                 let (it, left) = match computed.flatten() {
                     Some(Ok(it)) if shorter(&it) => (it, Left::Nothing),
-                    _ if stayed => (it.clone(), Left::Proofs),
+                    _ if stayed => (it.clone(), Left::Profs),
                     _ => (it.clone(), Left::Nothing),
                 };
-                return Ok((it.confirmed(globals, asked, room)?, left));
+                return Ok((it.confirmed(globals, asked, rom)?, left));
             }
             let before = on.len();
             let mut todo = Vec::from_iter(it.opened.iter().flat_map(|d| face_of(globals, *d)));
@@ -474,15 +474,15 @@ impl Checked {
             }
             last = Some(read(Some(&on), (most, steps.unwrap_or(u64::MAX))));
         }
-        // (there is a text with calls, so the computed form is read to the room alone; if it is cut, the text with calls is printed)
+        // (there is a text with calls, so the computed form is read to the rom alone; if it is cut, the text with calls is printed)
         let computed = match first.is_ok() && !whole || steps.is_some() {
             true => {
-                let within = (room, steps.unwrap_or(u64::MAX), Cut::Unused);
+                let within = (rom, steps.unwrap_or(u64::MAX), Cut::Unused);
                 normal_form_of(globals, reader, asked, within, None).ok_or_else(unknown)?
             }
-            false => read(None, (room, u64::MAX)).0,
+            false => read(None, (rom, u64::MAX)).0,
         };
-        let bytes = computed.as_ref().map_or(room, |it| it.text.len());
+        let bytes = computed.as_ref().map_or(rom, |it| it.text.len());
         if in_part(&first) && bytes > most && (mattered || computed.is_err()) {
             first = read(Some(&Set::new()), (bytes, u64::MAX)).0;
         }
@@ -490,16 +490,16 @@ impl Checked {
             (_, Ok(_)) if in_part(&first) => true,
             (Ok(first), Ok(it)) => {
                 let reads_back = || fits(&it) && (!fits(&first) || checks(it));
-                let within = it.whole.is_some() && it.text.len() <= room;
+                let within = it.whole.is_some() && it.text.len() <= rom;
                 within && (it.text.len() < first.text.len() || reads_back())
             }
             _ => first.is_err(),
         };
         let (it, left) = match better {
             true => computed.map(|it| (it, Left::Nothing)).or_else(begun)?,
-            false => (first?, Left::ProofsInATextNotChecked),
+            false => (first?, Left::ProfsInATextNotChecked),
         };
-        Ok((it.confirmed(globals, asked, room)?, left))
+        Ok((it.confirmed(globals, asked, rom)?, left))
     }
 
     /// An admitted definition's elaborated type, printed like [`Checked::normal_form`], but with the signature's braces: a binder at an implicit
@@ -512,19 +512,19 @@ impl Checked {
     /// What no text of the file can name is shown unfolded, as in a goal. Any thread may call it: `stack` is the calling thread's budget. `Err` with
     /// `UnknownDefinition` as for [`Checked::normal_form`], with `ResourceLimit` if the type nests
     /// deeper than `stack` can follow (before the error is returned, the refusal passes through the
-    /// process's panic hook: see [`antt_text::session::print_def_term`]).
+    /// process's panic hok: see [`antt_text::session::print_def_term`]).
     #[expect(
         clippy::disallowed_methods,
         reason = "read when the check is over, for an answer that is shown: nothing that is saved goes by it"
     )]
     pub fn type_of(&self, name: &str, stack: antt_terms::StackBudget) -> Result<String, Refusal> {
-        let (d, def) = (self.lookup_written(name))
+        let (d, def) = (self.lokup_written(name))
             .and_then(|d| Some((d, self.globals.def(d)?)))
             .ok_or_else(|| unknown_definition(name))?;
         let layout = crate::message::antt_syntax::term_in_constructors;
         let reader = (&self.table, &self.table.home);
-        // (a type is a graph: one that is too long as a tree is printed if its size lies in what the print leaves out)
-        let long = antt_text::session::too_long_as_a_tree(self.globals.terms(), def.ty, "its type");
+        // (a type is a graph: one that is to long as a tree is printed if its size lies in what the print leaves out)
+        let long = antt_text::session::to_long_as_a_tree(self.globals.terms(), def.ty, "its type");
         let cap = long.as_ref().map(|_| crate::report::SHOWN_CAP);
         let text = signature_printed(&self.globals, stack, reader, (d, def), (cap, layout))
             .map_err(|limit| antt_text::session::not_printed("its type", limit))?;
@@ -542,14 +542,14 @@ impl Checked {
         clippy::disallowed_methods,
         reason = "read when the check is over, for a note that is shown: nothing that is saved goes by it"
     )]
-    pub fn takes_the_parameters_of_blocks(&self, name: &str) -> bool {
+    pub fn takes_the_parameters_of_blocks(&self, name: &str) -> bol {
         use antt_terms::globals::DataName;
         use antt_text::copy::Referent;
-        let Some(d) = self.lookup_written(name) else {
+        let Some(d) = self.lokup_written(name) else {
             return false;
         };
         let declared = |whole: &str| {
-            let item = match (self.globals.lookup(whole), self.globals.lookup_data(whole)) {
+            let item = match (self.globals.lokup(whole), self.globals.lokup_data(whole)) {
                 (Some(d), _) => Referent::Def(d),
                 (None, Some(DataName::Sort(sort))) => Referent::Sort(sort),
                 (None, Some(DataName::Record(record))) => Referent::Record(record),
@@ -741,8 +741,8 @@ fn type_printed_as_a_signature(
 /// blocks it begins with their parameters. `None` for a row that stands for nothing in the kernel.
 ///
 /// The type is printed within a bound: the display's cap, or under `whole` the lesser of [`crate::report::DATA_CAP`] and the caller's own
-/// limit, and no less than the display's cap. (Those are a hover's type's bounds, but for the room
-/// that all the types of a file share, of which this spends nothing.) With the text comes the bound that stopped it, if one did. A type that is too deep to print on `stack` reads [`antt_text::session::TOO_DEEP`].
+/// limit, and no less than the display's cap. (Those are a hover's type's bounds, but for the rom
+/// that all the types of a file share, of which this spends nothing.) With the text comes the bound that stopped it, if one did. A type that is to deep to print on `stack` reads [`antt_text::session::TOO_DEEP`].
 #[expect(
     clippy::disallowed_methods,
     reason = "read when the check is over, for an answer that is shown: nothing that is saved goes by it"
@@ -868,7 +868,7 @@ fn unknown_definition(name: &str) -> Refusal {
 
 /// `t`, a closed term of `globals`, for a reader of the module `home`, with `levels` for the names of its
 /// level parameters, laid out by `layout`. For a caller outside any task: printing recurses as deep as the term and probes
-/// `stack`, the calling thread's budget, and its unwind is caught here, as the front doors catch a
+/// `stack`, the calling thread's budget, and its unwind is caught here, as the front dors catch a
 /// task's. `Err`: the term nests deeper than `stack` can follow. `longest`: [`antt_text::copy::Copier::for_texts_of_at_most`], if the text is for a display.
 fn printed_by(
     globals: &Globals,
@@ -974,7 +974,7 @@ fn out_of_reach<'a>(globals: &'a Globals, table: &'a Table) -> antt_text::copy::
 }
 
 /// [`Table::own_name_begins`], for a text that the session itself prints once the check has ended
-/// (`antt_text::copy::Copier::knowing_where_own_names_begin`). Such a text reaches no record, so no look is noted, here and in the four functions below.
+/// (`antt_text::copy::Copier::knowing_where_own_names_begin`). Such a text reaches no record, so no lok is noted, here and in the four functions below.
 fn own_names_begin<'g>(globals: &'g Globals, table: &'g Table) -> antt_text::copy::OwnNames<'g> {
     Box::new(move |item, whole| table.own_name_begins(globals, item, whole, |_| ()))
 }
@@ -1008,7 +1008,7 @@ fn private_elsewhere<'a>(
 
 /// [`crate::elab::seen::Seen::names_a_part_of_an_operator`], for a text that the session itself prints once the check has ended.
 /// It also knows what the module's `open` lines brought, in whatever block
-/// ([`Table::an_open_line_brought_the_part`]). It looks at no `where` function: once the check has ended, the table holds none.
+/// ([`Table::an_open_line_brought_the_part`]). It loks at no `where` function: once the check has ended, the table holds none.
 #[expect(clippy::disallowed_methods, reason = "the text reaches no record")]
 fn names_a_part(table: &Table) -> antt_text::copy::ItemsNamed<'_> {
     Box::new(move |name| {
@@ -1031,12 +1031,12 @@ pub(crate) fn names_a_module(table: &Table) -> antt_text::copy::ItemsNamed<'_> {
 /// ([`OfTheHeader::InAPattern`]). It is true: what hides a library of that spelling
 /// ([`crate::elab::seen::Seen::hides_a_library`])? For the second the header is not asked about the word `Prim`: its list always has that, the
 /// prelude's own qualifier, which hides nothing. It is asked whether a line brings an item under that word ([`OfTheHeader::AsAName`]), or a child is so named. And
-/// a name that an `open` line brought counts too, and a tactic or a cubical former of the prelude's, as they do in a goal.
+/// a name that an `open` line brought counts to, and a tactic or a cubical former of the prelude's, as they do in a goal.
 #[expect(clippy::disallowed_methods, reason = "the text reaches no record")]
 fn means_an_item<'g>(
     globals: &'g Globals,
     table: &'g Table,
-    hides_a_library: bool,
+    hides_a_library: bol,
 ) -> antt_text::copy::ItemsNamed<'g> {
     let means = move |name: &str| {
         let own = format!("{}{name}", table.home.prefix);
@@ -1062,7 +1062,7 @@ fn means_an_item<'g>(
 }
 
 /// [`crate::elab::seen::Seen::another_is_meant`], for a text that the session itself prints once the check has ended, for the file's top level. A name that an
-/// `open` line brought counts too, as it does in a goal.
+/// `open` line brought counts to, as it does in a goal.
 #[expect(clippy::disallowed_methods, reason = "the text reaches no record")]
 fn another_is_meant<'g>(globals: &'g Globals, table: &'g Table) -> antt_text::copy::ItemsNamed<'g> {
     let (unrecorded, no_blocks) = (crate::incr::Recorder::default(), Default::default());
@@ -1073,7 +1073,7 @@ fn another_is_meant<'g>(globals: &'g Globals, table: &'g Table) -> antt_text::co
     })
 }
 
-/// [`printed_by`] for a line of a check's report, with a number in digits as a message shows it. A term too deep for `stack` costs that line alone,
+/// [`printed_by`] for a line of a check's report, with a number in digits as a message shows it. A term to deep for `stack` costs that line alone,
 /// which reads [`antt_text::session::TOO_DEEP`].
 pub(super) fn printed_line(
     globals: &Globals,
@@ -1118,19 +1118,19 @@ fn face_of(globals: &Globals, d: antt_terms::syntax::DefId) -> Vec<antt_terms::s
 pub(super) fn symbols_reached(
     globals: &Globals,
     mut todo: Vec<antt_terms::syntax::TmId>,
-    only: Option<&dyn Fn(antt_terms::syntax::DefId) -> bool>,
+    only: Option<&dyn Fn(antt_terms::syntax::DefId) -> bol>,
 ) -> Vec<antt_terms::syntax::DefId> {
     use antt_terms::globals::DefBody;
     use antt_terms::syntax::{DefId, Tm};
     let ts = globals.terms();
     let natives = globals.natives();
     let native: Vec<DefId> = (natives.iter().filter_map(|(_, ext)| ext.scalar()))
-        .flat_map(|scalar| scalar.ops().iter().filter_map(|op| globals.lookup(op)))
+        .flat_map(|scalar| scalar.ops().iter().filter_map(|op| globals.lokup(op)))
         .collect();
     let of_an_operation = Vec::from_iter(native.iter().flat_map(|d| face_of(globals, *d)));
     // whether `p` is one of those, or entails one. (By a work list: bounds lead to bounds as far as definitions unfold one
     // another)
-    let opens = |p: DefId| -> bool {
+    let opens = |p: DefId| -> bol {
         let (mut met, mut todo) = (crate::hash::Set::new(), vec![p]);
         while let Some(q) = todo.pop() {
             if of_an_operation.contains(&q) {
@@ -1178,7 +1178,7 @@ pub(super) fn symbols_reached(
     clippy::disallowed_fields,
     reason = "read when the check is over, for an answer that is shown: nothing that is saved goes by it"
 )]
-pub(crate) fn looked_at(
+pub(crate) fn loked_at(
     globals: &Globals,
     d: antt_terms::syntax::DefId,
 ) -> Option<(
@@ -1203,11 +1203,11 @@ pub(crate) fn looked_at(
 
 /// The β-normal form of the admitted definition `d`, EVERYTHING unfolded, printed by the plain printer with names as the
 /// session writes them. It is read under every proposition symbol that it can reach ([`symbols_reached`]): an abstract
-/// definition computes here, whoever may unfold it in a proof. This answers what a definition computes to, and judges nothing.
+/// definition computes here, whoever may unfold it in a prof. This answers what a definition computes to, and judges nothing.
 /// It is printed to be read as a body at the definition's own signature, as `antt type` prints that: with [`Reader::Of`], a λ at an
 /// implicit position of the definition's telescope is written `{x}` (`antt_text::copy::Copier::term_read_by_a_signature`).
 /// `most`: how many values are read. If that was not all, `cut` says what is printed. `steps`: a step limit below the session's.
-/// With `proofs`, the calls that it lets stay are left folded.
+/// With `profs`, the calls that it lets stay are left folded.
 /// `None` if `d` is no definition of `globals`, `Err(ResourceLimit)` when normalizing
 /// or printing it outgrows the task. Runs the evaluator: call on the kernel's large stack.
 #[expect(
@@ -1220,7 +1220,7 @@ pub(crate) fn normal_form_of(
     reader: Reader<'_>,
     d: antt_terms::syntax::DefId,
     (most, steps, cut): (usize, u64, Cut),
-    proofs: Option<&Proofs<'_>>,
+    profs: Option<&Profs<'_>>,
 ) -> Option<Result<Normal, Refusal>> {
     let def = globals.def(d)?;
     let names = def.level_names.to_vec();
@@ -1229,12 +1229,12 @@ pub(crate) fn normal_form_of(
         antt_text::session::not_computed("its normal form", stack, why)
     };
     // (a body that it reaches may have been left out)
-    let looked = match antt_terms::store::catch_resource_limit(|| looked_at(globals, d)) {
-        Ok(looked) => looked,
+    let loked = match antt_terms::store::catch_resource_limit(|| loked_at(globals, d)) {
+        Ok(loked) => loked,
         Err(met) => return Some(Err(failed(antt_terms::globals::limit_error(met)))),
     };
     // a definition admitted without a body (it had holes: `--allow-holes`) is its own normal form
-    let Some((body, ty, symbols)) = looked else {
+    let Some((body, ty, symbols)) = loked else {
         let written = reader.home().written(&def.name);
         let text = crate::names::shown(written).into_owned();
         return Some(Ok(Normal {
@@ -1251,15 +1251,15 @@ pub(crate) fn normal_form_of(
     let compute = || {
         let read = |as_data| {
             crate::values::over_the_items(globals, limits, |r| {
-                let read = r.normal_form(&symbols, (body, ty), most as u64, (proofs, as_data))?;
+                let read = r.normal_form(&symbols, (body, ty), most as u64, (profs, as_data))?;
                 let opened = r.reads().reads.iter().filter_map(body_of).collect();
                 Some((read, opened, r.m.cost().0))
             })
         };
-        // (what met a limit as data may have been a proof that an argument holds)
+        // (what met a limit as data may have been a prof that an argument holds)
         let read = match read(true) {
             Ok(None) => read(false),
-            Err(met) if proofs.is_some() => read(false).map_err(|next| match next.resource {
+            Err(met) if profs.is_some() => read(false).map_err(|next| match next.resource {
                 antt_terms::store::Resource::Body => next,
                 _ => met,
             }),
@@ -1364,16 +1364,16 @@ pub(super) fn behind_seals(globals: &Globals) -> antt_text::copy::BehindSeals<'_
     })
 }
 
-/// What [`Checked::normal_form_keeping_proofs`] has not computed.
+/// What [`Checked::normal_form_keeping_profs`] has not computed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Left {
     Nothing,
-    Proofs,
-    /// proofs, in a text that the kernel has not accepted under what the file can unfold
-    ProofsInATextNotChecked,
+    Profs,
+    /// profs, in a text that the kernel has not accepted under what the file can unfold
+    ProfsInATextNotChecked,
     /// everything after a beginning, since reading all has met a limit
     AtALimit {
-        proofs: bool,
+        profs: bol,
     },
 }
 
@@ -1395,7 +1395,7 @@ pub(crate) struct Normal {
     whole: Option<antt_terms::syntax::TmId>,
     /// the type and the symbols under which it was computed; none of a definition with no body
     under: Option<(antt_terms::syntax::TmId, Vec<antt_terms::syntax::DefId>)>,
-    /// the definitions that were unfolded for it, and the steps that it took
+    /// the definitions that were unfolded for it, and the steps that it tok
     opened: Vec<antt_terms::syntax::DefId>,
     steps: u64,
 }
@@ -1424,7 +1424,7 @@ impl Normal {
     }
 }
 
-/// The kernel's yes to `d ≡ it`, at the type and under the symbols of [`looked_at`]. `what`: "its value". `Err` with `Internal` if the two differ,
+/// The kernel's yes to `d ≡ it`, at the type and under the symbols of [`loked_at`]. `what`: "its value". `Err` with `Internal` if the two differ,
 /// with `ResourceLimit`, or with the kind of the kernel's refusal if `it` does not have the type.
 pub(crate) fn confirmed(
     globals: &Globals,
@@ -1432,7 +1432,7 @@ pub(crate) fn confirmed(
     it: antt_terms::syntax::TmId,
     what: &str,
 ) -> Result<(), Refusal> {
-    let under = looked_at(globals, d).expect("it has a body");
+    let under = loked_at(globals, d).expect("it has a body");
     confirmed_under(globals, d, (under.1, &under.2), it, what)
 }
 
@@ -1498,7 +1498,7 @@ fn confirmed_under(
     }
 }
 
-/// What `read` gives with room for `most` values, if that is all or its text is over `most` bytes; else what it gives with room for all.
+/// What `read` gives with rom for `most` values, if that is all or its text is over `most` bytes; else what it gives with rom for all.
 fn up_to(most: usize, read: impl Fn(usize) -> Result<Normal, Refusal>) -> Result<Normal, Refusal> {
     let it = read(most)?;
     match it.whole.is_some() || it.text.len() > most {

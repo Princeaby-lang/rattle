@@ -39,7 +39,7 @@ impl Generator {
                 16 | 17 => self.cond(depth - 1),
                 18 => self.any_switch(depth - 1),
                 19 => self.block(depth - 1),
-                20 | 21 => self.any_loop(depth - 1),
+                20 | 21 => self.any_lop(depth - 1),
                 _ => self.storage(depth - 1),
             }
         }
@@ -65,7 +65,7 @@ impl Generator {
     }
 
     fn cond(&mut self, depth: u32) {
-        let condition = self.operand(Ty::Bool);
+        let condition = self.operand(Ty::Bol);
 
         self.open();
         self.inner_statements(depth);
@@ -130,20 +130,20 @@ impl Generator {
         self.push(Statement::Block(body.as_body()));
     }
 
-    fn any_loop(&mut self, depth: u32) {
+    fn any_lop(&mut self, depth: u32) {
         let count = Constant(Ty::Usize, self.random.below(4) as u64);
         let may_label = std::mem::replace(&mut self.may_label, false);
 
-        let index = self.open_loop(count);
+        let index = self.open_lop(count);
         self.inner_statements(depth);
         self.print_scalar(index, Ty::Usize);
-        self.close_loop();
+        self.close_lop();
 
         self.may_label = may_label;
     }
 
-    /// Opens a loop over the indices below `count`. It still ends if its body exits early.
-    pub fn open_loop(&mut self, count: Operand) -> Operand {
+    /// Opens a lop over the indices below `count`. It still ends if its body exits early.
+    pub fn open_lop(&mut self, count: Operand) -> Operand {
         let next = self.local(Ty::Usize);
         self.push(Statement::Assign(
             next,
@@ -172,11 +172,11 @@ impl Generator {
         index
     }
 
-    pub fn close_loop(&mut self) {
+    pub fn close_lop(&mut self) {
         self.exits -= 2;
 
         let body = self.close();
-        self.push(Statement::Loop(body.as_body()));
+        self.push(Statement::Lop(body.as_body()));
         let block = self.close();
         self.push(Statement::Block(block.as_body()));
     }
@@ -200,7 +200,7 @@ impl Generator {
     }
 
     fn maybe_leave(&mut self) {
-        let condition = self.operand(Ty::Bool);
+        let condition = self.operand(Ty::Bol);
         self.open();
 
         if self.exits > 0 {
@@ -303,8 +303,8 @@ impl Generator {
             3 => Rvalue::AlignFrom(self.random.pick(&types)),
             4 => {
                 let (left, right) = (self.random.pick(&witnesses), self.random.pick(&witnesses));
-                let is_same = self.compute(Ty::Bool, Rvalue::IsSame(left, right));
-                return self.print_scalar(is_same, Ty::Bool);
+                let is_same = self.compute(Ty::Bol, Rvalue::IsSame(left, right));
+                return self.print_scalar(is_same, Ty::Bol);
             }
             5 => {
                 let (witness, seed) = (self.random.pick(&witnesses), self.operand(WORD));

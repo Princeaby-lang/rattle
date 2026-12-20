@@ -21,23 +21,23 @@ from RattleMachineTests.Build use generic_fn
 from RattleOwnership.Model use nil, number, pair
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleOwnership.Source {𝓁} use bool_source
+from RattleOwnership.Source {𝓁} use bol_source
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleStatements.Goal {𝓁} use Goal, at_height, own_floor
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleStatements.Goal {𝓁} use Goal, at_height, own_flor
 from RattleStatements.Linking.Closing {0, 0, 𝓁} use code_of
 from RattleStatements.Linking.Crates {𝓁} use CrateChecks, crate_is_proved
 from RattleStatements.Linking.Instances {𝓁} use
     Instances, offering_nothing, staged_with, with_instances, with_meanings, without_code
 from RattleStatements.Linking.Staged {𝓁} use StagedCrate
 from RattleStatements.Linking.Staged.Program {0, 0, 𝓁} use staged_is_correct
-from RattleStatements.Proofs.Calls {𝓁} use by_impl, called, declared_at, goal_contract, known_by
-from RattleStatements.Proofs.Floors {𝓁} use covers_height, may_enter_at
-from RattleStatements.Proofs.Goals {𝓁} use by_goal
+from RattleStatements.Profs.Calls {𝓁} use by_impl, called, declared_at, goal_contract, known_by
+from RattleStatements.Profs.Flors {𝓁} use covers_height, may_enter_at
+from RattleStatements.Profs.Goals {𝓁} use by_goal
 from RattleStatements.Use {𝓁} use ProvedFunction, calls_function
 from RattleStatementsTests.Hosts {𝓁} use
     ProgramIsCorrect, known_test_host, only_functions, ranked, test_host
@@ -49,7 +49,7 @@ from RattleStatementsTests.Scores.App {𝓁} use impl_id, score_impl, with_the_i
 from RattleStatementsTests.Scores.Library {𝓁} use best-mir, score_trait
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Observing use observed_mono, observed_twice
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -67,16 +67,16 @@ main-contract = main_function the_main 0
 
 abbrev main-mir : Function
 main-mir = generic_fn with_the_impl [] (Ty.int u8) [ Ty.int u8 ] λ result.
-    call result (function 101 [ known 0, known 1 ]) [ constant Ty.bool 1 ]
-    ⨟ call result (function 101 [ known 0, known 1 ]) [ constant Ty.bool 1 ]
+    call result (function 101 [ known 0, known 1 ]) [ constant Ty.bol 1 ]
+    ⨟ call result (function 101 [ known 0, known 1 ]) [ constant Ty.bol 1 ]
     ⨟ return (copy result)
     ⨟ skip
 
-abbrev small : Bool → Type 0
+abbrev small : Bol → Type 0
 small b = b ≡ true
 
 -- Really large: it quantifies over small types.
-abbrev large : Bool → Type 1
+abbrev large : Bol → Type 1
 large b = (A : Type 0) → A → (b ≡ true) × A
 
 -- The index has the kind of offer and the level arguments.
@@ -91,8 +91,8 @@ main-uses = [ mir_impl impl_id score_impl, at_level 0 low.g_contract, at_level 1
     at_level 0 (low.method_contract small), at_level 1 (high.method_contract large) ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  main-proof : Goal main-uses main-mir main-contract none
-  main-proof G B g uses _ _ =
+  main-prof : Goal main-uses main-mir main-contract none
+  main-prof G B g uses _ _ =
       let K = known_by G B.callees main-uses uses in
       let w = witness_of impl_id no_args in
       implementing main-mir [] (goal_contract main-contract none B g) K refl refl
@@ -102,14 +102,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let may = covers_height B ϝ 2
           let first =
               called G low.g_contract
-                (record { F = bool_source; witness = w; members = low.bool_members small }) (at 1)
+                (record { F = bol_source; witness = w; members = low.bol_members small }) (at 1)
                 (uses.1).0 tt
                 (by_impl G B.wanted.is_total K w score_trait 0
                     (called G (low.method_contract small) tt (at 0) (((uses.1).1).1).0 tt tt) refl,
                   tt)
           let second =
               called G high.g_contract
-                (record { F = bool_source; witness = w; members = high.bool_members large }) (at 1)
+                (record { F = bol_source; witness = w; members = high.bol_members large }) (at 1)
                 ((uses.1).1).0 tt
                 (by_impl G B.wanted.is_total K w score_trait 0
                     (called G (high.method_contract large) tt (at 0) ((((uses.1).1).1).1).0 tt tt)
@@ -121,13 +121,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (record {
                   ghost = (λ _. [], record { lower = small });
                   models = pair (number 1) nil;
-                  values = next_value (Value.bool true) no_values;
+                  values = next_value (Value.bol true) no_values;
                 },
                   tt)
-                ⦃calm = may_enter_at B.wanted (own_floor B) _ t offers⦄ [ "one" ] "_" refl lasts
+                ⦃calm = may_enter_at B.wanted (own_flor B) _ t offers⦄ [ "one" ] "_" refl lasts
                 (may.offers t offers) may.fold
                 (add_emp
-                  ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ Ty.bool (Value.bool true) ⨾ alone) (
+                  ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ Ty.bol (Value.bol true) ⨾ alone) (
                       observed_mono λ _ h. (record { lower = (refl, λ it. it) }, λ _. tt,
                         λ _ no. absurd no.lower, tt)))
           _ ←
@@ -135,19 +135,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (record {
                   ghost = (λ _. [], record { lower = large });
                   models = pair (number 1) nil;
-                  values = next_value (Value.bool true) no_values;
+                  values = next_value (Value.bol true) no_values;
                 },
                   tt)
-                ⦃calm = may_enter_at B.wanted (own_floor B) _ t offers⦄ [ "two" ] "post" refl lasts
+                ⦃calm = may_enter_at B.wanted (own_flor B) _ t offers⦄ [ "two" ] "post" refl lasts
                 (may.offers t offers) may.fold
                 (add_emp
-                  ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ Ty.bool (Value.bool true) ⨾ alone) (
+                  ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ Ty.bol (Value.bol true) ⨾ alone) (
                       observed_mono λ _ h. (record { lower = (λ _ x. (refl, x), λ it. it) },
                         λ _. tt, λ _ no. absurd no.lower, tt)))
           result ← obtain "post" itself
           returning refl
           leaving [ "post" ] refl
-              (choosing _ result (mono itself (observed_mono λ _ h. record { lower = h.lower.1 })))
+              (chosing _ result (mono itself (observed_mono λ _ h. record { lower = h.lower.1 })))
 
 abbrev at_index : (m rank : ℕ) {mir : Function} → ProvedFunction mir → RankedFunction
 at_index m rank proved = record (ranked rank proved) { index = 8 + m }
@@ -198,7 +198,7 @@ app_is_proved =
     crate_is_proved _ _ _
       (record (only_functions 2
         [ ranked 1
-            (by_goal main-uses main-mir main-contract none λ R S. main-proof ⦃R = R⦄ ⦃S = S⦄),
+            (by_goal main-uses main-mir main-contract none λ R S. main-prof ⦃R = R⦄ ⦃S = S⦄),
           at_index 0 0 (low.method_proved small) ]) {
             more_specs = [ at_index 1 0 (high.method_proved large) ];
           })
@@ -245,7 +245,7 @@ one_index : ¬ (
         more_specs = [ at_index 0 0 high.g_proved ];
       }))
 one_index checks =
-    let found : List (Option Use) → Bool = elim [ _ ∷ (some _ ∷ _) ↦ true | _ ↦ false ] in
+    let found : List (Option Use) → Bol = elim [ _ ∷ (some _ ∷ _) ↦ true | _ ↦ false ] in
     let clash : false ≡ true = λ i. found ((checks i).1).3 in cc only clash
 
 -- ---- A type with a definition for each level

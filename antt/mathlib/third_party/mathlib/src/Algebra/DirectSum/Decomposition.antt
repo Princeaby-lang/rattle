@@ -18,7 +18,7 @@
 -- ## Implementation details
 --
 -- As we want to talk about different types of decomposition (additive monoids, modules, rings,
--- ...), we choose to avoid heavily bundling `DirectSum.decompose`, instead making copies for the
+-- ...), we chose to avoid heavily bundling `DirectSum.decompose`, instead making copies for the
 -- `AddEquiv`, `LinearEquiv`, etc. This means we have to repeat statements that follow from these
 -- bundled homs, but means we don't have to repeat statements for different types of decomposition.
 
@@ -105,7 +105,7 @@ pub mod DirectSum where
 mod Ne where
   pub from mathlib.Base.Lemmas.Ne use symm
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use SetLike
 
   pub mod SetLike where
@@ -117,13 +117,13 @@ pub mod DirectSum where
   -- works for additive groups and modules.
   --
   -- This is a version of `DirectSum.IsInternal` which comes with a constructive inverse to the
-  -- canonical "recomposition" rather than just a proof that the "recomposition" is bijective.
+  -- canonical "recomposition" rather than just a prof that the "recomposition" is bijective.
   --
   -- Often it is easier to construct a term of this type via `DirectSum.Decomposition.of_add_hom` or
   -- `DirectSum.Decomposition.of_linear_map`.
   pub record Decomposition {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ (M : Type κ) ⦃cM : Coded M⦄
       {σ : Type μ} ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄
-      ⦃slσM : Root.SetLike σ M⦄ ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) : Type (ℓ ⊔ κ) where
+      ⦃slσM : Rot.SetLike σ M⦄ ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) : Type (ℓ ⊔ κ) where
     pub decompose' : M → ⨁ λ (i : ι). Subtype λ (x : M). x ∈ᵖ ℳ i
     pub left_inv' : LeftInverse ⟦ coe_add_monoid_hom {M = M} ℳ ⟧ decompose'
     pub right_inv' : RightInverse ⟦ coe_add_monoid_hom {M = M} ℳ ⟧ decompose'
@@ -131,7 +131,7 @@ pub mod DirectSum where
   pub mod Decomposition where
     instance pub coded {ℓ κ μ} :
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-        ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+        ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
         ⦃asσM : AddSubmonoidClass σ M⦄ {ℳ : ι → σ}
         → Coded (Decomposition M ℳ)
     coded = hlevel (codes, Subtype.coded, DFinsupp.coded)
@@ -140,7 +140,7 @@ pub mod DirectSum where
 
   abbrev pub Decomposition-decompose' {ℓ κ μ} :
       {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-      ⦃a : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+      ⦃a : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
       ⦃asσM : AddSubmonoidClass σ M⦄ {ℳ : ι → σ} ⦃i : Decomposition M ℳ⦄
       → M
       → ⨁ λ (i : ι). Subtype λ (x : M). x ∈ᵖ ℳ i
@@ -149,7 +149,7 @@ pub mod DirectSum where
   pub mod Decomposition where
     mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ}
         ⦃cσ : Coded σ⦄ where
-      mod _ ⦃a : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+      mod _ ⦃a : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
           ⦃asσM : AddSubmonoidClass σ M⦄ {ℳ : ι → σ} ⦃i : Decomposition M ℳ⦄ where
         pub left_inv : LeftInverse ⟦ coe_add_monoid_hom {M = M} ℳ ⟧ Decomposition-decompose'
         left_inv = i.left_inv'
@@ -157,7 +157,7 @@ pub mod DirectSum where
         pub right_inv : RightInverse ⟦ coe_add_monoid_hom {M = M} ℳ ⟧ Decomposition-decompose'
         right_inv = i.right_inv'
 
-      mod _ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+      mod _ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
           ⦃asσM : AddSubmonoidClass σ M⦄ where
         -- `Decomposition` instances, while carrying data, are always equal.
         instance pub subsingleton : (ℳ : ι → σ) → Subsingleton (Decomposition M ℳ)
@@ -171,7 +171,7 @@ pub mod DirectSum where
               right_inv' = rw (back e i) x.right_inv';
             }
 
-        -- A convenience method to construct a decomposition from an `AddMonoidHom` and proofs that
+        -- A convenience method to construct a decomposition from an `AddMonoidHom` and profs that
         -- it is a left and right inverse.
         abbrev pub of_add_hom :
             (ℳ : ι → σ) (decompose : M →+ ⨁ λ (i : ι). Subtype λ (x : M). x ∈ᵖ ℳ i)
@@ -195,19 +195,19 @@ pub mod DirectSum where
 
   pub mod IsInternal where
     mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ}
-        ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+        ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
         ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) (h : IsInternal M ℳ) where
-      pub choose_decomposition-coe-Bijective : Bijective ⟦ coe_add_monoid_hom {M = M} ℳ ⟧
+      pub chose_decomposition-coe-Bijective : Bijective ⟦ coe_add_monoid_hom {M = M} ℳ ⟧
       unfolding IsInternalᵖ
-      choose_decomposition-coe-Bijective = h
+      chose_decomposition-coe-Bijective = h
 
-      -- Conjure a decomposition from a `DirectSum.IsInternal` proof.
-      abbrev pub choose_decomposition : Decomposition M ℳ
-      choose_decomposition = record {
+      -- Conjure a decomposition from a `DirectSum.IsInternal` prof.
+      abbrev pub chose_decomposition : Decomposition M ℳ
+      chose_decomposition = record {
         decompose' =
             ⟦ Equiv.symm (
               Equiv.of_bijective ⟦ coe_add_monoid_hom {M = M} ℳ ⟧
-                choose_decomposition-coe-Bijective) ⟧;
+                chose_decomposition-coe-Bijective) ⟧;
         left_inv' =
             unfold DFunLike.coe IsInternalᵖ Equiv.of_bijective in
             equiv_right (Equiv.of_bijective ⟦ coe_add_monoid_hom {M = M} ℳ ⟧ h);
@@ -219,7 +219,7 @@ pub mod DirectSum where
   pub mod Decomposition where
     pub is_internal {ℓ κ μ} :
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-        ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+        ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
         ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) ⦃decℳ : Decomposition M ℳ⦄
         → IsInternal M ℳ
     unfolding Bijectiveᵖ IsInternalᵖ
@@ -231,7 +231,7 @@ pub mod DirectSum where
   -- of components. This is the canonical spelling of the `decompose'` field.
   unfoldable pub decompose {ℓ κ μ} :
       {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-      ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+      ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
       ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) ⦃decℳ : Decomposition M ℳ⦄
       → M ≃ ⨁ λ (i : ι). Subtype λ (x : M). x ∈ᵖ ℳ i
   decompose {M} ℳ ⦃decℳ⦄ =
@@ -240,8 +240,8 @@ pub mod DirectSum where
 
   pub mod SetLike where
     mod _ {ℓ κ μ ν} {ι : Type ℓ} ⦃cι : Coded ι⦄ (M : Type κ) ⦃cM : Coded M⦄ {σ : Type μ}
-        ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
-        ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) {P : Type ν} ⦃slPM : Root.SetLike P M⦄
+        ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
+        ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) {P : Type ν} ⦃slPM : Rot.SetLike P M⦄
         ⦃decℳ : Decomposition M ℳ⦄ (p : P) where
       unfoldable pub IsHomogeneousᵖ : Ω
       IsHomogeneousᵖ = code_of ((i : ι) (m : M) → m ∈ p → (⟦ ⟦ decompose {M = M} ℳ ⟧ m ⟧ i).0 ∈ p)
@@ -254,8 +254,8 @@ pub mod DirectSum where
     pub mod IsHomogeneous where
       pub fold {ℓ κ μ ν} :
           {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-          ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
-          ⦃asσM : AddSubmonoidClass σ M⦄ {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Root.SetLike P M⦄
+          ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
+          ⦃asσM : AddSubmonoidClass σ M⦄ {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Rot.SetLike P M⦄
           {ℳ : ι → σ} ⦃decℳ : Decomposition M ℳ⦄ {p : P}
           (h : (i : ι) (m : M) → m ∈ p → (⟦ ⟦ decompose {M = M} ℳ ⟧ m ⟧ i).0 ∈ p)
           → IsHomogeneous M ℳ p
@@ -264,7 +264,7 @@ pub mod DirectSum where
 
   pub mod Decomposition where
     mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ}
-        ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+        ⦃cσ : Coded σ⦄ ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
         ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) where
       pub induction_on {ν} :
           {motive : M → Type ν} ⦃m_motive : (a : M) → Mere (motive a)⦄ ⦃decℳ : Decomposition M ℳ⦄
@@ -300,7 +300,7 @@ pub mod DirectSum where
       decompose'-eq = refl
 
   mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-      ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+      ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
       ⦃asσM : AddSubmonoidClass σ M⦄ where
     mod _ (ℳ : ι → σ) ⦃decℳ : Decomposition M ℳ⦄ {i : ι} (x : Subtype λ (x : M). x ∈ᵖ ℳ i) where
       pub decompose_symm_of :
@@ -379,7 +379,7 @@ pub mod DirectSum where
       decompose_symm_add x y = map-add (coe_add_monoid_hom {M = M} ℳ) x y
 
   mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-      ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
+      ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
       ⦃asσM : AddSubmonoidClass σ M⦄ (ℳ : ι → σ) where
     pub decompose-sum {ν} :
         {ι' : Type ν} ⦃cι' : Coded ι'⦄ ⦃decℳ : Decomposition M ℳ⦄ (s : Finset ι') (f : ι' → M)
@@ -417,8 +417,8 @@ pub mod DirectSum where
     pub mod IsHomogeneous where
       pub «unfold» {ℓ κ μ ν} :
           {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
-          ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄
-          ⦃asσM : AddSubmonoidClass σ M⦄ {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Root.SetLike P M⦄
+          ⦃dι : DecidableEq ι⦄ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄
+          ⦃asσM : AddSubmonoidClass σ M⦄ {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Rot.SetLike P M⦄
           {ℳ : ι → σ} ⦃decℳ : Decomposition M ℳ⦄ {p : P} (h : IsHomogeneous M ℳ p) (i : ι) (m : M)
           → m ∈ p
           → (⟦ ⟦ decompose {M = M} ℳ ⟧ m ⟧ i).0 ∈ p
@@ -427,9 +427,9 @@ pub mod DirectSum where
 
   mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ {σ : Type μ} ⦃cσ : Coded σ⦄
       ⦃dι : DecidableEq ι⦄ where
-    mod _ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Root.SetLike σ M⦄ ⦃asσM : AddSubmonoidClass σ M⦄ where
+    mod _ ⦃mM : AddCommMonoid M⦄ ⦃slσM : Rot.SetLike σ M⦄ ⦃asσM : AddSubmonoidClass σ M⦄ where
       pub AddSubmonoidClass-IsHomogeneous-mem_iff {ν} :
-          (ℳ : ι → σ) {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Root.SetLike P M⦄
+          (ℳ : ι → σ) {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Rot.SetLike P M⦄
           ⦃asPM : AddSubmonoidClass P M⦄ ⦃decℳ : Decomposition M ℳ⦄ (p : P)
           (hp : DirectSum.SetLike.IsHomogeneous M ℳ p) {x : M}
           → x ∈ p ↔ ((i : ι) → (⟦ ⟦ decompose {M = M} ℳ ⟧ x ⟧ i).0 ∈ p)
@@ -441,18 +441,18 @@ pub mod DirectSum where
                 (sum-mem λ c _. hx c))
 
       pub AddSubmonoidClass-IsHomogeneous-ext {ν} :
-          {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Root.SetLike P M⦄ ⦃asPM : AddSubmonoidClass P M⦄
+          {P : Type ν} ⦃cP : Coded P⦄ ⦃slPM : Rot.SetLike P M⦄ ⦃asPM : AddSubmonoidClass P M⦄
           {ℳ : ι → σ} ⦃decℳ : Decomposition M ℳ⦄ {p q : P}
           (hp : DirectSum.SetLike.IsHomogeneous M ℳ p) (hq : DirectSum.SetLike.IsHomogeneous M ℳ q)
           (hpq : (i : ι) (m : M) (h : m ∈ ℳ i) → m ∈ p ↔ m ∈ q)
           → p ≡ q
-      AddSubmonoidClass-IsHomogeneous-ext {ℳ} {q} hp hq hpq = Root.SetLike.ext λ (m : M).
+      AddSubmonoidClass-IsHomogeneous-ext {ℳ} {q} hp hq hpq = Rot.SetLike.ext λ (m : M).
           Iff.trans (AddSubmonoidClass-IsHomogeneous-mem_iff _ _ hp) (
             simp (AddSubmonoidClass-IsHomogeneous-mem_iff ℳ q hq {x = m}) (
               Π_congr
                 λ i. hpq i (⟦ ⟦ decompose {M = M} ℳ ⟧ m ⟧ i).0 (⟦ ⟦ decompose {M = M} ℳ ⟧ m ⟧ i).1))
 
-    mod _ ⦃gM : AddCommGroup M⦄ ⦃slσM : Root.SetLike σ M⦄ ⦃asσM : AddSubgroupClass σ M⦄ (ℳ : ι → σ)
+    mod _ ⦃gM : AddCommGroup M⦄ ⦃slσM : Rot.SetLike σ M⦄ ⦃asσM : AddSubgroupClass σ M⦄ (ℳ : ι → σ)
         ⦃decℳ : Decomposition M ℳ⦄ where
       pub decompose-neg : (x : M) → ⟦ decompose {M = M} ℳ ⟧ (- x) ≡ - ⟦ decompose {M = M} ℳ ⟧ x
       unfolding AddEquiv.symm DFunLike.coe decompose_add_equiv
@@ -496,7 +496,7 @@ pub mod DirectSum where
           DFunLike.congr_fun {α = ⨁ λ (i : ι). ↥ (ℳ i)} {β = λ _. ⨁ λ (i : ι). ↥ (ℳ i)}
             (out_eq h_right_inv))
 
-      -- A convenience method to construct a decomposition from a `LinearMap` and proofs that it is
+      -- A convenience method to construct a decomposition from a `LinearMap` and profs that it is
       -- a left and right inverse.
       abbrev pub of_linear_map :
           (h_left_inv : coe_linear_map ℳ ∘ₗ decompose ≐ LinearMap.id)

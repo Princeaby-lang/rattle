@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The code lends room for the result, calls, and takes the result.
+-- The code lends rom for the result, calls, and takes the result.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.ids.types use At
@@ -23,7 +23,7 @@ from Rattle.o3_tracking.specs.Admitting use IsFree
 from Rattle.o3_tracking.specs.Arguments use last_places, last_words, result_places
 from Rattle.o3_tracking.specs.Homes use address_of
 from Rattle.o3_tracking.specs.Invoking use
-    AreDifferent, AreEnough, AreSpare, HasArrived, IsRoomFor, Line, Reaches, by_descriptor,
+    AreDifferent, AreEnough, AreSpare, HasArrived, IsRomFor, Line, Reaches, by_descriptor,
     by_pointer, by_symbol, row
 from Rattle.o3_tracking.specs.Known use
     IsSettled, Known, Run, Scope, Shows, base, size_of, with_loans, without
@@ -32,7 +32,7 @@ from Rattle.o3_tracking.specs.Within use Finds, IsMore, IsTemporary, Sets, Taken
 from Rattle.to_mid.specs.Internal.Builtins.Acting use Acts, Deed, Hosts, taken_by
 from Rattle.to_mid.specs.Internal.Calls use AreFrom, MakesCall
 from Rattle.to_mid.specs.Internal.Calls.Invoking use
-    AddsPointer, CanTake, FinishesCall, IsRoom, IsWay, Lends, PointsTo, Prepares, SuitsResult,
+    AddsPointer, CanTake, FinishesCall, IsRom, IsWay, Lends, PointsTo, Prepares, SuitsResult,
     TakesResult, at_home, in_scratch, in_the_area
 from Rattle.to_mid.specs.Internal.Moves use IsReserved, Nowhere, nothing, padded
 from Rattle.to_mid.specs.Internal.Slots use IsReady
@@ -62,15 +62,15 @@ from RattleFunction.Agreement use IsWellFormed
 from RattleLanguage.Options use any, is_some
 from RattleLanguage.Value use Callee
 from RattleMachine.Thread use Computation
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- ## Room
+-- ## Rom
 
 abbrev Idles : Builder → Deed
 Idles old it _ from to =
@@ -113,32 +113,32 @@ idle_first more middle Gives grows first second =
 
 abbrev IsPlace : (old new : Builder) (home : Held) → prelude-Option Addr → Type 0
 IsPlace _ _ _ None = Unit
-IsPlace old new home (Some room) =
-    (home.source ≡ Source.Memory room)
-    ⊎ ((offset : ℕ) × (room ≡ in_the_area offset)
+IsPlace old new home (Some rom) =
+    (home.source ≡ Source.Memory rom)
+    ⊎ ((offset : ℕ) × (rom ≡ in_the_area offset)
         × ((old.depth ≤ offset) × (offset + padded home.size ≤ new.depth) × (0 < new.depth)))
 
-abbrev FindsRoom : (old new : Builder) (home : Held) → prelude-Option Addr → Deed
-FindsRoom old new home room it graph from to =
-    Idles old it graph from to × IsPlace old new home room
+abbrev FindsRom : (old new : Builder) (home : Held) → prelude-Option Addr → Deed
+FindsRom old new home rom it graph from to =
+    Idles old it graph from to × IsPlace old new home rom
 
-abbrev start_of_room : Run → prelude-Option Addr → ℕ
-start_of_room it (Some room) = address_in it room
-start_of_room _ None = 0
+abbrev start_of_rom : Run → prelude-Option Addr → ℕ
+start_of_rom it (Some rom) = address_in it rom
+start_of_rom _ None = 0
 
-finds_room : {old new : Builder} (home : Held) (room : Addr)
-    → IsRoom old new home room
-    → Acts old new (FindsRoom old new home (Some room))
-finds_room {old} _ room (at_home is_home same) = rw same (
+finds_rom : {old new : Builder} (home : Held) (rom : Addr)
+    → IsRom old new home rom
+    → Acts old new (FindsRom old new home (Some rom))
+finds_rom {old} _ rom (at_home is_home same) = rw same (
     acts_so _ (acts_by_writing (no_code old))
       λ it graph from to _ (no_step, _). (idles old it graph from to no_step, inl is_home))
-finds_room {old} {new} _ room (in_scratch size sizes _ reserves facts) =
+finds_rom {old} {new} _ rom (in_scratch size sizes _ reserves facts) =
     let acts = acts_by_moving reserves.1 in
     record {
       advances = acts.advances;
       back = λ graph to before.
           let (from, earlier, done) = acts.back graph to before in
-          let reserved : IsReserved old new size room = facts before.others.is_accepted in
+          let reserved : IsReserved old new size rom = facts before.others.is_accepted in
           (from, earlier,
             λ it hosts.
               (λ known now tree.
@@ -154,22 +154,22 @@ pointer_in _ None = 0
 
 abbrev PointsAt : (area : ℕ) → prelude-Option Addr → Word → Regs → Type 0
 PointsAt _ None _ _ = Unit
-PointsAt area (Some room) word regs = operand regs word ≡ address area regs room
+PointsAt area (Some rom) word regs = operand regs word ≡ address area regs rom
 
 record IsLent (old new : Builder) (before after : Arguments) (home : Held)
-    (room : prelude-Option Addr) (through : prelude-Option Word) : Type 1 where
+    (rom : prelude-Option Addr) (through : prelude-Option Word) : Type 1 where
   middle : Builder
   word : Word
-  finds : Acts old middle (FindsRoom old middle home room)
-  points : ComputesWhen middle new (λ _ _. Unit) λ world. PointsAt world.area room word
+  finds : Acts old middle (FindsRom old middle home rom)
+  points : ComputesWhen middle new (λ _ _. Unit) λ world. PointsAt world.area rom word
   places :
       map place_of after.locations
-      ≡ map place_of before.locations ++ last_places (is_some room) (is_some through)
+      ≡ map place_of before.locations ++ last_places (is_some rom) (is_some through)
   words : (regs : Regs)
       → map (operand regs) after.words
         ≡ map (operand regs) before.words
           ++ last_words
-              (is_some room)
+              (is_some rom)
               (is_some through)
               (operand regs word)
               (pointer_in regs through)
@@ -189,10 +189,10 @@ adds_pointer before _ (Some word) (place, is_pointer, adds) =
 
 is_lent :
     {old new : Builder} (before lending after : Arguments) (passing : Passing) (home : Held)
-    (room : prelude-Option Addr) (through : prelude-Option Word)
-    → Lends old new before lending passing home room
+    (rom : prelude-Option Addr) (through : prelude-Option Word)
+    → Lends old new before lending passing home rom
     → AddsPointer lending after through
-    → IsLent old new before after home room through
+    → IsLent old new before after home rom through
 is_lent {old} _ lending after _ _ None through (_, same, unchanged) adds =
     let (places, words) = adds_pointer lending after through adds in
     record {
@@ -205,13 +205,13 @@ is_lent {old} _ lending after _ _ None through (_, same, unchanged) adds =
       places = rw (← unchanged) places;
       words = rw (← unchanged) words;
     }
-is_lent before lending after _ home (Some room) through
-      (_, middle, word, place, is_room, gives, is_result_place, lends) adds =
+is_lent before lending after _ home (Some rom) through
+      (_, middle, word, place, is_rom, gives, is_result_place, lends) adds =
     let (places, words) = adds_pointer lending after through adds in
     record {
       middle = middle;
       word = word;
-      finds = finds_room home room is_room;
+      finds = finds_rom home rom is_rom;
       points = always_in _ gives;
       places =
           places
@@ -314,18 +314,18 @@ mod _ (old : Lowering) (it : Run) (graph : Graph) (fits : Fits it graph old) (lo
   closed : it.plan.is_open local ≡ false
   closed = free.is_closed
 
-  planned : (room : Addr)
-      → home.source ≡ Source.Memory room
-      → address_of (base it) it.pin (it.plan.home local) ≡ some (address_in it room)
-  planned room is_there =
+  planned : (rom : Addr)
+      → home.source ≡ Source.Memory rom
+      → address_of (base it) it.pin (it.plan.home local) ≡ some (address_in it rom)
+  planned rom is_there =
       (written_from it _ _ (
-        written_at it old.out home _ room free.is_written
+        written_at it old.out home _ rom free.is_written
           (fits.has_homes local home closed is_home).2 is_there)).0
 
-  is_back_at : (room : prelude-Option Addr)
-      → Lends old.out lent before lending passing home room
-      → IsPlace old.out middle home room
-      → IsBackAt it old home passing room (start_of_room it room)
+  is_back_at : (rom : prelude-Option Addr)
+      → Lends old.out lent before lending passing home rom
+      → IsPlace old.out middle home rom
+      → IsBackAt it old home passing rom (start_of_rom it rom)
   is_back_at None lends _ = lends.0
   is_back_at (Some _) lends (inl is_there) = (lends.0, refl, inl is_there)
   is_back_at (Some _) lends (inr (offset, is_at, lies)) =
@@ -333,53 +333,53 @@ mod _ (old : Lowering) (it : Run) (graph : Graph) (fits : Fits it graph old) (lo
 
   points_at_start :
       {scope : Scope} {known : Known} {now : MirState} {any_bytes bytes : Bytes}
-      (room : prelude-Option Addr) (word : Word) (regs : Regs) (has_pointer : Bool) (pointer : ℕ)
+      (rom : prelude-Option Addr) (word : Word) (regs : Regs) (has_pointer : Bol) (pointer : ℕ)
       → IsReady old
       → IsSettled it scope known now
       → IsWellFormed (setting_of it.call) now.memory any_bytes
       → Shows it known now regs bytes
-      → IsPlace old.out middle home room
-      → PointsAt (base it) room word regs
-      → last_words (is_some room) has_pointer (operand regs word) pointer
-        ≡ last_words (is_some room) has_pointer (start_of_room it room) pointer
+      → IsPlace old.out middle home rom
+      → PointsAt (base it) rom word regs
+      → last_words (is_some rom) has_pointer (operand regs word) pointer
+        ≡ last_words (is_some rom) has_pointer (start_of_rom it rom) pointer
   points_at_start None _ _ _ _ _ _ _ _ _ _ = refl
-  points_at_start {scope} {known} {now} {bytes = bytes} (Some room) _ regs _ _ ready settled valid
+  points_at_start {scope} {known} {now} {bytes = bytes} (Some rom) _ regs _ _ ready settled valid
         shows (inl is_there) points =
       let whole = (ready.homes local home is_home).1 in
       let found =
         starts_at_home old ready it graph fits scope known now _ valid settled local home
           (closed, is_home) free.is_written regs bytes shows.1.pins
-          (address (base it) regs room + home.start) (rw is_there refl) in
-      let lies : address (base it) regs room ≡ address_in it room =
-        omega only (whole, some-injective _ _ (sym found ∙ planned room is_there)) in
+          (address (base it) regs rom + home.start) (rw is_there refl) in
+      let lies : address (base it) regs rom ≡ address_in it rom =
+        omega only (whole, some-injective _ _ (sym found ∙ planned rom is_there)) in
       rw (points, lies)
   points_at_start {now = now} (Some _) _ regs _ _ _ _ valid _ (inr (offset, is_at, lies)) points =
       let low = base_is_low it now valid in
       rw (points, is_at, area_address (base it) offset regs (omega only (low, lies, fits_area)))
 
-  is_room_for : (room : prelude-Option Addr) (floor : ℕ)
-      → floor ≤ old.out.depth
-      → Lends old.out lent before lending passing home room
-      → IsPlace old.out middle home room
+  is_rom_for : (rom : prelude-Option Addr) (flor : ℕ)
+      → flor ≤ old.out.depth
+      → Lends old.out lent before lending passing home rom
+      → IsPlace old.out middle home rom
       → passing ≡ by_address
-      → (is_some room ≡ true) × IsRoomFor it floor local (start_of_room it room)
-  is_room_for None _ _ lends _ is_by_address = absurd (lends.0 is_by_address)
-  is_room_for (Some room) _ _ _ (inl is_there) _ = (refl, inl (planned room is_there))
-  is_room_for (Some _) _ is_below _ (inr (_, is_at, lies)) _ =
+      → (is_some rom ≡ true) × IsRomFor it flor local (start_of_rom it rom)
+  is_rom_for None _ _ lends _ is_by_address = absurd (lends.0 is_by_address)
+  is_rom_for (Some rom) _ _ _ (inl is_there) _ = (refl, inl (planned rom is_there))
+  is_rom_for (Some _) _ is_below _ (inr (_, is_at, lies)) _ =
       let size = (fits.has_homes local home closed is_home).0 in
       (refl, inr (rw (← size, is_at) (omega only (lies, fits_area, is_below))))
 
-only_room :
+only_rom :
     (old new : Builder) (before after : Arguments) (passing : Passing) (home : Held)
-    (room : prelude-Option Addr)
-    → Lends old new before after passing home room
-    → (address other : Addr) → room ≡ Some address
+    (rom : prelude-Option Addr)
+    → Lends old new before after passing home rom
+    → (address other : Addr) → rom ≡ Some address
     → home.source ≡ Source.Memory other
     → other ≡ address
-only_room _ _ _ _ _ _ None _ _ _ never _ = absurd (cc only never)
-only_room _ _ _ _ _ _ (Some _) (_, _, _, _, at_home is_there _, _, _, _) _ _ same also =
+only_rom _ _ _ _ _ _ None _ _ _ never _ = absurd (cc only never)
+only_rom _ _ _ _ _ _ (Some _) (_, _, _, _, at_home is_there _, _, _, _) _ _ same also =
     cc only (is_there, same, also)
-only_room _ _ _ _ _ _ (Some _) (_, _, _, _, in_scratch _ _ is_apart _ _, _, _, _) _ other _ also =
+only_rom _ _ _ _ _ _ (Some _) (_, _, _, _, in_scratch _ _ is_apart _ _, _, _, _) _ other _ also =
     absurd (is_apart other also)
 
 acts_hosted : (old : Lowering) {out : Builder} {Done : Deed}
@@ -394,21 +394,21 @@ acts_hosted old ready acts =
 pub finishes :
     (old new : Lowering) (lent called : Builder) (local : ℕ) (home : Held) (passing : Passing)
     (target : Target) (through : prelude-Option Word) (before lending after : Arguments)
-    (room : prelude-Option Addr) (results : List At) (words : List Word)
+    (rom : prelude-Option Addr) (results : List At) (words : List Word)
     → get_elem? old.homes local ≡ some home
     → CanTake old local target passing
-    → Lends old.out lent before lending passing home room
+    → Lends old.out lent before lending passing home rom
     → AddsPointer lending after through
     → map place_of results ≡ result_places passing
     → MakesCall lent called target after.locations results after.words words
-    → TakesResult (record old { out = called }) new local room words
+    → TakesResult (record old { out = called }) new local rom words
     → FinishesCall old new local target through passing before
-finishes old new lent called local home passing target through before lending after room results
+finishes old new lent called local home passing target through before lending after rom results
       words is_home can_take lends adds has_places calls takes =
     let back = record old { out = called } in
-    (keeps_setting back new local room words takes,
+    (keeps_setting back new local rom words takes,
       λ ready.
-        let lending_part = is_lent before lending after passing home room through lends adds in
+        let lending_part = is_lent before lending after passing home rom through lends adds in
         let middle = lending_part.middle in
         let prepared =
           then_both (λ _ _. Unit) lending_part.points (always _ calls.converts)
@@ -429,8 +429,8 @@ finishes old new lent called local home passing target through before lending af
         let first = acts_hosted old ready acts in
         let second =
           takes_result old back new ready first.keeps.is_ready local home is_home is_home
-            acts.advances passing calls.registers are_new (calls.counts.0 ∙ as_many) room
-            (only_room old.out lent before lending passing home room lends)
+            acts.advances passing calls.registers are_new (calls.counts.0 ∙ as_many) rom
+            (only_rom old.out lent before lending passing home rom lends)
             (rw calls.gives at takes) in
         conclude _ (first ▸ second.1)
           λ it graph _ _ fits (returned, (hosts, (at_pointer, (idle, place), (at_line, moved,
@@ -447,19 +447,19 @@ finishes old new lent called local home passing target through before lending af
               omega only (hosts.has_depth, hosts.has_area) in
             let is_inside : middle.depth ≤ it.call.scene.area =
               omega only (area, c.depth, d.depth) in
-            let start = start_of_room it room in
+            let start = start_of_rom it rom in
             (line, returned, taken_after, omega only (area, acts.advances.depth),
-              λ floor taken known now _ callee ty way passings values bounds call lists signature.
+              λ flor taken known now _ callee ty way passings values bounds call lists signature.
                 let result = ap (λ (own : Signature). own.result) signature in
                 let lendable =
-                  is_room_for old it graph fits local home is_home call.is_free middle lent before
-                    lending passing is_inside room floor bounds.0 lends place in
+                  is_rom_for old it graph fits local home is_home call.is_free middle lent before
+                    lending passing is_inside rom flor bounds.0 lends place in
                 let size = (fits.has_homes local home call.is_free.is_closed is_home).0 in
                 let suits =
                   result_suits old it graph fits local home is_home call.is_free.is_closed target
                     passing ty call.has_type can_take in
                 let Prepared : MirState → Facts = λ _ regs _.
-                  PointsAt (base it) room lending_part.word regs
+                  PointsAt (base it) rom lending_part.word regs
                   × (map (operand regs) calls.operands ≡ map (operand regs) after.words) in
                 record {
                   calls = record {
@@ -474,7 +474,7 @@ finishes old new lent called local home passing target through before lending af
                             hosts.are_temporary are_new,
                           differ (count calls.middle) calls.registers calls.are_next);
                     lends =
-                        may_lend it local line callee ty way values passings passing start floor
+                        may_lend it local line callee ty way values passings passing start flor
                           signature call.has_type (λ is_it. inl (lendable is_it).1) now λ _. 0;
                     Prepared = Prepared;
                     prepares = λ tree.
@@ -488,9 +488,9 @@ finishes old new lent called local home passing target through before lending af
                     is_ready =
                         λ scope later regs bytes any_bytes is_below settled valid are_tables shows
                             ((found, handed), (pointed, converted)).
-                          is_ready it local line callee ty way values passings passing start floor
+                          is_ready it local line callee ty way values passings passing start flor
                             signature call.has_type (λ is_it. inl (lendable is_it).1) scope is_below
-                            settled valid are_tables regs bytes shows.0 (is_some room)
+                            settled valid are_tables regs bytes shows.0 (is_some rom)
                             (is_some through) (pointer_in regs through)
                             (map (operand regs) before.words)
                             (rw (has_row, ← lists.places) lending_part.places)
@@ -498,7 +498,7 @@ finishes old new lent called local home passing target through before lending af
                               ∙ lending_part.words regs
                               ∙ ap (map (operand regs) before.words ++◌) (
                                   points_at_start old it graph fits local home is_home call.is_free
-                                    middle lent before lending passing is_inside room
+                                    middle lent before lending passing is_inside rom
                                     lending_part.word regs (is_some through)
                                     (pointer_in regs through) ready settled valid shows place
                                     pointed))
@@ -522,7 +522,7 @@ finishes old new lent called local home passing target through before lending af
                         (names_result passing (size_of it local) (rw (← size) suits)
                           ([], rw has_row (has_places ∙ sym (append-nil _))));
                   lends_below = λ other placed is_it above. omega only (above,
-                      lent_is_ours it local line callee ty way values passings passing start floor
+                      lent_is_ours it local line callee ty way values passings passing start flor
                         signature call.has_type (λ is_lent. (lendable is_lent).1) now (λ _. 0) other
                         placed is_it);
                   receives = λ fewer later value image is_image.
@@ -535,6 +535,6 @@ finishes old new lent called local home passing target through before lending af
                         (receives taken_after (without (with_loans known fewer) local) later value
                           image start (omega only) suits call.is_free
                           (is_back_at old it graph fits local home is_home call.is_free middle lent
-                            before lending passing is_inside room lends place)
+                            before lending passing is_inside rom lends place)
                           is_image);
                 }))

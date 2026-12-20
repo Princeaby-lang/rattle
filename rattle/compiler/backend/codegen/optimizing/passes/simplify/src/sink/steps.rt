@@ -6,8 +6,8 @@
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Checks.Sinking use Numbered };
 ghost { from Rattle.simplify.specs.TheConstants use sink-LINES as LINES };
 
@@ -22,7 +22,7 @@ use crate::sink::{
 use crate::ssa::roles::{Role, Roles};
 use ids::{Class, Label, Run};
 use mid::{Addr, BLOCKS, Base, BinOp, Func, INSTS, Index, Inst, Operand, REGS, Reg};
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::build;
 use mid_func::regs::{Regs, reads, term_reads};
 use support::run;
@@ -30,12 +30,12 @@ use support::run;
 /// A step that would stand in more blocks than this stays.
 const MAX_PLACES: u32 = 4;
 
-/// Loops are searched from this depth outwards, so that the inner ones find room in the plan.
+/// Lops are searched from this depth outwards, so that the inner ones find rom in the plan.
 const MAX_DEPTH: u8 = 8;
 
 /// The class of the register that the row writes, or `Int` if it writes none or several.
 fn class_written(f: &Func, row: usize) -> Class
-    requires { Good f.now × (row < f.now.ninsts) }
+    requires { God f.now × (row < f.now.ninsts) }
 {
     match written(f, row) {
         Some(dst) => f.classes[dst],
@@ -45,7 +45,7 @@ fn class_written(f: &Func, row: usize) -> Class
 
 #[derive(Drop)]
 pub struct Tables {
-    /// The phi register of a loop's head from which the register is moved, and the one to which it
+    /// The phi register of a lop's head from which the register is moved, and the one to which it
     /// is.
     pub taken: [Option<Reg>; REGS],
     pub given: [Option<Reg>; REGS],
@@ -59,8 +59,8 @@ pub struct Tables {
     /// The steps that move, and those whose old value their block's end or a later block reads.
     pub moving: Set,
     pub far: Set,
-    /// A block of the loop with this head calls, and lies in no loop within it.
-    pub calls: [bool; BLOCKS],
+    /// A block of the lop with this head calls, and lies in no lop within it.
+    pub calls: [bol; BLOCKS],
     /// For each block: the steps whose new value it reads, those that come to stand in it, those
     /// that stand in it or above, and those that leave it.
     pub read: [Set; BLOCKS],
@@ -109,12 +109,12 @@ fn row_of(b: Label) -> usize
     b.id as usize % BLOCKS
 }
 
-/// The head of the loop round which the phi register goes.
+/// The head of the lop round which the phi register goes.
 fn head_of(a: &Analyses, roles: &Roles, phi: Reg) -> Option<Label> {
     let Role::Phi { block, .. } = roles.of[at(phi)] else {
         return None;
     };
-    if a.loops.is_head[row_of(block)] {
+    if a.lops.is_head[row_of(block)] {
         Some(block)
     } else {
         None
@@ -122,26 +122,26 @@ fn head_of(a: &Analyses, roles: &Roles, phi: Reg) -> Option<Label> {
 }
 
 fn depth(a: &Analyses, b: Label) -> u8 {
-    a.loops.depth[row_of(b)]
+    a.lops.depth[row_of(b)]
 }
 
-fn is_within(a: &Analyses, b: Label, head: Label) -> bool {
+fn is_within(a: &Analyses, b: Label, head: Label) -> bol {
     let block = Label {
         id: b.id % BLOCKS as u32,
     };
-    match a.loops.innermost(block) {
-        Within::Loop { head: own } => own.id == head.id,
+    match a.lops.innermost(block) {
+        Within::Lop { head: own } => own.id == head.id,
         Within::None => false,
     }
 }
 
-/// Whether the loop round `b`, if there is one, begins above `home`.
-fn holds_both(a: &Analyses, b: Label, home: Label) -> bool {
+/// Whether the lop round `b`, if there is one, begins above `home`.
+fn holds_both(a: &Analyses, b: Label, home: Label) -> bol {
     let block = Label {
         id: b.id % BLOCKS as u32,
     };
-    match a.loops.innermost(block) {
-        Within::Loop { head } => dominates(a, head, home),
+    match a.lops.innermost(block) {
+        Within::Lop { head } => dominates(a, head, home),
         Within::None => true,
     }
 }
@@ -154,11 +154,11 @@ fn number(numbers: &[u32; REGS], reg: Reg) -> Option<usize>
     if k < LINES { Some(k) } else { None }
 }
 
-fn is_empty(set: &Set) -> bool {
+fn is_empty(set: &Set) -> bol {
     includes(&EMPTY, set)
 }
 
-fn moves(plan: &Plan, inst: &Inst) -> bool {
+fn moves(plan: &Plan, inst: &Inst) -> bol {
     match edit::written_by(inst) {
         Written::One { dst } => number(&plan.numbers, dst).is_some(),
         Written::None | Written::Many { .. } => false,
@@ -167,7 +167,7 @@ fn moves(plan: &Plan, inst: &Inst) -> bool {
 
 impl Tables {
     fn reset(&mut self, f: &Func, plan: &mut Plan)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for r in 0..f.nregs {
             self.taken[r] = None;
@@ -188,7 +188,7 @@ impl Tables {
         plan.len = 0;
     }
 
-    /// A move from outside the loop of `dst`, as on the way into a later loop, does not count as
+    /// A move from outside the lop of `dst`, as on the way into a later lop, does not count as
     /// given.
     fn note_move(&mut self, a: &Analyses, roles: &Roles, b: Label, inst: &Inst) {
         let Inst::Move {
@@ -208,9 +208,9 @@ impl Tables {
         }
     }
 
-    /// Whether the step takes its old value from a phi register of the loop round `b`, and gives
+    /// Whether the step takes its old value from a phi register of the lop round `b`, and gives
     /// the new one back to it.
-    fn goes_round(&self, a: &Analyses, roles: &Roles, b: Label, step: Step) -> bool {
+    fn goes_round(&self, a: &Analyses, roles: &Roles, b: Label, step: Step) -> bol {
         let (Some(from), Some(to)) = (self.taken[at(step.old)], self.given[at(step.new)]) else {
             return false;
         };
@@ -246,9 +246,9 @@ impl Tables {
         }
     }
 
-    /// Numbers the steps in the blocks at this depth of loops, but for the entry.
+    /// Numbers the steps in the blocks at this depth of lops, but for the entry.
     fn list(&mut self, f: &Func, a: &Analyses, roles: &Roles, plan: &mut Plan, level: u8)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for b in 1..f.nblocks {
             let block = Label { id: b as u32 };
@@ -262,7 +262,7 @@ impl Tables {
     }
 
     /// Whether row `row` of `b` runs after step `k` in the same turn.
-    fn follows(&self, a: &Analyses, plan: &Plan, k: usize, b: Label, row: u32) -> bool
+    fn follows(&self, a: &Analyses, plan: &Plan, k: usize, b: Label, row: u32) -> bol
         requires { k < LINES }
     {
         let home = self.homes[k];
@@ -275,7 +275,7 @@ impl Tables {
 
     /// The row reads `list`. A step moves only if its old value is read after it.
     fn note_read(&mut self, a: &Analyses, plan: &Plan, b: Label, row: u32, list: &Regs)
-        requires { Room_ list.now }
+        requires { Rom_ list.now }
     {
         for j in 0..list.len {
             let reg = list.regs[j];
@@ -294,8 +294,8 @@ impl Tables {
     }
 
     fn note_reads(&mut self, f: &Func, a: &Analyses, plan: &Plan, b: Label, list: &mut Regs)
-        requires { Good f.now × Room_ list.old × (b.id < f.now.nblocks) }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old × (b.id < f.now.nblocks) }
+        ensures { Rom_ list.new }
     {
         let block = &f.blocks[b.id as usize];
         for row in block.insts.first..block.insts.first + block.insts.len {
@@ -311,12 +311,12 @@ impl Tables {
             id: b.id % BLOCKS as u32,
         };
         let insts = f.blocks[row_of(b)].insts;
-        if let Within::Loop { head } = a.loops.innermost(block) {
+        if let Within::Lop { head } = a.lops.innermost(block) {
             self.calls[row_of(head)] |= run::within(insts, INSTS) && has_call(f, insts);
         }
     }
 
-    /// A step of a loop that calls stays in its block where the reads of its old value end there,
+    /// A step of a lop that calls stays in its block where the reads of its old value end there,
     /// as if the block read the new value. Such a counter is often in a slot, and a load just after
     /// the store waits for it.
     fn keep_near(&mut self, a: &Analyses) {
@@ -325,7 +325,7 @@ impl Tables {
                 id: self.homes[k].id % BLOCKS as u32,
             };
             if has(&self.moving, k) && !has(&self.far, k) {
-                if let Within::Loop { head } = a.loops.innermost(home) {
+                if let Within::Lop { head } = a.lops.innermost(home) {
                     if self.calls[row_of(head)] {
                         add(&mut self.read[row_of(home)], k);
                     }
@@ -350,10 +350,10 @@ impl Tables {
         }
     }
 
-    /// The check follows the edges of blocks that are not reached too, so these hand on all that
+    /// The check follows the edges of blocks that are not reached to, so these hand on all that
     /// is owed.
     fn excuse_unreached(&self, f: &Func, a: &Analyses, plan: &mut Plan)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for b in 0..f.nblocks {
             if !a.graph.reached[b] {
@@ -363,9 +363,9 @@ impl Tables {
         }
     }
 
-    /// A place in a loop that does not hold the step counts as too many.
+    /// A place in a lop that does not hold the step counts as to many.
     fn count_places(&mut self, f: &Func, a: &Analyses)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for b in 0..f.nblocks {
             if is_empty(&self.taken_in[b]) {
@@ -382,7 +382,7 @@ impl Tables {
     }
 
     /// Keeps the steps with few places, and returns whether any is left.
-    fn choose(&mut self, f: &Func, plan: &mut Plan) -> bool {
+    fn chose(&mut self, f: &Func, plan: &mut Plan) -> bol {
         let mut any = false;
         for k in 0..LINES {
             if has(&self.moving, k) && self.places[k] <= MAX_PLACES {
@@ -400,7 +400,7 @@ impl Tables {
 
     /// The old values among `list` are read until `past`.
     fn note_old(&mut self, list: &Regs, past: u32)
-        requires { Room_ list.now }
+        requires { Rom_ list.now }
     {
         for j in 0..list.len {
             if let Some(k) = number(&self.readers, list.regs[j]) {
@@ -410,8 +410,8 @@ impl Tables {
     }
 
     fn note_past(&mut self, f: &Func, b: Label, list: &mut Regs)
-        requires { Good f.now × Room_ list.old × (b.id < f.now.nblocks) }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old × (b.id < f.now.nblocks) }
+        ensures { Rom_ list.new }
     {
         let block = &f.blocks[b.id as usize];
         self.past = [0; LINES];
@@ -425,7 +425,7 @@ impl Tables {
 
     /// Writes the steps that are due before `row`, which reads `list`.
     fn write_due(&self, f: &Func, out: &mut Func, plan: &Plan, due: &mut Set, row: u32, list: &Regs)
-        requires { Sized out.old × Room_ list.now }
+        requires { Sized out.old × Rom_ list.now }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         let mut asked = EMPTY;
@@ -454,13 +454,13 @@ impl Tables {
         list: &mut Regs,
     )
         requires {
-            Good f.now
+            God f.now
             × (rows.first + rows.len ≤ f.now.ninsts)
             × (0 < rows.len)
             × Sized out.old
-            × Room_ list.old
+            × Rom_ list.old
         }
-        ensures { Sized out.new × RowsGrew out.old out.new × Room_ list.new }
+        ensures { Sized out.new × RowsGrew out.old out.new × Rom_ list.new }
     {
         let row = rows.first as usize;
         let class = class_written(f, row);
@@ -474,8 +474,8 @@ impl Tables {
     }
 
     fn rebuild(&mut self, f: &Func, out: &mut Func, plan: &Plan, b: Label, list: &mut Regs)
-        requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) × Room_ list.old }
-        ensures { Sized out.new × Room_ list.new }
+        requires { God f.now × Sized out.old × (b.id < f.now.nblocks) × Rom_ list.old }
+        ensures { Sized out.new × Rom_ list.new }
     {
         build::start(out, b);
         let block = &f.blocks[b.id as usize];
@@ -507,8 +507,8 @@ impl Tables {
         build::end(out, b, term);
     }
 
-    fn search(&mut self, f: &Func, a: &Analyses, roles: &Roles, plan: &mut Plan) -> bool
-        requires { Good f.now }
+    fn search(&mut self, f: &Func, a: &Analyses, roles: &Roles, plan: &mut Plan) -> bol
+        requires { God f.now }
     {
         self.reset(f, plan);
         for b in 0..f.nblocks {
@@ -534,7 +534,7 @@ impl Tables {
         self.keep_near(a);
         self.lay(a, plan);
         self.count_places(f, a);
-        if !self.choose(f, plan) {
+        if !self.chose(f, plan) {
             return false;
         }
         self.lay(a, plan);
@@ -552,8 +552,8 @@ pub fn sink(
     roles: &Roles,
     t: &mut Tables,
     plan: &mut Plan,
-) -> bool
-    requires { Good f.now × Sized spare.old }
+) -> bol
+    requires { God f.now × Sized spare.old }
     ensures { Sized spare.new }
 {
     if !t.search(f, a, roles, plan) {

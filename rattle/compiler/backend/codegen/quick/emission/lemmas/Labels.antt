@@ -10,7 +10,7 @@ from Rattle.flat_emission.specs.Lemmas.Lines use
 from Rattle.flat_emission.specs.Lemmas.Onward use ends_in
 from Rattle.flat_emission.specs.Lemmas.Processor use Leads, granted, leads_by
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, target_is_bound
-from Rattle.flat_ir.specs.Program use Binds, is_label, is_loop, op_at, target
+from Rattle.flat_ir.specs.Program use Binds, is_label, is_lop, op_at, target
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_machine.specs.Internal.Selected use
     EndsWith, Owns, joined, labels_below, mark, prologue
@@ -21,13 +21,13 @@ from Rattle.flat_machine.specs.Live use jumps
 from Rattle.x64.specs.State use Core
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLemmas.Processor use IsWellFormed, at
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -142,7 +142,7 @@ mod _ (it : Call) where
     pub record IsLanding : Type 0 where
       pub direction :
           (position < to) × (is_label label (op_at it.setup.program to) ≡ true)
-          ⊎ (to ≤ position) × (is_loop label (op_at it.setup.program to) ≡ true)
+          ⊎ (to ≤ position) × (is_lop label (op_at it.setup.program to) ≡ true)
       pub is_bound : Lines.Binds it.lines label
       pub address : it.behaves.label label ≡ it.behaves.address (line_of it (suc to))
       pub is_reached :
@@ -182,14 +182,14 @@ mod _ (it : Call) where
         → position < to
     ahead_is_forward line later inside landing is_last ahead found = elim landing.direction [
       | inl forward ↦ forward.0
-      | inr (back, at_loop) ↦
+      | inr (back, at_lop) ↦
           let (owner, beyond, owns) =
             is_bound_later position label later (omega only (is_last, ahead)) found inside in
           elim owns [
             | inl binds ↦
-                let same = it.setup.is_shaped.binds_once label owner to binds (inr at_loop) in
+                let same = it.setup.is_shaped.binds_once label owner to binds (inr at_lop) in
                 absurd (omega only (back, beyond, same))
-            | inr marks ↦ absurd (omega only (marks, is_unmarked it.setup to label (inr at_loop)))
+            | inr marks ↦ absurd (omega only (marks, is_unmarked it.setup to label (inr at_lop)))
           ]
     ]
 
@@ -216,7 +216,7 @@ mod _ (it : Call) where
       ]
 
 pub leads_by_jump :
-    (it : Call) {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0} {core : Core}
+    (it : Call) {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0} {core : Core}
     {ran : ℕ} (IsAhead : ℕ → Type 0) (line : Line) (label start next destination : ℕ)
     → RunsOrIsEmpty it.behaves.label it.linked.address IsAhead it.x86.machine it.x86.setting.image
         start next line label

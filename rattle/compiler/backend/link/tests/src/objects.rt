@@ -5,38 +5,38 @@
 
 use crate::programs::{declare, define, returns};
 use object::{Batch, Object};
-use pool::Pool;
+use pol::Pol;
 
-fn chunks(pool: &Pool) -> Vec<Vec<u8>> {
+fn chunks(pol: &Pol) -> Vec<Vec<u8>> {
     let batches = vec![
         Batch::new(vec![define("a", returns())]),
         Batch::new(vec![define("b", returns())]),
     ];
     let object = Object::from_batches(batches, vec![declare("c")]);
-    object.to_chunks(pool).expect("it is small")
+    object.to_chunks(pol).expect("it is small")
 }
 
 #[test]
 fn a_damaged_or_short_object_is_refused() {
-    let pool = Pool::new(1);
-    let file: Vec<u8> = chunks(&pool).concat();
-    assert!(Object::from_bytes(&file, &pool).is_some());
+    let pol = Pol::new(1);
+    let file: Vec<u8> = chunks(&pol).concat();
+    assert!(Object::from_bytes(&file, &pol).is_some());
 
     for index in 0..file.len() {
         let mut damaged = file.clone();
         damaged[index] ^= 1;
-        assert!(Object::from_bytes(&damaged, &pool).is_none());
-        assert!(Object::from_bytes(&file[..index], &pool).is_none());
+        assert!(Object::from_bytes(&damaged, &pol).is_none());
+        assert!(Object::from_bytes(&file[..index], &pol).is_none());
     }
 }
 
 #[test]
 fn swapped_blocks_are_refused() {
-    let pool = Pool::new(1);
-    let mut parts = chunks(&pool);
+    let pol = Pol::new(1);
+    let mut parts = chunks(&pol);
     assert!(parts.len() == 4);
     parts.swap(0, 1);
 
     let file: Vec<u8> = parts.concat();
-    assert!(Object::from_bytes(&file, &pool).is_none());
+    assert!(Object::from_bytes(&file, &pol).is_none());
 }

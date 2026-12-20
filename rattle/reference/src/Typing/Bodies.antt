@@ -11,7 +11,7 @@ from RattleReference.Checks.Operands use check_operands
 from RattleReference.Names.Items use
     Body, Id, Parameter, a_constant, a_function, a_static, block_of, item
 from RattleReference.Prelude use
-    Bool, List, Result, [], any, attempt, done, expect, false, for_each, get, invalid, is_empty,
+    Bol, List, Result, [], any, attempt, done, expect, false, for_each, get, invalid, is_empty,
     lift, list_of, map, modify, no_fuel, pure, require, some, starting_from, suc, true, try_map,
     without, zero, ℕ, if◌then◌else◌, ◌++◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌∷◌
 from RattleReference.Traits use ParamEnv, has_unknown, no_inference, normalize, solve_pending
@@ -20,7 +20,7 @@ from RattleReference.Typing.Expressions use expression
 from RattleReference.Typing.Tree use
     Expr, Operation, Sort, Tree, TypedFunction, absent, apply, between, bind, binding, block, call,
     case, closure, cons, declare, discard, do_finally, either, elements, equal_to, holds, if_else,
-    labeled, literal, local, loop, match, matches, nil, pointee, present, promoted, to_pointer,
+    labeled, literal, local, lop, match, matches, nil, pointee, present, promoted, to_pointer,
     variant, wild
 mod Bodies (env : ParamEnv) (here : Id) where
 from RattleReference.Typing.Coercions env use coerced
@@ -54,7 +54,7 @@ mod _ (type : Ty → Rule Ty) (step : Expr → Rule Expr) where
   walk (if_else τ a b c) = do step (if_else (← type τ) (← walk a) (← walk b) (← walk c))
   walk (match τ a b) = do step (match (← type τ) (← walk a) (← walk b))
   walk (labeled τ label a) = do step (labeled (← type τ) label (← walk a))
-  walk (loop τ label a) = do step (loop (← type τ) label (← walk a))
+  walk (lop τ label a) = do step (lop (← type τ) label (← walk a))
   walk (discard a) = do pure (discard (← walk a))
   walk (declare a) = do pure (declare (← walk a))
   walk (bind a b c) = do pure (bind (← walk a) (← walk b) (← walk c))
@@ -86,7 +86,7 @@ with_macros (suc depth) Γ e = expression env here (λ Δ it. with_macros depth 
 
 -- The body is checked once. That goes in written order, except that closures come after a call's
 -- other arguments, and a `match`'s patterns before its arms. Fallbacks follow, and casts and overloaded operators are last.
-abbrev infer : List Parameter → (result : Ty) (is_async : Bool) → Ast Ast.expr → Rule TypedFunction
+abbrev infer : List Parameter → (result : Ty) (is_async : Bol) → Ast Ast.expr → Rule TypedFunction
 infer parameters result is_async body = do
   names ← declare_all (map (λ it. it.pattern) parameters)
   patterns ← try_map parameters λ it. solver (normalize env it.type) >>= pattern_of names it.pattern

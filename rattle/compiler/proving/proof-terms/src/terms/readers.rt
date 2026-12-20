@@ -14,35 +14,35 @@ use crate::ownership::values::Typed;
 use crate::terms::expr::{Expr, count};
 use crate::terms::instances::{Instance, Type, with_all_parts};
 use crate::terms::naming::cite_type;
-use types::{FAMILY_TYPE, HeadRef, Parameter, ProofView};
+use types::{FAMILY_TYPE, HeadRef, Parameter, ProfView};
 
 impl<'a> Builder<'a> {
     /// This includes recurring through other types.
-    pub(crate) fn is_recursive(&self, head: HeadRef<'a>) -> bool {
+    pub(crate) fn is_recursive(&self, head: HeadRef<'a>) -> bol {
         matches!(head, HeadRef::Named(it) if self.plan.is_recursive_type(it.id()))
     }
 
-    pub(crate) fn has_recursive_reader(&self, head: HeadRef<'a>) -> bool {
+    pub(crate) fn has_recursive_reader(&self, head: HeadRef<'a>) -> bol {
         let HeadRef::Named(it) = &head else {
             return false;
         };
         statements::has_recursive_reader(self.plan.summaries(), *it)
     }
 
-    pub(crate) fn is_unseen(&self, head: HeadRef<'a>) -> bool {
+    pub(crate) fn is_unseen(&self, head: HeadRef<'a>) -> bol {
         matches!(head, HeadRef::Named(it) if self.plan.summaries().is_unseen(it.id()))
     }
 
-    pub(crate) fn has_model(&self, head: HeadRef<'a>) -> bool {
+    pub(crate) fn has_model(&self, head: HeadRef<'a>) -> bol {
         matches!(
             head,
-            HeadRef::Named(it) if self.seen(it).get().proof_view() == ProofView::Modeled
+            HeadRef::Named(it) if self.seen(it).get().prof_view() == ProfView::Modeled
                 && self.plan.has_model(it.id())
         )
     }
 
     /// Whether its values aren't records of its fields.
-    pub(crate) fn has_constructors(&self, head: HeadRef<'a>) -> bool {
+    pub(crate) fn has_constructors(&self, head: HeadRef<'a>) -> bol {
         matches!(self.definition(head), Some(it) if it.is_enum())
             || self.has_model(head)
             || self.is_recursive(head)
@@ -50,7 +50,7 @@ impl<'a> Builder<'a> {
 
     // Opening
 
-    pub(crate) fn hides_fields(&self, place: Place<'a>) -> bool {
+    pub(crate) fn hides_fields(&self, place: Place<'a>) -> bol {
         let head = self.named_at(place);
         let is_enum = matches!(self.definition(head), Some(it) if it.is_enum());
         self.variant_count(place) == 1 && (is_enum || self.has_constructors(head))
@@ -69,7 +69,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether it is such a struct, and goals don't have its fields yet.
-    pub(crate) fn needs_opening(&self, place: Place<'a>) -> bool {
+    pub(crate) fn needs_opening(&self, place: Place<'a>) -> bol {
         self.state.variant_at(place).is_none() && self.hides_fields(place)
     }
 

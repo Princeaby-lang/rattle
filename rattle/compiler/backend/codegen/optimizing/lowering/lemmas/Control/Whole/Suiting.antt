@@ -15,7 +15,7 @@ from Rattle.o3_interface.specs.Instance use OfNeeds
 from Rattle.o3_interface.specs.Names use AreOrderly, Names, Place, stack_words
 from Rattle.o3_rules.specs.Lemmas.Calls.Places use stack_count
 from Rattle.o3_rules.specs.Lemmas.Function.Functions use Suits
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use tracked_is_lowered
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use tracked_is_lowered
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Suiting use suits_when_linked
 from Rattle.o3_rules.specs.Lemmas.Wrapper.Places use AreDifferent, AreFor
 from Rattle.o3_rules.specs.Lemmas.Wrapper.Starting use MayStart
@@ -46,12 +46,12 @@ from RattleFunction.Simulation use State
 from RattleLanguage.Syntax use
     Function, FunctionId, Generics, Local, TermIndex, Ty, generic, local_types
 from RattleTables.Executable use Executable
-from RattleTables.Proofs.Lists use is_in_at
+from RattleTables.Profs.Lists use is_in_at
 from RattleTables.Requests use Home
 from RattleTables.Table use IsIn, function_item
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -141,7 +141,7 @@ mod _ (input : Input) where
   abbrev shapes : Shapes
   shapes = shapes_of input.layouts
 
-  abbrev pub declared_places : (has_result_place : Bool) → List Place
+  abbrev pub declared_places : (has_result_place : Bol) → List Place
   declared_places has_result_place =
       places_of (map (passing_for shapes) f.parameters) none_taken
       ++ last_places has_result_place true
@@ -150,7 +150,7 @@ mod _ (input : Input) where
   pub record IsMadeFor (parameters : List Place) (it : Wrapper) : Type 0 where
     pub has_id : it.id ≡ input.id
     pub is_generic : 0 < f.generics.parameter_count
-    pub has_result_place : Bool
+    pub has_result_place : Bol
     pub has_places : parameters ≡ declared_places has_result_place
     pub are_saved : AreSaved parameters it.saved
     pub has_stack_words : it.stack_words ≡ stack_words parameters
@@ -183,7 +183,7 @@ mod _ (input : Input) where
   pub is_made_for :
       {parameters : List Place} {frame : Frame} {slots : Slots} {code : Code}
       (wraps : IsWrapperOf input.id parameters frame slots code) (types : List Written-Ty)
-      (has_result_place : Bool)
+      (has_result_place : Bol)
       → 0 < f.generics.parameter_count
       → parameters ≡ declared_places has_result_place
       → map ty_of types ≡ local_types f
@@ -215,7 +215,7 @@ mod _ (input : Input) where
   mod _ (scene : Scene) (needs : Needs) (is_linked : IsLinkedFor scene.host input needs) (mid : Fun)
       (site : CallSite) (start : State (processor_of scene))
       (starts : StartsCall scene.host site start) (is_callee : site.callee.id ≡ input.id) where
-    has_stack : (has_result_place : Bool)
+    has_stack : (has_result_place : Bol)
         → 0 < f.generics.parameter_count
         → (after_arguments (scene.host.linking.declared site.callee.id).parameters none_taken).stack
           ≡ stack_words (declared_places has_result_place)
@@ -224,7 +224,7 @@ mod _ (input : Input) where
           (stack_count (map (passing_for shapes) f.parameters) has_result_place true)
 
     -- For a body that needs no wrapper.
-    pub suits_without_wrapper : (has_result_place : Bool)
+    pub suits_without_wrapper : (has_result_place : Bol)
         → 0 < f.generics.parameter_count
         → site.way ≡ 0
         → scene.names.parameters ≡ declared_places has_result_place

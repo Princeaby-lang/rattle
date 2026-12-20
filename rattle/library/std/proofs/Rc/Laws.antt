@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Making an `Rc`, an `Observer` or a `Counts`, taking one apart, and looking through a reference to one.
+-- Making an `Rc`, an `Observer` or a `Counts`, taking one apart, and loking through a reference to one.
 
 mod Laws {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use block_defining
 from Rattle.core.specs.Cells.Counting {𝓁} use halved_times
-from Rattle.std.crate.proofs.Rc.Counting {𝓁} use
+from Rattle.std.crate.profs.Rc.Counting {𝓁} use
     as_shared, both_counts, either_form, handle_subtype, handle_twice, open_in_view
 from Rattle.std.specs.Owners.Arc {𝓁} use Address, FirstAddress, arc_to, inner_type
 from Rattle.std.specs.Owners.Rc {𝓁} use
@@ -38,12 +38,12 @@ from RattleOwnership.Values use IsPlace
 from RattleSep.Script {𝓁} use both_twice
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Ambient {𝓁} use HasGlobals
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, assoc', comm, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTypes.Builtin.Shared {𝓁} use both_included, freeze_bytes, readable, some_twice
 from RattleTypes.Lifetime use ⊑_refl
@@ -51,8 +51,8 @@ from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use
     borrow_open, fractured_included, fractured_twice, lend_one, outlives
 from RattleTypes.Rules.Inclusion {𝓁} use included_shorter, included_trans, included_twice
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, place_subtype, unpack
-from std.Bool use false
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, place_subtype, unpack
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Path use refl, sym
 
@@ -115,7 +115,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines rc_head.id (as_rc S.de
       → IsPlace (inner_type (concrete_of T)) p
       → either_form (concrete_of T) T m p ⊢ own (AnyOf rc_head.id Self T) m (arc_to Self p)
   any_rc_in Self T m p is_place =
-      choosing _ (p, is_place, refl)
+      chosing _ (p, is_place, refl)
         (either
           (mono itself (mono itself (mono itself (mono itself (block_defining _ _ _)))) ⨾ on_left _)
           (on_right _))
@@ -129,10 +129,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines rc_head.id (as_rc S.de
         T
         λ U is_subtype.
           along (λ c. mean ((meaning c Self U).owned m v)) (same_concrete is_subtype)
-          ⨾ for_each λ z. choosing _ z (
+          ⨾ for_each λ z. chosing _ z (
               either (mono (place_subtype _ _ is_subtype) itself ⨾ on_left _) (
                 (for_each λ s.
-                  choosing _ s (mono (handle_subtype (concrete_of T) T m z.0 s is_subtype) itself))
+                  chosing _ s (mono (handle_subtype (concrete_of T) T m z.0 s is_subtype) itself))
                 ⨾ on_right _)))
 
   pub rc_in : (T : Name) (m : Model) (p : Pointer)
@@ -176,14 +176,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines rc_head.id (as_rc S.de
             (flasts s.value_atom (halved_times (suc i))) (⊑_refl {α = β})
             (assoc' _ _ _
               ⨾ comm _ _
-              ⨾ choosing _ s (mono itself (choosing _ i itself))
+              ⨾ chosing _ s (mono itself (chosing _ i itself))
               ⨾ on_right _
               ⨾ any_rc_in Self U m z.0 z.1
               ⨾ along (own (AnyOf rc_head.id Self U) m) z.2))
       update [ "atom" ] [ "included" ] (outlives _ _ _ _)
       have [ "readable", "mine", "included" ] [ "all" ]
           (mono (along (readable Self β l) (sym z.2)) itself)
-      finish [ "all", "alive" ] (mono (choosing _ (z.0, s, z.1) itself) itself);
+      finish [ "all", "alive" ] (mono (chosing _ (z.0, s, z.1) itself) itself);
     begins_pinned = tt;
     twice = some_twice λ (p, s, _).
         both_twice (fractured_twice _ _)
@@ -193,20 +193,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines rc_head.id (as_rc S.de
         ⨾ comm _ _
         ⨾ for_each_beside _ _ λ z.
           comm _ _
-          ⨾ choosing _ z (
+          ⨾ chosing _ z (
               both_included _ _ _ _ (fractured_included _ _ _) (
                 both_included _ _ _ _
                   (second _ ⨾ handle_subtype (concrete_of T) T m z.0 z.1 is_subtype)
                   (included_trans _ _ _)));
   }
 
-  pub look_rc : {κ : Lifetime} (T : Name) (τ : Token) (m : Model) (l : Pointer)
+  pub lok_rc : {κ : Lifetime} (T : Name) (τ : Token) (m : Model) (l : Pointer)
       → τ.lifetime ⊑ κ
       → shared (Rc T) κ m l ∗ alive τ
         ⇛ mean ((definition (concrete_of (Rc T)) T).lent κ m l) ∗ alive τ
-  look_rc {κ} T τ m l lasts =
+  lok_rc {κ} T τ m l lasts =
       let Self = concrete_of (Rc T) in
-      look _ _ _ _ _ it (own_arguments Self T) lasts λ b β.
+      lok _ _ _ _ _ it (own_arguments Self T) lasts λ b β.
         for_subtypes
           (λ a.
             Shares (item Self rc_head.id a) (as_rc S.declarations a) τ.lifetime κ β m l
@@ -220,7 +220,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
       → mean (fone_observer (concrete_of T) T p)
         ⊢ own (AnyOf observer_head.id Self T) m (arc_to Self p)
   any_observer_in Self T m p is_place =
-      choosing _ (p, is_place, refl) itself ⨾ pack m (arc_to Self p) it Self (own_arguments Self T)
+      chosing _ (p, is_place, refl) itself ⨾ pack m (arc_to Self p) it Self (own_arguments Self T)
 
   any_observer_out : (Self : Concrete) (T : Name) (m : Model) (v : Value)
       → own (AnyOf observer_head.id Self T) m v ⊢ mean ((observer_definition Self T).owned m v)
@@ -232,9 +232,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
         Self T
         λ U is_subtype.
           along (λ c. mean ((observer_meaning c Self U).owned m v)) (same_concrete is_subtype)
-          ⨾ for_each λ z. choosing _ z (
+          ⨾ for_each λ z. chosing _ z (
               for_each λ y.
-                choosing _ y
+                chosing _ y
                   (mono (handle_subtype (concrete_of T) T y.0 z.0 y.1 is_subtype) itself)))
 
   pub observer_in : (T : Name) (p : Pointer)
@@ -257,7 +257,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines counts_head.id (as_cou
         ⊢ own (Counts κ T) nil (aggregate (concrete_of (Counts κ T)) 0 (to_values [ ptr p, other ]))
   counts_in other p is_place =
       let Self = concrete_of (Counts κ T) in
-      choosing _ (p, is_place, other, refl) itself
+      chosing _ (p, is_place, other, refl) itself
       ⨾ pack nil (aggregate Self 0 (to_values [ ptr p, other ])) it Self (counts_arguments Self κ T)
 
   pub counts_out : (m : Model) (v : Value)
@@ -274,8 +274,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines counts_head.id (as_cou
           Self κ T
           λ ρ U longer is_subtype.
             along (λ c. mean ((counts_meaning c Self U ρ).owned m v)) (same_concrete is_subtype)
-            ⨾ for_each λ z. choosing _ z (
-                for_each λ y. choosing _ y (
+            ⨾ for_each λ z. chosing _ z (
+                for_each λ y. chosing _ y (
                   mono (handle_subtype (concrete_of T) T y.0 z.0 y.1 is_subtype)
                     (included_shorter _ longer))))
 
@@ -293,4 +293,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines counts_head.id (as_cou
     update [ "handle", "included", "alive", "thread" ] [ "all" ]
         (open_in_view (concrete_of T) T y.0 z.0 y.1 t y.2 τ lasts)
     n ← obtain "all" itself
-    finish [ "all" ] (choosing _ z (choosing _ (y.0, y.1, n.0, n.1) itself))
+    finish [ "all" ] (chosing _ z (chosing _ (y.0, y.1, n.0, n.1) itself))

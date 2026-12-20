@@ -10,7 +10,7 @@ from Rattle.mid.specs.Meaning use Regs as Words, operand, test
 from Rattle.mid.types use Cond, Inst as MidInst, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.selected.specs.Lemmas.Edges use Edge, Goes-by, either_Edge, goto-edge
 from Rattle.selected.specs.Lemmas.Kit use
-    Keeps, Keeps-then, Runs-Fit, Runs-append, Runs-map, StaysGeneral, Tidy, free_own, runs-op, stood
+    Keeps, Keeps-then, Runs-Fit, Runs-append, Runs-map, StaysGeneral, Tidy, free_own, runs-op, stod
 from Rattle.selected.specs.Lemmas.Lines use Gives
 from Rattle.selected.specs.Lemmas.Registers use Only-Keeps, Only-wrote, mov_code
 from Rattle.selected.specs.Lemmas.Values use Select-Gives, set_Gives
@@ -38,13 +38,13 @@ from Rattle.x64_theory.specs.Lemmas.Conds use answer, holds_is
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Instructions use perform, read
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Tests use Passes, differ
-from RattleLemmas.Widths use bits, of_bool, w8
+from RattleLemmas.Widths use bits, of_bol, w8
 from RattleLemmas.Words use low_part, truncate
 from native.Bits use two-pow-pos
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, some, some-injective
@@ -58,21 +58,21 @@ pub data Says : Type 0 where
 
 -- ---- the opposite of a condition
 
-abbrev flipped : Option Bool → Option Bool
+abbrev flipped : Option Bol → Option Bol
 flipped o = o >>= λ b. some (not b)
 
-twice_flipped : (o : Option Bool) → flipped (flipped o) ≡ o
+twice_flipped : (o : Option Bol) → flipped (flipped o) ≡ o
 twice_flipped none = refl
 twice_flipped (some true) = refl
 twice_flipped (some false) = refl
 
-flip_two : (x y : Option Bool) (g : Bool → Bool → Bool)
+flip_two : (x y : Option Bol) (g : Bol → Bol → Bol)
     → (x >>= λ a. y >>= λ b. some (not (g a b))) ≡ flipped (x >>= λ a. y >>= λ b. some (g a b))
 flip_two none y g = refl
 flip_two (some a) none g = refl
 flip_two (some a) (some b) g = refl
 
-flip_three : (x y z : Option Bool) (g : Bool → Bool → Bool → Bool)
+flip_three : (x y z : Option Bol) (g : Bol → Bol → Bol → Bol)
     → (x >>= λ a. y >>= λ b. z >>= λ c. some (not (g a b c)))
       ≡ flipped (x >>= λ a. y >>= λ b. z >>= λ c. some (g a b c))
 flip_three none y z g = refl
@@ -103,7 +103,7 @@ holds_negated_number XCond.G f =
 pub holds_negated : (c : XCond) (f : Flags) → holds (negated_cond c) f ≡ flipped (holds c f)
 holds_negated c f = rw (holds_is (negated_cond c) f, holds_is c f) (holds_negated_number c f)
 
-flip_cond : (t : Bool) (y n : ℕ) → cond (not t) n y ≡ cond t y n
+flip_cond : (t : Bol) (y n : ℕ) → cond (not t) n y ≡ cond t y n
 flip_cond true y n = refl
 flip_cond false y n = refl
 
@@ -113,10 +113,10 @@ branch_end (when c) a b = jcc c a b
 branch_end same a b = either XCond.Ne XCond.P b a
 branch_end apart a b = either XCond.Ne XCond.P a b
 
-abbrev pub Answers : Says → Flags → Bool → Type 0
+abbrev pub Answers : Says → Flags → Bol → Type 0
 Answers (when c) f b = holds c f ≡ some b
-Answers same f b = (p q : Bool) × (f.zf ≡ some p) × (f.pf ≡ some q) × ((p && not q) ≡ b)
-Answers apart f b = (p q : Bool) × (f.zf ≡ some p) × (f.pf ≡ some q) × ((not p || q) ≡ b)
+Answers same f b = (p q : Bol) × (f.zf ≡ some p) × (f.pf ≡ some q) × ((p && not q) ≡ b)
+Answers apart f b = (p q : Bol) × (f.zf ≡ some p) × (f.pf ≡ some q) × ((not p || q) ≡ b)
 
 pub exec_Cmp : (w : Width) (g : XReg) (p : Rm) (c : Core) (n : ℕ)
     → read c (rm (width w) p) ≡ some n
@@ -130,20 +130,20 @@ pub exec_Cmp : (w : Width) (g : XReg) (p : Rm) (c : Core) (n : ℕ)
 unfolding perform row
 exec_Cmp w g p c n e = rw e
 
-flip_route : (p q : Bool) (a b : ℕ) → cond (not p || q) b a ≡ cond (p && not q) a b
+flip_route : (p q : Bol) (a b : ℕ) → cond (not p || q) b a ≡ cond (p && not q) a b
 flip_route true true a b = refl
 flip_route true false a b = refl
 flip_route false true a b = refl
 flip_route false false a b = refl
 
-same_route : (f : Flags) (a b : ℕ) (v : Bool)
+same_route : (f : Flags) (a b : ℕ) (v : Bol)
     → Answers same f v
     → (holds XCond.Ne f >>= λ x. holds XCond.P f >>= λ y. some (cond (x || y) b a))
       ≡ some (cond v a b)
 unfolding holds
 same_route f a b v h = rw (h.2, h.3, ← h.4) (ap some (flip_route h.0 h.1 a b))
 
-apart_route : (f : Flags) (a b : ℕ) (v : Bool)
+apart_route : (f : Flags) (a b : ℕ) (v : Bol)
     → Answers apart f v
     → (holds XCond.Ne f >>= λ x. holds XCond.P f >>= λ y. some (cond (x || y) a b))
       ≡ some (cond v a b)
@@ -158,7 +158,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
 
   -- the same of what a test of registers cannot say
   abbrev pub ComparedAs :
-      List Line → Live → Live → ℕ → List LowInst → Says → (Words → Bool) → Type 0
+      List Line → Live → Live → ℕ → List LowInst → Says → (Words → Bol) → Type 0
   ComparedAs past live after d code says X = Moment π G L κ past live λ area ρ m t first.
       Runs code t m λ t₁ m₁. (m₁ ≡ m) × Keeps κ after d t t₁ × Answers says t₁.flags (X ρ)
 
@@ -195,7 +195,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
           (k area ρ m t first q st))
 
   -- the end of a block that branches on what the flags say
-  pub ends_by : (says : Says) (a b : ℕ) (t : Regs) (first : ℕ → ℕ) (m : Mem) (v : Bool)
+  pub ends_by : (says : Says) (a b : ℕ) (t : Regs) (first : ℕ → ℕ) (m : Mem) (v : Bol)
       → Answers says t.flags v
       → finish π L (branch_end says a b) t first m ≡ goto π L (λ z. t) first m (some (cond v a b))
   unfolding finish holds
@@ -222,7 +222,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
         (λ t₁ m₁ h.
           let u = h.0 in
           let st₁ : Stands π G L κ after ρ area m₁ t₁ first =
-            stood π G L κ d st h.1 h.2 u.1 dead more in
+            stod π G L κ d st h.1 h.2 u.1 dead more in
           (u.0,
             subst (λ (x : ℕ). Goes π G L κ (branch_end says a b) ρ area x t₁ first m₁)
               (some-injective _ _ e)
@@ -239,14 +239,14 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
   unfolding perform row
   exec_Const g n c = refl
 
-  pub exec_set : (k : XCond) (g : XReg) (c : Core) (v : Bool)
+  pub exec_set : (k : XCond) (g : XReg) (c : Core) (v : Bol)
       → holds k c.flags ≡ some v
       → exec_op (Op.Set k (Rm.Reg g)) c
-        ≡ some (set_gpr (set_flags c c.flags) g.n (put w8 (c.gpr g.n) (of_bool v)))
+        ≡ some (set_gpr (set_flags c c.flags) g.n (put w8 (c.gpr g.n) (of_bol v)))
   unfolding perform row
   exec_set k g c v e = rw e
 
-  pub put_byte : (v : Bool) (n : ℕ) → n ≡ 0 → put w8 n (of_bool v) ≡ of_bool v
+  pub put_byte : (v : Bol) (n : ℕ) → n ≡ 0 → put w8 n (of_bol v) ≡ of_bol v
   put_byte true n e = rw e
   put_byte false n e = rw e
 
@@ -265,11 +265,11 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
           after
   unfolding Runs
   set_when past live after tidy tst d pre c l k more compared =
-      lands_here π G L κ past live after tidy (MidInst.Set tst d) (λ area ρ m. of_bool (test ρ tst))
+      lands_here π G L κ past live after tidy (MidInst.Set tst d) (λ area ρ m. of_bol (test ρ tst))
         d (pre ++ [ Inst.Op (Op.Const (vreg d) 0) ]) (Op.Set c (Rm.Reg (vreg d))) l k
         (set_Gives tst d) more
         λ area ρ m t first p st q.
-          let v = of_bool (test ρ tst) in
+          let v = of_bol (test ρ tst) in
           let goal : Regs → Mem → Type 0 = λ t₁ m₁.
             (m₁ ≡ m)
             × Worked π G L κ after d.id (32 + d.id) t (Op.Set c (Rm.Reg (vreg d))) v t₁ m₁ in
@@ -297,7 +297,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
       → List LowInst
       → XReg
       → (ℕ → Words → Mem → ℕ)
-      → (Words → Bool)
+      → (Words → Bol)
       → Type 0
   Ran past live after d code acc V Y = Moment π G L κ past live λ area ρ m t first.
       Runs code t m λ t₁ m₁.
@@ -309,13 +309,13 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
   -- a line whose word is 0 or 1, as the flags say
   pub line_when :
       (past : List Line) (live after : Live) (tidy : Tidy κ) (i : MidInst) (f : ℕ → Words → Mem → ℕ)
-      (d : Reg) (X : Words → Bool) (pre : List LowInst) (c : XCond)
+      (d : Reg) (X : Words → Bol) (pre : List LowInst) (c : XCond)
       → d.id < κ.regs
       → κ.class d.id ≡ Class.Int
       → Gives i d.id f
       → ((r : ℕ) → Passes (after r) → r ≢ d.id → Passes (live r))
       → ComparedAs past live after d.id pre (when c) X
-      → ((area : ℕ) (ρ : Words) (m : Mem) → Past area past ρ m → f area ρ m ≡ of_bool (X ρ))
+      → ((area : ℕ) (ρ : Words) (m : Mem) → Past area past ρ m → f area ρ m ≡ of_bol (X ρ))
       → Becomes π G L κ past live i
           ((pre ++ [ Inst.Op (Op.Const (vreg d) 0) ])
             ++ (Inst.Op (Op.Set c (Rm.Reg (vreg d))) ∷ []))
@@ -325,7 +325,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
       lands_here π G L κ past live after tidy i f d (pre ++ [ Inst.Op (Op.Const (vreg d) 0) ])
         (Op.Set c (Rm.Reg (vreg d))) l k gives more
         λ area ρ m t first p st q.
-          let v = of_bool (X ρ) in
+          let v = of_bol (X ρ) in
           let goal : Regs → Mem → Type 0 = λ t₁ m₁.
             (m₁ ≡ m)
             × Worked π G L κ after d.id (32 + d.id) t (Op.Set c (Rm.Reg (vreg d))) v t₁ m₁ in
@@ -348,14 +348,14 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
   -- a select whose word is 0 or 1, as the flags say
   pub select_when :
       (past : List Line) (live after : Live) (tidy : Tidy κ) (tst : Test) (d : Reg) (a b : Operand)
-      (X : Words → Bool) (pre : List LowInst) (c : XCond)
+      (X : Words → Bol) (pre : List LowInst) (c : XCond)
       → d.id < κ.regs
       → κ.class d.id ≡ Class.Int
       → ((r : ℕ) → Passes (after r) → r ≢ d.id → Passes (live r))
       → ComparedAs past live after d.id pre (when c) X
       → ((area : ℕ) (ρ : Words) (m : Mem)
           → Past area past ρ m
-          → cond (test ρ tst) (operand ρ a) (operand ρ b) ≡ of_bool (X ρ))
+          → cond (test ρ tst) (operand ρ a) (operand ρ b) ≡ of_bol (X ρ))
       → Becomes π G L κ past live
           (MidInst.Select tst d a b)
           ((pre ++ [ Inst.Op (Op.Const (vreg d) 0) ])
@@ -368,7 +368,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
         (pre ++ [ Inst.Op (Op.Const (vreg d) 0) ]) (Op.Set c (Rm.Reg (vreg d))) l k
         (Select-Gives tst d a b) more
         λ area ρ m t first p st q.
-          let v = of_bool (X ρ) in
+          let v = of_bol (X ρ) in
           let goal : Regs → Mem → Type 0 = λ t₁ m₁.
             (m₁ ≡ m)
             × Worked π G L κ after d.id (32 + d.id) t (Op.Set c (Rm.Reg (vreg d))) v t₁ m₁ in
@@ -389,7 +389,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
                 (compared area ρ m t first p st)))
 
   -- ---- a choice of two words
-  pub exec_cmov : (k : XCond) (s : Size) (g : XReg) (p : Rm) (c : Core) (n : ℕ) (v : Bool)
+  pub exec_cmov : (k : XCond) (s : Size) (g : XReg) (p : Rm) (c : Core) (n : ℕ) (v : Bol)
       → read c (rm (size s) p) ≡ some n
       → holds k c.flags ≡ some v
       → exec_op (Op.Cmov k s g p) c
@@ -409,7 +409,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
       → Moment π G L κ past live (λ area ρ m t first. Runs pre t m λ t₁ m₁.
         (m₁ ≡ m)
         × Keeps κ after d.id t t₁
-        × (v : Bool) × (holds c t₁.flags ≡ some v)
+        × (v : Bol) × (holds c t₁.flags ≡ some v)
         × (cond v (t₁.gpr src.n) (t₁.gpr acc.n) ≡ cond (test ρ tst) (operand ρ a) (operand ρ b)))
       → Becomes π G L κ past live
           (MidInst.Select tst d a b)
@@ -426,8 +426,8 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
                 ∙ ap (λ (n : ℕ). some (set_gpr (set_flags (core t₁ m₁) t₁.flags) acc.n n)) h.4)))
             (prepared area ρ m t first p st)
 
-  -- the words the flags choose between, as the pass starts from no
-  pub pick_no : (c : XCond) (v : Bool) (t : Regs) (src acc : XReg) (y n : ℕ) (tst : Bool)
+  -- the words the flags chose between, as the pass starts from no
+  pub pick_no : (c : XCond) (v : Bol) (t : Regs) (src acc : XReg) (y n : ℕ) (tst : Bol)
       → holds c t.flags ≡ some v
       → v ≡ tst
       → t.gpr src.n ≡ y
@@ -436,7 +436,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
   pick_no c v t src acc y n tst h e f g = rw (e, f, g)
 
   -- and from yes, with the negated condition
-  pub pick_yes : (v : Bool) (t : Regs) (src acc : XReg) (y n : ℕ) (tst : Bool)
+  pub pick_yes : (v : Bol) (t : Regs) (src acc : XReg) (y n : ℕ) (tst : Bol)
       → v ≡ not tst
       → t.gpr src.n ≡ n
       → t.gpr acc.n ≡ y

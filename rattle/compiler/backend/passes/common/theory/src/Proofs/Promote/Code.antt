@@ -13,7 +13,7 @@ from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Options use bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Body, Local, Operand, Rvalue, Ty, assign, constant, construct, copy, extract, operand, skip,
     u32, variant_of, ◌⨾◌
@@ -24,31 +24,31 @@ from RattleMirOptimizer.Promote.Parts use
     Constructs, Fits, ForEach, ForFields, ForVariants, Gathers, HasNoPlace, HasType, Initializes,
     IsBelow, NewLocals, Part, Scatters, TagFits, Uses, arm_for, field_type, field_types, no_part,
     split, stays, variant_count, whole, with_tag
-from RattleMirOptimizer.Proofs.Promote.Assignments use
+from RattleMirOptimizer.Profs.Promote.Assignments use
     IsPlain, accepts, assigning, both_hold, run_body-append, run_body-assign, update-other,
     update-same
-from RattleMirOptimizer.Proofs.Promote.Branches use one_switch_runs, tag_bits
-from RattleMirOptimizer.Proofs.Promote.Fields use
+from RattleMirOptimizer.Profs.Promote.Branches use one_switch_runs, tag_bits
+from RattleMirOptimizer.Profs.Promote.Fields use
     FieldValues, IsLaid, are_typed, enum_facts, field_facts, is_typed, split_is_named, taken_apart
-from RattleMirOptimizer.Proofs.Promote.Holding use
+from RattleMirOptimizer.Profs.Promote.Holding use
     Holds, IsActive, Moment, Site, TagHolds, field_site, moment, still_holds, tag_in, value_in
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, false≢true, true
+from std.Bol use cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Below : (floor : Local) (old new : Locals) → Type 0
-Below floor old new = (x : Local) → x < floor → new x ≡ old x
+abbrev pub Below : (flor : Local) (old new : Locals) → Type 0
+Below flor old new = (x : Local) → x < flor → new x ≡ old x
 
-read_below : (context : Context) (source : Operand) (floor : Local) (old new : Locals)
-    → IsBelow source floor
-    → Below floor old new
+read_below : (context : Context) (source : Operand) (flor : Local) (old new : Locals)
+    → IsBelow source flor
+    → Below flor old new
     → read context new source ≡ read context old source
 read_below _ (copy x) _ _ _ early same = same x early
 read_below _ (constant _ _) _ _ _ _ _ = refl
@@ -185,27 +185,27 @@ mod _ (frame : NewLocals) where
   -- ---- Putting a value together
 
   mod _ (base : Locals) where
-    abbrev Gives : (floor : Local) → Value → Operand → Body → Type 0
-    Gives floor value result code =
+    abbrev Gives : (flor : Local) → Value → Operand → Body → Type 0
+    Gives flor value result code =
         (before : Locals)
         → Below frame.scratch base before
         → (after : Locals) × Runs frame code before after
-          × Below floor before after
+          × Below flor before after
           × (read frame.context after result ≡ some value)
 
-    abbrev pub Assigns : (floor : Local) → Value → Local → Body → Type 0
-    Assigns floor value target code =
+    abbrev pub Assigns : (flor : Local) → Value → Local → Body → Type 0
+    Assigns flor value target code =
         (before : Locals)
         → Below frame.scratch base before
         → (after : Locals) × Runs frame code before (update after target value)
-          × Below floor before after
+          × Below flor before after
 
-    in_local : (floor x : Local) (value : Value) (result : Operand) (code : Body)
+    in_local : (flor x : Local) (value : Value) (result : Operand) (code : Body)
         → result ≡ copy x
-        → floor ≤ x
-        → Assigns floor value x code
-        → Gives floor value result code
-    in_local floor x value _ _ e late assigns before same =
+        → flor ≤ x
+        → Assigns flor value x code
+        → Gives flor value result code
+    in_local flor x value _ _ e late assigns before same =
         let (after, runs, kept) = assigns before same in
         (update after x value, runs,
           λ y early.
@@ -214,27 +214,27 @@ mod _ (frame : NewLocals) where
 
     fields_given :
         (Own : ℕ → Concrete → Local → Operand → Body → Type 0) (at : ℕ → Concrete → Option Value)
-        (types : List Concrete) (values : Values) (results : List Operand) (floor : Local)
+        (types : List Concrete) (values : Values) (results : List Operand) (flor : Local)
         (code : Body)
-        → ((i : ℕ) (ty : Concrete) (floor : Local) (value : Value) (result : Operand) (own : Body)
+        → ((i : ℕ) (ty : Concrete) (flor : Local) (value : Value) (result : Operand) (own : Body)
             → get_elem? types i ≡ some ty
             → at i ty ≡ some value
-            → frame.scratch ≤ floor
-            → Own i ty floor result own
-            → Gives floor value result own)
-        → frame.scratch ≤ floor
+            → frame.scratch ≤ flor
+            → Own i ty flor result own
+            → Gives flor value result own)
+        → frame.scratch ≤ flor
         → FieldValues at types values
-        → ForFields frame Own types floor results code
+        → ForFields frame Own types flor results code
         → (before : Locals) → Below frame.scratch base before
         → (after : Locals) × Runs frame code before after
-          × Below floor before after
+          × Below flor before after
           × (traverse (read frame.context after) results ≡ some (from_values values))
     fields_given _ _ [] no_values [] _ _ _ _ _ e before _ =
         (before, runs_as e runs_skip, λ _ _. refl, refl)
-    fields_given Own at (ty ∷ types) (next_value value values) (result ∷ results) floor _ each late
+    fields_given Own at (ty ∷ types) (next_value value values) (result ∷ results) flor _ each late
           found (own, later, higher, first, rises, below, rest, e) before same =
         let (middle, runs, kept, reads) =
-          each 0 ty floor value result own refl found.0 late first before same in
+          each 0 ty flor value result own refl found.0 late first before same in
         let (after, more, still, others) =
           fields_given (λ i. Own (suc i)) (λ i. at (suc i)) types values results higher later
             (λ i. each (suc i)) (omega only (late, rises)) found.1 rest middle
@@ -248,25 +248,25 @@ mod _ (frame : NewLocals) where
 
     constructed :
         (Own : ℕ → Concrete → Local → Operand → Body → Type 0) (at : ℕ → Concrete → Option Value)
-        (ty : Concrete) (variant : ℕ) (values : Values) (floor target : Local) (code : Body)
-        → ((i : ℕ) (inner : Concrete) (floor : Local) (value : Value) (result : Operand)
+        (ty : Concrete) (variant : ℕ) (values : Values) (flor target : Local) (code : Body)
+        → ((i : ℕ) (inner : Concrete) (flor : Local) (value : Value) (result : Operand)
               (own : Body)
             → field_type declarations ty variant i ≡ some inner
             → at i inner ≡ some value
-            → frame.scratch ≤ floor
-            → Own i inner floor result own
-            → Gives floor value result own)
-        → frame.scratch ≤ floor
+            → frame.scratch ≤ flor
+            → Own i inner flor result own
+            → Gives flor value result own)
+        → frame.scratch ≤ flor
         → FieldValues at (field_types declarations ty variant) values
         → accepts frame.context frame.types target (aggregate ty variant values) ≡ true
         → Constructs frame
-            (ForFields frame Own (field_types declarations ty variant) floor)
+            (ForFields frame Own (field_types declarations ty variant) flor)
             ty variant target code
-        → Assigns floor (aggregate ty variant values) target code
-    constructed Own at ty variant values floor target _ each late found typed
+        → Assigns flor (aggregate ty variant values) target code
+    constructed Own at ty variant values flor target _ each late found typed
           (results, first, name, fields, is_type, e) before same =
         let (after, runs, kept, reads) =
-          fields_given Own at (field_types declarations ty variant) values results floor first each
+          fields_given Own at (field_types declarations ty variant) values results flor first each
             late found fields before same in
         (after,
           runs_as e (
@@ -315,46 +315,46 @@ mod _ (frame : NewLocals) where
   held_is_typed no_part _ _ _ _ fits _ _ _ = absurd fits
 
   pub gathered :
-      (part : Part) (at : Site) (now : Moment) (value : Value) (floor target : Local) (code : Body)
+      (part : Part) (at : Site) (now : Moment) (value : Value) (flor target : Local) (code : Body)
       → HasNoPlace part
       → Fits frame part at.type
       → IsLaid declarations at.type
       → ((x : Local) → Uses part x → x < frame.scratch)
-      → frame.scratch ≤ floor
+      → frame.scratch ≤ flor
       → Holds frame part at now
       → value_in frame at now.contents ≡ some value
       → accepts frame.context frame.types target value ≡ true
-      → Gathers frame part at.type floor target code
-      → Assigns now.locals floor value target code
+      → Gathers frame part at.type flor target code
+      → Assigns now.locals flor value target code
   gathered (whole x) _ _ value _ target _ _ _ _ small _ holds found typed e = λ before same.
       (before,
         runs_as e (
           runs_assign target (operand (copy x)) before value (refl, refl)
             (ap (λ it. bind it gives) (same x (small x refl) ∙ (holds.0 value found).0)) typed),
         λ _ _. refl)
-  gathered (split tag fields) at now value floor target code free fits laid small late holds found
+  gathered (split tag fields) at now value flor target code free fits laid small late holds found
         typed gathers =
       λ before same.
         let named = split_is_named declarations at.type fits.can_split laid in
         let (variant, values, is, reads, exists, each, _) =
           taken_apart declarations named at.address now.contents value found in
         let Own =
-          λ (variant index : ℕ) (inner : Concrete) (floor : Local) (result : Operand) (own : Body).
+          λ (variant index : ℕ) (inner : Concrete) (flor : Local) (result : Operand) (own : Body).
             (x : Local) × (result ≡ copy x)
-            × (floor ≤ x)
+            × (flor ≤ x)
             × HasType frame x inner
-            × Gathers frame (fields variant index) inner floor x own in
+            × Gathers frame (fields variant index) inner flor x own in
         let (own, constructs, chosen) =
           in_variant tag at.type
             (λ variant.
               Constructs frame
-                (ForFields frame (Own variant) (field_types declarations at.type variant) floor)
+                (ForFields frame (Own variant) (field_types declarations at.type variant) flor)
                 at.type variant target)
             code variant fits.tag_fits exists gathers in
         let (after, runs, kept) =
           constructed now.locals (Own variant)
             (λ i inner. value_in frame (field_site frame at variant i inner) now.contents) at.type
-            variant values floor target own
+            variant values flor target own
             (λ i inner higher field result piece has decodes rises (x, e, fresh, has_type, it).
               let site = field_site frame at variant i inner in
               let fit = fits.fields_fit variant i inner has in
@@ -384,28 +384,28 @@ mod _ (frame : NewLocals) where
 
   -- ---- Setting a part's locals
 
-  -- From locals that are `Ready`, the code makes the part hold. It changes no others below `floor`.
+  -- From locals that are `Ready`, the code makes the part hold. It changes no others below `flor`.
   abbrev pub Sets :
-      (floor : Local) (Ready : Locals → Type 0) (Changes : Local → Type 0) (Done : Locals → Type 0)
+      (flor : Local) (Ready : Locals → Type 0) (Changes : Local → Type 0) (Done : Locals → Type 0)
       → Body
       → Type 0
-  Sets floor Ready Changes Done code =
+  Sets flor Ready Changes Done code =
       (before : Locals)
       → Ready before
       → (after : Locals) × Runs frame code before after
         × Done after
-        × ((x : Local) → x < floor → (Changes x → ⊥) → after x ≡ before x)
+        × ((x : Local) → x < flor → (Changes x → ⊥) → after x ≡ before x)
 
   abbrev pub HoldsAfresh : Part → Site → Bytes → Locals → Type 0
   HoldsAfresh part at contents locals = Holds frame part at (moment contents locals λ _ _. false)
 
-  mod _ (floor : Local) (Ready : Locals → Type 0) where
+  mod _ (flor : Local) (Ready : Locals → Type 0) where
     each_set :
         (Own : ℕ → Concrete → Body → Type 0) (Changes : ℕ → Local → Type 0)
         (Done : ℕ → Concrete → Locals → Type 0) (types : List Concrete) (code : Body)
-        → ((i j : ℕ) (x : Local) → Changes i x → (x < floor) × (Changes j x → i ≡ j))
+        → ((i j : ℕ) (x : Local) → Changes i x → (x < flor) × (Changes j x → i ≡ j))
         → ((i : ℕ) (a b : Locals)
-            → ((x : Local) → x < floor → (Changes i x → ⊥) → b x ≡ a x)
+            → ((x : Local) → x < flor → (Changes i x → ⊥) → b x ≡ a x)
             → Ready a
             → Ready b)
         → ((i : ℕ) (ty : Concrete) (a b : Locals)
@@ -416,9 +416,9 @@ mod _ (frame : NewLocals) where
         → ((i : ℕ) (ty : Concrete) (own : Body)
             → get_elem? types i ≡ some ty
             → Own i ty own
-            → Sets floor Ready (Changes i) (Done i ty) own)
+            → Sets flor Ready (Changes i) (Done i ty) own)
         → ForEach Own types code
-        → Sets floor Ready
+        → Sets flor Ready
             (λ x. (i : ℕ) × Changes i x)
             (λ after. (i : ℕ) (ty : Concrete) → get_elem? types i ≡ some ty → Done i ty after)
             code
@@ -454,20 +454,20 @@ mod _ (frame : NewLocals) where
         (at : Site) (contents : Bytes) (variant : ℕ) (code : Body)
         → Fits frame (split tag fields) at.type
         → IsLaid declarations at.type
-        → ((x : Local) → Uses (split tag fields) x → x < floor)
+        → ((x : Local) → Uses (split tag fields) x → x < flor)
         → ((a b : Locals)
-            → ((x : Local) → x < floor → (Uses (split tag fields) x → ⊥) → b x ≡ a x)
+            → ((x : Local) → x < flor → (Uses (split tag fields) x → ⊥) → b x ≡ a x)
             → Ready a
             → Ready b)
         → ((i : ℕ) (inner : Concrete) (own : Body)
             → field_type declarations at.type variant i ≡ some inner
             → Own i inner own
-            → Sets floor Ready
+            → Sets flor Ready
                 (Uses (fields variant i))
                 (HoldsAfresh (fields variant i) (field_site frame at variant i inner) contents)
                 own)
         → ForEach Own (field_types declarations at.type variant) code
-        → Sets floor Ready
+        → Sets flor Ready
             (λ x. (i : ℕ) × Uses (fields variant i) x)
             (λ after. (i : ℕ) (inner : Concrete)
               → field_type declarations at.type variant i ≡ some inner
@@ -493,10 +493,10 @@ mod _ (frame : NewLocals) where
   IsApartFrom part (copy x) = Uses part x → ⊥
   IsApartFrom _ (constant _ _) = Unit
 
-  read_apart : (part : Part) (source : Operand) (floor : Local) (a b : Locals)
-      → IsBelow source floor
+  read_apart : (part : Part) (source : Operand) (flor : Local) (a b : Locals)
+      → IsBelow source flor
       → IsApartFrom part source
-      → ((x : Local) → x < floor → (Uses part x → ⊥) → b x ≡ a x)
+      → ((x : Local) → x < flor → (Uses part x → ⊥) → b x ≡ a x)
       → read frame.context b source ≡ read frame.context a source
   read_apart _ (copy x) _ _ _ early unused same = same x early unused
   read_apart _ (constant _ _) _ _ _ _ _ _ = refl
@@ -525,17 +525,17 @@ mod _ (frame : NewLocals) where
               (tag_is_typed variant (omega only (exists, (enum_facts declarations ty enum).1))))))
 
   pub scattered :
-      (part : Part) (at : Site) (contents : Bytes) (value : Value) (floor : Local)
+      (part : Part) (at : Site) (contents : Bytes) (value : Value) (flor : Local)
       (source : Operand) (code : Body)
       → Fits frame part at.type
       → IsLaid declarations at.type
-      → ((x : Local) → Uses part x → x < floor)
-      → IsBelow source floor
+      → ((x : Local) → Uses part x → x < flor)
+      → IsBelow source flor
       → IsApartFrom part source
       → value_in frame at contents ≡ some value
       → is_typed declarations at.type value ≡ true
-      → Scatters frame part at.type floor source code
-      → Sets floor
+      → Scatters frame part at.type flor source code
+      → Sets flor
           (λ before. read frame.context before source ≡ some value)
           (Uses part)
           (HoldsAfresh part at contents)
@@ -552,7 +552,7 @@ mod _ (frame : NewLocals) where
           λ _ _ _. ap is_some found, inr (ap is_some found),
           λ _ _ _ _ never. absurd (false≢true never)),
         λ y _ other. update-other before x y value λ e. other (sym e))
-  scattered (split tag fields) at contents value floor source _ fits laid small below apart found
+  scattered (split tag fields) at contents value flor source _ fits laid small below apart found
         typed (rest, e, scatters) =
       λ before reads.
         let named = split_is_named declarations at.type fits.can_split laid in
@@ -561,12 +561,12 @@ mod _ (frame : NewLocals) where
         let Ready = λ (locals : Locals).
           read frame.context locals source ≡ some (aggregate at.type variant values) in
         let Own = λ (variant index : ℕ) (inner : Concrete) (own : Body).
-          (x : Local) × (later : Body) × (floor ≤ x)
+          (x : Local) × (later : Body) × (flor ≤ x)
           × HasType frame x inner
           × (own ≡ (assign x (extract source variant index) ⨾ later))
           × Scatters frame (fields variant index) inner (suc x) (copy x) later in
         let is_ready : Ready before = reads ∙ ap some (sym is) in
-        let stays = read_apart (split tag fields) source floor in
+        let stays = read_apart (split tag fields) source flor in
         let (tagged, holds_tag, others, start) =
           tag_set tag at.type source variant values before fits.tag_fits exists is_ready in
         let (own, for_each, chosen) =
@@ -574,7 +574,7 @@ mod _ (frame : NewLocals) where
             (λ variant. ForEach (Own variant) (field_types declarations at.type variant)) rest
             variant fits.tag_fits exists scatters in
         let (after, runs, held, kept) =
-          fields_set floor Ready (Own variant) tag fields at contents variant own fits laid small
+          fields_set flor Ready (Own variant) tag fields at contents variant own fits laid small
             (λ a b same was. stays a b below apart same ∙ was)
             (λ i inner _ has (x, later, fresh, has_type, is_code, it) locals ready.
               let (field, is_field, decodes, field_typed) =

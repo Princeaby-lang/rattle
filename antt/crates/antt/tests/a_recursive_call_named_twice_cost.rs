@@ -6,8 +6,8 @@
 
 use antt_elab::session::{CheckOptions, Status, check_file_with};
 
-const TEXT: &str = "data Bool : Type 0 where
-  true false : Bool
+const TEXT: &str = "data Bol : Type 0 where
+  true false : Bol
 
 data T : Type 0 where
   l : T
@@ -15,40 +15,40 @@ data T : Type 0 where
 
 data L : Type 0 where
   nil : L
-  cons : Bool → L → L
+  cons : Bol → L → L
 
-abbrev pick : Bool → T → T → T
+abbrev pick : Bol → T → T → T
 pick true a b = a
 pick false a b = b
 
-abbrev later : (Bool → T) → T
+abbrev later : (Bol → T) → T
 later f = f false
 
-abbrev shaped : (Bool → T) → Bool → T
+abbrev shaped : (Bol → T) → Bol → T
 shaped f d = w (later f)
 
-abbrev short : L → Bool → T
+abbrev short : L → Bol → T
 short nil ν = l
 short (cons d Δ) ν = pick ν (shaped (short Δ) d) (short Δ ν)
 
-abbrev written : L → Bool → T
+abbrev written : L → Bol → T
 written nil ν = l
 written (cons d Δ) ν = pick ν (shaped (λ x. written Δ x) d) (written Δ ν)
 
-abbrev carried : L → Bool → Bool → T
+abbrev carried : L → Bol → Bol → T
 carried nil μ ν = l
 carried (cons d Δ) μ ν = pick ν (shaped (carried Δ d) d) (carried Δ d ν)
 
-step : (σ τ : T) → Id T σ (w τ) → Bool
+step : (σ τ : T) → Id T σ (w τ) → Bol
 step σ τ e = true
 
-a : Bool
+a : Bol
 a = step (short (cons true REST) true) (later (short REST)) refl
 
-b : Bool
+b : Bol
 b = step (written (cons true REST) true) (later (written REST)) refl
 
-c : Bool
+c : Bol
 c = step (carried (cons true REST) false true) (later (carried REST true)) refl
 ";
 
@@ -75,7 +75,7 @@ fn twenty_entries_cost_at_most_six_times_ten() {
     });
 }
 
-/// The same under a dimension, where the evaluator must remember the call too.
+/// The same under a dimension, where the evaluator must remember the call to.
 #[test]
 fn a_call_named_twice_under_a_dimension_does_not_double() {
     let steps = |entries: usize, stack: antt_terms::StackBudget| {

@@ -11,7 +11,7 @@ use crate::sweep::Sweeper;
 use crate::table::Table;
 use flat_ir::*;
 
-/// A call that a jump passes over, without leaving its loop, is made once in two to this many turns.
+/// A call that a jump passes over, without leaving its lop, is made once in two to this many turns.
 const RARE: u32 = 3;
 
 #[derive(Drop)]
@@ -23,7 +23,7 @@ pub struct Survey {
     places: Table<u32>,
     /// The calls after this position that no jump passes over so far. The nearest is last.
     calls: Table<u32>,
-    /// The loops around the one that is read.
+    /// The lops around the one that is read.
     outer: Table<Inside>,
 }
 
@@ -85,13 +85,13 @@ impl Survey {
                 }
                 Kind::Label => self.places.put(op.c, position),
                 Kind::Jump | Kind::Branch => self.pass(inside, self.places.item(op.c)),
-                Kind::EndLoop => {
+                Kind::EndLop => {
                     self.outer.push(inside);
                     let (end, calls) = (position, self.calls.len());
                     inside = Inside { end, calls };
                     weight = bit(self.outer.len().min(6) * 3);
                 }
-                Kind::Loop => {
+                Kind::Lop => {
                     self.calls.truncate(inside.calls);
                     inside = self.outer.pop().unwrap();
                     weight = bit(self.outer.len().min(6) * 3);
@@ -120,7 +120,7 @@ impl Survey {
         self.set(life, sum);
     }
 
-    /// A jump that stays in its loop passes over the calls before where it goes.
+    /// A jump that stays in its lop passes over the calls before where it goes.
     #[inline(always)]
     fn pass(&mut self, inside: Inside, to: u32)
         requires { All (λ call. call < length self.old.weights) self.old.calls }

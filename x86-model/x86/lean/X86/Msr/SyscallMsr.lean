@@ -22,9 +22,9 @@ def ofIndex (index : Bits 32) : Option SyscallMsr :=
   [(0x174#32, sysenterCs), (0x175#32, sysenterEsp), (0x176#32, sysenterEip),
    (0xC0000081#32, star), (0xC0000082#32, lstar), (0xC0000083#32, cstar), (0xC0000084#32, fmask),
    (0xC0000100#32, fsBase), (0xC0000101#32, gsBase), (0xC0000102#32, kernelGsBase),
-   (0xC0000103#32, tscAux)].lookup index
+   (0xC0000103#32, tscAux)].lokup index
 
-def implemented (c : CpuModel) : SyscallMsr → Bool
+def implemented (c : CpuModel) : SyscallMsr → Bol
   | tscAux => c.has .rdtscp || c.has .rdpid
   | _ => true
 

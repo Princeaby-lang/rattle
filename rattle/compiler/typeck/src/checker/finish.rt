@@ -70,7 +70,7 @@ impl Checker<'_> {
             | self.cx.has_imports()
             | self.cx.hidden_span().is_some();
         // This gives up, which is reported later.
-        if self.cx.any_is_too_large_to_infer(has_trees) {
+        if self.cx.any_is_to_large_to_infer(has_trees) {
             return;
         }
 
@@ -271,7 +271,7 @@ impl Checker<'_> {
         None
     }
 
-    fn has_unknown(&self, expr: Expr) -> bool
+    fn has_unknown(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         if let ExprKind::Call(Callee::Item(_, types) | Callee::Dyn(_, types), _)
@@ -307,12 +307,12 @@ impl Checker<'_> {
         }
     }
 
-    fn takes_unary(&self, op: UnaryOp, ty: Ty) -> bool
+    fn takes_unary(&self, op: UnaryOp, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         match self.cx.head(ty) {
             Head::Scalar(Scalar::Int(int)) => op == UnaryOp::Not || int.is_signed(),
-            Head::Scalar(Scalar::Bool) => op == UnaryOp::Not,
+            Head::Scalar(Scalar::Bol) => op == UnaryOp::Not,
             Head::Scalar(Scalar::Float(_) | Scalar::MaybeNan(_)) => op == UnaryOp::Neg,
             _ => false,
         }
@@ -329,7 +329,7 @@ impl Checker<'_> {
         let is_taken = match self.cx.head(ty) {
             Head::Scalar(Scalar::Int(_)) => true,
             Head::Scalar(Scalar::Char) => is_comparison,
-            Head::Scalar(Scalar::Bool) => is_comparison || matches!(op, BitAnd | BitOr | BitXor),
+            Head::Scalar(Scalar::Bol) => is_comparison || matches!(op, BitAnd | BitOr | BitXor),
             Head::Scalar(Scalar::Float(_) | Scalar::MaybeNan(_)) => is_comparison
                 || matches!(op, Add | Sub | Mul | Div | Rem),
             _ => false,
@@ -341,14 +341,14 @@ impl Checker<'_> {
         }
     }
 
-    fn can_cast(&self, from: Ty, to: Ty) -> bool
+    fn can_cast(&self, from: Ty, to: Ty) -> bol
         requires { HasTy self.now.cx from × HasTy self.now.cx to }
     {
         match (self.cx.head(from), self.cx.head(to)) {
             (Head::Scalar(a), Head::Scalar(b)) => (is_number(a) && is_number(b))
                 || matches!(
                         (a, b),
-                        (Scalar::Bool | Scalar::Char, Scalar::Int(_))
+                        (Scalar::Bol | Scalar::Char, Scalar::Int(_))
                             | (Scalar::Int(IntTy::U8) | Scalar::Char, Scalar::Char)
                     ),
             (
@@ -361,6 +361,6 @@ impl Checker<'_> {
     }
 }
 
-fn is_number(scalar: Scalar) -> bool {
+fn is_number(scalar: Scalar) -> bol {
     matches!(scalar, Scalar::Int(_) | Scalar::Float(_))
 }

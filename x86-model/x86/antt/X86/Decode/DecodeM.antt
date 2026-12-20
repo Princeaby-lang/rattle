@@ -14,7 +14,7 @@ use X86.Decode.Head.{Dialect, Dialect-is64Bit, Head, modOf, rmOf}
 use X86.Decode.Parser
 use X86.Decode.Parser.{Parser}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBool, eqNat, eqOption, false, mulBits,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBol, eqNat, eqOption, false, mulBits,
   mulNat, none, ofDiscrete, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌, ◌==◌, ◌^◌,
   ◌||◌, ◌∷◌,
 }
@@ -56,7 +56,7 @@ TupleType-unscaled = bytes 1
 
 -- The parts of an address. The index may number a general or a vector register.
 pub record ModrmAddress : Type 0 where
-  pub ripRelative : Bool
+  pub ripRelative : Bol
   pub base : Option Gpr
   pub index : Option Nat
   pub scale : Scale
@@ -108,13 +108,13 @@ head = do pure (← state).head
 unfoldable pub dialect : DecodeM Dialect
 dialect = do pure (← state).dialect
 
-unfoldable pub in64BitMode : DecodeM Bool
+unfoldable pub in64BitMode : DecodeM Bol
 in64BitMode = do pure (Dialect-is64Bit (← dialect))
 
-unfoldable pub amd : DecodeM Bool
+unfoldable pub amd : DecodeM Bol
 amd = do pure (CpuModel-hasQuirk (← dialect).cpu Quirk.amdEncodings)
 
-unfoldable pub has : (f : Feature) → DecodeM Bool
+unfoldable pub has : (f : Feature) → DecodeM Bol
 has f = do pure (CpuModel-has (← dialect).cpu f)
 
 unfoldable pub consume : (f : PrefixField) → DecodeM Unit
@@ -130,21 +130,21 @@ modrm = do
     | none ↦ do m ← parse Parser.byte; changeHead λ h. record h { modrm = some m }; pure m
   ]
 
-unfoldable pub isRegister : DecodeM Bool
+unfoldable pub isRegister : DecodeM Bol
 isRegister = do pure (modOf (← modrm) == 3)
 
 -- EVEX's `b` bit on a register operand turns the length bits into a rounding mode.
-unfoldable pub hasEmbeddedRounding : DecodeM Bool
+unfoldable pub hasEmbeddedRounding : DecodeM Bol
 hasEmbeddedRounding = do if (← head).evexB then isRegister else pure false
 
-unfoldable pub require : (ok : Bool) → DecodeM Unit
+unfoldable pub require : (ok : Bol) → DecodeM Unit
 require ok = if ok then pure tt else invalid
 
 -- A rule that processors that show `d` do not enforce.
-unfoldable pub mayRejectUnless : (d : Choice) (ok : Bool) → DecodeM Unit
+unfoldable pub mayRejectUnless : (d : Choice) (ok : Bol) → DecodeM Unit
 mayRejectUnless d ok = if ok then pure tt else mayReject d
 
-unfoldable pub reservedIf : (d : Choice) (b : Bool) → DecodeM Unit
+unfoldable pub reservedIf : (d : Choice) (b : Bol) → DecodeM Unit
 reservedIf d b = if b then parse (Parser.reserved d (Parser.ret tt)) else pure tt
 
 -- Some AMD processors ignore the field, although it is set.
@@ -164,12 +164,12 @@ byTwoBits x lo a b c d = List.getD [ a, b, c ] (Bits.field x lo 2) d
 unfoldable pub addressSize : DecodeM Size16Up
 addressSize = do match (← head).prefix67 (Mode.codeSize (← dialect).mode)
   where
-    match : Bool → Size16Up → DecodeM Size16Up
+    match : Bol → Size16Up → DecodeM Size16Up
     match false sz = pure sz
     match true b32 = pure b16
     match true _ = pure b32
 
-unfoldable pub operand64 : DecodeM Bool
+unfoldable pub operand64 : DecodeM Bol
 operand64 = do pure ((← in64BitMode) && (← head).w)
 
 unfoldable pub opSize : DecodeM Size16Up
@@ -232,7 +232,7 @@ dispScale h t =
     let whole = operandBytes (16 * 2 ^ Bits.toNat h.ll) t in
     if h.evexB then Option.getD (broadcastBytes t) whole else whole
 
-unfoldable pub displacement : (noBase : Bool) (bits : Nat) → DecodeM (Bits 64)
+unfoldable pub displacement : (noBase : Bol) (bits : Nat) → DecodeM (Bits 64)
 displacement noBase bits = do
   d ← state
   let scale = dispScale d.head d.tuple

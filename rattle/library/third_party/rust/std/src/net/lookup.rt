@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! What can be passed as an address. A host's name is looked up in `/etc/hosts`, and then by DNS.
+//! What can be passed as an address. A host's name is loked up in `/etc/hosts`, and then by DNS.
 
 use core::iter::{Once, once};
 use crate::fs;
@@ -73,7 +73,7 @@ impl ToSocketAddrs for (&str, u16) {
     #[never_panics]
     #[unconfined]
     fn to_socket_addrs(&self) -> io::Result<IntoIter<SocketAddr>> {
-        look_up(self.0, self.1)
+        lok_up(self.0, self.1)
     }
 }
 
@@ -84,7 +84,7 @@ impl ToSocketAddrs for (String, u16) {
     #[never_panics]
     #[unconfined]
     fn to_socket_addrs(&self) -> io::Result<IntoIter<SocketAddr>> {
-        look_up(self.0.as_str(), self.1)
+        lok_up(self.0.as_str(), self.1)
     }
 }
 
@@ -95,7 +95,7 @@ impl ToSocketAddrs for &str {
     #[never_panics]
     #[unconfined]
     fn to_socket_addrs(&self) -> io::Result<IntoIter<SocketAddr>> {
-        look_up_with_port(*self)
+        lok_up_with_port(*self)
     }
 }
 
@@ -106,7 +106,7 @@ impl ToSocketAddrs for String {
     #[never_panics]
     #[unconfined]
     fn to_socket_addrs(&self) -> io::Result<IntoIter<SocketAddr>> {
-        look_up_with_port(self.as_str())
+        lok_up_with_port(self.as_str())
     }
 }
 
@@ -134,7 +134,7 @@ impl<A: ToSocketAddrs> ToSocketAddrs for &A {
 #[partial]
 #[never_panics]
 #[unconfined]
-fn look_up_with_port(text: &str) -> io::Result<IntoIter<SocketAddr>> {
+fn lok_up_with_port(text: &str) -> io::Result<IntoIter<SocketAddr>> {
     if let Some(address) = parse::socket(text) {
         return Ok(crate::vec![address].into_iter());
     }
@@ -144,13 +144,13 @@ fn look_up_with_port(text: &str) -> io::Result<IntoIter<SocketAddr>> {
     let Ok(port) = port.parse::<u16>() else {
         return Err(Error::with_message(message!(InvalidInput, "invalid port value")));
     };
-    look_up(host, port)
+    lok_up(host, port)
 }
 
 #[partial]
 #[never_panics]
 #[unconfined]
-fn look_up(host: &str, port: u16) -> io::Result<IntoIter<SocketAddr>> {
+fn lok_up(host: &str, port: u16) -> io::Result<IntoIter<SocketAddr>> {
     let mut found = Vec::new();
     if let Some(ip) = parse::ip(host) {
         found.push(SocketAddr::new(ip, port));
@@ -167,7 +167,7 @@ fn look_up(host: &str, port: u16) -> io::Result<IntoIter<SocketAddr>> {
         if is_localhost(host) {
             found.push(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port));
         } else {
-            found.extend(Resolver::of_system()?.look_up(host)?.into_iter().map(|ip| SocketAddr::new(ip, port)));
+            found.extend(Resolver::of_system()?.lok_up(host)?.into_iter().map(|ip| SocketAddr::new(ip, port)));
         }
     }
     Ok(found.into_iter())
@@ -187,7 +187,7 @@ fn read_hosts(host: &str) -> io::Result<Vec<u8>> {
 
 #[partial]
 #[never_panics]
-fn is_localhost(host: &str) -> bool {
+fn is_localhost(host: &str) -> bol {
     host.eq_ignore_ascii_case("localhost")
 }
 

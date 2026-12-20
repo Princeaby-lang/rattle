@@ -12,7 +12,7 @@ use crate::session::{
 const LIBRARIES: [(&str, &[usize]); 13] = [
     ("R", &[]),
     ("c-specs", &[0]),
-    ("c-proofs", &[0, 1]),
+    ("c-profs", &[0, 1]),
     ("c-face", &[1, 2]),
     ("d", &[3, 0]),
     ("l_x", &[]),
@@ -43,22 +43,22 @@ const MOUNTS: [(&str, &str, &str); 21] = [
     ("n", "c-specs", "R.a_b.c_d"),
     ("h", "c-specs", "h.dead"),
     ("h", "g", "h.G"),
-    ("k", "c-proofs", "g.Net.shut"),
+    ("k", "c-profs", "g.Net.shut"),
     ("g", "g", "app"),
     ("g", "c-face", "app.Net.seen"),
-    ("g", "c-proofs", "app.Net.shut"),
+    ("g", "c-profs", "app.Net.shut"),
     ("g", "c-specs", "app.Net.In.hid"),
     ("e", "l_x", "Q"),
     ("c-specs", "c-specs", "R.k.a.longer.way"),
     ("c-face", "c-face", "R.c"),
     ("e", "c-face", "also"),
     ("f", "c-specs", "x"),
-    ("f", "c-proofs", "x.More"),
+    ("f", "c-profs", "x.More"),
     ("c-specs", "c-specs", "R.c.specs"),
-    ("c-proofs", "c-specs", "R.c.specs"),
-    ("c-proofs", "c-proofs", "R.c.proofs"),
+    ("c-profs", "c-specs", "R.c.specs"),
+    ("c-profs", "c-profs", "R.c.profs"),
     ("c-face", "c-specs", "own.specs"),
-    ("c-face", "c-proofs", "own.proofs"),
+    ("c-face", "c-profs", "own.profs"),
     ("d", "c-face", "R.c"),
     ("e", "c-face", "R.c"),
 ];
@@ -107,11 +107,11 @@ fn laid() -> Vec<(&'static str, String, Option<&'static str>)> {
             over("abbrev s : Type 1\ns = Type 0", "package.R.c.specs.F.s"),
             None,
         ),
-        ("c-specs/G", names("R.c.proofs.Echo.t"), Some("R.c")),
+        ("c-specs/G", names("R.c.profs.Echo.t"), Some("R.c")),
         (
             "c-specs/H",
-            "use R.c.proofs.Echo\n".into(),
-            Some("not found: `R.c.proofs`"),
+            "use R.c.profs.Echo\n".into(),
+            Some("not found: `R.c.profs`"),
         ),
         ("c-specs/I", names("c-specs.Near.t"), Some("c-specs")),
         (
@@ -130,7 +130,7 @@ fn laid() -> Vec<(&'static str, String, Option<&'static str>)> {
             Some("module `R.c.specs.Near` has no `none`"),
         ),
         ("c-specs/M", "use R.c\n".into(), Some("not found: `R.c`")),
-        ("c-proofs/Lib", "pub mod Echo\nmod Hid\n".into(), None),
+        ("c-profs/Lib", "pub mod Echo\nmod Hid\n".into(), None),
         ("c-specs/P", over("from R use k", "R.k"), None),
         (
             "c-specs/Q",
@@ -180,34 +180,34 @@ fn laid() -> Vec<(&'static str, String, Option<&'static str>)> {
             shows("R.c.specs.Near").replace("Is", "IsFar"),
             Some("‹out of reach R.c.specs.Near.far›"),
         ),
-        ("c-proofs/Hid", names("Type 0"), None),
+        ("c-profs/Hid", names("Type 0"), None),
         ("c-specs/N", "use R.c.specs.O\n".into(), Some("R.c.specs.O")),
         ("c-specs/O", "use R.c.specs.N\n".into(), Some("R.c.specs.N")),
         (
             "c-face/Enters",
-            names("own.proofs.Hid.t"),
-            Some("private to `own.proofs`"),
+            names("own.profs.Hid.t"),
+            Some("private to `own.profs`"),
         ),
         (
-            "c-proofs/Echo",
+            "c-profs/Echo",
             over("pub mod In\nfrom R.c.specs.Near use N", "R.c.specs.A.t"),
             None,
         ),
-        ("c-face/Lib", mods("specs proofs Enters"), None),
+        ("c-face/Lib", mods("specs profs Enters"), None),
         ("c-face/specs", mods("Near"), None),
         (
             "c-face/specs/Near",
             "pub from own.specs.Near use N, z, a, Is, IsFar, t\n".into(),
             None,
         ),
-        ("c-face/proofs", "pub use own.proofs.Echo\n".into(), None),
+        ("c-face/profs", "pub use own.profs.Echo\n".into(), None),
         ("d/Lib", mods("A B C D E F G"), None),
         (
             "d/A",
             over("from R.c.specs.Near use N", "R.c.specs.Near.t"),
             None,
         ),
-        ("d/B", over("use R.Syntax", "R.c.proofs.Echo.t"), None),
+        ("d/B", over("use R.Syntax", "R.c.profs.Echo.t"), None),
         (
             "d/C",
             shows("R.c.specs.Near"),
@@ -220,7 +220,7 @@ fn laid() -> Vec<(&'static str, String, Option<&'static str>)> {
         ("e/C", over("use also.specs.Near", "R.c.specs.Near.t"), None),
         (
             "d/E",
-            over("use R as Q\nfrom Q.c.specs.Near use N", "Q.c.proofs.Echo.t"),
+            over("use R as Q\nfrom Q.c.specs.Near use N", "Q.c.profs.Echo.t"),
             None,
         ),
         ("g/Lib", mods("Net A B C D Both"), Some("it has two files")),
@@ -257,14 +257,14 @@ fn laid() -> Vec<(&'static str, String, Option<&'static str>)> {
         ),
         (
             "g/D",
-            over("use app.Net as N", "N.seen.proofs.Echo.t"),
+            over("use app.Net as N", "N.seen.profs.Echo.t"),
             None,
         ),
         (
             "h/Lib",
             over(
                 "pub mod A\npub mod B\npub mod G\nfrom G.Net.seen.specs.Near use N",
-                "G.Net.In.S.proofs.Echo.t",
+                "G.Net.In.S.profs.Echo.t",
             ),
             None,
         ),
@@ -278,8 +278,8 @@ fn laid() -> Vec<(&'static str, String, Option<&'static str>)> {
             over("use h.G.Net.seen.specs", "c-face.specs.Near.t"),
             Some("c-face"),
         ),
-        ("d/F", over("use R.c.proofs.Echo", "Echo.In.t"), None),
-        ("c-proofs/Echo/In", names("Type 0"), None),
+        ("d/F", over("use R.c.profs.Echo", "Echo.In.t"), None),
+        ("c-profs/Echo/In", names("Type 0"), None),
         (
             "k/Lib",
             over("from g.Net.shut.Echo use t as u", "g.Net.shut.Echo.In.t"),
@@ -326,7 +326,7 @@ fn held_to_what_is_wanted(c: &LibraryChecked) -> usize {
         );
         // (no text is shown a name that it cannot write, but for one that it wrote, and in advice on the project file)
         let wrote = |name: &&str| m.src.contains(name) || said.contains("antt-project.json");
-        let names = ["c-specs", "c-proofs", "c-face"];
+        let names = ["c-specs", "c-profs", "c-face"];
         assert!(
             names.iter().all(|n| wrote(n) || !said.contains(n)),
             "{file}: {said}"
@@ -526,7 +526,7 @@ fn a_cache_wants_names_that_are_fixed() {
     project.libraries[2].name = "p".into();
     let alike = ProjectModules::new(project, 0);
     antt_terms::with_large_stack(move |stack| {
-        let opens = |resolve: &mut dyn Modules, cached: bool| {
+        let opens = |resolve: &mut dyn Modules, cached: bol| {
             let (dir, threads) = (dir.join("cache"), 0);
             let cache = cached.then_some(Cache { dir, threads });
             let opts = CheckOptions {
@@ -790,8 +790,8 @@ fn what_is_kept_brackets_a_variable_that_is_named_like_a_dependency() {
                 let m = c.module("b.Goal").expect("checked");
                 let goal = m.decls.last().expect("f").goals[0].goal.clone();
                 let file = &m.checked_file;
-                let stood = matches!(file, CheckedFile::Held(Validity::StandsAsJudged));
-                (goal.expect("a type").glued, stood)
+                let stod = matches!(file, CheckedFile::Held(Validity::StandsAsJudged));
+                (goal.expect("a type").glued, stod)
             })
         });
         assert_eq!(shown, want, "{deps:?} {mount:?}");
@@ -1056,7 +1056,7 @@ fn a_library_that_is_two_children_is_named_by_the_one_that_can_be_written() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The unfolding help writes a definition by the path of a mounted library's module that passes it on from a third library. A pattern's refusal names that module by its path too. A library that
+/// The unfolding help writes a definition by the path of a mounted library's module that passes it on from a third library. A pattern's refusal names that module by its path to. A library that
 /// is also mounted at its own name keeps that name. Trying a path uses no name of the header.
 #[test]
 fn the_help_writes_a_line_through_a_mounted_module_that_passes_the_definition_on() {

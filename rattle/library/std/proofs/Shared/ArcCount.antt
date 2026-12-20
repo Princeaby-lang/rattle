@@ -6,9 +6,9 @@ mod ArcCount {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Threads.AtomicWord use as_number
 from Rattle.core.specs.Lemmas.Threads.Counting {𝓁} use count_down, count_up, counted, piece
-from Rattle.std.crate.proofs.Shared.Spares {𝓁} use
+from Rattle.std.crate.profs.Shared.Spares {𝓁} use
     excess, far_from_wrapping, less_excess, more_excess, no_excess
-from Rattle.std.crate.proofs.Shared.Words {𝓁} use
+from Rattle.std.crate.profs.Shared.Words {𝓁} use
     Added, Exchanged, IsWrappedSum, about_words, word_range
 from Rattle.std.specs.Owners.Arc {𝓁} use claimable, count_of, counting, with_count
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
@@ -33,17 +33,17 @@ from RattleOwnership.Word {𝓁} use Cargo
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use refute, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, first, forget, itself, mono,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Rules.Inclusion {𝓁} use Fractional
 from RattleTypes.Rules.Words {𝓁} use Handles, acquired, cargo_for, step_world
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -79,10 +79,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "passed", "mine" ] [ "never" ] is_absurd
     refute [ "never" ] itself
 
-  pub looks : (C : Cargo) (τ : Token) (v : Value) (w : Option Value)
+  pub loks : (C : Cargo) (τ : Token) (v : Value) (w : Option Value)
       → none ≡ w
       → Handles C τ true v w emp (alive τ ∗ emp)
-  looks C τ v w wrote = trading _ _ _ C true v w none wrote λ _. entailed (mono forget itself)
+  loks C τ v w wrote = trading _ _ _ C true v w none wrote λ _. entailed (mono forget itself)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Φ : Share → Formula} (laws : Fractional Φ) (γ : ℕ)
     (Zero Rest : Formula) where
@@ -119,7 +119,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Φ : Share → Formula} (laws : Fra
       ⨾ assoc' _ _ _
       ⨾ mono (along {x = suc (suc n)} at_count is) itself
 
-  increments : (n old : ℕ) (W : View) (won : Bool)
+  increments : (n old : ℕ) (W : View) (won : Bol)
       → 0 < old
       → old < word_range / 2
       → eqb n old ≡ won
@@ -145,16 +145,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Φ : Share → Formula} (laws : Fra
       subst (λ u. Handles C τ true u w emp (alive τ ∗ if_found old (piece Φ γ) emp u)) is
         (trading _ _ _ C true (a_usize n) w _ wrote λ W. entailed (
           increments n old W (eqb n old) positive small refl
-          ⨾ mono itself (choosing _ (n, refl) itself)))
+          ⨾ mono itself (chosing _ (n, refl) itself)))
 
-  -- ---- One more, without looking first. Witness is what shows that the count isn't 0.
+  -- ---- One more, without loking first. Witness is what shows that the count isn't 0.
 
   mod _ ⦃A : HasAtomics⦄ (Witness : Assertion) (q : Pointer) (u : Value)
       (is_positive : Update step_world (mean Zero ∗ Witness) never) where
     abbrev Spare : Assertion
     Spare = points (int_type u32) whole q u
 
-    pays : (n : ℕ) (is_full : Bool)
+    pays : (n : ℕ) (is_full : Bol)
         → ltb (word_range / 2 - 1) n ≡ is_full
         → Spare ∗ excess n ⊢ excess (n + 1) ∗ cond is_full emp Spare
     pays n true _ = more_excess n q u ⨾ alone
@@ -184,7 +184,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Φ : Share → Formula} (laws : Fra
       have [ "spare", "excess" ] [ "excess", "spare" ] (pays n _ refl)
       have [ "count", "excess" ] [ "cargo" ]
           (as_cargo (n + 1) new (is_new ∙ sym (unlocked new (omega only (far, is_new)))))
-      finish [ "cargo", "witness", "piece", "spare" ] (mono itself (choosing _ (n, refl) itself))
+      finish [ "cargo", "witness", "piece", "spare" ] (mono itself (chosing _ (n, refl) itself))
 
     pub adds_at_once : (τ : Token) (v : Value) (w : Option Value)
         → Added 1 v w
@@ -259,9 +259,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Φ : Share → Formula} (laws : Fra
                   mono (second _) itself
                   ⨾ assuming _ _ _ (
                       decrements (count_of n) n new refl is_sum
-                      ⨾ mono itself (choosing _ (n, refl) itself)))))
+                      ⨾ mono itself (chosing _ (n, refl) itself)))))
 
-    claims : (new n : ℕ) (W : View) (won : Bool)
+    claims : (new n : ℕ) (W : View) (won : Bol)
         → 0 ≡ count_of new
         → eqb n 1 ≡ won
         → let w = only_if won (a_usize new) in
@@ -287,7 +287,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Φ : Share → Formula} (laws : Fra
               mono itself (
                 assuming _ _ _ (
                   claims new n W (eqb n 1) is_zero refl
-                  ⨾ mono itself (choosing _ (n, refl) itself)))))
+                  ⨾ mono itself (chosing _ (n, refl) itself)))))
 
   -- ---- Back to 1, by whoever claimed it all
 

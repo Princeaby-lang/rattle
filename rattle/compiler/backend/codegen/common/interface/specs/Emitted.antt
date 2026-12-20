@@ -14,12 +14,12 @@ from Rattle.o3_interface.specs.Held use Held, memory_of
 from Rattle.o3_interface.specs.Names use is_jump
 from Rattle.wide_run.specs.Run use Act, AreWords, Bytes, Fun, Junk, call, go, ret, stuck
 from RattleFunction.Processor use plain
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
-mod _ (scene : Scene) (readable writable : ℕ → Bool) where
+mod _ (scene : Scene) (readable writable : ℕ → Bol) where
   -- The code gets to the goal by ordinary instructions, which are counted.
   pub data Runs (Goal : (count : ℕ) → CpuOf scene → Type 0) : ℕ → CpuOf scene → Type 0 where
     arrives : {count : ℕ} {cpu : CpuOf scene} → Goal count cpu → Runs Goal count cpu
@@ -37,7 +37,7 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun) where
   -- It touches only the frame's own bytes.
   abbrev pub RunsInFrame : (Goal : ℕ → CpuOf scene → Type 0) → CpuOf scene → Type 0
   RunsInFrame Goal cpu =
-      (readable writable : ℕ → Bool)
+      (readable writable : ℕ → Bol)
       → GrantsSpills frame readable writable
       → Runs scene readable writable Goal 0 cpu
 
@@ -51,13 +51,13 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun) where
     abbrev pub Performs : Held → Bytes → CpuOf scene → Act f.S → Type 0
     Performs _ _ _ stuck = Unit
     Performs held _ cpu (go next after) =
-        (readable writable : ℕ → Bool)
+        (readable writable : ℕ → Bol)
         → IsWithin frame held readable writable
         → GrantsSpills frame readable writable
         → Runs scene readable writable (HoldsNext next after.at) 0 cpu
     Performs _ bytes cpu (call number words next) =
         let callee = scene.names.callee number in
-        (readable writable : ℕ → Bool)
+        (readable writable : ℕ → Bol)
         → GrantsSpills frame readable writable
         → IsReadyFor frame callee words callee.action readable bytes
         → Runs scene readable writable
@@ -79,7 +79,7 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun) where
         → Holds rank s bytes cpu
         → Shows frame bytes cpu
     -- The prologue may also write to the area.
-    pub opens : (readable writable : ℕ → Bool)
+    pub opens : (readable writable : ℕ → Bol)
         → IsAtEntry frame
         → GrantsFrame frame readable writable
         → Runs scene readable writable

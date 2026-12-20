@@ -26,7 +26,7 @@ use solver.RingLaws
 use solver.SemifieldLaws
 use solver.Value
 from solver.Value use base, mono, value
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, transport, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, transport, ◌∙◌,
 pub record Clearing {ℓ} (R : Type ℓ) : Type (ℓ + 1) where
   pub D : Fractions R
   pub K : Kind {ℓ, ℓ} D.T.φ
-  pub good_of : (x : R) → x ≢ D.T.S.𝟘 → K.Good x
+  pub god_of : (x : R) → x ≢ D.T.S.𝟘 → K.God x
   pub pair : D.T.C → D.T.C → D.T.C × D.T.C
 
 pub data Claim : Type 0 where
@@ -47,24 +47,24 @@ pub data Claims : Type 0 where
   more : Claims → Claim → Claims
 
 -- a combination for each equation of the goal
-pub data Proof (C : Type 0) : Type 0 where
-  leaf : Combination C → Proof C
-  node : Proof C → Proof C → Proof C
+pub data Prof (C : Type 0) : Type 0 where
+  leaf : Combination C → Prof C
+  node : Prof C → Prof C → Prof C
 
-pub parts : (a b : Bool) → Holds (a && b) → Holds a × Holds b
+pub parts : (a b : Bol) → Holds (a && b) → Holds a × Holds b
 parts true b t = (tt, t)
 parts false b t = absurd t
 
-pub either {ℓ} : {P : Type ℓ} (a b : Bool) → Holds (a || b) → (Holds a → P) → (Holds b → P) → P
+pub either {ℓ} : {P : Type ℓ} (a b : Bol) → Holds (a || b) → (Holds a → P) → (Holds b → P) → P
 either true b t f g = f tt
 either false b t f g = g t
 
 -- the second is computed only if the first fails
-abbrev pub or_else : Bool → (Unit {0} → Bool) → Bool
+abbrev pub or_else : Bol → (Unit {0} → Bol) → Bol
 or_else true f = true
 or_else false f = f tt
 
-pub of_or_else {ℓ} : {P : Type ℓ} (a : Bool) (b : Unit {0} → Bool)
+pub of_or_else {ℓ} : {P : Type ℓ} (a : Bol) (b : Unit {0} → Bol)
     → Holds (or_else a b)
     → (Holds a → P)
     → (Holds (b tt) → P)
@@ -72,7 +72,7 @@ pub of_or_else {ℓ} : {P : Type ℓ} (a : Bool) (b : Unit {0} → Bool)
 of_or_else true b t f g = f tt
 of_or_else false b t f g = g t
 
-abbrev pub positive : NatExpr → Bool
+abbrev pub positive : NatExpr → Bol
 positive (nlit (suc n)) = true
 positive (nsuc a) = true
 positive (nadd a b) = positive a || positive b
@@ -95,7 +95,7 @@ split (recip a) l = split a l
 split (pow a n) l = cond (positive n) (split a l) (pow a n ∷ l)
 split a l = a ∷ l
 
-abbrev pub is_nil : {C : Type 0} → Poly C → Bool
+abbrev pub is_nil : {C : Type 0} → Poly C → Bol
 is_nil nil = true
 is_nil (term c m p) = false
 
@@ -104,9 +104,9 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
   infixl 70 ◌*◌
   infixr 75 ◌^◌
   open E use
-      D, K, good_of,
+      D, K, god_of,
       D.{T, recip-zero, T.{S.{𝟘, 𝟙, ◌+◌, ◌*◌, ◌^◌, add-zero, mul-one, mul-zero, recip as inv}}},
-      K.{Good, lead, flip, is_good, ne-zero, good-mul, good-recip, good-cast, good-one, cast-flip}
+      K.{God, lead, flip, is_god, ne-zero, god-mul, god-recip, god-cast, god-one, cast-flip}
   from Laws E.D.T.S use pow-one, zero-mul, zero-pow
   from RingLaws (field_of E.D).ring use eq_of_add-neg-eq-zero, eq_of_sub-eq-zero, neg-zero, sub_self
   from SemifieldLaws (semifield (field_of E.D)) use mul_left_cancel, mul_right_cancel, pow-ne-zero
@@ -138,40 +138,40 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
   abbrev pub monic : Poly T.C → Poly T.C
   monic nil = nil
   monic (term c m p) =
-      cond (is_good (lead c)) (Poly.times T.K (flip (lead c)) unit (term c m p)) (term c m p)
+      cond (is_god (lead c)) (Poly.times T.K (flip (lead c)) unit (term c m p)) (term c m p)
 
   abbrev pub forms : List Expr → List (Poly T.C)
   forms [] = []
   forms (a ∷ l) = monic (norm T a) ∷ forms l
 
-  abbrev pub member : Poly T.C → List (Poly T.C) → Bool
+  abbrev pub member : Poly T.C → List (Poly T.C) → Bol
   member p [] = false
   member p (q ∷ l) = let rest = member p l in by_order (Poly.order_poly T.K p q) rest true rest
 
   mod _ (us : List (Poly T.C)) where
-    abbrev pub listed : Poly T.C → Bool
+    abbrev pub listed : Poly T.C → Bol
     listed p = is_number D K p || member (monic p) us
 
-    abbrev pub known_base : Base T.C → Bool
+    abbrev pub known_base : Base T.C → Bol
     known_base (Poly.recip b) = known_base b
     known_base b = listed (as_poly D K b)
 
-    abbrev pub known_mono : Mono T.C → Bool
+    abbrev pub known_mono : Mono T.C → Bol
     known_mono unit = true
     known_mono (factor b e k m) = known_base b && known_mono m
 
-    abbrev pub single : Poly T.C → Bool
+    abbrev pub single : Poly T.C → Bol
     single (term c m nil) = listed (term c unit nil) && known_mono m
     single p = false
 
-    abbrev pub known_poly : Poly T.C → Bool
+    abbrev pub known_poly : Poly T.C → Bol
     known_poly p = listed p || single p
 
-    abbrev pub known : Expr → Bool
+    abbrev pub known : Expr → Bol
     known a = known_poly (norm T a)
 
     -- by its factors, each of which passes k
-    abbrev pub by_factors : (Expr → Bool) → Expr → Bool
+    abbrev pub by_factors : (Expr → Bol) → Expr → Bol
     by_factors k (mul a b) = by_factors k a && by_factors k b
     by_factors k (div a b) = by_factors k a && by_factors k b
     by_factors k (neg a) = by_factors k a
@@ -179,21 +179,21 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
     by_factors k (pow a n) = by_factors k a || known (pow a n)
     by_factors k a = k a
 
-    abbrev pub all : (Expr → Bool) → List Expr → Bool
+    abbrev pub all : (Expr → Bol) → List Expr → Bol
     all k [] = true
     all k (a ∷ l) = by_factors k a && all k l
 
-    abbrev pub defined_by : (Expr → Bool) → Expr → Expr → Bool
+    abbrev pub defined_by : (Expr → Bol) → Expr → Expr → Bol
     defined_by k a b = all k (factors D K above a (factors D K above b []))
 
     -- as it stands, or by its numerator
-    abbrev pub deeper : (Expr → Bool) → Expr → Bool
+    abbrev pub deeper : (Expr → Bol) → Expr → Bol
     deeper k a = or_else (known a) λ _. defined_by k a zero && known_poly (cleared D K a zero).0
 
-    abbrev pub nonzero : Expr → Bool
+    abbrev pub nonzero : Expr → Bol
     nonzero = by_factors (deeper (deeper known))
 
-    abbrev pub defined : Expr → Expr → Bool
+    abbrev pub defined : Expr → Expr → Bol
     defined = defined_by (deeper (deeper known))
 
     abbrev pub across : Expr → Expr → Poly T.C
@@ -224,14 +224,14 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
   total (c ∷ cs) [] = nil
   total (c ∷ cs) (f ∷ fs) = Poly.add T.K (Poly.mul T.K c f) (total cs fs)
 
-  abbrev pub factors_for : Claims → Claim → Proof T.C
+  abbrev pub factors_for : Claims → Claim → Prof T.C
   factors_for f (equal a b) =
       leaf (Groebner.search T.K T.minus E.pair (equation (forms (units f)) a b) (facts f))
   factors_for f (unequal a b) = leaf (record { k = T.K.one; factors = [] })
   factors_for f (both p q) = node (factors_for f p) (factors_for f q)
   factors_for f (implies p q) = factors_for (more f p) q
 
-  abbrev pub checks : Claims → Claim → Proof T.C → Bool
+  abbrev pub checks : Claims → Claim → Prof T.C → Bol
   checks f (equal a b) (node x y) = false
   checks f (equal a b) (leaf c) =
       let us = forms (units f) in
@@ -244,19 +244,19 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
   checks f (both p q) (node x y) = checks f p x && checks f q y
   checks f (implies p q) c = checks (more f p) q c
 
-  good-pow : (x : R) (n : ℕ) → Good x → Good (x ^ n)
-  good-pow x n h = good_of _ (pow-ne-zero (ne-zero x h) n)
+  god-pow : (x : R) (n : ℕ) → God x → God (x ^ n)
+  god-pow x n h = god_of _ (pow-ne-zero (ne-zero x h) n)
 
-  good-neg : (x : R) → Good x → Good (T.neg x)
-  good-neg x h = good_of _ (RingLaws.neg-ne-zero (field_of D).ring (ne-zero x h))
+  god-neg : (x : R) → God x → God (T.neg x)
+  god-neg x h = god_of _ (RingLaws.neg-ne-zero (field_of D).ring (ne-zero x h))
 
   -- if f keeps 𝟘
-  back : (f : R → R) (x : R) → f 𝟘 ≡ 𝟘 → Good (f x) → Good x
-  back f x e h = good_of x λ z. ne-zero _ h (ap f z ∙ e)
+  back : (f : R → R) (x : R) → f 𝟘 ≡ 𝟘 → God (f x) → God x
+  back f x e h = god_of x λ z. ne-zero _ h (ap f z ∙ e)
 
-  root : (x : R) (n : ℕ) → 0 N.< n → Good (x ^ n) → Good x
-  root x N.zero p h = absurd (omega only p)
-  root x (suc n) p h = back (◌^ suc n) x (zero-pow n) h
+  rot : (x : R) (n : ℕ) → 0 N.< n → God (x ^ n) → God x
+  rot x N.zero p h = absurd (omega only p)
+  rot x (suc n) p h = back (◌^ suc n) x (zero-pow n) h
 
   mod _ (ρ : List R) (σ : List ℕ) where
     abbrev v : Poly T.C → R
@@ -293,116 +293,116 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
             (λ t. (λ e. vanishes a t ∙ sym e, λ e. sym e ∙ vanishes a t))
             (eq_of_sub-eq-zero, λ e. ap (λ w. T.sub w (r b)) e ∙ sub_self (r b)))
 
-    units-split : (a : Expr) (l : List Expr) → Good (r a) → Units l → Units (split a l)
+    units-split : (a : Expr) (l : List Expr) → God (r a) → Units l → Units (split a l)
     units-split (mul a b) l h k =
         units-split a _ (back (◌* r b) (r a) (zero-mul _) h)
           (units-split b l (back (r a *◌) (r b) (mul-zero _) h) k)
     units-split (div a b) l h k =
-        let g : Good (r a * inv (r b)) = subst Good (T.div-eq _ _) h in
+        let g : God (r a * inv (r b)) = subst God (T.div-eq _ _) h in
         units-split a _ (back (◌* inv (r b)) (r a) (zero-mul _) g) (
           units-split b l (back (λ w. r a * inv w) (r b) (ap (r a *◌) recip-zero ∙ mul-zero _) g) k)
     units-split (neg a) l h k = units-split a l (back T.neg (r a) neg-zero h) k
     units-split (recip a) l h k = units-split a l (back inv (r a) recip-zero h) k
     units-split (pow a n) l h k =
         cond_ind Units (positive n)
-          (λ t. units-split a l (root (r a) (run_nat σ n) (of_positive σ n t) h) k) (h, k)
+          (λ t. units-split a l (rot (r a) (run_nat σ n) (of_positive σ n t) h) k) (h, k)
     units-split a l h k = (h, k)
 
     units-of : (p : Claim) (l : List Expr) → Says ρ σ p → Units l → Units (units_of p l)
     units-of (unequal a b) l h k =
-        units-split (gap a b) l (good_of _ λ e. h (foreign a b ((gap_iff a b).0 e))) k
+        units-split (gap a b) l (god_of _ λ e. h (foreign a b ((gap_iff a b).0 e))) k
     units-of (both p q) l h k = units-of p _ h.0 (units-of q l h.1 k)
     units-of p l h k = k
 
-    units-good : (c : Claims) → SaysAll ρ σ c → Units (units c)
-    units-good none h = tt
-    units-good (more c p) h = units-of p (units c) h.1 (units-good c h.0)
+    units-god : (c : Claims) → SaysAll ρ σ c → Units (units c)
+    units-god none h = tt
+    units-god (more c p) h = units-of p (units c) h.1 (units-god c h.0)
 
-    good-monic : (p : Poly T.C) → Good (v p) → Good (v (monic p))
-    good-monic nil h = h
-    good-monic (term c m p) h =
-        cond_ind (λ q. Good (v q)) (is_good (lead c))
+    god-monic : (p : Poly T.C) → God (v p) → God (v (monic p))
+    god-monic nil h = h
+    god-monic (term c m p) h =
+        cond_ind (λ q. God (v q)) (is_god (lead c))
           (λ t.
-            subst⁻¹ Good
+            subst⁻¹ God
               (Value.value-times T.φ ρ σ (flip (lead c)) unit (term c m p)
                 ∙ ap (◌* v (term c m p)) (mul-one _ ∙ cast-flip (lead c) t))
-              (good-mul _ _ (good-recip _ (good-cast (lead c) t)) h))
+              (god-mul _ _ (god-recip _ (god-cast (lead c) t)) h))
           h
 
-    of_monic : (p : Poly T.C) → Good (v (monic p)) → Good (v p)
+    of_monic : (p : Poly T.C) → God (v (monic p)) → God (v p)
     of_monic nil h = h
     of_monic (term c m p) h =
-        cond_ind (λ q. Good (v q) → Good (v (term c m p))) (is_good (lead c))
+        cond_ind (λ q. God (v q) → God (v (term c m p))) (is_god (lead c))
           (λ t g.
             back (T.φ.cast (flip (lead c)) * 𝟙 *◌) _ (mul-zero _)
-              (subst Good (Value.value-times T.φ ρ σ (flip (lead c)) unit (term c m p)) g))
+              (subst God (Value.value-times T.φ ρ σ (flip (lead c)) unit (term c m p)) g))
           (λ g. g) h
 
-    good-forms : (l : List Expr) → Units l → Each Good (forms l)
-    good-forms [] h = tt
-    good-forms (a ∷ l) h =
-        (good-monic (norm T a) (subst⁻¹ Good (value-norm T ρ σ a) h.0), good-forms l h.1)
+    god-forms : (l : List Expr) → Units l → Each God (forms l)
+    god-forms [] h = tt
+    god-forms (a ∷ l) h =
+        (god-monic (norm T a) (subst⁻¹ God (value-norm T ρ σ a) h.0), god-forms l h.1)
 
-    of_member : (p : Poly T.C) (l : List (Poly T.C)) → Each Good l → Holds (member p l) → Good (v p)
+    of_member : (p : Poly T.C) (l : List (Poly T.C)) → Each God l → Holds (member p l) → God (v p)
     of_member p [] h = absurd
     of_member p (q ∷ l) h =
-        by_order_ind (λ b. Holds b → Good (v p)) (Poly.order_poly T.K p q) (of_member p l h.1)
-          (λ e _. subst⁻¹ Good (Value.of_order_poly T.φ ρ σ p q e) h.0) (of_member p l h.1)
+        by_order_ind (λ b. Holds b → God (v p)) (Poly.order_poly T.K p q) (of_member p l h.1)
+          (λ e _. subst⁻¹ God (Value.of_order_poly T.φ ρ σ p q e) h.0) (of_member p l h.1)
 
-    of_number : (p : Poly T.C) → Holds (is_number D K p) → Good (v p)
-    of_number (term c unit nil) t = subst⁻¹ Good (add-zero _ ∙ mul-one _) (good-cast c t)
+    of_number : (p : Poly T.C) → Holds (is_number D K p) → God (v p)
+    of_number (term c unit nil) t = subst⁻¹ God (add-zero _ ∙ mul-one _) (god-cast c t)
     of_number p t = absurd t
 
     value-as_poly : (b : Base T.C) → v (as_poly D K b) ≡ base T.φ ρ σ b
     value-as_poly (sum p) = refl
     value-as_poly b = Value.value-atom T.φ ρ σ b
 
-    mod _ (us : List (Poly T.C)) (good : Each Good us) where
-      of_listed : (p : Poly T.C) → Holds (listed us p) → Good (v p)
+    mod _ (us : List (Poly T.C)) (god : Each God us) where
+      of_listed : (p : Poly T.C) → Holds (listed us p) → God (v p)
       of_listed p t =
-          either (is_number D K p) _ t (of_number p) λ u. of_monic p (of_member (monic p) us good u)
+          either (is_number D K p) _ t (of_number p) λ u. of_monic p (of_member (monic p) us god u)
 
-      of_base : (b : Base T.C) → Holds (known_base us b) → Good (base T.φ ρ σ b)
-      of_base (Poly.recip b) t = good-recip _ (of_base b t)
-      of_base b t = subst Good (value-as_poly b) (of_listed (as_poly D K b) t)
+      of_base : (b : Base T.C) → Holds (known_base us b) → God (base T.φ ρ σ b)
+      of_base (Poly.recip b) t = god-recip _ (of_base b t)
+      of_base b t = subst God (value-as_poly b) (of_listed (as_poly D K b) t)
 
-      of_mono : (m : Mono T.C) → Holds (known_mono us m) → Good (mono T.φ ρ σ m)
-      of_mono unit t = good-one
+      of_mono : (m : Mono T.C) → Holds (known_mono us m) → God (mono T.φ ρ σ m)
+      of_mono unit t = god-one
       of_mono (factor b e k m) t =
           let u = parts (known_base us b) _ t in
-          good-mul _ _ (good-pow _ (suc k) (good-pow _ (exp σ e) (of_base b u.0))) (of_mono m u.1)
+          god-mul _ _ (god-pow _ (suc k) (god-pow _ (exp σ e) (of_base b u.0))) (of_mono m u.1)
 
-      of_constant : (c : T.C) → Holds (listed us (term c unit nil)) → Good (T.φ.cast c)
-      of_constant c t = subst Good (add-zero _ ∙ mul-one _) (of_listed (term c unit nil) t)
+      of_constant : (c : T.C) → Holds (listed us (term c unit nil)) → God (T.φ.cast c)
+      of_constant c t = subst God (add-zero _ ∙ mul-one _) (of_listed (term c unit nil) t)
 
-      of_single : (p : Poly T.C) → Holds (single us p) → Good (v p)
+      of_single : (p : Poly T.C) → Holds (single us p) → God (v p)
       of_single (term c m nil) t =
           let u = parts (listed us (term c unit nil)) _ t in
-          subst⁻¹ Good (add-zero _) (good-mul _ _ (of_constant c u.0) (of_mono m u.1))
+          subst⁻¹ God (add-zero _) (god-mul _ _ (of_constant c u.0) (of_mono m u.1))
       of_single p t = absurd t
 
-      of_poly : (p : Poly T.C) → Holds (known_poly us p) → Good (v p)
+      of_poly : (p : Poly T.C) → Holds (known_poly us p) → God (v p)
       of_poly p t = either (listed us p) _ t (of_listed p) (of_single p)
 
-      abbrev Sound : (Expr → Bool) → Type ℓ
-      Sound k = (a : Expr) → Holds (k a) → Good (r a)
+      abbrev Sound : (Expr → Bol) → Type ℓ
+      Sound k = (a : Expr) → Holds (k a) → God (r a)
 
       of_known : Sound (known us)
-      of_known a t = subst Good (value-norm T ρ σ a) (of_poly (norm T a) t)
+      of_known a t = subst God (value-norm T ρ σ a) (of_poly (norm T a) t)
 
-      mod _ (k : Expr → Bool) (sound : Sound k) where
-        of_factors : (a : Expr) → Holds (by_factors us k a) → Good (r a)
+      mod _ (k : Expr → Bol) (sound : Sound k) where
+        of_factors : (a : Expr) → Holds (by_factors us k a) → God (r a)
         of_factors (mul a b) t =
             let u = parts (by_factors us k a) _ t in
-            good-mul _ _ (of_factors a u.0) (of_factors b u.1)
+            god-mul _ _ (of_factors a u.0) (of_factors b u.1)
         of_factors (div a b) t =
             let u = parts (by_factors us k a) _ t in
-            subst⁻¹ Good (T.div-eq _ _)
-              (good-mul _ _ (of_factors a u.0) (good-recip _ (of_factors b u.1)))
-        of_factors (neg a) t = good-neg _ (of_factors a t)
-        of_factors (recip a) t = good-recip _ (of_factors a t)
+            subst⁻¹ God (T.div-eq _ _)
+              (god-mul _ _ (of_factors a u.0) (god-recip _ (of_factors b u.1)))
+        of_factors (neg a) t = god-neg _ (of_factors a t)
+        of_factors (recip a) t = god-recip _ (of_factors a t)
         of_factors (pow a n) t =
-            either (by_factors us k a) _ t (λ u. good-pow _ _ (of_factors a u)) (of_known (pow a n))
+            either (by_factors us k a) _ t (λ u. god-pow _ _ (of_factors a u)) (of_known (pow a n))
         of_factors a t = sound a t
 
         of_all : (l : List Expr) → Holds (all us k l) → Units l
@@ -411,11 +411,11 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
 
         of_numerator : (a : Expr)
             → Holds (defined_by us k a zero && known_poly us (cleared D K a zero).0)
-            → Good (r a)
+            → God (r a)
         of_numerator a t =
             let u = parts (defined_by us k a zero) _ t in
             let (d, g, e, f) = is-cleared D K (ρ, σ, a, zero, refl, refl) (of_all _ u.0) in
-            back (◌* d) (r a) (zero-mul d) (subst⁻¹ Good e (of_poly (cleared D K a zero).0 u.1))
+            back (◌* d) (r a) (zero-mul d) (subst⁻¹ God e (of_poly (cleared D K a zero).0 u.1))
 
         of_deeper : Sound (deeper us k)
         of_deeper a t =
@@ -445,7 +445,7 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
           → (v (equation us a b) ≡ 𝟘 → r a ≡ r b) × (r a ≡ r b → v (equation us a b) ≡ 𝟘)
       equation_iff a b = go (defined us a b) (across_iff a b)
         where
-          go : (k : Bool)
+          go : (k : Bol)
               → (Holds k
                   → (v (across us a b) ≡ 𝟘 → r a ≡ r b) × (r a ≡ r b → v (across us a b) ≡ 𝟘))
               → let p : Poly T.C = elim k [ true ↦ across us a b | false ↦ norm T (sub a b) ] in
@@ -486,18 +486,18 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
             (value-total cs fs h.1)
         ∙ add-zero _
 
-    halves : (o : Ordering) (b : Bool) → Holds (by_order o false b false) → IsEq o × Holds b
+    halves : (o : Ordering) (b : Bol) → Holds (by_order o false b false) → IsEq o × Holds b
     halves Ordering.lt b t = absurd t
     halves Ordering.eq b t = (tt, t)
     halves Ordering.gt b t = absurd t
 
     of_checks :
-        (f : Claims) (g : Claim) (c : Proof T.C) → SaysAll ρ σ f → Holds (checks f g c) → Says ρ σ g
+        (f : Claims) (g : Claim) (c : Prof T.C) → SaysAll ρ σ f → Holds (checks f g c) → Says ρ σ g
     of_checks f (equal a b) (node x y) h t = absurd t
     of_checks f (equal a b) (leaf c) h t =
         let us = forms (units f) in
-        let u = units-good f h in
-        let good = good-forms (units f) u in
+        let u = units-god f h in
+        let god = god-forms (units f) u in
         let p = equation us a b in
         let q = Poly.times T.K c.k unit p in
         let (same, k) = halves (Poly.order_poly T.K q (total c.factors (facts f))) _ t in
@@ -505,15 +505,15 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
           sym (Value.value-times T.φ ρ σ c.k unit p ∙ ap (◌* v p) (mul-one _))
           ∙ Value.of_order_poly T.φ ρ σ q (total c.factors (facts f)) same
           ∙ value-total c.factors (facts f)
-              (zeros-vanish us good f (inverses (units f)) h (inverses-vanish (units f) u))
+              (zeros-vanish us god f (inverses (units f)) h (inverses-vanish (units f) u))
           ∙ sym (mul-zero _) in
         foreign a b (
-          (equation_iff us good a b).0
-            (mul_left_cancel (T.φ.cast c.k) (ne-zero _ (of_constant us good c.k k)) z))
+          (equation_iff us god a b).0
+            (mul_left_cancel (T.φ.cast c.k) (ne-zero _ (of_constant us god c.k k)) z))
     of_checks f (unequal a b) c h t =
-        let good = good-forms (units f) (units-good f h) in
+        let god = god-forms (units f) (units-god f h) in
         λ e.
-          ne-zero _ (of_nonzero (forms (units f)) good (gap a b) t) ((gap_iff a b).1 (native a b e))
+          ne-zero _ (of_nonzero (forms (units f)) god (gap a b) t) ((gap_iff a b).1 (native a b e))
     of_checks f (both p q) (leaf c) h t = absurd t
     of_checks f (both p q) (node x y) h t =
         let u = parts (checks f p x) _ t in (of_checks f p x h u.0, of_checks f q y h u.1)
@@ -525,7 +525,7 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (E : Clearing R) where
       (ρ : List R) × (σ : List ℕ) × (f : Claims) × (g : Claim) × (SaysAll ρ σ f ≡ F)
       × (Says ρ σ g ≡ G)
 
-  pub checked : {F G : Type ℓ} → F → (q : Read F G) (c : Proof T.C) → Passes (checks q.2 q.3 c) → G
+  pub checked : {F G : Type ℓ} → F → (q : Read F G) (c : Prof T.C) → Passes (checks q.2 q.3 c) → G
   checked h (ρ, σ, f, g, e, e') c t =
       transport e' (of_checks ρ σ f g c (transport (sym e) h) (of_Passes _ t))
 
@@ -545,7 +545,7 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (T : Setting R) where
       (ρ : List R) × (σ : List ℕ) × (f : Claims) × (g : Claim) × (SaysAllBy ρ σ f ≡ F)
       × (SaysBy ρ σ g ≡ G)
 
--- `reify` reads by `T`, which has the operations of `E` and names none of its proofs.
+-- `reify` reads by `T`, which has the operations of `E` and names none of its profs.
 pub record ClearingBy {ℓ} {R : Type ℓ} (T : Setting R) : Type (ℓ + 1) where
   pub E : Clearing R
   pub same : (m : Mode) (ρ : List R) (σ : List ℕ) (a : Expr)

@@ -20,7 +20,7 @@ use types::proved::Inference;
 use types::{Head, Ty};
 
 impl<'a> Scope<'a> {
-    pub(super) fn may_fix_witness(&self, types: &Inference, bound: TraitBound) -> bool
+    pub(super) fn may_fix_witness(&self, types: &Inference, bound: TraitBound) -> bol
         requires { IsBound (items_of self.now) types.now.table bound }
     {
         // A trait may also fix a supertrait's type to one of its own arguments.
@@ -36,7 +36,7 @@ impl<'a> Scope<'a> {
         false
     }
 
-    fn has_bounded_type(&self, trait_id: ItemId) -> bool
+    fn has_bounded_type(&self, trait_id: ItemId) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         for index in 0..self.definitions.part_count(trait_id) {
@@ -111,18 +111,18 @@ impl<'a> Scope<'a> {
         None
     }
 
-    fn carried_under(&self, types: &mut Inference, root: Fact, bound: TraitBound) -> Option<Ty>
+    fn carried_under(&self, types: &mut Inference, rot: Fact, bound: TraitBound) -> Option<Ty>
         requires ready { IsReady self.now types.old }
-        requires root { IsFact (items_of self.now) types.old.table root }
+        requires rot { IsFact (items_of self.now) types.old.table rot }
         requires bound { IsBound (items_of self.now) types.old.table bound }
         ensures keeps { Grows types.old.table types.new.table }
         ensures has { HasAny types.new.table result }
     {
-        if !self.may_share(types, root.shown()) {
+        if !self.may_share(types, rot.shown()) {
             return None;
         }
-        let subject = types.child(root.bound, 0);
-        let all = self.facts_about(types, &[root], subject).ok()?;
+        let subject = types.child(rot.bound, 0);
+        let all = self.facts_about(types, &[rot], subject).ok()?;
         for &fact in all.as_slice() {
             if let Some(witness) = self.carried_by(types, fact, bound) {
                 return Some(witness);

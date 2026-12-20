@@ -13,23 +13,23 @@ AnTT's tests (`crates/antt/tests/primer.rs`) check the errors named.
 - **A λ or a tuple needs its type from somewhere in the application around it.**
   As an argument it usually has it.
   The expected type of the whole application is consulted before it: `Π_prop (λ a. …)` against a known goal is fine.
-  And a check that still lacks its type waits until the rest of the clause's right side has been read: `(a, b) ∈ s` and `ap (λ r. r.0) e` are fine too.
+  And a check that still lacks its type waits until the rest of the clause's right side has been read: `(a, b) ∈ s` and `ap (λ r. r.0) e` are fine to.
   Where nothing in the application decides the type you get `ExpectedFunctionType` or `ExpectedRecord`, at the term that lacks it.
   Give the head's implicit by name, as the message says, or move the literal into a `where` helper or a typed `let`.
   A λ whose binder is a tuple pattern may get `unsolved` instead. At the head of an application, or under an untyped `let`, the error is `CannotInfer`.
   Annotating a λ's binder, `λ (x : T). …`, helps where the message offers it (a tuple pattern or a projection of `x` that needs `T`), not where the λ itself has no function type to meet.
-  It helps too where the λ heads an application or stands under an untyped `let`.
+  It helps to where the λ heads an application or stands under an untyped `let`.
 - **A constructor that is short of arguments is a plain function**: its parameters, its left-out arguments and a `_` among the written ones cannot name the missing ones.
   With `w : ℕ → W n`, `w` is no `(x : ℕ) → W x`: write `λ x. w x`.
-  So too where only the result tells an omitted argument on which a field's type hangs: for `v : {b : Ty} (x : El b) → Val b x` at `(x : ℕ) → Val t x` write `λ x. v x`.
+  So to where only the result tells an omitted argument on which a field's type hangs: for `v : {b : Ty} (x : El b) → Val b x` at `(x : ℕ) → Val t x` write `λ x. v x`.
 - **A section says only that it is a function**, if it leaves a parameter or an implicit out and its type is still open: write the type.
 - **Write the family** of a function that goes to a dependent combinator, if it stays unsolved: `cong (inj {A = A} i) p`, with `inj i : A i → Sig A`.
-- **Proofs of `⊥` and of `¬ A` are all equal, so they tell nothing.** An argument that shows only inside such a proof stays unsolved (`n` in `T (h n)`, with `h : ℕ → ⊥`): write it.
-  So does a proof that an `abbrev` hands to `omega` or `grind`, which may use it only to refute a case: write `h` in `l n f h e`.
-  Write it in a tactic's list too: left out there, it is read off as written, or the tactic chooses it.
-  Two hypotheses or instances whose types differ in such proofs alone have one type: name the one that you mean, in a tactic's call too, which goes on if a look-up fails.
-  But for `hlevel` and `assumption`, a tactic's call still goes by how such a proof is written, and may refuse a goal that is typed only by this rule.
-  State the equation at the proof that the goal shows (`let e' : f k ≡ n = e`), for `rw e'`, `simp e'` or a bare `cc`; `cc e'` refuses it.
+- **Profs of `⊥` and of `¬ A` are all equal, so they tell nothing.** An argument that shows only inside such a prof stays unsolved (`n` in `T (h n)`, with `h : ℕ → ⊥`): write it.
+  So does a prof that an `abbrev` hands to `omega` or `grind`, which may use it only to refute a case: write `h` in `l n f h e`.
+  Write it in a tactic's list to: left out there, it is read off as written, or the tactic choses it.
+  Two hypotheses or instances whose types differ in such profs alone have one type: name the one that you mean, in a tactic's call to, which goes on if a lok-up fails.
+  But for `hlevel` and `assumption`, a tactic's call still goes by how such a prof is written, and may refuse a goal that is typed only by this rule.
+  State the equation at the prof that the goal shows (`let e' : f k ≡ n = e`), for `rw e'`, `simp e'` or a bare `cc`; `cc e'` refuses it.
   In a recursive call write such an argument out if it changes: left out, it counts as unchanged, and the function may then compute otherwise than a twin that writes it.
 
 ### 6.2 "stopped at the step limit": `ResourceLimit`, `--step-limit N`, slow checks
@@ -38,7 +38,7 @@ AnTT's tests (`crates/antt/tests/primer.rs`) check the errors named.
   Every declaration's elaboration and kernel check run under a deterministic limit, fifty million steps by default.
   The refusal says which text was being elaborated, where the steps went, and often the two types being compared.
   Where it was the kernel's check that met the limit, the first words say so, and any figures come from a second elaboration.
-  Look at the two types that it shows, and at where it says they differ: two large numbers are compared by counting.
+  Lok at the two types that it shows, and at where it says they differ: two large numbers are compared by counting.
   It may also quote two calls that AnTT "had gone on to compute": many steps went there, so read them first.
   If the two should not be equal, the mistake is often right there.
   If they should be, prove that by a lemma and rewrite with it: AnTT was about to compute both.
@@ -73,7 +73,7 @@ AnTT's tests (`crates/antt/tests/primer.rs`) check the errors named.
   The term `le_by_compare` comes from `native.Bridge`.
   A strict order between numerals is `le_by_compare 10 64 tt : 9 < 64`.
   These orders need `from native.Bridge use le_by_compare, IsLe` and the line `unfolding IsLe`.
-  `n < m` is an `abbrev` for `suc n ≤ m`, so a proof of one is a proof of the other.
+  `n < m` is an `abbrev` for `suc n ≤ m`, so a prof of one is a prof of the other.
 
 ### 6.5 A goal does not compute: which argument a function splits on
 
@@ -98,24 +98,24 @@ AnTT's tests (`crates/antt/tests/primer.rs`) check the errors named.
   That is so for implicit ones, `flip {l₁ = x ∷ xs} {l₂ = y ∷ ys} (fcons h t) = …`, and for explicit ones, `flip (x ∷ xs) (y ∷ ys) (fcons h t) = …`.
   Then the cases in which one list is empty and the other is not have no clause, and only the third argument's type shows that they cannot be.
   They are missing (`MissingCases`) until each is written as an absurd clause (§4.5): `flip [] (y ∷ ys) e = elim e [ ]`, `flip (x ∷ xs) [] e = elim e [ ]`.
-  One catch-all below the others, with that body, covers them too.
+  One catch-all below the others, with that body, covers them to.
   So written, the function takes three to five times the steps (`docs/slow-checks/2-clauses.md` has a toy to run).
 - **Don't compute on a value of an indexed type that `subst`, `rw` or `coe` has moved.**
   A recursion through it can meet the step limit at the smallest sizes, and so can a tactic that has it in reach (a known fault).
-  Every type over the library's `Mu` is indexed: `rw e` on a pair `(t : Tree) × P t` moves the tree too.
-  Take the pair apart first and rewrite the proof alone, or keep what is moved behind an abstract lemma.
+  Every type over the library's `Mu` is indexed: `rw e` on a pair `(t : Tree) × P t` moves the tree to.
+  Take the pair apart first and rewrite the prof alone, or keep what is moved behind an abstract lemma.
 
 ### 6.7 and 6.8 What is computed when: arguments, fields and `let`s wait
 
 - **An argument, a constructor's field and what a `let` binds are computed when something first reads them, and then once.**
   So `cond`, or any if-then-else that is a function, stops a recursion: with `g (suc d) j = cond true 7 (suc (g d (suc j)))` the fact `g 4000000 0 ≡ 7` takes under 30 kernel steps.
   So does the first cell of a table of 200,000.
-  `antt nf` computes so too.
+  `antt nf` computes so to.
 - **A recursion that calls itself at its own result,** `f (suc n) a = f n (f n a)`, costs the elaborator steps linear in `n` only while that result computes.
   AnTT finds a call again by its arguments' values, and a call of a definition that is still folded is no value.
   With `f zero a = flip a`, `f` and `flip` both `abbrev`s, the kernel takes some 3,600 steps at n = 16 and at n = 24.
-  Under a `let` or beside a hole the elaborator adds at most some 260,000. Under `simp` it doubles with each level, memory too: 1 GB at n = 21 (a known fault).
-  If that definition only hands its argument on, as `g a = a` in `f zero a = g a`, the kernel doubles too: 600,000 steps at n = 20.
+  Under a `let` or beside a hole the elaborator adds at most some 260,000. Under `simp` it doubles with each level, memory to: 1 GB at n = 21 (a known fault).
+  If that definition only hands its argument on, as `g a = a` in `f zero a = g a`, the kernel doubles to: 600,000 steps at n = 20.
   Write the base case by clauses, `f zero true = false` and `f zero false = true`, or match on the inner result: `f (suc n) a = elim (f n a) [ true ↦ f n true | false ↦ f n false ]`.
 - To see how a cost grows, state the fact at sizes n, n + 4 and n + 8, and hold the steps against the work that the function has to do on paper (`docs/slow-checks/7-function.md`).
 
@@ -126,6 +126,6 @@ AnTT's tests (`crates/antt/tests/primer.rs`) check the errors named.
 ### A slip by which a statement says something else
 
 - **A tactic in a statement.**
-  At a goal that is data `search`, `grind`, `grind_qf` and `assumption` choose a value: `(i : ℕ) → i ≤ search i` is admitted as `i ≤ i`.
+  At a goal that is data `search`, `grind`, `grind_qf` and `assumption` chose a value: `(i : ℕ) → i ≤ search i` is admitted as `i ≤ i`.
   A function named `search` that you forgot to import is the tactic.
   Read the note that says that a term was chosen; it misses some types, such as indexed families (a known fault).

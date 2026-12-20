@@ -28,7 +28,7 @@ ghost {
     other_arms
 };
 ghost { from RattleLanguage.Options use is_some };
-ghost { from RattleLemmas.Tests use MatchBool };
+ghost { from RattleLemmas.Tests use MatchBol };
 
 mod rewriting;
 mod tasks;
@@ -89,7 +89,7 @@ impl<'b> Branch<'b> {
         self.test
     }
 
-    pub fn is_cond(&self) -> bool
+    pub fn is_cond(&self) -> bol
         ensures { result ≡ is_some self.now.on_true }
     {
         self.on_true.is_some()
@@ -130,7 +130,7 @@ impl<'b> Branch<'b> {
 
 /// Whether a leaf never goes on to the next statement.
 #[inline]
-pub fn is_jump(statement: &Statement<'_>) -> bool {
+pub fn is_jump(statement: &Statement<'_>) -> bol {
     matches!(
         statement,
         Statement::Exit(_) | Statement::Return(_) | Statement::Abort(_) | Statement::Unreachable
@@ -140,7 +140,7 @@ pub fn is_jump(statement: &Statement<'_>) -> bool {
 /// What lies around a statement.
 #[derive(Clone, Copy)]
 pub struct Nesting {
-    /// The blocks and loops.
+    /// The blocks and lops.
     pub targets: u32,
 }
 
@@ -234,7 +234,7 @@ pub trait Rewriter {
         }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room { Bounded scoping self.old self.new (StaysScoped out.old out.new) }
+        ensures rom { Bounded scoping self.old self.new (StaysScoped out.old out.new) }
         ensures tame {
             Enclosed exits self.old self.new
               λ more. StaysTame out.old out.new (nesting.targets + more)
@@ -255,7 +255,7 @@ pub trait Rewriter {
         }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room {
+        ensures rom {
             Bounded scoping self.old self.new λ count. IsAllowed (below count) (operand_of result)
         }
         ensures tame { Enclosed exits self.old self.new λ _. ⊤ }
@@ -277,7 +277,7 @@ pub trait Rewriter {
         }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room {
+        ensures rom {
             Bounded scoping self.old self.new
               λ count. (result.0 < count) × StaysScoped out.old out.new count
         }
@@ -294,7 +294,7 @@ pub trait Rewriter {
         ensures learns { Shows rewriting.worlds self.old self.new λ _. ⊥ }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room { Bounded scoping self.old self.new λ _. ⊤ }
+        ensures rom { Bounded scoping self.old self.new λ _. ⊤ }
         ensures tame { Enclosed exits self.old self.new λ _. ⊤ }
         ensures reads { StillReads reading self.old self.new }
         ensures typed { Retypes typing self.old self.new λ _ _. ⊤ };
@@ -312,7 +312,7 @@ pub fn rewrite<R: Rewriter>(body: Body<'_>, nesting: Nesting, rewriter: &mut R, 
     }
     ensures items { KeepsItems (R-Rewriter.table rewriter.old) (R-Rewriter.table rewriter.new) }
     ensures steady { IsSteady R-Rewriter.scoping rewriter.old rewriter.new }
-    ensures room { Bounded R-Rewriter.scoping rewriter.old rewriter.new (StaysScoped out.old out.new) }
+    ensures rom { Bounded R-Rewriter.scoping rewriter.old rewriter.new (StaysScoped out.old out.new) }
     ensures tame {
         Enclosed R-Rewriter.exits rewriter.old rewriter.new
           λ more. StaysTame out.old out.new (nesting.targets + more)
@@ -344,7 +344,7 @@ pub fn rewrite_statement<R: Rewriter>(
     }
     ensures items { KeepsItems (R-Rewriter.table rewriter.old) (R-Rewriter.table rewriter.new) }
     ensures steady { IsSteady R-Rewriter.scoping rewriter.old rewriter.new }
-    ensures room { Bounded R-Rewriter.scoping rewriter.old rewriter.new (StaysScoped out.old out.new) }
+    ensures rom { Bounded R-Rewriter.scoping rewriter.old rewriter.new (StaysScoped out.old out.new) }
     ensures tame {
         Enclosed R-Rewriter.exits rewriter.old rewriter.new
           λ more. StaysTame out.old out.new (nesting.targets + more)
@@ -366,10 +366,10 @@ pub fn rewrite_statement<R: Rewriter>(
 }
 
 #[inline]
-pub fn holds_bodies(statement: &Statement<'_>) -> bool
+pub fn holds_bodies(statement: &Statement<'_>) -> bol
     ensures only { HoldsBodies (statement_of statement.now) → result ≡ true }
     ensures kind {
-        MatchBool result (HoldsBodies (statement_of statement.now)) (
+        MatchBol result (HoldsBodies (statement_of statement.now)) (
           (depth : ℕ)
           → IsTameStatement depth (statement_of statement.now)
           → IsLeaf depth (statement_of statement.now))
@@ -377,7 +377,7 @@ pub fn holds_bodies(statement: &Statement<'_>) -> bool
 {
     match statement {
         Statement::Block(_)
-        | Statement::Loop(_)
+        | Statement::Lop(_)
         | Statement::WithStorage(..)
         | Statement::Cond(..)
         | Statement::Switch(..) => true,

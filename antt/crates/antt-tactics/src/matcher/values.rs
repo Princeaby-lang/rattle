@@ -36,7 +36,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// An application, projection, elimination or path application of part 0. The other eliminations of the cube are heads.
-    pub(super) fn is_a_frame(&self, v: Val) -> bool {
+    pub(super) fn is_a_frame(&self, v: Val) -> bol {
         v.neutral()
             && matches!(
                 self.m.kind(v),
@@ -87,12 +87,12 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// `Val::stuck`, but false of a stuck `hcom` with no frame on it.
-    pub fn is_stuck(&self, v: Val) -> bool {
+    pub fn is_stuck(&self, v: Val) -> bol {
         v.stuck() && self.m.kind(v) != Kind::StuckHCom
     }
 
     /// Whether a head form stands on a blank. An operation or a form of the cube that waits for one does not count.
-    pub fn undetermined(&mut self, v: Val) -> bool {
+    pub fn undetermined(&mut self, v: Val) -> bol {
         v.stale() && {
             let head = self.head_of(v);
             self.m.kind(head) == Kind::Blank
@@ -103,7 +103,7 @@ impl<'h> Tc<'_, 'h> {
     pub fn spine(&mut self, v: Val) -> Option<Spine> {
         v.neutral().then_some(())?;
         let (mut head, mut frames) = (v, Vec::new());
-        loop {
+        lop {
             match self.m.view(head) {
                 View::App(_, args) | View::Call(.., args) | View::Rigid(.., args) => {
                     frames.extend(args.iter().rev().map(Frame::App));
@@ -132,7 +132,7 @@ impl<'h> Tc<'_, 'h> {
             return s.whole;
         };
         let mut v = s.whole;
-        loop {
+        lop {
             match self.m.view(v) {
                 View::Call(d, lv, args) | View::Rigid(d, lv, args) => {
                     return self.m.call(d, lv, args.to(args.len() - left));
@@ -161,7 +161,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// Whether one of these variables stands in the value as it is written.
-    pub(super) fn names_one_of(&mut self, v: Val, keys: &[Key]) -> bool {
+    pub(super) fn names_one_of(&mut self, v: Val, keys: &[Key]) -> bol {
         let (mut work, mut seen) = (
             Vec::from_iter((!keys.is_empty()).then_some(v)),
             Set::default(),
@@ -216,10 +216,10 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// A number for the former of a head form, by which two are compared. Forms of one family share it: functions of a term, dimension or cofibration;
-    /// functions of a face's proof; the forms of `hcom`; cofibrations; literals; constructors; declared types and constants short of arguments.
+    /// functions of a face's prof; the forms of `hcom`; cofibrations; literals; constructors; declared types and constants short of arguments.
     pub fn shape(&self, v: Val) -> u8 {
         use Kind::*;
-        let of_a_proof = |t| matches!(self.m.node(t), Node::Lam(antt_values::Binder::Proof(_), _));
+        let of_a_prof = |t| matches!(self.m.node(t), Node::Lam(antt_values::Binder::Prof(_), _));
         let like = match self.m.view(v) {
             View::Nothing => return 0,
             View::Zero | View::One | View::Dim(_) => return 1,
@@ -231,7 +231,7 @@ impl<'h> Tc<'_, 'h> {
             View::Nat(_) | View::Char(_) => Big,
             View::Con(..) => Con,
             _ => match self.m.kind(v) {
-                Clo if of_a_proof(self.m.text_in(v)) => Delay,
+                Clo if of_a_prof(self.m.text_in(v)) => Delay,
                 Line | DimClo | Native => Clo,
                 HComType | StuckHCom => FHCom,
                 CofAnd | CofOr => CofEq,
@@ -259,8 +259,8 @@ impl<'h> Tc<'_, 'h> {
         (data, self.m.aux(frame))
     }
 
-    /// Whether two term nodes agree in form, name, labels and number of children; levels and children are not looked at. Leaves must be equal, literals by value.
-    pub fn same_node(&self, x: Tm, y: Tm) -> bool {
+    /// Whether two term nodes agree in form, name, labels and number of children; levels and children are not loked at. Leaves must be equal, literals by value.
+    pub fn same_node(&self, x: Tm, y: Tm) -> bol {
         use Node::*;
         let terms = self.m.terms;
         x == y
@@ -306,7 +306,7 @@ impl<'h> Tc<'_, 'h> {
 
     /// The value as far as it has been computed already; it takes no step of evaluation. Calls stay, so that spellings can be told apart.
     pub fn as_known(&mut self, mut v: Val) -> Val {
-        loop {
+        lop {
             v = self.m.peek(v);
             match (v.tag() == Tag::Cell).then(|| self.m.cell(v).some()) {
                 Some(Some(known)) => v = known,
@@ -316,7 +316,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// Whether it is a constructor with fields, as known. A closed value, or an elimination of one, may be folded for 16 steps.
-    pub fn has_fields(&mut self, v: Val) -> bool {
+    pub fn has_fields(&mut self, v: Val) -> bol {
         let mut v = self.as_known(v);
         let closed = |it: Val| it.flags() & antt_values::value::OPEN == 0;
         if v.waits() && (closed(v) || self.m.kind(v) == Kind::Elim && closed(self.m.part(v, 0))) {
@@ -327,7 +327,7 @@ impl<'h> Tc<'_, 'h> {
 
     /// Whether a clause has fired in this call: an argument computes to a constructor with fields, and the call's head form is stuck neither on the
     /// definition itself nor on what an argument is stuck on. Also true if that holds of an argument, down to `deep` levels. For advice.
-    pub fn has_computed(&mut self, v: Val, deep: u32) -> bool {
+    pub fn has_computed(&mut self, v: Val, deep: u32) -> bol {
         self.m.meter.probe();
         let v = self.fold(v);
         let Some(call) = self.spine(v).filter(|it| it.head.tag() == Tag::Call) else {

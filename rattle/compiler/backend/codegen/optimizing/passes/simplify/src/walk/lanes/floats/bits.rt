@@ -174,14 +174,14 @@ fn in_lanes(w: &mut Walk, word: Operand) -> Operand
 }
 
 /// Whether `in_lanes` needs no move from a general register.
-pub fn is_of_float(w: &Walk, word: Operand) -> bool
+pub fn is_of_float(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
 {
     from_lanes(w, word).is_some() || masked_by(w, word).is_some() || of_half(w, word).is_some()
 }
 
 /// An or with other bits may join parts to a word, which the rules for loads and halves take whole.
-fn are_of_floats(w: &Walk, op: BinOp, lhs: Operand, rhs: Operand) -> bool
+fn are_of_floats(w: &Walk, op: BinOp, lhs: Operand, rhs: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) lhs × Live (out_of w.now) rhs }
 {
     let (left, right) = (is_of_float(w, lhs), is_of_float(w, rhs));
@@ -192,7 +192,7 @@ fn are_of_floats(w: &Walk, op: BinOp, lhs: Operand, rhs: Operand) -> bool
     suits && has(&w.t.lanes, LaneOp::Each { op }, Width::W64)
 }
 
-fn is_bitwise(op: BinOp) -> bool
+fn is_bitwise(op: BinOp) -> bol
     ensures { T result → Bitwise op }
 {
     match op {
@@ -204,7 +204,7 @@ fn is_bitwise(op: BinOp) -> bool
 }
 
 /// Whether an operation of this size reads all of the word.
-fn is_whole(w: &Walk, s: Size, a: Operand) -> bool
+fn is_whole(w: &Walk, s: Size, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → IsWhole w.now s a }
 {
@@ -260,7 +260,7 @@ pub fn relaned(w: &mut Walk, line: Line) -> Operand
     numbered(w, Dest::Fresh, Line { lhs, rhs, ..line })
 }
 
-/// As `in_lanes`, and such an operation is a line too.
+/// As `in_lanes`, and such an operation is a line to.
 fn joined(w: &mut Walk, word: Operand) -> Option<Operand>
     requires { WalkOk w.old × Live (out_of w.old) word }
     ensures { Joined w.old w.new word result }
@@ -273,7 +273,7 @@ fn joined(w: &mut Walk, word: Operand) -> Option<Operand>
 }
 
 /// A register of the class of `dst` that holds the word of `src`, which is of another class. Only
-/// the last walk works on lanes, since `vector` takes no loop with such a line.
+/// the last walk works on lanes, since `vector` takes no lop with such a line.
 pub fn brought(w: &mut Walk, dst: Reg, src: Operand) -> Reg
     requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) src }
     ensures { HeldIn w.old w.new (Dest.Reg dst) src (Operand.Reg result) }

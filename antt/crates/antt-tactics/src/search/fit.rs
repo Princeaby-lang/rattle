@@ -3,11 +3,11 @@
 
 //! A rule at a goal: the goal tells arguments and levels, each is held to its type, and what is left are premises and unknowns.
 
-use super::proof::{By, Head, Making, Proof};
+use super::prof::{By, Head, Making, Prof};
 use super::seeker::{Seeker, bare};
 use crate::added::*;
 use crate::lemma::{Arg, Lemma, argument_of, those_in_brackets};
-use crate::matcher::{Binds, Frame, Key, LooksUp, Spine, Var, Vars, in_joins};
+use crate::matcher::{Binds, Frame, Key, LoksUp, Spine, Var, Vars, in_joins};
 use crate::rules::{Copied, Fact};
 use crate::tc::{RIGID, Tc};
 use antt_values::{Cx, Level, Tm, Val, View};
@@ -19,14 +19,14 @@ mod unknowns;
 pub(super) use unknowns::{A_WAY, Settled};
 
 /// A function that `hlevel` writes for one goal, its type, and for each argument whether it is a premise.
-pub type Shaped = (Tm, Val, Rc<[bool]>);
+pub type Shaped = (Tm, Val, Rc<[bol]>);
 /// A head that proves a goal at all the arguments of the telescope, and for each whether it is a premise.
-pub(super) type Built = (Head, Val, Rc<[bool]>);
+pub(super) type Built = (Head, Val, Rc<[bol]>);
 
 #[derive(Clone)]
 pub enum Rule {
     /// a variable of function type: level, type, and for each argument whether it is a premise
-    Hypothesis(u32, Val, Rc<[bool]>),
+    Hypothesis(u32, Val, Rc<[bol]>),
     /// a listed lemma, by its number among the facts
     Fact(usize),
     /// of `hlevel`; none, if the goal has no such shape
@@ -51,9 +51,9 @@ pub struct Instance {
     open: Vec<u32>,
     /// of each argument, the level of the rigid variable that stands for it while it is open
     stands: Rc<[u32]>,
-    premise: Rc<[bool]>,
-    brackets: Rc<[bool]>,
-    pub(super) filled: Vec<Option<Proof>>,
+    premise: Rc<[bol]>,
+    brackets: Rc<[bol]>,
+    pub(super) filled: Vec<Option<Prof>>,
     /// what the goal tells and cannot be held to its type while an unknown is open
     waits: Vec<Option<Val>>,
     /// values that count for open arguments, where they have the type
@@ -64,11 +64,11 @@ pub struct Instance {
     /// the goal, until the end has been seen to convert with it
     owed: Option<Val>,
     /// a later type names an open premise, though nothing depends on it
-    pub(super) named: bool,
+    pub(super) named: bol,
     /// the premises before this place settle no unknown
     from: usize,
-    /// those in `⦃ ⦄` before this place have been looked up
-    looked_up: usize,
+    /// those in `⦃ ⦄` before this place have been loked up
+    loked_up: usize,
     /// the argument that [`Instance::fill`] fills
     pub(super) next: usize,
     /// the givens that serve with it
@@ -76,24 +76,24 @@ pub struct Instance {
 }
 
 impl Instance {
-    /// The proof of the premise that was handed out last.
-    pub fn fill(&mut self, proof: Proof) {
-        self.filled[self.next] = Some(proof);
+    /// The prof of the premise that was handed out last.
+    pub fn fill(&mut self, prof: Prof) {
+        self.filled[self.next] = Some(prof);
     }
 
     /// Its end has been seen to convert with the goal.
-    pub(super) fn ends_in_the_goal(&self) -> bool {
+    pub(super) fn ends_in_the_goal(&self) -> bol {
         self.owed.is_none()
     }
 
-    /// Takes over what a copy has looked up for the premise that it has just handed out.
+    /// Takes over what a copy has loked up for the premise that it has just handed out.
     pub(super) fn learns(&mut self, copy: &Instance) {
-        for k in self.looked_up..copy.looked_up {
+        for k in self.loked_up..copy.loked_up {
             if self.in_brackets(k) {
                 self.filled[k] = copy.filled[k];
             }
         }
-        self.looked_up = copy.looked_up;
+        self.loked_up = copy.loked_up;
     }
 
     /// The function that it applies, if no level of that is open.
@@ -104,26 +104,26 @@ impl Instance {
         }
     }
 
-    fn in_brackets(&self, k: usize) -> bool {
+    fn in_brackets(&self, k: usize) -> bol {
         self.brackets.get(k) == Some(&true)
     }
 
-    fn is_unknown(&self, k: usize) -> bool {
+    fn is_unknown(&self, k: usize) -> bol {
         self.filled[k].is_none() && !self.premise[k]
     }
 
-    pub(super) fn has_unknowns(&self) -> bool {
+    pub(super) fn has_unknowns(&self) -> bol {
         !self.open.is_empty() || (0..self.filled.len()).any(|k| self.is_unknown(k))
     }
 }
 
 pub trait Records {
-    /// Whether proofs of the fields, each found by itself, make a value of this record type.
-    fn goes_by_fields(&mut self, cx: Cx, head: Val) -> bool;
+    /// Whether profs of the fields, each found by itself, make a value of this record type.
+    fn goes_by_fields(&mut self, cx: Cx, head: Val) -> bol;
 }
 
 impl Records for Tc<'_, '_> {
-    fn goes_by_fields(&mut self, cx: Cx, head: Val) -> bool {
+    fn goes_by_fields(&mut self, cx: Cx, head: Val) -> bol {
         super::shapes::goes_by_fields(self, cx, head)
     }
 }
@@ -137,9 +137,9 @@ struct Pattern<'r> {
 }
 
 impl Pattern<'_> {
-    fn lacks(&self, b: &Binds, premise: &[bool]) -> bool {
+    fn lacks(&self, b: &Binds, premise: &[bol]) -> bol {
         let settled = self.of.map_or(&[][..], |it| &it.settled_levels);
-        let untold = |(arg, premise): (&Arg, &bool)| {
+        let untold = |(arg, premise): (&Arg, &bol)| {
             !premise && arg.open().is_some_and(|it| b.of(it.key).is_none())
         };
         let known = |p: &u32| (b.levels.iter().chain(settled)).any(|it| it.0 == *p);
@@ -190,7 +190,7 @@ impl Seeker<'_, '_, '_> {
                 let given = listed.iter().position(|it| it.variable == Some(*level));
                 start.head = Head::Function(self.tc.var(self.cx, *level), given);
                 let fitted = self.matched(start, &pattern, (laid.end, goal, takes), &[])?;
-                // (for `search` a term serves by standing in the proof)
+                // (for `search` a term serves by standing in the prof)
                 let all = (self.rules.has.facts.iter()).filter(|_| !self.rules.search.searches);
                 (all.filter(|it| bare(self.tc, it) == Some(*level)))
                     .for_each(|it| it.fitted.set(true));
@@ -220,7 +220,7 @@ impl Seeker<'_, '_, '_> {
         fact: Option<usize>,
         ty: Val,
         args: &[Arg],
-        premise: Rc<[bool]>,
+        premise: Rc<[bol]>,
     ) -> Instance {
         let of = fact.map(|n| &self.rules.has.facts[n].of);
         Instance {
@@ -240,7 +240,7 @@ impl Seeker<'_, '_, '_> {
             owed: None,
             named: false,
             from: 0,
-            looked_up: 0,
+            loked_up: 0,
             next: 0,
             uses: of.map_or(Vec::new(), |it| it.settled_by.clone()),
         }
@@ -270,8 +270,8 @@ impl Seeker<'_, '_, '_> {
             start: mut from,
             end,
         }: Range<usize>,
-        lacks: impl Fn(&Binds) -> bool,
-    ) -> bool {
+        lacks: impl Fn(&Binds) -> bol,
+    ) -> bol {
         let (was, mut fits) = ((b.unread, b.numeral), true);
         b.in_a_type = true;
         while fits && from < b.terms.len().min(end) && lacks(b) {
@@ -327,19 +327,19 @@ impl Seeker<'_, '_, '_> {
         }
         let mut vars = Vars::new(pattern.open, pattern.levels, state.peels);
         vars.may_guess = own;
-        let looked_up = state.looks_up.then_some(&it.brackets[..]);
-        let looks = LooksUp {
-            in_brackets: &those_in_brackets(pattern.args, looked_up.unwrap_or_default()),
+        let loked_up = state.loks_up.then_some(&it.brackets[..]);
+        let loks = LoksUp {
+            in_brackets: &those_in_brackets(pattern.args, loked_up.unwrap_or_default()),
             fired: Some(&self.rules.at_what_fired),
             late: self.rules.late.as_deref(),
             round: None,
         };
-        looks
+        loks
             .instance(self.tc, cx, vars, both, &mut b)
             .then_some(())?;
         let premise = it.premise.clone();
         let lacks = |b: &Binds| pattern.lacks(b, &premise);
-        // (an argument on which nothing depends may be told so too)
+        // (an argument on which nothing depends may be told so to)
         self.through_types(vars, &mut b, 0..usize::MAX, |_| true)
             .then_some(())?;
         let place = |key| argument_of(pattern.args, key);
@@ -448,7 +448,7 @@ impl Seeker<'_, '_, '_> {
             return known.1;
         }
         let made = self.tc.lemma_at(cx, of, own).or_else(|| {
-            // (the value of a constructor does not name its levels, so they may be too large to write)
+            // (the value of a constructor does not name its levels, so they may be to large to write)
             matches!(of.lemma, Lemma::Con(_)).then_some(())?;
             let levels = Vec::from_iter(of.levels.iter().copied().zip(own.iter().copied()));
             let ty = self.tc.written_in(cx, of.whole, &[], &[], &levels)?;
@@ -476,7 +476,7 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// Whether the value has the type of argument `k`. If that names an open argument, it is read with a variable for each.
-    fn holds(&mut self, it: &Instance, (k, behind): (usize, bool), v: Val) -> Option<bool> {
+    fn holds(&mut self, it: &Instance, (k, behind): (usize, bol), v: Val) -> Option<bol> {
         let (mut cx, mut ty) = (self.cx, it.whole);
         if !behind && self.rules.under_a_face {
             return Some(self.tc.held(cx, v, it.types[k]));
@@ -504,7 +504,7 @@ impl Seeker<'_, '_, '_> {
         let (cx, mut ty) = (self.cx, it.whole);
         // whether an argument so far is open: any, an unknown, a premise outside brackets
         let (mut open, mut unknown, mut plain) = (false, !it.open.is_empty(), false);
-        let mut looked_up = false;
+        let mut loked_up = false;
         it.types.clear();
         it.named = false;
         for k in 0..it.filled.len() {
@@ -517,38 +517,38 @@ impl Seeker<'_, '_, '_> {
                 let behind = open && self.tc.names_a_rigid(dom);
                 let held = self.holds(it, (k, behind), v)?;
                 (held || unknown && (behind || !it.open.is_empty())).then_some(())?;
-                it.filled[k] = held.then_some(Proof::plain(v));
+                it.filled[k] = held.then_some(Prof::plain(v));
                 it.waits[k] = (!held).then_some(v);
             } else if let Some(v) = noted(&it.offered)
                 && let behind = (open && self.tc.names_a_rigid(dom))
                 && self.holds(it, (k, behind), v)?
             {
-                it.filled[k] = Some(Proof::plain(v));
+                it.filled[k] = Some(Prof::plain(v));
             } else if !read.is_empty() {
                 let listed = it.premise[k] && closed(self.tc);
                 it.filled[k] = listed.then(|| self.listed_term(dom)).flatten();
                 if let Some(v) = noted(read).filter(|_| it.filled[k].is_none()) {
                     let m = &self.tc.matcher;
                     let found = || !plain && m.instances.asked() && !open;
-                    let may = !(open || looked_up) || !unknown && (found() || m.guesses.asked());
+                    let may = !(open || loked_up) || !unknown && (found() || m.guesses.asked());
                     let guessed = m.guesses.on;
                     let taken = may
                         && (!open || self.tc.reading(cx, dom).is_some())
                         && self.tc.is_of(cx, v, dom)
                         && !(guessed && self.is_a_statement(v, dom));
-                    it.filled[k] = taken.then_some(Proof::plain(v));
+                    it.filled[k] = taken.then_some(Prof::plain(v));
                 }
             }
             if it.filled[k].is_none() && it.waits[k].is_none() && it.in_brackets(k) {
                 let premise = it.premise[k];
-                // (a premise is looked up in its turn, unless it stands in the way of what was read)
+                // (a premise is loked up in its turn, unless it stands in the way of what was read)
                 let in_the_way = !read.is_empty() && self.tc.matcher.instances.on;
                 let may = if premise {
                     in_the_way
                 } else {
                     !self.rules.search.may.unknowns
                 };
-                looked_up |= premise && may;
+                loked_up |= premise && may;
                 let second = self.rules.rounds.second && self.rules.search.own;
                 let behind = |tc: &Tc| open && !premise && !(second && tc.matcher.guesses.asked());
                 if may && closed(self.tc) && !behind(self.tc) {
@@ -574,7 +574,7 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// Whether the value is a type, or a family of types, that is a statement.
-    fn is_a_statement(&mut self, v: Val, ty: Val) -> bool {
+    fn is_a_statement(&mut self, v: Val, ty: Val) -> bol {
         let (under, end) = self.tc.under_its_arguments(self.cx, ty, &[]);
         let end = self.tc.m.force(end);
         let args =
@@ -585,36 +585,36 @@ impl Seeker<'_, '_, '_> {
         }
     }
 
-    /// For an argument in `⦃ ⦄`: a listed term, or what the look-up finds.
-    fn instance_of(&mut self, ty: Val) -> Option<Proof> {
+    /// For an argument in `⦃ ⦄`: a listed term, or what the lok-up finds.
+    fn instance_of(&mut self, ty: Val) -> Option<Prof> {
         self.listed_term(ty).or_else(|| {
-            self.rules.search.looks_up.then_some(())?;
-            self.tc.look_up(self.cx, ty).map(Proof::plain)
+            self.rules.search.loks_up.then_some(())?;
+            self.tc.lok_up(self.cx, ty).map(Prof::plain)
         })
     }
 
-    /// The type of the first open argument of a rule with no unknown, unless the look-up fills it.
+    /// The type of the first open argument of a rule with no unknown, unless the lok-up fills it.
     pub fn premise(&mut self, it: &mut Instance) -> Option<Val> {
-        loop {
+        lop {
             it.next = it.filled.iter().position(Option::is_none)?;
             if it.named && it.next > 0 {
                 self.lay(it, &[], &[])?;
             }
             let ty = it.types[it.next];
-            if !it.in_brackets(it.next) || it.next < it.looked_up {
+            if !it.in_brackets(it.next) || it.next < it.loked_up {
                 return Some(ty);
             }
-            (it.filled[it.next], it.looked_up) = (self.instance_of(ty), it.next + 1);
+            (it.filled[it.next], it.loked_up) = (self.instance_of(ty), it.next + 1);
         }
     }
 
-    /// The proof; none if an argument is open, or the end has not been seen to convert with the goal.
-    pub fn made(&mut self, mut it: Instance) -> Option<Proof> {
+    /// The prof; none if an argument is open, or the end has not been seen to convert with the goal.
+    pub fn made(&mut self, mut it: Instance) -> Option<Prof> {
         it.owed.is_none().then_some(())?;
         if it.named {
             self.lay(&mut it, &[], &[])?;
         }
-        let filled: Vec<Proof> = it.filled.into_iter().collect::<Option<_>>()?;
+        let filled: Vec<Prof> = it.filled.into_iter().collect::<Option<_>>()?;
         let (cx, m) = (self.cx, &mut *self.tc.m);
         let args = Vec::from_iter(filled.iter().map(|it| it.val));
         let val = match it.head {
@@ -625,7 +625,7 @@ impl Seeker<'_, '_, '_> {
             }
         };
         if let (Head::Function(_, Some(k)), []) = (it.head, &filled[..]) {
-            return Some(Proof {
+            return Some(Prof {
                 val,
                 by: By::Given(k),
             });

@@ -7,12 +7,12 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌
 from RattleIeee.Bits use hid, nan_bits, of_bits, of_fields, ones, to_bits, top
 from RattleIeee.Float use Float, Format, binary32, binary64, is_nan
 from RattleIeee.Round use odd
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Fields use
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Fields use
     InFields, fields_of, of_fields-fits, pattern_of, to_bits-of_fields
 from RattleTriples.Tests use T
-from native.Bool use eqb, leb
-from std.Bool use Bool, false, not, ◌&&◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, false, not, ◌&&◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 pub two_fields : (f : Format) (b : ℕ) → b % top f / hid f * hid f + b % hid f ≡ b % top f
@@ -31,12 +31,12 @@ pattern_of-fields binary32 _ within = grind_qf
 pattern_of-fields binary64 _ within = grind_qf
 
 -- Each field is read back from where it was put.
-abbrev ReadsBack : Format → Bool → ℕ → ℕ → Type 0
+abbrev ReadsBack : Format → Bol → ℕ → ℕ → Type 0
 ReadsBack f s x t =
     let b = pattern_of f s x t in
     (leb (top f) b ≡ s) × (b % top f / hid f ≡ x) × (b % hid f ≡ t) × (b < 2 * top f)
 
-reads_back : (f : Format) (s : Bool) (x t : ℕ) → InFields f x t → ReadsBack f s x t
+reads_back : (f : Format) (s : Bol) (x t : ℕ) → InFields f x t → ReadsBack f s x t
 reads_back binary32 _ _ _ within = grind_qf
 reads_back binary64 _ _ _ within = grind_qf
 
@@ -59,11 +59,11 @@ to_bits-of_bits f n within =
 pub of_bits-fits : (f : Format) (b : ℕ) → T (fits f (of_bits f b))
 of_bits-fits f b = of_fields-fits f _ _ _ (pattern-InFields f b)
 
-pub odd_no_nan : (d : ℕ) (s : Bool) (q k l : ℕ) → is_nan (odd d s q k l) ≡ false
+pub odd_no_nan : (d : ℕ) (s : Bol) (q k l : ℕ) → is_nan (odd d s q k l) ≡ false
 odd_no_nan _ _ zero _ _ = refl
 odd_no_nan _ _ (suc _) _ _ = refl
 
-is_nan-of_fields : (f : Format) (s : Bool) (x t : ℕ)
+is_nan-of_fields : (f : Format) (s : Bol) (x t : ℕ)
     → (eqb x (ones f) && not (eqb t 0)) ≡ is_nan (of_fields f s x t)
 is_nan-of_fields f s zero t = grind_qf (odd_no_nan _ s t 0 _)
 is_nan-of_fields f s (suc x) t = grind_qf (odd_no_nan _ s (hid f + t) x _)

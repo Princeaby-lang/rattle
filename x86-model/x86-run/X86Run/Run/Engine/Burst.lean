@@ -32,10 +32,10 @@ variable {space : AddressSpace}
 
 @[noinline] def Tlb.miss (t : Tlb space) (ram : Ram) (kind : AccessKind) (la : Nat) :
     Tlb space × Ram × Option PAddr :=
-  let found := space.lookup kind la
+  let found := space.lokup kind la
   (t.setIfInBounds (la / 4096 % 256) ⟨la / 4096, _, rfl⟩, ram.hold (found.getD 0 / 4096), found)
 
-/-- Look up an address, and go on with the result. -/
+/-- Lok up an address, and go on with the result. -/
 @[inline] def Tlb.address {α : Type} (t : Tlb space) (ram : Ram) (kind : AccessKind) (la : Nat)
     (k : Tlb space × Ram × Option PAddr → α) : α :=
   match t[la / 4096 % 256]? with
@@ -46,13 +46,13 @@ variable {space : AddressSpace}
 
 theorem Tlb.address_eq {α : Type} (t : Tlb space) (ram kind la) (k : _ → α) :
     ∃ u held, held.contents = ram.contents ∧
-      t.address ram kind la k = k (u, held, space.lookup kind la) := by
+      t.address ram kind la k = k (u, held, space.lokup kind la) := by
   unfold Tlb.address
   split
   next current _ =>
     split
     next hit =>
-      exact ⟨t, ram, rfl, by simp [AddressSpace.lookup, ← hit.1, ← current, Option.filter, hit.2]⟩
+      exact ⟨t, ram, rfl, by simp [AddressSpace.lokup, ← hit.1, ← current, Option.filter, hit.2]⟩
     next => exact ⟨_, _, ram.contents_hold _, rfl⟩
   next => exact ⟨_, _, ram.contents_hold _, rfl⟩
 
@@ -63,7 +63,7 @@ structure View (space : AddressSpace) where
   ram : Ram
   tlb : Tlb space
 
-variable (takes : Choice → Bool)
+variable (takes : Choice → Bol)
 
 /-- Answer requests up to the end of the instruction or a rare request. -/
 def serve (saved : Regs) (ram : Ram) (tlb : Tlb space) (seed : UInt64) : Prog Regs → View space
@@ -109,7 +109,7 @@ theorem parse_sound {ram a p left y} (h : parse ram a p left = some y) :
   | some y => memo.setIfInBounds (a % 2 ^ 20) (some ⟨y.1, y.2, y.1.length, rfl, parse_sound h⟩)
   | none => memo
 
-def holds (ram : @& Ram) (a : Nat) : List Byte → Bool
+def holds (ram : @& Ram) (a : Nat) : List Byte → Bol
   | [] => true
   | b :: rest => (ram.byte a).toBitVec == b && holds ram (a + 1) rest
 
@@ -119,21 +119,21 @@ instance {α : Type} [DecidableEq α] : DecidableEq (Table (Bits 2) α) := fun t
 
 deriving instance DecidableEq for Selector, SystemTable, SystemSegment, Tss, TableRegister, Cr0,
   Cr3, Cr4, Xcr0, Efer, Dr6, Dr7, DebugCtl, Debug, Star, Sysenter, CetControl, Cet, FredConfig,
-  Fred, Uintr, Vmcs, VmxRoot, VmxExit, PauseLoop, DeepWait, Timeout, VmxGuest, SvmGuest, VirtMode,
+  Fred, Uintr, Vmcs, VmxRot, VmxExit, PauseLop, DeepWait, Timeout, VmxGuest, SvmGuest, VirtMode,
   Lease, InjectedData, Virt, SystemRegs
 
 /-- Quick when both are the same object, except on Lean 4.36 or later, which has no safe test. -/
 @[inline] def quickEq {α : Type} [DecidableEq α] (x y : α) : Decidable (x = y) := by
   first | exact withPtrEqDecEq x y fun _ => inferInstance | infer_instance
 
-@[inline] def same (x y : SystemRegs) : Bool := @decide _ (quickEq x y)
+@[inline] def same (x y : SystemRegs) : Bol := @decide _ (quickEq x y)
 
-@[inline] def nothingPending : HiddenRegs → Bool
+@[inline] def nothingPending : HiddenRegs → Bol
   | ⟨.none, false, .no, false, none, _, _⟩ => true
   | _ => false
 
 /-- The instruction ended as usual, in 64-bit code. -/
-@[inline] def usual (system : SystemRegs) (r : Regs) : Bool :=
+@[inline] def usual (system : SystemRegs) (r : Regs) : Bol :=
   same r.system system && nothingPending r.hidden
     && (r.cs.codeSize = .code64 && r.rip.toNat < 2 ^ 47)
 
@@ -169,7 +169,7 @@ def runInstructions (cpu : CpuModel) (system : SystemRegs) (v : View space)
 def locate (space : AddressSpace) (kind : AccessKind) (la size : Nat) (rest : Loc) : Option Loc :=
   if size = 0 then some rest else
     let part := min size ((la + size - 1) % 4096 + 1)
-    match space.lookup kind (la + size - part) with
+    match space.lokup kind (la + size - part) with
     | some a => locate space kind la (size - part) (List.range' a part ++ rest)
     | none => none
 termination_by size
@@ -179,7 +179,7 @@ def located (x : Buffer) (space : AddressSpace) : Option Loc :=
   locate space x.kind x.start.toNat x.size []
 
 /-- The host acts on it before the next step. -/
-def needsHost : Event interface → Bool
+def needsHost : Event interface → Bol
   | .notice _ (.sigaction number _) => number == SIGCHLD
   | .notice _ what => (what matches
     .mapped _ | .mappingsWritable _ | .growing .. | .started .. | .forked _ (some _) _)
@@ -202,7 +202,7 @@ def transfer (s : RunState κ) (i : Nat) (pins : Pins) :
     | some loc =>
       transfer { s with kernel } i { pins with held := ⟨buffer, loc, false⟩ :: pins.held } (k ())
     | none => s.set i (.inKernel pins (.ask (.pin buffer) k))
-  | .ask (.pinLoose buffer) k =>
+  | .ask (.pinLose buffer) k =>
     let kernel := s.seen setup.kernel i
     match located buffer (setup.kernel.reach kernel) with
     | some loc =>
@@ -211,7 +211,7 @@ def transfer (s : RunState κ) (i : Nat) (pins : Pins) :
         contested := pins.contested.filter (!loc.contains ·) }
       transfer { s with kernel } i pins
         (k (if buffer.kind == .read then s.ram.bytes loc else []))
-    | none => s.set i (.inKernel pins (.ask (.pinLoose buffer) k))
+    | none => s.set i (.inKernel pins (.ask (.pinLose buffer) k))
   | .ask (.store a bytes) k =>
     let kernel := s.seen setup.kernel i
     match located (.forStore a bytes) (setup.kernel.reach kernel) with

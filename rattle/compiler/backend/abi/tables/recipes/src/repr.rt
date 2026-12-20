@@ -18,7 +18,7 @@ ghost { from RattleLemmas.Results use IfOk, OnOk };
 ghost { from RattleTables.Metadata use IsWidth };
 ghost { from RattleTables.Recipe use is_enum };
 ghost { from RattleUsable.Conditions use is_order };
-ghost { from native.Bool use all_below };
+ghost { from native.Bol use all_below };
 ghost { from native.List use get_or };
 
 use crate::Error;
@@ -35,7 +35,7 @@ pub struct Description {
     pub valid: Vec<u64>,
     pub variants: Vec<Vec<u64>>,
     pub fields: Vec<Ty>,
-    pub is_enum: bool,
+    pub is_enum: bol,
 }
 
 pub fn describe(definition: &TypeDefinition<'_>) -> Result<Description, Error>
@@ -50,7 +50,7 @@ pub fn describe(definition: &TypeDefinition<'_>) -> Result<Description, Error>
 
     let count = definition.variants.len();
     if count > MAX_VARIANTS as usize {
-        return Err(Error::TooManyMembers);
+        return Err(Error::ToManyMembers);
     }
 
     let size = tag_size(definition.repr.tag);
@@ -61,7 +61,7 @@ pub fn describe(definition: &TypeDefinition<'_>) -> Result<Description, Error>
     let members = list_members(definition, &words, is_explicit)?;
     let Members { variants, fields } = members;
     if fields.len() > MAX_FIELDS as usize {
-        return Err(Error::TooManyMembers);
+        return Err(Error::ToManyMembers);
     }
 
     let valid = range_units(
@@ -78,7 +78,7 @@ pub fn describe(definition: &TypeDefinition<'_>) -> Result<Description, Error>
     })
 }
 
-pub(crate) fn has_tag_words(definition: &TypeDefinition<'_>) -> bool
+pub(crate) fn has_tag_words(definition: &TypeDefinition<'_>) -> bol
     ensures { result ≡ is_enum (type_definition_of definition.now) }
 {
     match definition.repr.tag {
@@ -93,7 +93,7 @@ pub(crate) fn five(a: u64, b: u64, c: u64, d: u64, e: u64) -> Vec<u64>
     vec![a, b, c, d, e]
 }
 
-fn flags_for(hides_niche: bool, is_explicit: bool) -> u64
+fn flags_for(hides_niche: bol, is_explicit: bol) -> u64
     ensures { result ≡ cond hides_niche 1 0 + cond is_explicit 2 0 }
 {
     match (hides_niche, is_explicit) {
@@ -116,7 +116,7 @@ pub(crate) fn tag_size(tag: Option<IntTy>) -> u64
     }
 }
 
-pub(crate) fn are_indexes(words: &Vec<u64>, count: usize) -> bool
+pub(crate) fn are_indexes(words: &Vec<u64>, count: usize) -> bol
     ensures { result ≡ all_below count (is_index words.now) }
 {
     let mut all = true;
@@ -127,7 +127,7 @@ pub(crate) fn are_indexes(words: &Vec<u64>, count: usize) -> bool
 }
 
 #[inline]
-fn still_indexes(all: bool, words: &Vec<u64>, variant: usize) -> bool
+fn still_indexes(all: bol, words: &Vec<u64>, variant: usize) -> bol
     ensures { result ≡ (all && is_index words.now variant) }
 {
     all && word_at(words, variant) == variant as u64
@@ -199,7 +199,7 @@ pub(crate) struct Members {
 fn list_members(
     definition: &TypeDefinition<'_>,
     words: &Vec<u64>,
-    is_explicit: bool,
+    is_explicit: bol,
 ) -> Result<Members, Error>
     ensures {
         IfOk result (
@@ -228,7 +228,7 @@ fn add_member<'a>(
     orders: &Vec<List<'a, u32>>,
     variant: usize,
     words: &Vec<u64>,
-    is_explicit: bool,
+    is_explicit: bol,
 ) -> Result<Members, Error>
     requires { variant < length variants.now }
     ensures {
@@ -275,7 +275,7 @@ fn variant_units(
     count: usize,
     order: &Vec<u32>,
     word: u64,
-    is_explicit: bool,
+    is_explicit: bol,
 ) -> Result<Vec<u64>, Error>
     ensures { IfOk result λ it. IsVariant first count order.now word is_explicit it }
 {
@@ -291,7 +291,7 @@ fn check_order(count: usize, order: &Vec<u32>) -> Result<(), Error>
     ensures { OnOk result (is_order count order.now ≡ true) }
 {
     if count > MAX_FIELDS as usize {
-        return Err(Error::TooManyMembers);
+        return Err(Error::ToManyMembers);
     }
     if !layout::is_order(count as u32, order.as_slice()) {
         return Err(Error::BadOrder);
@@ -323,7 +323,7 @@ fn number_in(order: &Vec<u32>, position: usize) -> u64
     }
 }
 
-fn push_if(units: &mut Vec<u64>, word: u64, is_explicit: bool)
+fn push_if(units: &mut Vec<u64>, word: u64, is_explicit: bol)
     ensures { units.new ≡ units.old ++ digits_if is_explicit word }
 {
     if is_explicit {

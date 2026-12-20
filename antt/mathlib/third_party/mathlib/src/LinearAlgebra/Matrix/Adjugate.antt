@@ -16,7 +16,7 @@
 -- Instead of defining a minor by deleting row `i` and column `j` of `A`, we
 -- replace the `i`th row of `A` with the `j`th basis vector; the resulting matrix
 -- has the same determinant but more importantly equals Cramer's rule applied
--- to `A` and the `j`th basis vector, simplifying the subsequent proofs.
+-- to `A` and the `j`th basis vector, simplifying the subsequent profs.
 -- We prove the adjugate behaves like `Matrix.det A • A ⁻¹`.
 --
 -- ## Main definitions
@@ -136,7 +136,7 @@ from mathlib.Algebra.Ring.Defs use
     NonUnitalNonAssocSemiring-to_mul_zero_class, NonUnitalSemiring-to_non_unital_non_assoc_semiring,
     NonUnitalSemiring-to_semigroup_with_zero, Ring-to_add_comm_group, Ring-to_add_group_with_one,
     Ring-to_semiring, Semiring-to_monoid, Semiring-to_monoid_with_zero,
-    Semiring-to_non_assoc_semiring, distrib_of_semiring, mul_boole, neg-mul
+    Semiring-to_non_assoc_semiring, distrib_of_semiring, mul_bole, neg-mul
 from mathlib.Algebra.Ring.Hom.Defs use
     RingHom-fun_like, RingHom-fun_like-coe, RingHomClass-to_monoid_with_zero_hom_class, ◌→+*◌
 from mathlib.Algebra.Ring.Int.Defs use Int-comm_ring, Int-is_cancel_mul_zero, Int-is_domain
@@ -322,7 +322,7 @@ pub mod RingHom where
   pub from mathlib.LinearAlgebra.Matrix.Determinant.Basic.RingHom use map-det
   unfoldable pub from mathlib.Data.Matrix.Basic.RingHom use map_matrix
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Monoid use mul-one, one-mul
 
 pub mod Matrix where
@@ -332,7 +332,7 @@ pub mod Matrix where
     --
     --   Introduce the linear map `Matrix.cramer` with values defined by `Matrix.cramer_map`.
     --   After defining `Matrix.cramer_map` and showing it is linear,
-    --   we will restrict our proofs to using `Matrix.cramer`.
+    --   we will restrict our profs to using `Matrix.cramer`.
 
     -- `cramer_map A b i` is the determinant of the matrix `A` with column `i` replaced with
     -- `b`, and thus `cramer_map A b` is the vector output by Cramer's rule on `A` and `b`.
@@ -441,7 +441,7 @@ pub mod Matrix where
     --
     -- Typically, the cofactor matrix is defined by taking minors,
     -- i.e. the determinant of the matrix with a row and column removed.
-    -- However, the proof of `Matrix.mul-adjugate` becomes a lot easier if we use the
+    -- However, the prof of `Matrix.mul-adjugate` becomes a lot easier if we use the
     -- matrix replacing a column with a basis vector, since it allows us to use
     -- facts about the `cramer` map.
     unfoldable pub adjugate : (A : Matrix n n α) → Matrix n n α
@@ -559,7 +559,7 @@ pub mod Matrix where
         let e : ⇓ (adjugate A) k j ≡ ⟦ C ⟧ (Pi.single k 𝟙) j =
           rw (adjugate_def A) (of_apply _ k j) in
         let h1 : Pi.single k a ≡ a • Pi.single k 𝟙 =
-          ap (Pi.single k) (sym (smul-eq-mul a 𝟙 ∙ Root.mul-one a)) ∙ Pi.single-smul' k a 𝟙 in
+          ap (Pi.single k) (sym (smul-eq-mul a 𝟙 ∙ Rot.mul-one a)) ∙ Pi.single-smul' k a 𝟙 in
         let h2 : ⟦ C ⟧ (a • Pi.single k 𝟙) ≡ a • ⟦ C ⟧ (Pi.single k 𝟙) =
           LinearMap.map-smul C a (Pi.single k 𝟙) in
         ap (λ x. a * x) e
@@ -580,7 +580,7 @@ pub mod Matrix where
               (λ j' k. Pi.single {M = λ _. α} k (⇓ A i k) j') j,
             h1, cramer-transpose-row_self {n = n} {α = α}, smul_apply (det A) 𝟙 i j,
             one_apply {n = n} {α = α}, Pi.single_apply {ι = n} {M = α}, smul-eq-mul {α = α},
-            mul_boole {α = α})
+            mul_bole {α = α})
           (ite_congr {c = i ≡ᵖ j}
             (propext (λ h. in_eq (sym (out_eq h)), λ h. in_eq (sym (out_eq h)))) (λ _. refl)
             λ _. refl)
@@ -668,7 +668,7 @@ pub mod Matrix where
                 (rw (diagonal_apply_eq (λ i. ∏∈ (Finset.erase Finset.univ i) v) i,
                   diagonal-update_col-single v i 𝟙, det-diagonal,
                   Finset.prod-update_of_mem (Finset.mem-univ i) v 𝟙,
-                  Finset.sdiff-singleton-eq-erase i Finset.univ, Root.one-mul)))
+                  Finset.sdiff-singleton-eq-erase i Finset.univ, Rot.one-mul)))
             λ hij. rw (diagonal_apply_ne (λ i. ∏∈ (Finset.erase Finset.univ i) v) hij) (
               det-eq-zero_of_row-eq-zero j λ k.
                 or_elim (eq-or-ne k j) (λ e. rw (e, update_col_self, Pi.single-eq_of_ne' hij))
@@ -719,7 +719,7 @@ pub mod Matrix where
                 ∙ ap det (mul-adjugate X)
                 ∙ det-smul 𝟙 d
                 ∙ ap (λ y. d ^ Fintype.card n * y) det-one
-                ∙ Root.mul-one _
+                ∙ Rot.mul-one _
                 ∙ ap (λ m. d ^ m) (sym (tsub-add_cancel_of_le (Nat.succ-le_of_lt hp)))
                 ∙ pow-succ' d (Fintype.card n - 1)) in
           let hA = mv_polynomial_x-map_matrix-aeval ℤ A in
@@ -750,7 +750,7 @@ pub mod Matrix where
             simp update_row_self (
               Fintype.sum-eq-single i
                 (λ k hk. rw (Pi.single-eq_of_ne hk, mul-zero {M₀ = α}, zero-mul {M₀ = α}))
-              ∙ rw (Pi.single-eq_same, Root.mul-one {M = α}))))
+              ∙ rw (Pi.single-eq_same, Rot.mul-one {M = α}))))
 
     pub adjugate-Fin-two : (A : Matrix (Fin 2) (Fin 2) α)
         → adjugate A
@@ -987,7 +987,7 @@ pub mod Matrix where
         e : (A *ₘ B) *ₘ adjugate (A *ₘ B) ≡ (A *ₘ B) *ₘ (adjugate B *ₘ adjugate A)
         e = mul-adjugate (A *ₘ B) ∙ sym c
 
-  -- Proof follows from "The trace Cayley-Hamilton theorem" by Darij Grinberg, Section 5.3
+  -- Prof follows from "The trace Cayley-Hamilton theorem" by Darij Grinberg, Section 5.3
   pub adjugate-mul_distrib {ℓ κ} :
       {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄
       ⦃rα : CommRing α⦄ (A B : Matrix n n α)

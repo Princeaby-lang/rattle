@@ -28,7 +28,7 @@ from RattleOwnership.Name {𝓁} use
     sub_args, sub_fixed, sub_nothing, sub_region
 from RattleOwnership.Observations {𝓁} use follows_names
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use as_long_as, mut, mut_name, mut_now, variant, variant_number
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -41,13 +41,13 @@ from RattleOwnership.Values use
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.DataType {𝓁} use OwnsJust
+from RattleStatements.Profs.DataType {𝓁} use OwnsJust
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Mutable {𝓁} use follow_one, mut_drop, mut_open, opened_mut
 from RattleTypes.Builtin.Owned {𝓁} use data_places, fields_place_of, place_fields, place_variant
@@ -62,7 +62,7 @@ from RattleTypes.Slice.Elements {𝓁} use unlisted_listed
 from RattleTypes.Slice.References {𝓁} use joined, mut_element, mut_split
 from RattleTypes.Tracking {𝓁} use follows_ends, tracks_ends, tracks_link
 from native.List use get_elem?, length, set
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) where
   abbrev pub halves : Name
   halves = args (args (part T 0) (args (part T 1) nothing)) nothing
 
-  -- What a proof has from its uses: T is a pair, and U is a slot for one.
+  -- What a prof has from its uses: T is a pair, and U is a slot for one.
   pub record IsSlotOfPair (U : Name) : Type (𝓁 + 1) where
     pub fields : OwnsJust T (DataOf (concrete_of T) halves) λ _ _. Unit {𝓁}
     pub variants : HasVariants (concrete_of T) false (variant_concretes halves)
@@ -177,7 +177,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     lent_in β list v within =
         along (lent_entries T β (start_in v)) (sym (unlisted_listed list))
         ⨾ entries_defining T β (start_in v) (unlisted (listed list))
-        ⨾ choosing _ (β, within) itself
+        ⨾ chosing _ (β, within) itself
         ⨾ same (defining ((definition T (part T 0) (part T 1) κ).owned (listed list) v))
         ⨾ pack (listed list) v defines c (lent_arguments ghosts κ T (part T 0) (part T 1))
 
@@ -189,7 +189,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             sub_args
               (sub_region longer)
               (sub_args sub_fixed (sub_args sub_fixed (sub_args sub_fixed sub_nothing))))) =
-        for_each λ z. choosing _ (z.0, ⊑_trans longer z.1) itself
+        for_each λ z. chosing _ (z.0, ⊑_trans longer z.1) itself
 
     pub lent_out : (K V : Name) (m : Model) (v : Value)
         → own (item c id (lent_arguments ghosts κ T K V)) m v ⊢ mean ((definition T K V κ).owned m v)
@@ -217,7 +217,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
     let c = concrete_of T
     from [ "place" ]
     have [ "place" ] [ "place" ] (
-        (for_each λ v. choosing _ v (mono itself (it.fields.opens m v ⨾ first _)))
+        (for_each λ v. chosing _ v (mono itself (it.fields.opens m v ⨾ first _)))
         ⨾ same (place (DataOf c (halves T)) m p))
     is ← learn [ "place" ] (place_variant c (halves T) m p)
     let is_first : variant_number m ≡ 0 = grind only is.0
@@ -231,7 +231,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
   put_together m r w p =
       let entry = left_of (with_value m r w) in
       fields_place_of (halves T) it.variants 0 refl (right_of entry) refl p
-      ⨾ (for_each λ v. choosing _ v (mono itself (with_plain (λ _. tt) ⨾ it.fields.closes entry v)))
+      ⨾ (for_each λ v. chosing _ v (mono itself (with_plain (λ _. tt) ⨾ it.fields.closes entry v)))
       ⨾ it.closes entry r p
 
   mod _ {κ : Lifetime} (τ : Token) (lasts : τ.lifetime ⊑ κ) where
@@ -248,7 +248,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
             ⨾ tracks_ends γ _
             ⨾ observed_mono λ _ e. ap entry_in e)
           itself
-        ⨾ choosing _ (nil, refl) add_emp)
+        ⨾ chosing _ (nil, refl) add_emp)
     lend_entry γ (pair m r) p = by do
       let P = freferent U γ p
       let key = left_of (right_of m)
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
       z ← obtain "tracker" itself
       have [ "tracker" ] [ "mine", "theirs" ] itself
       have [ "value", "theirs" ] [ "value" ]
-          (choosing _ value itself ⨾ same (mean (freferent (part T 1) z.0 (at 1))))
+          (chosing _ value itself ⨾ same (mean (freferent (part T 1) z.0 (at 1))))
       update [ "lending", "value" ] [ "lending", "value" ]
           (lend_part _ _ _ _ _ _ _ (freferent (part T 1) z.0 (at 1)))
       _ ← obtain "name" itself
@@ -285,20 +285,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
               have [ "key" ] [ "key" ] (lent_place key (at 0) (part T 0))
               have [ "key", "value", "padding" ] [ "whole" ] (put_together m r w p)
               exact [ "whole", "link", "last" ]
-                  (choosing _ (with_value m r w) (mono itself (follow_one γ z.0 combine w)))))
+                  (chosing _ (with_value m r w) (mono itself (follow_one γ z.0 combine w)))))
       have [ "link" ] [ "link" ]
           (follows_ends γ [ z.0 ] combine λ π ρ agree. ap (with_value m r) (agree z.0 z.1))
       have [ "key", "mine", "value" ] [ "entry" ] itself
       finish [ "entry", "link", "alive" ] (
-          choosing _ (pair (pair key (mut z.0 value)) nil, refl)
-            (mono (choosing _ is_place itself) (mono (observed_mono λ _ e. ap entry_in e) itself)))
+          chosing _ (pair (pair key (mut z.0 value)) nil, refl)
+            (mono (chosing _ is_place itself) (mono (observed_mono λ _ e. ap entry_in e) itself)))
 
     pub lend_entries : (γ : ℕ) (slots : List Model) (p : Pointer)
         → own (Mut κ (Array U (length slots))) (mut γ (listed slots)) (ptr p) ∗ alive τ
           ⇛ exists λ (loans : (it : List Model) × (map (loan_in mut_now) it ≡ map entry_in slots)).
             lent_entries T κ p loans.0 ∗ observed (λ π. Returns π slots loans.0 (π γ)) ∗ alive τ
     unfolding as_long_as
-    lend_entries _ [] _ = entailed (mono (forget ⨾ observed_always λ _. refl) itself ⨾ choosing _ ([], refl) add_emp)
+    lend_entries _ [] _ = entailed (mono (forget ⨾ observed_always λ _. refl) itself ⨾ chosing _ ([], refl) add_emp)
     lend_entries γ (m ∷ rest) p = by do
       let next = offset_by p (size_of T)
       let one_less : suc (length rest) - 1 ≡ length rest = omega
@@ -329,7 +329,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
           (mono itself (mono itself (observed_both _ _) ⨾ observed_both _ _) ⨾ observed_both _ _)
       have [ "first", "rear" ] [ "entries" ] itself
       finish [ "entries", "seen", "alive" ] (
-          choosing _ (loan.0 ∷ loans.0, λ i. loan.1 i ∷ loans.1 i) (
+          chosing _ (loan.0 ∷ loans.0, λ i. loan.1 i ∷ loans.1 i) (
             mono itself (
               mono
                 (observed_mono λ π e.

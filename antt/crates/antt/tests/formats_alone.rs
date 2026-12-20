@@ -27,12 +27,12 @@ impl OwnLines for Unread {
 
 #[test]
 fn each_file_of_the_libraries_and_of_the_fixtures_comes_back() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cache = std::env::temp_dir().join(format!("antt-formats-{}", common::unique()));
     for folder in ["lib", "fixtures/surface/accept", "fixtures/surface/report"] {
         let mut antt = std::process::Command::new(common::antt_program());
         antt.env("ANTT_CACHE_DIR", &cache);
-        (antt.args(["check", "--allow-holes"]).arg(root.join(folder)))
+        (antt.args(["check", "--allow-holes"]).arg(rot.join(folder)))
             .output()
             .expect("it runs");
     }

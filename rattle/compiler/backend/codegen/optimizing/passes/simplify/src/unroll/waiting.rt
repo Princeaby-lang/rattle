@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Whether `vector` is to see a loop before it is unrolled.
+//! Whether `vector` is to see a lop before it is unrolled.
 
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Blocks };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
@@ -19,69 +19,69 @@ use crate::walk::bytes::masks;
 use ids::{Class, Label, Run};
 use machine::Width;
 use mid::{Addr, BLOCKS, Base, BinOp, Func, INSTS, Index, Inst, Operand, REGS, Reg, Term, Test};
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::operand::same_addr;
 use support::word;
 
 /// The bytes of a vector register.
 const VECTOR_BYTES: u32 = 16;
 
-/// The fewest turns of a loop that waits.
+/// The fewest turns of a lop that waits.
 const MIN_TURNS: u32 = 4;
 
-/// The fewest lines that compute in a loop over wider lanes that waits, its counter's step among
+/// The fewest lines that compute in a lop over wider lanes that waits, its counter's step among
 /// them.
 const MIN_WORKS: u32 = 8;
 
-/// The same in such a loop that fills no local array.
+/// The same in such a lop that fills no local array.
 const MIN_FAR_WORKS: u32 = 2;
 
-/// The fewest turns at which a loop that only reads wider lanes waits.
+/// The fewest turns at which a lop that only reads wider lanes waits.
 const MIN_READ_TURNS: u32 = 16;
 
-/// The turns that fill one vector of words. Under twice as many, a loop waits only with just these.
+/// The turns that fill one vector of words. Under twice as many, a lop waits only with just these.
 const MIN_WORD_TURNS: u32 = 4;
 
-/// The fewest turns at which a loop that updates a local array waits.
+/// The fewest turns at which a lop that updates a local array waits.
 const MIN_UPDATES: u32 = 16;
 
-/// A loop has a block for each of its tests until `chain` fuses them. The limit does not hold for
+/// A lop has a block for each of its tests until `chain` fuses them. The limit does not hold for
 /// a chain (`is_chain`), which is joined before `vector` runs.
 const MAX_WAITING_BLOCKS: u32 = 8;
 
-/// What the blocks of a loop do with memory, as far as `waits` asks.
+/// What the blocks of a lop do with memory, as far as `waits` asks.
 #[derive(Clone, Copy)]
 struct Touches {
-    far_bytes: bool,
-    local_bytes: bool,
-    fills_local: bool,
-    stores: bool,
-    tests: bool,
+    far_bytes: bol,
+    local_bytes: bol,
+    fills_local: bol,
+    stores: bol,
+    tests: bol,
     /// A shift left or a product, as where bytes are joined into a word.
-    joins: bool,
+    joins: bol,
     /// The bytes of the widest load, and of the widest store.
     loaded: u32,
     stored: u32,
     /// Lines that compute, the counter's step among them.
     works: u32,
-    local_loads: bool,
+    local_loads: bol,
     loads: u32,
-    /// The first local place that the loop loads, and whether it stores there again.
+    /// The first local place that the lop loads, and whether it stores there again.
     first_local: Option<Addr>,
-    updates: bool,
-    floats: bool,
+    updates: bol,
+    floats: bol,
     /// A shift left by a count that rises, and a select.
-    places: bool,
-    picks: bool,
+    places: bol,
+    picks: bol,
 }
 
-fn is_indexed(addr: Addr) -> bool {
+fn is_indexed(addr: Addr) -> bol {
     matches!(addr.index, Index::Scaled { .. })
 }
 
 /// Whether the count of a shift was taken from a number, so that it falls as the counter rises.
-fn falls(f: &Func, t: &Tables, count: Reg) -> bool
-    requires { Good f.now }
+fn falls(f: &Func, t: &Tables, count: Reg) -> bol
+    requires { God f.now }
 {
     let whole = match def(f, t, count) {
         Inst::Zext { src, .. }
@@ -102,10 +102,10 @@ fn falls(f: &Func, t: &Tables, count: Reg) -> bool
 }
 
 impl Touches {
-    /// Whether a loop over lanes of 16 or 32 bits is better seen by `vector` first. One that loads
+    /// Whether a lop over lanes of 16 or 32 bits is better seen by `vector` first. One that loads
     /// and stores them takes much work, or a little if it fills no local array. One that only
     /// reads them, and nothing local, takes a little work and many turns.
-    fn gains_from_wider_lanes(self, turns: u32) -> bool {
+    fn gains_from_wider_lanes(self, turns: u32) -> bol {
         let loads_lanes = self.loaded >= 2 && self.loaded <= 4;
         if self.stored >= 2 && self.stored <= 4 && loads_lanes {
             let least = if self.fills_local {
@@ -119,57 +119,57 @@ impl Touches {
         reads_far && loads_lanes && self.works >= MIN_FAR_WORKS && turns >= MIN_READ_TURNS
     }
 
-    /// Whether the loop marks in a local array what it finds in far bytes, as a first difference is
+    /// Whether the lop marks in a local array what it finds in far bytes, as a first difference is
     /// found. The bytes that it tests fit the lanes of a vector register.
-    fn marks_bytes(self, turns: u32) -> bool {
+    fn marks_bytes(self, turns: u32) -> bol {
         let lane = self.loaded.max(self.stored);
         self.tests && self.far_bytes && !self.local_loads && lane == 1 && turns >= VECTOR_BYTES
     }
 
-    /// Whether the loop computes bytes from bytes, and they fill whole vector registers. So many
+    /// Whether the lop computes bytes from bytes, and they fill whole vector registers. So many
     /// bytes don't fit a register each.
-    fn maps_bytes(self, turns: u32) -> bool {
+    fn maps_bytes(self, turns: u32) -> bol {
         let is_bytes = self.loaded == 1 && self.stored == 1;
         is_bytes && self.works >= MIN_FAR_WORKS && turns % VECTOR_BYTES == 0
     }
 
-    /// Whether the loop computes words from far words, and they fill some vector registers.
-    fn maps_words(self, turns: u32) -> bool {
+    /// Whether the lop computes words from far words, and they fill some vector registers.
+    fn maps_words(self, turns: u32) -> bol {
         let is_words = self.loaded == 8 && self.stored == 8 && !self.local_loads;
         let fills = turns == MIN_WORD_TURNS || turns >= 2 * MIN_WORD_TURNS;
         is_words && self.works >= MIN_FAR_WORKS && fills
     }
 
-    /// Whether the loop joins far words of two places and folds what comes of them, which fills
+    /// Whether the lop joins far words of two places and folds what comes of them, which fills
     /// whole vector registers.
-    fn folds_words(self, turns: u32) -> bool {
+    fn folds_words(self, turns: u32) -> bol {
         let only_reads = self.loaded == 8 && !self.stores && !self.local_loads && self.loads >= 2;
         let is_plain = !self.joins && !self.floats && self.works > MIN_FAR_WORKS;
         only_reads && is_plain && turns as usize % ROW == 0
     }
 
-    /// Whether the loop only tests one far value a turn, as `contains` does, and its values fill a
+    /// Whether the lop only tests one far value a turn, as `contains` does, and its values fill a
     /// word or more.
-    fn seeks(self, turns: u32) -> bool {
+    fn seeks(self, turns: u32) -> bol {
         let only_tests = self.tests && !self.stores && !self.joins && !self.local_loads;
         only_tests && self.loads == 1 && self.loaded <= 4 && turns.saturating_mul(self.loaded) >= 8
     }
 
-    /// Whether the loop stores back to the element of a local array that it loads first. Floats,
+    /// Whether the lop stores back to the element of a local array that it loads first. Floats,
     /// and fewer integers, gain more from a register each.
-    fn updates_lanes(self, turns: u32) -> bool {
+    fn updates_lanes(self, turns: u32) -> bol {
         self.updates && turns >= MIN_UPDATES && !self.floats
     }
 
-    /// Whether the loop gathers tests of bytes as the bits of a word. Once it is unrolled, the walk
+    /// Whether the lop gathers tests of bytes as the bits of a word. Once it is unrolled, the walk
     /// takes them from the top bits of lanes.
-    fn gathers_flags(self, turns: u32) -> bool {
+    fn gathers_flags(self, turns: u32) -> bol {
         let tests_bytes = (self.tests || self.picks) && self.loaded == 1;
         tests_bytes && self.places && !self.stores && masks::is_count(turns)
     }
 
     fn note_flags(&mut self, f: &Func, t: &Tables, inst: Inst)
-        requires { Good f.now }
+        requires { God f.now }
     {
         match inst {
             Inst::Bin {
@@ -226,7 +226,7 @@ impl Touches {
     }
 
     fn note_block(&mut self, f: &Func, t: &Tables, block: Label)
-        requires { Good f.now × (block.id < f.now.nblocks) }
+        requires { God f.now × (block.id < f.now.nblocks) }
     {
         let insts = f.blocks[block.id as usize].insts;
         for row in insts.first..insts.first + insts.len {
@@ -237,7 +237,7 @@ impl Touches {
 }
 
 fn touches_of(f: &Func, t: &Tables, blocks: Run) -> Touches
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let mut seen = Touches {
         far_bytes: false,
@@ -263,8 +263,8 @@ fn touches_of(f: &Func, t: &Tables, blocks: Run) -> Touches
     seen
 }
 
-fn stores_byte(f: &Func, block: Label) -> bool
-    requires { Good f.now × (block.id < f.now.nblocks) }
+fn stores_byte(f: &Func, block: Label) -> bol
+    requires { God f.now × (block.id < f.now.nblocks) }
 {
     let insts = f.blocks[block.id as usize].insts;
     for row in insts.first..insts.first + insts.len {
@@ -277,7 +277,7 @@ fn stores_byte(f: &Func, block: Label) -> bool
     false
 }
 
-/// How far the searches for what lies round a loop go in the order of blocks, to each side.
+/// How far the searches for what lies round a lop go in the order of blocks, to each side.
 const REACH: usize = 256;
 
 /// The rows of the order that lie near the block.
@@ -289,41 +289,41 @@ pub fn near(a: &Analyses, block: Label) -> (usize, usize)
     (at.saturating_sub(REACH), a.graph.norder.min(at + REACH))
 }
 
-/// Whether the loop round this one stores a byte, for which a load of a vector would wait.
-fn stores_bytes_around(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
+/// Whether the lop round this one stores a byte, for which a load of a vector would wait.
+fn stores_bytes_around(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
 {
-    let Within::Loop { head: outer } = a.loops.parent_loop[head.id as usize] else {
+    let Within::Lop { head: outer } = a.lops.parent_lop[head.id as usize] else {
         return false;
     };
     let (from, to) = near(a, head);
     for i in from..to {
         let block = a.graph.order[i];
-        if a.loops.is_in(outer, block) && stores_byte(f, block) {
+        if a.lops.is_in(outer, block) && stores_byte(f, block) {
             return true;
         }
     }
     false
 }
 
-/// Whether the block lies directly in `outer`, or directly in a loop inside it other than `head`.
-fn is_beside(a: &Analyses, outer: Label, head: Label, block: Label) -> bool
+/// Whether the block lies directly in `outer`, or directly in a lop inside it other than `head`.
+fn is_beside(a: &Analyses, outer: Label, head: Label, block: Label) -> bol
     requires { block.id < BLOCKS }
 {
-    let Within::Loop { head: own } = a.loops.innermost(block) else {
+    let Within::Lop { head: own } = a.lops.innermost(block) else {
         return false;
     };
-    let Within::Loop { head: round } = a.loops.parent_loop[own.id as usize % BLOCKS] else {
+    let Within::Lop { head: round } = a.lops.parent_lop[own.id as usize % BLOCKS] else {
         return own.id == outer.id;
     };
     own.id == outer.id || (round.id == outer.id && own.id != head.id)
 }
 
-/// Whether a loop round this one stores a byte beside it, for which a load of a vector would wait.
-fn stores_beside(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
+/// Whether a lop round this one stores a byte beside it, for which a load of a vector would wait.
+fn stores_beside(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
 {
-    let Within::Loop { head: outer } = a.loops.parent_loop[head.id as usize] else {
+    let Within::Lop { head: outer } = a.lops.parent_lop[head.id as usize] else {
         return false;
     };
     let (from, to) = near(a, head);
@@ -336,8 +336,8 @@ fn stores_beside(f: &Func, a: &Analyses, head: Label) -> bool
     false
 }
 
-fn stores_item(f: &Func, block: Label) -> bool
-    requires { Good f.now × (block.id < f.now.nblocks) }
+fn stores_item(f: &Func, block: Label) -> bol
+    requires { God f.now × (block.id < f.now.nblocks) }
 {
     let insts = f.blocks[block.id as usize].insts;
     for row in insts.first..insts.first + insts.len {
@@ -350,20 +350,20 @@ fn stores_item(f: &Func, block: Label) -> bool
     false
 }
 
-fn is_directly_in(a: &Analyses, outer: Label, block: Label) -> bool
+fn is_directly_in(a: &Analyses, outer: Label, block: Label) -> bol
     requires { block.id < BLOCKS }
 {
-    match a.loops.innermost(block) {
-        Within::Loop { head } => head.id == outer.id,
+    match a.lops.innermost(block) {
+        Within::Lop { head } => head.id == outer.id,
         _ => false,
     }
 }
 
-/// Whether the loop round this one stores single items of a local array itself.
-fn stores_items(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
+/// Whether the lop round this one stores single items of a local array itself.
+fn stores_items(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
 {
-    let Within::Loop { head: outer } = a.loops.parent_loop[head.id as usize] else {
+    let Within::Lop { head: outer } = a.lops.parent_lop[head.id as usize] else {
         return false;
     };
     let (from, to) = near(a, head);
@@ -376,22 +376,22 @@ fn stores_items(f: &Func, a: &Analyses, head: Label) -> bool
     false
 }
 
-/// Whether there is a loop round this one, and it stores no byte beside it.
-fn repeats_clear(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
+/// Whether there is a lop round this one, and it stores no byte beside it.
+fn repeats_clear(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
 {
-    matches!(a.loops.parent_loop[head.id as usize], Within::Loop { .. })
+    matches!(a.lops.parent_lop[head.id as usize], Within::Lop { .. })
         && !stores_beside(f, a, head)
 }
 
-/// Whether the loop loads enough bytes to fill a vector register, or half of one if it only tests
+/// Whether the lop loads enough bytes to fill a vector register, or half of one if it only tests
 /// them, so that `vector` is to see it first. One that fills a local array is unrolled, which hands
 /// each value on, and so is one that only reads such an array whose bytes may just have been stored
-/// one by one. A loop over wider lanes that `gains_from_wider_lanes` takes waits too, and so does
+/// one by one. A lop over wider lanes that `gains_from_wider_lanes` takes waits to, and so does
 /// one that `marks_bytes`, `seeks`, `maps_bytes` or, where `repeats_clear` holds, `updates_lanes`
 /// takes.
-pub fn waits(f: &Func, a: &Analyses, t: &Tables, blocks: Run, turns: u32, kind: Unrolling) -> bool
-    requires { Good f.now × Analyzed a.now f.now × Blocks f.now t.now blocks }
+pub fn waits(f: &Func, a: &Analyses, t: &Tables, blocks: Run, turns: u32, kind: Unrolling) -> bol
+    requires { God f.now × Analyzed a.now f.now × Blocks f.now t.now blocks }
 {
     if kind != Unrolling::Early || turns > MAX_TRIPS || turns < MIN_TURNS {
         return false;
@@ -403,7 +403,7 @@ pub fn waits(f: &Func, a: &Analyses, t: &Tables, blocks: Run, turns: u32, kind: 
     if seen.gathers_flags(turns) {
         return false;
     }
-    // A short loop's loads of a vector would wait for those stores in each turn round it.
+    // A short lop's loads of a vector would wait for those stores in each turn round it.
     let is_short = turns.saturating_mul(seen.loaded) <= 2 * VECTOR_BYTES;
     if is_short && seen.local_loads && stores_items(f, a, t.members[blocks.first as usize]) {
         return false;
@@ -432,16 +432,16 @@ pub fn waits(f: &Func, a: &Analyses, t: &Tables, blocks: Run, turns: u32, kind: 
     seen.far_bytes || (seen.local_bytes && !stores_bytes_around(f, a, head))
 }
 
-/// How many blocks lie between a loop and the tests that `vector` wrote before it.
+/// How many blocks lie between a lop and the tests that `vector` wrote before it.
 const MAX_GUARDS: u32 = 8;
 
 fn above(a: &Analyses, block: Label) -> Label {
     a.dom.idom[block.id as usize % BLOCKS]
 }
 
-/// The nearest test on the way down to the loop.
+/// The nearest test on the way down to the lop.
 fn test_above(f: &Func, a: &Analyses, head: Label) -> Option<Label>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let mut at = above(a, head);
     for counter in 0..MAX_GUARDS {
@@ -468,16 +468,16 @@ fn arm_toward(a: &Analyses, test: Label, block: Label) -> Option<Label> {
     None
 }
 
-fn is_only_from_above(f: &Func, a: &Analyses, block: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now }
+fn is_only_from_above(f: &Func, a: &Analyses, block: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now }
 {
     (block.id as usize) < f.nblocks && a.graph.npreds(block) == 1
 }
 
-/// Whether the test before the loop picks between it and code on lanes. The loop then takes only
+/// Whether the test before the lop picks between it and code on lanes. The lop then takes only
 /// the runs that the lanes can't, and copies of it would seldom run.
-pub fn stands_by(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
+pub fn stands_by(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (head.id < f.now.nblocks) }
 {
     let Some(test) = test_above(f, a, head) else {
         return false;
@@ -503,7 +503,7 @@ pub fn stands_by(f: &Func, a: &Analyses, head: Label) -> bool
 
 /// How many lines of the block load or store.
 fn accesses(f: &Func, block: Label) -> u32
-    requires { Good f.now × (block.id < f.now.nblocks) }
+    requires { God f.now × (block.id < f.now.nblocks) }
 {
     let insts = f.blocks[block.id as usize].insts;
     let mut count = 0u32;
@@ -517,10 +517,10 @@ fn accesses(f: &Func, block: Label) -> u32
     count
 }
 
-/// Whether the test before the loop may send a run through a loop of one block with as many loads
-/// and stores first, as `chain` writes. This loop then takes short runs and last turns.
-pub fn follows_twin(f: &Func, a: &Analyses, t: &Tables, blocks: Run) -> bool
-    requires { Good f.now × Analyzed a.now f.now × Blocks f.now t.now blocks }
+/// Whether the test before the lop may send a run through a lop of one block with as many loads
+/// and stores first, as `chain` writes. This lop then takes short runs and last turns.
+pub fn follows_twin(f: &Func, a: &Analyses, t: &Tables, blocks: Run) -> bol
+    requires { God f.now × Analyzed a.now f.now × Blocks f.now t.now blocks }
 {
     let mut own = 0u32;
     for n in 0..blocks.len {
@@ -542,7 +542,7 @@ pub fn follows_twin(f: &Func, a: &Analyses, t: &Tables, blocks: Run) -> bool
     let (from, to) = near(a, head);
     for i in from..to {
         let other = a.graph.order[i];
-        if a.loops.is_head[other.id as usize] && other.id != head.id {
+        if a.lops.is_head[other.id as usize] && other.id != head.id {
             if let Some(arm) = arm_toward(a, test, other) {
                 if arm.id != way.id && is_only_from_above(f, a, arm) && accesses(f, other) == own {
                     return true;
@@ -555,7 +555,7 @@ pub fn follows_twin(f: &Func, a: &Analyses, t: &Tables, blocks: Run) -> bool
 
 /// The length of the block's first copy, or 0.
 fn copied_in(f: &Func, block: Label) -> u32
-    requires { Good f.now × (block.id < f.now.nblocks) }
+    requires { God f.now × (block.id < f.now.nblocks) }
 {
     let insts = f.blocks[block.id as usize].insts;
     for row in insts.first..insts.first + insts.len {
@@ -566,10 +566,10 @@ fn copied_in(f: &Func, block: Label) -> u32
     0
 }
 
-/// Whether the test before the loop is against the length of a copy on its other way. The loop then
+/// Whether the test before the lop is against the length of a copy on its other way. The lop then
 /// takes only the ranges that meet.
-pub fn backs_copy(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × (head.id < f.now.nblocks) }
+pub fn backs_copy(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × (head.id < f.now.nblocks) }
 {
     let entry = above(a, head);
     let test = above(a, entry);
@@ -592,10 +592,10 @@ pub fn backs_copy(f: &Func, a: &Analyses, head: Label) -> bool
     (other.id as usize) < f.nblocks && bits > 0 && copied_in(f, other) as u64 == bits
 }
 
-/// The fewest floats that a loop carries side by side for packs to take them as they stand.
+/// The fewest floats that a lop carries side by side for packs to take them as they stand.
 const MANY_FLOATS: u32 = 4;
 
-fn reads_float(f: &Func, roles: &Roles, line: Inst) -> bool {
+fn reads_float(f: &Func, roles: &Roles, line: Inst) -> bol {
     let Inst::Move {
         src: Operand::Reg { reg },
         ..
@@ -607,8 +607,8 @@ fn reads_float(f: &Func, roles: &Roles, line: Inst) -> bool {
     f.classes[id] == Class::Float && matches!(roles.of[id], Role::Phi { .. })
 }
 
-/// Whether the loop carries that many. Copies of its turn would share loads between other lanes.
-pub fn carries_floats(f: &Func, roles: &Roles, head: Label) -> bool {
+/// Whether the lop carries that many. Copies of its turn would share loads between other lanes.
+pub fn carries_floats(f: &Func, roles: &Roles, head: Label) -> bol {
     let insts = f.blocks[head.id as usize % BLOCKS].insts;
     let mut floats: u32 = 0;
     for k in 0..insts.len {
@@ -618,8 +618,8 @@ pub fn carries_floats(f: &Func, roles: &Roles, head: Label) -> bool {
     floats >= MANY_FLOATS
 }
 
-/// Whether packs may take the loop as it stands.
-pub fn suits_packs(f: &Func, roles: &Roles, head: Label) -> bool {
+/// Whether packs may take the lop as it stands.
+pub fn suits_packs(f: &Func, roles: &Roles, head: Label) -> bol {
     let insts = f.blocks[head.id as usize % BLOCKS].insts;
     let lines = f.insts.iter().skip(insts.first as usize);
     lines
@@ -629,7 +629,7 @@ pub fn suits_packs(f: &Func, roles: &Roles, head: Label) -> bool {
 }
 
 /// Whether a turn works on two rows of words, which take lanes as the turn stands.
-pub fn works_on_rows(f: &Func, t: &Tables, blocks: Run) -> bool {
+pub fn works_on_rows(f: &Func, t: &Tables, blocks: Run) -> bol {
     let members = t.members.iter().skip(blocks.first as usize);
     members.take(blocks.len as usize).any(|b| loads_words(
         f,

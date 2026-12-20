@@ -25,7 +25,7 @@ from X86User.Abi.Elf use Elf, File-bytes, File-get, File-uint, ProgramHeader
 from X86User.Abi.Limits use taskSize
 from native.List use get_or, length
 from native.Nat use add-zero
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap₂, refl, ◌∙◌, ◌≡◌
 
@@ -207,13 +207,13 @@ mod _ {bytes : List ℕ} (bounds : Bounds) (entry : ℕ) (sections : Sections)
         (simp first (
           grind_qf only (in_order.are_pages, in_order.increase, in_order.fits, has_entry, in_file)))
 
-  has_room : Elf.fitsWith (parsed bounds entry) 0 ≡ true
+  has_rom : Elf.fitsWith (parsed bounds entry) 0 ≡ true
   unfolding Elf.fitsWith Elf.needs taskSize Elf.totalSize Elf.stop Elf.start Elf.Segment-pageEnd
       Elf.Segment-pageStart
-  has_room = grind_qf only (in_order.increase, in_order.fits, has_alignment bounds entry in_order)
+  has_rom = grind_qf only (in_order.increase, in_order.fits, has_alignment bounds entry in_order)
 
   pub parse-headers : Elf.parse (file_of bytes) ≡ some (parsed bounds entry)
   unfolding Elf.parse Elf.isElf Elf.Kind-parse
   parse-headers = rw (Nat.ble_of_le 64 (length bytes) omega,
       File-uint-at (HasAt-slice has 0 6 omega), File-uint-at (HasAt-slice has 18 2 omega),
-      File-uint-at (HasAt-slice has 16 2 omega), read_segments, accept_segments, has_room)
+      File-uint-at (HasAt-slice has 16 2 omega), read_segments, accept_segments, has_rom)

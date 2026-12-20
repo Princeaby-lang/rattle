@@ -18,7 +18,7 @@ from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Operations use Call, Op
 from RattleFunction.Function use BothMoved, CallsThen, IsExit
 from RattleFunction.Simulation use State
-from RattleLanguage.Syntax use Arms, Body, Operand, Statement, Ty, loop
+from RattleLanguage.Syntax use Arms, Body, Operand, Statement, Ty, lop
 from RattleLanguage.Value use BlockId, Value
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Memory
@@ -27,16 +27,16 @@ from RattleMini.Commands use jump_over
 from RattleMini.Control use run_arms, run_body, run_statement
 from RattleMini.Numbers use Number
 from RattleMini.Statements.Calls use return_code
-from RattleMiniProof.Control.Claims use IsAt, body_tree, statement_tree
-from RattleMiniProof.Control.Inside use Inside, ending
-from RattleMiniProof.Control.Returned use HasReturned
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use Activation, At, Heap, Ready, Scope, world_at
+from RattleMiniProf.Control.Claims use IsAt, body_tree, statement_tree
+from RattleMiniProf.Control.Inside use Inside, ending
+from RattleMiniProf.Control.Returned use HasReturned
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use Activation, At, Heap, Ready, Scope, world_at
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use again
+from RattleTrees.Profs.Tree use again
 from RattleTrees.Tree use Tree, pure, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -64,7 +64,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         run_body this.host.places this.context this.plan this.site.result_type body here.scope.top
           here.exits
 
-    abbrev pub arms_code : Arms → Bool → Number → (position : ℕ) → Code
+    abbrev pub arms_code : Arms → Bol → Number → (position : ℕ) → Code
     arms_code arms is_long bits =
         run_arms this.host.places this.context this.plan this.site.result_type arms is_long bits
           here.scope.top here.exits
@@ -128,7 +128,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         → Continuation here position rest
         → Continuation (with_exit position here) position λ flow. pure (after_block flow) >>= rest
     turn_ends : (here : Position) (body : Body) (from position : ℕ) (rest : Flow → Computation)
-        → Spans here (statement_code here (loop body) position) from position
+        → Spans here (statement_code here (lop body) position) from position
         → Continuation here position rest
         → Continuation
             (with_exit (position + jump_size) here)
@@ -141,8 +141,8 @@ mod _ {linked : Linked} (this : Activation linked) where
         → Continuation (record here { scope = it.inner }) position (ending this it rest)
 
   pub data Invariant : State (the_processor (runner_of this.host)) → Type 0 where
-    at_loop : (here : Position) (body : Body) (from position : ℕ) (rest : Flow → Computation)
-        → Spans here (statement_code here (loop body) position) from position
+    at_lop : (here : Position) (body : Body) (from position : ℕ) (rest : Flow → Computation)
+        → Spans here (statement_code here (lop body) position) from position
         → Continuation here position rest
         → (locals : Locals) (h : Heap) (s : Core) (registers : this.host.chip.Registers)
           (steps instructions : ℕ)
@@ -150,7 +150,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         → Ready this here.scope locals h.memory s
         → Invariant (
             state_of
-              (world_at this here.scope.frames (statement_tree this (loop body) locals >>= rest) h)
+              (world_at this here.scope.frames (statement_tree this (lop body) locals >>= rest) h)
               registers s.bytes steps instructions)
     after_a_call :
         (here : Position) (to position : ℕ) (rest : Flow → Computation)

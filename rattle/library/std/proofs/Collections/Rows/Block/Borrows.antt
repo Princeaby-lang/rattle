@@ -5,13 +5,13 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Borrows {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms
-from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use AreSlots, Slot, empty_in, slot_room
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms
+from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use AreSlots, Slot, empty_in, slot_rom
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use parts_array
 from Rattle.core.specs.Sequences.Slice use borrowed_values_at, tracked_values_at
 from Rattle.core.specs.Unsafe.Memory use element, size_of
-from Rattle.std.crate.proofs.Collections.Deque.Lists use at_dropped
-from Rattle.std.crate.proofs.Collections.Rows.Block.Layout {𝓁} use IsTail
+from Rattle.std.crate.profs.Collections.Deque.Lists use at_dropped
+from Rattle.std.crate.profs.Collections.Rows.Block.Layout {𝓁} use IsTail
 from Rattle.std.specs.Collections.Nodes.Rows.Block use decode, key_slots, start_in, value_slots
 from Rattle.std.specs.Collections.Nodes.Rows use IsSized, Restarts
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
@@ -39,10 +39,10 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasLayout, pointer_of
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc, assoc', itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc, assoc', itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Mutable {𝓁} use
@@ -100,10 +100,10 @@ restarted _ _ _ m _ _ to _ is_start is_even inside stays is =
         restarts _ (start_in m) to, restarts _ (start_in m) to)
 
 pub emptied : ⦃R : Resources⦄ ⦃S : Setting⦄ {T : Name} → AreSlots T → (p : Pointer) (count : ℕ)
-    → rooms (Slot T) p count ⊢ places (Slot T) p (repeat count nil)
+    → roms (Slot T) p count ⊢ places (Slot T) p (repeat count nil)
 emptied _ _ zero = itself
 emptied {T = T} slots p (suc count) =
-    mono (slot_room slots p ⨾ empty_in slots p) (emptied slots (offset_by p (size_of (Slot T))) count)
+    mono (slot_rom slots p ⨾ empty_in slots p) (emptied slots (offset_by p (size_of (Slot T))) count)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ where
   pub opening : {κ : Lifetime} (τ : Token) (T : Name) (m : Model) (v : Value) → τ.lifetime ⊑ κ
@@ -128,9 +128,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ where
     update [] [ "name" ] (ghost emp (new_tracker_after γ y))
     z ← obtain "name" itself
     have [ "name" ] [ "mine", "theirs" ] itself
-    have [ "part", "theirs" ] [ "part" ] (choosing _ y itself ⨾ same (mean (freferent U z.0 r)))
+    have [ "part", "theirs" ] [ "part" ] (chosing _ y itself ⨾ same (mean (freferent U z.0 r)))
     update [ "lending", "part" ] [ "lending", "borrow" ] (lend_part _ _ _ _ _ _ _ (freferent U z.0 r))
-    finish [ "lending", "mine", "borrow" ] (choosing _ z (mono itself (mut_in κ U (mut z.0 y) (ptr r))))
+    finish [ "lending", "mine", "borrow" ] (chosing _ z (mono itself (mut_in κ U (mut z.0 y) (ptr r))))
 
   -- As `mut_onto_two`, where something else stays behind.
   pub lend_both :
@@ -167,10 +167,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ where
             b ← obtain "b" itself
             have [ "a", "b" ] [ "both", "last" ] (interchange _ _ _ _)
             have [ "both", "rest" ] [ "whole" ] (assoc _ _ _ ⨾ rebuild a b)
-            exact [ "whole", "link", "last" ] (choosing _ (F a b) (mono itself (follow_two γ δ.0 ε.0 combine a b)))))
+            exact [ "whole", "link", "last" ] (chosing _ (F a b) (mono itself (follow_two γ δ.0 ε.0 combine a b)))))
     have [ "link" ] [ "link" ]
         (follows_ends γ [ δ.0, ε.0 ] combine λ _ _ agree i. F (agree δ.0 δ.1 i) (agree ε.0 ε.1 i))
-    finish [ "a", "b", "link", "alive" ] (choosing _ (δ.0, ε.0) itself)
+    finish [ "a", "b", "link", "alive" ] (chosing _ (δ.0, ε.0) itself)
 
   mod _ ⦃slices : HasSlices⦄ {T : Name} {column p : Pointer} {ms : List Model} {start count : ℕ}
       (it : IsTail T column ms start p count)
@@ -218,7 +218,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ where
               from [ "array", "name" ]
               facts ← learn [ "array" ] (array_facts (Slot T) _ m p)
               exact [ "array", "name" ] (
-                  choosing _ (unlisted m, facts.0.1)
+                  chosing _ (unlisted m, facts.0.1)
                     (mono (array_places (Slot T) _ m p) (along (tracks γ) (sym facts.0.0)))))
-            (for_each λ z. choosing _ (listed z.0) (mono (places_array (Slot T) z.0 is_array z.1) itself)))
+            (for_each λ z. chosing _ (listed z.0) (mono (places_array (Slot T) z.0 is_array z.1) itself)))
       finish [ "mine", "borrow", "alive" ] (assoc' _ _ _)

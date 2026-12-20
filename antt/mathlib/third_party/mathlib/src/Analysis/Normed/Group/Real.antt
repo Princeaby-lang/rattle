@@ -62,7 +62,7 @@ pub mod Real where
   pub from mathlib.Topology.MetricSpace.Basic.Real use metric_space
 pub mod Tendsto where
   pub from mathlib.Order.Filter.AtTopBot.Group.Tendsto use abs-at_top-at_top
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use norm
 
 pub mod NnReal where
@@ -116,18 +116,18 @@ pub from EnnReal use enormed_add_comm_monoid as EnnReal-enormed_add_comm_monoid
 pub mod Real where
   -- The norm, under a name that unfolds only where `norm` does.
   unfoldable abbrev pub abs_norm : ℝ → ℝ
-  unfolding Root.norm
+  unfolding Rot.norm
   abs_norm r = ∣ r ∣
 
   instance abbrev pub norm : Norm ℝ
   norm = record { norm = λ r. abs_norm r }
 
   pub norm-eq-abs : (r : ℝ) → ‖ r ‖ ≡ ∣ r ∣
-  unfolding Root.norm
+  unfolding Rot.norm
   norm-eq-abs r = refl
 
   pub normed_add_comm_group-dist-eq : (x x' : ℝ) → dist x x' ≐ ‖ - x + x' ‖
-  unfolding dist Root.norm
+  unfolding dist Rot.norm
   normed_add_comm_group-dist-eq x x' = rw (← abs-neg, neg-sub x x', add_comm (- x) x') in_refl
 
   instance abbrev pub normed_add_comm_group : NormedAddCommGroup ℝ
@@ -139,19 +139,19 @@ pub mod Real where
   }
 
   pub norm_of_nonneg : {r : ℝ} (hr : 𝟘 ≤ r) → ‖ r ‖ ≡ r
-  unfolding Root.norm
+  unfolding Rot.norm
   norm_of_nonneg hr = simp abs_of_nonneg
 
   pub norm_of_nonpos : {r : ℝ} (hr : r ≤ 𝟘) → ‖ r ‖ ≡ - r
-  unfolding Root.norm
+  unfolding Rot.norm
   norm_of_nonpos hr = simp abs_of_nonpos
 
   pub le-norm_self : (r : ℝ) → r ≤ ‖ r ‖
-  unfolding Root.norm
+  unfolding Rot.norm
   le-norm_self r = le-abs_self _
 
   pub norm-nat_cast : (n : ℕ) → ‖ ℕ↑ {R = ℝ} n ‖ ≡ ℕ↑ n
-  unfolding Root.norm
+  unfolding Rot.norm
   norm-nat_cast n = search (Nat.cast_nonneg, abs_of_nonneg)
 
   pub nnnorm-nat_cast : (n : ℕ) → ‖ ℕ↑ {R = ℝ} n ‖₊ ≡ ℕ↑ n
@@ -169,7 +169,7 @@ pub mod Real where
     nnnorm-of_nat = nnnorm-nat_cast _
 
   pub norm-two : ‖ ℝ# 2 ‖ ≡ # 2
-  unfolding Root.norm
+  unfolding Rot.norm
   norm-two = abs_of_pos (zero-lt-two ⦃h = NeZero.char_zero_one⦄)
 
   pub nnnorm-two : ‖ ℝ# 2 ‖₊ ≡ # 2
@@ -179,11 +179,11 @@ pub mod Real where
   norm-nnrat_cast q = search (norm_of_nonneg, NnRat.cast_nonneg)
 
   pub nnnorm-nnrat_cast : (q : ℚ≥0) → ‖ ℚ≥0↑ {R = ℝ} q ‖₊ ≡ ℚ≥0↑ q
-  unfolding NnReal.mk NnReal.to_real nnnorm Root.norm
+  unfolding NnReal.mk NnReal.to_real nnnorm Rot.norm
   nnnorm-nnrat_cast q = NnReal.eq (norm-nnrat_cast q)
 
   pub nnnorm_of_nonneg : {r : ℝ} (hr : 𝟘 ≤ r) → ‖ r ‖₊ ≡ NnReal.mk r hr
-  unfolding NnReal.mk NnReal.to_real nnnorm Root.norm
+  unfolding NnReal.mk NnReal.to_real nnnorm Rot.norm
   nnnorm_of_nonneg hr = NnReal.eq (norm_of_nonneg hr)
 
   pub enorm_of_nonneg : {r : ℝ} (hr : 𝟘 ≤ r) → ‖ r ‖ₑ ≡ EnnReal.of_real r
@@ -194,11 +194,11 @@ pub mod Real where
   enorm-of_real_of_nonneg ha = rw (enorm_of_nonneg ha)
 
   pub nnnorm-abs : (r : ℝ) → ‖ ∣ r ∣ ‖₊ ≡ ‖ r ‖₊
-  unfolding Root.norm
+  unfolding Rot.norm
   nnnorm-abs r = NnReal.eq (coe-nnnorm (∣ r ∣) ∙ norm_of_nonneg (abs_nonneg r) ∙ sym (coe-nnnorm r))
 
   pub enorm-abs : (r : ℝ) → ‖ ∣ r ∣ ‖ₑ ≡ ‖ r ‖ₑ
-  unfolding enorm nnnorm Root.norm
+  unfolding enorm nnnorm Rot.norm
   enorm-abs r = simp nnnorm-abs
 
   pub enorm-eq-of_real : {r : ℝ} (hr : 𝟘 ≤ r) → ‖ r ‖ₑ ≡ EnnReal.of_real r
@@ -211,7 +211,7 @@ pub mod Real where
   enorm-eq-of_real-abs r = rw (← enorm-eq-of_real (abs_nonneg r), enorm-abs r)
 
   pub to_nn_real-eq-nnnorm_of_nonneg : {r : ℝ} (hr : 𝟘 ≤ r) → to_nn_real r ≡ ‖ r ‖₊
-  unfolding nnnorm Root.norm
+  unfolding nnnorm Rot.norm
   to_nn_real-eq-nnnorm_of_nonneg {r} hr =
       rw (to_nn_real_of_nonneg hr)
         (h ‖ r ‖ (sym (norm-eq-abs r ∙ abs_of_nonneg hr)) (norm_nonneg r))

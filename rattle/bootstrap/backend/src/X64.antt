@@ -18,17 +18,17 @@ from RattleMini.Code use
 from RattleMini.Frames use image_depth, temporary_bytes
 from RattleMini.Item use Item, Places
 from RattleMini.Words use
-    Binary, Half, Unary, Word, above, add, address_of, and, below, binary, choose, compare_bytes,
+    Binary, Half, Unary, Word, above, add, address_of, and, below, binary, chose, compare_bytes,
     count_ones, divide, high, is_below, is_equal, is_less, leading_zeros, load, long_quotient,
     long_remainder, low, multiply, multiply_high, number, or, remainder, shift_left, shift_right,
     shift_right_signed, sign_extend_from, subtract, thread_pointer, trailing_zeros, unary, xor,
     zero_extend
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 
-abbrev pub is_working : Register → Bool
+abbrev pub is_working : Register → Bol
 is_working Rax = true
 is_working Rcx = true
 is_working Rdx = true
@@ -137,7 +137,7 @@ fails_if is_below = some AboveOrEqual
 fails_if is_less = some GreaterOrEqual
 fails_if _ = none
 
--- ---- Loops
+-- ---- Lops
 
 -- Runs the body until the register is zero. The code before the test can't change it.
 unfoldable pub until_zero : Register → (body : Code) → Code
@@ -214,11 +214,11 @@ comparison =
 -- ---- Words
 
 -- It can be computed in one register.
-unfoldable pub is_chain : Word → Bool
+unfoldable pub is_chain : Word → Bol
 is_chain (load _ address) = is_chain address
 is_chain (unary _ a) = is_chain a
 is_chain (binary op a b) = is_some (direct op b) && is_chain a
-is_chain (choose _ _ _) = false
+is_chain (chose _ _ _) = false
 is_chain (long_quotient _ _ _ _ _) = false
 is_chain (long_remainder _ _ _ _ _) = false
 is_chain (compare_bytes _ _ _) = false
@@ -228,7 +228,7 @@ abbrev pub Target : Type 0
 Target = Register → (depth : ℕ) → Code
 
 -- Puts the first in `rax`, and the second in `rcx`.
-unfoldable pub operands : (first second : Target) (second_is_chain : Bool) (depth : ℕ) → Code
+unfoldable pub operands : (first second : Target) (second_is_chain : Bol) (depth : ℕ) → Code
 operands first second true depth = first Rax depth ++ second Rcx depth
 operands first second false depth =
     (second Rax depth ++ spill depth) ++ first Rax (depth + 1) ++ reload Rcx depth
@@ -283,7 +283,7 @@ mod _ (places : Places) where
       | some code ↦ into a r depth ++ code r
       | none ↦ operands (into a) (into b) (is_chain b) depth ++ on_registers op
     ]
-    into (choose test a b) _ depth =
+    into (chose test a b) _ depth =
         let first = into a Rax depth in
         let second = into b Rax depth in
         skipping (compared test depth) (into test) depth (size_of first + jump_size)

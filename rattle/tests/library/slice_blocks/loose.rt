@@ -12,7 +12,7 @@ const LENGTHS: [usize; 12] = [95, 96, 127, 128, 129, 143, 144, 191, 255, 256, 25
 /// Changes each element in turn, at each of a few alignments, and counts the wrong answers.
 fn sweep<T: PartialEq + Copy>(name: &str, common: T, other: T) {
     let (mut checks, mut wrong) = (0u32, 0u32);
-    let mut expect = |holds: bool| {
+    let mut expect = |holds: bol| {
         checks += 1;
         wrong += !holds as u32;
     };
@@ -50,7 +50,7 @@ thread_local! {
 struct Counted<T>(T);
 
 impl<T: PartialEq> PartialEq for Counted<T> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         CALLS.with(|calls| calls.set(calls.get() + 1));
         self.0 == other.0
     }
@@ -60,13 +60,13 @@ impl<T: PartialEq> PartialEq for Counted<T> {
 struct Byte(u8);
 
 impl PartialEq for Byte {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         CALLS.with(|calls| calls.set(calls.get() + 1));
         self.0 == other.0
     }
 }
 
-fn calls(work: impl FnOnce() -> bool) -> (bool, u32) {
+fn calls(work: impl FnOnce() -> bol) -> (bol, u32) {
     CALLS.with(|calls| calls.set(0));
     let answer = work();
     (answer, CALLS.with(|calls| calls.get()))
@@ -90,7 +90,7 @@ fn count_calls<T: PartialEq + Copy>(name: &str, common: T, other: T) {
 fn main() {
     sweep("u8", 0u8, 0x80);
     sweep("i8", -1i8, 0x7f);
-    sweep("bool", false, true);
+    sweep("bol", false, true);
     sweep("u16", 0x0100u16, 0x0001);
     sweep("i16", i16::MIN, 0);
     sweep("u32", 7u32, 7 | 1 << 31);

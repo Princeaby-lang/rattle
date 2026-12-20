@@ -12,7 +12,7 @@ from RattleReference.Elaboration.Places use Place, is_owned, type_at
 from RattleReference.Encoding.Constants use bits_of
 from RattleReference.Names.Items use held_fuel, is_visible
 from RattleReference.Prelude use
-    Bool, List, Option, [], all, any, count_from, distinct, false, filter_map, flat_map, for_each,
+    Bol, List, Option, [], all, any, count_from, distinct, false, filter_map, flat_map, for_each,
     get, get_or, in_declared_order, is_empty, is_some, last_or, length, lift, map, max, no_fuel,
     none, not, numbered, only_if, pure, repeat, require, skip, some, suc, true, try_filter, try_map,
     when, zero, zip, ℕ, if◌then◌else◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌<◌, ◌==◌, ◌>>=◌, ◌^◌, ◌∷◌,
@@ -27,7 +27,7 @@ from RattleReference.Typing.Tree use
 abbrev anything : Pattern
 anything = wild unit
 
-abbrev is_wild : Pattern → Bool
+abbrev is_wild : Pattern → Bol
 is_wild = elim [ wild _ ↦ true | _ ↦ false ]
 
 abbrev alternatives : Tree pat → List Pattern
@@ -36,7 +36,7 @@ alternatives (either _ left right) = alternatives left ++ alternatives right
 alternatives other = [ other ]
 
 -- As far as the fields that can be seen from here show.
-abbrev has_no_value : (fuel : ℕ) → Ty → Build Bool
+abbrev has_no_value : (fuel : ℕ) → Ty → Build Bol
 has_no_value zero _ = no_fuel
 has_no_value (suc fuel) (array_ty σ (leaf (of_number count))) = do
   pure (0 < count && (← has_no_value fuel σ))
@@ -94,7 +94,7 @@ length_case element column count =
 -- Each length that a pattern asks for, after one that stands for all greater lengths.
 abbrev lengths_in : (column : List Pattern) → List ℕ
 lengths_in column =
-    let sizes : List (ℕ × Bool) =
+    let sizes : List (ℕ × Bol) =
       filter_map
         (elim [
           | elements _ front rest back ↦
@@ -116,7 +116,7 @@ cases_of τ column =
       λ types asks. pure [ record { parts = types; asks = map asks column } ] in
     let behind : Pattern → Option (List Pattern) = elim [ pointee _ it ↦ some [ it ] | _ ↦ none ] in
     if all is_wild column then only [] (λ _. none) else elim (head τ) [
-      | of_scalar Mir.bool ↦ number_cases 2 0 column
+      | of_scalar Mir.bol ↦ number_cases 2 0 column
       | of_scalar (Mir.int it) ↦
           number_cases (2 ^ width it) (if is_signed it then 2 ^ (width it - 1) else 0) column
       | of_scalar _ ↦ only [] λ _. none
@@ -132,13 +132,13 @@ cases_of τ column =
     ]
 
 -- A type with no value needs no pattern, unless it is behind a pointer.
-abbrev covers : (fuel : ℕ) (columns : List (Ty × Bool)) (rows : List (List Pattern)) → Steps
+abbrev covers : (fuel : ℕ) (columns : List (Ty × Bol)) (rows : List (List Pattern)) → Steps
 covers zero _ _ = no_fuel
 covers _ [] rows = require (not (is_empty rows)) "a pattern misses some values"
 covers (suc fuel) ((τ, owned) ∷ others) rows = do
   let split : List (Pattern × List Pattern) =
       flat_map (λ row. map (λ it. (it, skip 1 row)) (alternatives (get_or row 0 anything))) rows
-  let parts_owned : Bool = elim (head τ) [ of_reference _ ↦ false | _ ↦ owned ]
+  let parts_owned : Bol = elim (head τ) [ of_reference _ ↦ false | _ ↦ owned ]
   when (not (owned && (← has_no_value (held_fuel (← all_items)) τ))) do
     for_each (← cases_of τ (map (λ it. it.0) split)) λ kind.
         let remaining : List (List Pattern) =

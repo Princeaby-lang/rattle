@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Function pointers and `dyn`. Where a header doesn't choose their contracts, a pointer promises nothing
+//! Function pointers and `dyn`. Where a header doesn't chose their contracts, a pointer promises nothing
 //! and a `dyn` has its traits' default members.
 
 pub mod groups;
 mod hiding;
 
 use crate::Error;
-use crate::terms::{boolean, call, lambdas, list, variable, word};
+use crate::terms::{bolean, call, lambdas, list, variable, word};
 use crate::values::related::{related_in_dyn, related_in_pointer};
 use crate::values::{Arguments, Node, Region, Value, Values};
 use crate::writing::{After, Draft, Wanted, description, draft, draft_list};
@@ -29,14 +29,14 @@ enum Subject {
     /// In a call through the table.
     Receiver,
     /// Once the `dyn` is opened.
-    Hidden { witness: usize, is_seen: bool },
+    Hidden { witness: usize, is_seen: bol },
     /// The variable `PART_TYPE`, which is one of the other types of such a bound.
-    Part { is_seen: bool },
+    Part { is_seen: bol },
 }
 
 /// Whether a header has a `dyn` whose trait could name the members of a bound on a parameter or an
 /// associated type. It would see the defaults, and not the members of the type that the `dyn` gives.
-pub fn hides_family_members(item: ItemRef<'_>, plain_traits: &BTreeSet<ItemId>) -> bool {
+pub fn hides_family_members(item: ItemRef<'_>, plain_traits: &BTreeSet<ItemId>) -> bol {
     for ty in item.types() {
         if ty.head() != Head::Dyn {
             continue;
@@ -54,7 +54,7 @@ pub fn hides_family_members(item: ItemRef<'_>, plain_traits: &BTreeSet<ItemId>) 
 }
 
 /// Whether it or a supertrait bounds a type other than `Self`. Markers don't count, since they have no members.
-fn has_bounded_type(of: TraitRef<'_>) -> bool {
+fn has_bounded_type(of: TraitRef<'_>) -> bol {
     let (mut walk, mut seen) = (Preorder::new(of), Vec::new());
     while let Some(declared) = walk.next() {
         if seen.contains(&declared.id()) {
@@ -79,7 +79,7 @@ fn has_bounded_type(of: TraitRef<'_>) -> bool {
     false
 }
 
-fn has_bounded_family(declared: TraitRef<'_>) -> bool {
+fn has_bounded_family(declared: TraitRef<'_>) -> bol {
     for part in &declared.parts() {
         let PartRef::Family(family) = part else {
             continue;
@@ -174,8 +174,8 @@ impl<'a> Values<'a> {
             traits.push(draft(self.draft_listed(&bound, members, Subject::Receiver)));
         }
         let marked = call(word("dyn"), arguments.describe_regions())
-            .apply(boolean(is_send))
-            .apply(boolean(is_sync));
+            .apply(bolean(is_send))
+            .apply(bolean(is_sync));
         let whole = draft(marked)
             .apply(its_drop)
             .apply(draft_list(traits))
@@ -362,7 +362,7 @@ impl<'a> Values<'a> {
                 (None, Subject::Receiver) if of.item().lang() == Some(LangItem::Future) => draft(
                     word("part_self"),
                 ).apply(description(value))
-                    .apply(boolean(false))
+                    .apply(bolean(false))
                     .apply(variable("this-tag")),
                 (None, Subject::Receiver) => {
                     arguments.values.push(value.clone());
@@ -381,10 +381,10 @@ impl<'a> Values<'a> {
         let witness = self.defaulted_in_dyn(of, &subject, &arguments, &types)?;
         let own = match stand_in {
             Subject::Receiver => word("dyn_self"),
-            Subject::Hidden { is_seen, .. } => word("hidden_self").apply(boolean(is_seen)),
+            Subject::Hidden { is_seen, .. } => word("hidden_self").apply(bolean(is_seen)),
             Subject::Part { is_seen } => word("part_self")
                 .apply(variable(PART_TYPE))
-                .apply(boolean(is_seen)),
+                .apply(bolean(is_seen)),
         };
         let mut body = draft(own.apply(variable("this-tag"))).let_in(
             "this-dyn-type",
@@ -431,13 +431,13 @@ impl<'a> Values<'a> {
     }
 }
 
-fn left_open(witness: usize, index: u32, is_seen: bool) -> Term {
+fn left_open(witness: usize, index: u32, is_seen: bol) -> Term {
     call(
         word("left_open"),
         vec![
             Term::Number(witness as u64),
             Term::Number(index as u64),
-            boolean(is_seen)
+            bolean(is_seen)
         ],
     )
 }

@@ -6,7 +6,7 @@
 use crate::Unsupported;
 use crate::builder::Builder;
 use crate::callees::bounds::Need;
-use crate::callees::families::PartOfRoot;
+use crate::callees::families::PartOfRot;
 use crate::items::Callable;
 use crate::terms::expr::{Expr, count};
 use crate::terms::forms::Form;
@@ -29,7 +29,7 @@ struct Part<'a> {
 enum Waiting<'a> {
     /// With those that its impl names in it.
     Passed(Part<'a>, Vec<Part<'a>>),
-    OfRoot(PartOfRoot<'a>),
+    OfRot(PartOfRot<'a>),
 }
 
 /// A `Need::Part`, and the logic's `PartIs` for it.
@@ -56,19 +56,19 @@ impl<'a> Builder<'a> {
         premises: Expr<'a>,
         given: &[Assumed<'a>],
     ) -> Result<Expr<'a>, Unsupported> {
-        let root = Part {
+        let rot = Part {
             witness: witness.clone(),
             index,
             trail: Vec::new(),
         };
-        let (mut fold, mut visit) = (Fold::new(), Visit::Enter(root));
-        loop {
+        let (mut fold, mut visit) = (Fold::new(), Visit::Enter(rot));
+        lop {
             visit = match visit {
                 Visit::Enter(part) => self.begin_part(&mut fold, part, premises, given)?,
                 Visit::Leave(waiting, shown) => fold.value(self.end_part(
                     &waiting, &shown, premises,
                 )?),
-                Visit::Done(proof) => return Ok(proof),
+                Visit::Done(prof) => return Ok(prof),
             };
         }
     }
@@ -100,7 +100,7 @@ impl<'a> Builder<'a> {
         &mut self,
         witness: &Type<'a>,
         index: u32,
-    ) -> Result<bool, Unsupported> {
+    ) -> Result<bol, Unsupported> {
         let part = Part {
             witness: witness.clone(),
             index,
@@ -140,8 +140,8 @@ impl<'a> Builder<'a> {
         given: &[Assumed<'a>],
     ) -> Result<Visit<Part<'a>, Waiting<'a>, Expr<'a>>, Unsupported> {
         let (x, need) = (self.exprs, Need::Part(part.witness.clone(), part.index));
-        if let Some(proof) = self.proof_among(given, &need) {
-            return Ok(fold.value(proof));
+        if let Some(prof) = self.prof_among(given, &need) {
+            return Ok(fold.value(prof));
         }
         if self.comes_from_a_bound(&part)? {
             let named = self.named_parts(&part)?;
@@ -156,14 +156,14 @@ impl<'a> Builder<'a> {
             let rule = self.own_part_rule(position, &need);
             return Ok(fold.value(x.call(rule, &[premises, position, x.refl()])));
         }
-        if self.root_of(&part.witness).is_none() {
+        if self.rot_of(&part.witness).is_none() {
             return Ok(fold.value(x.call(
                 "impl_part",
                 &[premises, self.concrete(&part.witness), in_mir, x.refl()],
             )));
         }
 
-        let Some((of_root, awaited)) = self.part_of_root(&part.witness, part.index, in_mir) else {
+        let Some((of_rot, awaited)) = self.part_of_rot(&part.witness, part.index, in_mir) else {
             return self.unsupported(BOUND_OF_FAMILY);
         };
         let mut parts = Vec::new();
@@ -174,13 +174,13 @@ impl<'a> Builder<'a> {
                 trail: Vec::new(),
             });
         }
-        Ok(fold.after(parts, Waiting::OfRoot(of_root)))
+        Ok(fold.after(parts, Waiting::OfRot(of_rot)))
     }
 
-    fn proof_among(&self, given: &[Assumed<'a>], wanted: &Need<'a>) -> Option<Expr<'a>> {
-        for (need, proof) in given {
+    fn prof_among(&self, given: &[Assumed<'a>], wanted: &Need<'a>) -> Option<Expr<'a>> {
+        for (need, prof) in given {
             if self.is_same_need(need, wanted) {
-                return Some(*proof);
+                return Some(*prof);
             }
         }
         None
@@ -194,16 +194,16 @@ impl<'a> Builder<'a> {
     ) -> Result<Expr<'a>, Unsupported> {
         let (whole, given) = match waiting {
             Waiting::Passed(whole, given) => (whole, given),
-            Waiting::OfRoot(part) => {
-                return match self.show_part_of_root(part, shown, premises) {
-                    Some(proof) => Ok(proof),
+            Waiting::OfRot(part) => {
+                return match self.show_part_of_rot(part, shown, premises) {
+                    Some(prof) => Ok(prof),
                     None => self.unsupported(BOUND_OF_FAMILY),
                 };
             }
         };
         let (x, mut each) = (self.exprs, Vec::new());
-        for (it, proof) in given.iter().zip(shown.iter()) {
-            each.push(self.given_part(it, *proof)?);
+        for (it, prof) in given.iter().zip(shown.iter()) {
+            each.push(self.given_part(it, *prof)?);
         }
 
         let (witness, index, part) = self.cite_part(whole)?;
@@ -214,7 +214,7 @@ impl<'a> Builder<'a> {
     }
 
     /// The logic's `GivenPart`.
-    fn given_part(&mut self, it: &Part<'a>, proof: Expr<'a>) -> Result<Expr<'a>, Unsupported> {
+    fn given_part(&mut self, it: &Part<'a>, prof: Expr<'a>) -> Result<Expr<'a>, Unsupported> {
         let x = self.exprs;
         let trail: Vec<Expr<'a>> = it.trail.iter().map(|step| x.number(*step)).collect();
         let (witness, index, part) = self.cite_part(it)?;
@@ -223,7 +223,7 @@ impl<'a> Builder<'a> {
             ("witness", witness),
             ("index", index),
             ("part", part),
-            ("is_part", proof),
+            ("is_part", prof),
         ]))
     }
 
@@ -236,8 +236,8 @@ impl<'a> Builder<'a> {
         let mut each = Vec::new();
         for ty in named {
             if let Some(it) = &self.named_part(whole, *ty)? {
-                let proof = self.show_part(&it.witness, it.index, self.premises())?;
-                each.push(self.given_part(it, proof)?);
+                let prof = self.show_part(&it.witness, it.index, self.premises())?;
+                each.push(self.given_part(it, prof)?);
             }
         }
         Ok(self.exprs.list(&each))
@@ -276,13 +276,13 @@ impl<'a> Builder<'a> {
         let value = self.part_at_static(&witness, index);
         if self.is_in_mir(&witness) && self.is_in_mir(&value) {
             trail.push(self.part_in_mir(&witness, index)?);
-            let proof = self.show_part(&witness, index, self.premises())?;
+            let prof = self.show_part(&witness, index, self.premises())?;
             let part = Part {
                 witness,
                 index,
                 trail: trail.clone(),
             };
-            each.push(self.given_part(&part, proof)?);
+            each.push(self.given_part(&part, prof)?);
         }
         Ok((value, trail))
     }
@@ -314,7 +314,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether finding it reaches one of the function's own bounds, so that it doesn't compute.
-    fn comes_from_a_bound(&mut self, part: &Part<'a>) -> Result<bool, Unsupported> {
+    fn comes_from_a_bound(&mut self, part: &Part<'a>) -> Result<bol, Unsupported> {
         let mut pending = self.named_parts(part)?;
         while let Some(it) = pending.pop() {
             if self.is_assumed(&it.witness) {
@@ -331,7 +331,7 @@ impl<'a> Builder<'a> {
         witness: &Type<'a>,
         index: u32,
         given: &[Assumed<'a>],
-    ) -> Result<bool, Unsupported> {
+    ) -> Result<bol, Unsupported> {
         let mut pending = vec![Part {
             witness: witness.clone(),
             index,
@@ -339,7 +339,7 @@ impl<'a> Builder<'a> {
         }];
         while let Some(it) = pending.pop() {
             let need = Need::Part(it.witness.clone(), it.index);
-            if self.proof_among(given, &need).is_some() {
+            if self.prof_among(given, &need).is_some() {
                 return Ok(true);
             }
             pending.append(&mut self.named_parts(&it)?);
@@ -423,7 +423,7 @@ impl<'a> Builder<'a> {
     }
 
     /// MIR has nothing for a marker's witness.
-    fn is_in_mir(&self, argument: &Type<'a>) -> bool {
+    fn is_in_mir(&self, argument: &Type<'a>) -> bol {
         match self.in_own_scope(argument) {
             Ok((mut terms, value, _)) => self.tried(terms.is_marker(&value)) != Some(true),
             Err(_) => true,

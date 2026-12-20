@@ -5,7 +5,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.check_reshape.specs.Paths use block_at, code_at, line_at
 from Rattle.lanes_theory.specs.Lane use lane, per, result
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Picking use of_four
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Picking use of_four
 from Rattle.machine.specs.Sizes use size, width
 from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Edges use edge_at, edge_count
@@ -22,7 +22,7 @@ from Rattle.packs_theory.specs.Merged use
     Event, Holds, Known, Merges, Stands, State, Still, again, did, made, packed, ran, written
 from Rattle.packs_theory.specs.Packed use Certain
 from Rattle.simplify.specs.Checks.Packing use row_at
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.types use
     sink-merged-claims-Here as Here, sink-merged-claims-Seen as Seen,
     sink-merged-facts-Fact as Fact, sink-merged-facts-Plan as Plan, sink-merged-facts-Role as Role,
@@ -34,9 +34,9 @@ from RattleLemmas.Memory use update
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes, w32
 from RattleLemmas.Words use truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, ◌&&◌
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -63,7 +63,7 @@ fact_row p k =
 abbrev pub facts_of : Plan → ℕ → M.Fact
 facts_of p k = view (fact_row p k)
 
-abbrev pub at_of : Plan → ℕ → ℕ → Bool
+abbrev pub at_of : Plan → ℕ → ℕ → Bol
 at_of p b k = ltb k 64 && bit_at (get_or p.at b 0) k
 
 abbrev pub role_of : Plan → ℕ → Role
@@ -134,7 +134,7 @@ WrittenIs g p k = WrittenBy g p k (role_of p k)
 
 abbrev pub Ready : Here → Type 0
 Ready h =
-    Good h.g.now
+    God h.g.now
     × Tracks h.g.now h.plan.now h.seen.now h.at.first h.at.row
     × (h.at.first ≤ h.at.row)
     × (h.at.row ≤ h.g.now.ninsts)
@@ -186,7 +186,7 @@ Share φ ρ w v (Lane.Both op a b) =
       → IsLane w x k (operand ρ a)
       → IsLane w y k (operand ρ b)
       → IsLane w (result φ op w x y) k v)
-    × ((c : Cond) → op ≡ LaneOp.Choose c → (v ≡ operand ρ a) ⊎ (v ≡ operand ρ b))
+    × ((c : Cond) → op ≡ LaneOp.Chose c → (v ≡ operand ρ a) ⊎ (v ≡ operand ρ b))
 Share φ ρ w v (Lane.Count op a by) =
     (x k : ℕ)
     → k < per w
@@ -308,7 +308,7 @@ PairFills it k i op x y =
     → FillsAt it (result m.space.floats op it.w (value x ρ) (value y ρ)) ρ k
 
 abbrev pub PicksSmall : LaneOp → Side → Side → Width → Operand → Operand → Type 0
-PicksSmall op x y w a b = (c : Cond) × (op ≡ LaneOp.Choose c) × IsSmall x w a × IsSmall y w b
+PicksSmall op x y w a b = (c : Cond) × (op ≡ LaneOp.Chose c) × IsSmall x w a × IsSmall y w b
 
 abbrev pub IsPair : LaneOp → Side → Side → Width → ℕ → Operand → Operand → Type 0
 IsPair op x y w k a b =
@@ -369,7 +369,7 @@ OfFour a b nth p =
     × ((p.0 ≡ a) ⊎ (p.0 ≡ b))
     × ((ρ : Regs) → of_four (operand ρ a) (operand ρ b) nth ≡ lane Width.W32 (operand ρ p.0) p.1)
 
-abbrev pub Lent : Here → Operand → Operand → ℕ → Operand → Bool → Type 0
+abbrev pub Lent : Here → Operand → Operand → ℕ → Operand → Bol → Type 0
 Lent h a b nth part exact = Knows h λ area ρ m.
     (of_four (operand ρ a) (operand ρ b) nth ≡ truncate w32 (operand ρ part))
     × (Passes exact → Small Width.W32 (operand ρ part))
@@ -382,15 +382,15 @@ TurnOf h up down p =
       ≡ result m.space.floats (LaneOp.Vector VectorOp.Rol) Width.W32 (operand ρ p.0) p.1
 
 -- the low bits of x are those of a, which fits them if `small`
-abbrev pub LendsLow : Operand → Operand → Width → Bool → Regs → Type 0
+abbrev pub LendsLow : Operand → Operand → Width → Bol → Regs → Type 0
 LendsLow x a w small ρ =
     (truncate (width w) (operand ρ x) ≡ truncate (width w) (operand ρ a))
     × (Passes small → Small w (operand ρ a))
 
-abbrev pub NumberLends : Operand → Operand → Width → Bool → Type 0
+abbrev pub NumberLends : Operand → Operand → Width → Bol → Type 0
 NumberLends x a w small = (ρ : Regs) → LendsLow x a w small ρ
 
-abbrev pub LowLends : Here → Operand → Operand → Width → Bool → Type 0
+abbrev pub LowLends : Here → Operand → Operand → Width → Bol → Type 0
 LowLends h x a w small = Knows h λ area ρ m. LendsLow x a w small ρ
 
 abbrev pub LowFills : Here → Fact → Operand → Type 0

@@ -8,19 +8,19 @@ from Prim.Native.Nat use min, suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌^◌, ◌�
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Sequences.Slice use HasAt
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use drop_at, is_nil, takes_all
-from Rattle.std.crate.proofs.Collections.Ordered.Raw {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use drop_at, is_nil, takes_all
+from Rattle.std.crate.profs.Collections.Ordered.Raw {𝓁} use
     all_within, first_place, last_place, none_within, rising, within_parts
-from Rattle.std.crate.proofs.Collections.Ordered.Rising {𝓁} use by_neighbors
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Gaps {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Rising {𝓁} use by_neighbors
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Gaps {𝓁} use
     index_above, index_below, is_child, whole_length
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Pairing {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Pairing {𝓁} use
     in_both, zip_length, zips_back, zips_fewer
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Runs {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Runs {𝓁} use
     between_in, between_parts, ends_within
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Under {𝓁} use
-    around_own, at_last, at_root, digit_is, goes_to, goes_under, is_inner, is_leaf, own_within,
-    starts_at_own, starts_at_root, starts_below, stops_here
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Under {𝓁} use
+    around_own, at_last, at_rot, digit_is, goes_to, goes_under, is_inner, is_leaf, own_within,
+    starts_at_own, starts_at_rot, starts_below, stops_here
 from Rattle.std.specs.Collections.BTree use Ascends, both_now, keys, values
 from Rattle.std.specs.Collections.Nodes.Gaps use index_in, run
 from Rattle.std.specs.Collections.Nodes.Places use before
@@ -127,34 +127,34 @@ collections-btree_map-runs-impl-Run-a-K-V-next_back-returns _ it =
 
 -- ---- The first run between two gaps
 
-pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-loop-node-init :
-    needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-loop-node-init-goal
-collections-btree_map-ranges-impl-RawMap-K-V-first_run-loop-node-init _ it =
+pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-lop-node-init :
+    needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-lop-node-init-goal
+collections-btree_map-ranges-impl-RawMap-K-V-first_run-lop-node-init _ it =
     let own = it.fields_of-self in
-    starts_at_root it.args.self.now own.root own.len own.is it.invariant_of-self.is_tree it.root.ensures.digits
-      it.root.ensures.shift it.requires
+    starts_at_rot it.args.self.now own.rot own.len own.is it.invariant_of-self.is_tree it.rot.ensures.digits
+      it.rot.ensures.shift it.requires
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-to_child-path-requires :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-to_child-path-requires-goal
 collections-btree_map-ranges-impl-RawMap-K-V-first_run-to_child-path-requires _ it =
-    grind (is_inner it.loop-node.invariant.under _ _ it.fields_of-node.is)
+    grind (is_inner it.lop-node.invariant.under _ _ it.fields_of-node.is)
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-last-requires :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-last-requires-goal
 collections-btree_map-ranges-impl-RawMap-K-V-first_run-last-requires _ it =
-    let above = it.loop-node.invariant.under in
+    let above = it.lop-node.invariant.under in
     let below = it.to_child-path.ensures in
     let (under, _, _, _) =
       goes_under above _ _ it.fields_of-node.is _ _ _ (grind (is_inner above _ _ it.fields_of-node.is)) below.digits
         below.shift in
     (under.fits.1, under.fits.2)
 
-pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-loop-node-preserved :
-    needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-loop-node-preserved-goal
+pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-lop-node-preserved :
+    needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-lop-node-preserved-goal
 unfolding index_in
-collections-btree_map-ranges-impl-RawMap-K-V-first_run-loop-node-preserved _ it =
+collections-btree_map-ranges-impl-RawMap-K-V-first_run-lop-node-preserved _ it =
     let own = it.fields_of-node in
-    let way = it.loop-node.invariant in
+    let way = it.lop-node.invariant in
     let below = it.to_child-path.ensures in
     rw (is_child own.children _ _ it.at-node.ensures.value) at (
       starts_below way own.entries own.children own.is it.index.result _ _ _
@@ -166,14 +166,14 @@ pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-len-digi
 collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-len-digit _ it =
     let own = it.fields_of-node in
     rw it.new.ensures.value (
-      stops_here it.loop-node.invariant own.entries own.children own.is it.digit_of-digit.ensures.value _ _ grind grind)
+      stops_here it.lop-node.invariant own.entries own.children own.is it.digit_of-digit.ensures.value _ _ grind grind)
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-until-start :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-until-start-goal
 unfolding index_in
 collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-until-start _ it =
     let own = it.fields_of-node in
-    let way = it.loop-node.invariant in
+    let way = it.lop-node.invariant in
     let index = it.index.result in
     let below = it.to_child-path.ensures in
     let (inside, before, after) =
@@ -189,33 +189,33 @@ pub collections-btree_map-ranges-impl-RawMap-K-V-last_run-returns-then-start-gap
 collections-btree_map-ranges-impl-RawMap-K-V-last_run-returns-then-start-gap _ it =
     grind (within_parts it.args.self.now it.args.start.field-0 it.end_run-run.result.1.field-0 it.args.end.field-0)
 
-pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-init :
-    needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-init-goal
-collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-init _ it =
+pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-lop-node-init :
+    needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-lop-node-init-goal
+collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-lop-node-init _ it =
     let own = it.fields_of-self in
     let (under, first) =
-      at_root it.args.self.now own.root own.len own.is it.invariant_of-self.is_tree it.root.ensures.digits
-        it.root.ensures.shift in
+      at_rot it.args.self.now own.rot own.len own.is it.invariant_of-self.is_tree it.rot.ensures.digits
+        it.rot.ensures.shift in
     (under, grind, grind (first, rising it.args.self.now it.args.end.field-0 it.args.end.field-0))
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-to_child-path-requires :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-to_child-path-requires-goal
 collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-to_child-path-requires _ it =
-    grind (is_inner it.loop-node.invariant.0 _ _ it.fields_of-node.is)
+    grind (is_inner it.lop-node.invariant.0 _ _ it.fields_of-node.is)
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-at-node-requires :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-at-node-requires-goal
 collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-at-node-requires _ it =
-    grind (is_inner it.loop-node.invariant.0 _ _ it.fields_of-node.is)
+    grind (is_inner it.lop-node.invariant.0 _ _ it.fields_of-node.is)
 
-pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-preserved :
-    needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-preserved-goal
-collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-preserved _ it =
+pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-lop-node-preserved :
+    needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-lop-node-preserved-goal
+collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-lop-node-preserved _ it =
     let own = it.fields_of-node in
-    let path = it.loop-node.path in
+    let path = it.lop-node.path in
     let index = it.index_of-index.result in
     let end = it.args.end.field-0 in
-    let under = it.loop-node.invariant.0 in
+    let under = it.lop-node.invariant.0 in
     let (below, placed, sum, unit) =
       goes_to under own.entries own.children own.is index _ _ it.at-node.result.now it.at-node.ensures.value
         it.to_child-path.ensures.digits it.to_child-path.ensures.shift in
@@ -232,18 +232,18 @@ pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-len-
 collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-len-eq0 _ it =
     let map = it.args.self.now in
     let own = it.fields_of-node in
-    let (occurs, count, index) = is_leaf it.loop-node.invariant.0 own.entries own.children own.is grind in
+    let (occurs, count, index) = is_leaf it.lop-node.invariant.0 own.entries own.children own.is grind in
     rw (it.new.ensures.value, it.first.ensures.value) (
       ends_within {part = own.entries} occurs _ _ _ _ (
         grind (count, index it.args.start.field-0, index it.args.end.field-0,
-          rising map it.loop-node.path.digits it.args.end.field-0,
+          rising map it.lop-node.path.digits it.args.end.field-0,
             rising map it.args.start.field-0 it.args.end.field-0)))
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-after-end :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-after-end-goal
 collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-after-end _ it =
     let own = it.fields_of-node in
-    let under = it.loop-node.invariant.0 in
+    let under = it.lop-node.invariant.0 in
     let index = it.index_of-index.result in
     let gap = it.before-2.result.field-0 in
     let digit = digit_is under _ _ own.is index grind in
@@ -265,11 +265,11 @@ pub collections-btree_map-ranges-impl-Entries-a-K-V-between-returns :
 collections-btree_map-ranges-impl-Entries-a-K-V-between-returns _ it =
     let map = it.args.map.now in
     let own = it.fields_of-map in
-    let leaf = it.fields_of-map-root in
-    let path = it.root.result in
+    let leaf = it.fields_of-map-rot in
+    let path = it.rot.result in
     let (start, end) : ℕ × ℕ = (it.args.start.field-0, it.args.end.field-0) in
     let (under, first) =
-      at_root map own.root own.len own.is it.invariant_of-map.is_tree it.root.ensures.digits it.root.ensures.shift in
+      at_rot map own.rot own.len own.is it.invariant_of-map.is_tree it.rot.ensures.digits it.rot.ensures.shift in
     let (occurs, count, index) = is_leaf under leaf.entries leaf.children leaf.is grind in
     let at : (gap : ℕ)
         → place map gap ≡ place map path.digits + index_in it.len-count.result path.shift (gap - path.digits) =
@@ -278,26 +278,26 @@ collections-btree_map-ranges-impl-Entries-a-K-V-between-returns _ it =
       it.index_of.ensures, it.index_of-2.ensures, none_within map end end, append-nil, at start, at end,
       between_in {part = leaf.entries} occurs it.index_of.result it.index_of-2.result (place map start) (place map end))
 
-pub collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-settled :
-    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-settled-goal
-collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-settled _ _ _ _ = grind only (lengths, zip_length)
+pub collections-btree_map-ranges-impl-Entries-a-K-V-next-lop-self-settled :
+    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-lop-self-settled-goal
+collections-btree_map-ranges-impl-Entries-a-K-V-next-lop-self-settled _ _ _ _ = grind only (lengths, zip_length)
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next-returns-then-is_empty :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-returns-then-is_empty-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next-returns-then-is_empty _ it =
-    grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.loop-self.self-back)
+    grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.lop-self.self-back)
 
-pub collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-preserved :
-    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-preserved-goal
-collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-preserved _ it =
+pub collections-btree_map-ranges-impl-Entries-a-K-V-next-lop-self-preserved :
+    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-lop-self-preserved-goal
+collections-btree_map-ranges-impl-Entries-a-K-V-next-lop-self-preserved _ it =
     elim it.if-start-end.branch [
       | inl way ↦ grind on_walks
       | inr way ↦ grind (on_walks, none_within it.fields_of-self.map.now _ _ way.if-start-end.is)
     ]
 
-pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-settled :
-    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-settled-goal
-collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-settled _ _ _ _ =
+pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-lop-self-settled :
+    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-lop-self-settled-goal
+collections-btree_map-ranges-impl-Entries-a-K-V-next_back-lop-self-settled _ _ _ _ =
     grind only (lengths, zip_length)
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-not-has_met :
@@ -308,27 +308,27 @@ collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-not-has_m
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-is_empty :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-is_empty-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-is_empty _ it =
-    grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.loop-self.self-front)
+    grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.lop-self.self-front)
 
-pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-preserved :
-    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-preserved-goal
-collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-preserved _ it =
+pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-lop-self-preserved :
+    needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-lop-self-preserved-goal
+collections-btree_map-ranges-impl-Entries-a-K-V-next_back-lop-self-preserved _ it =
     elim it.if-start-end.branch [
       | inl way ↦ grind on_walks
       | inr way ↦ grind (on_walks, none_within it.fields_of-self.map.now _ _ way.if-start-end.is)
     ]
 
-pub collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-loop-left-preserved :
-    needs.collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-loop-left-preserved-goal
-collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-loop-left-preserved g it =
-    let before = both_now it.loop-left.last in
+pub collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-lop-left-preserved :
+    needs.collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-lop-left-preserved-goal
+collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-lop-left-preserved g it =
+    let before = both_now it.lop-left.last in
     let parts = rw it.in-Some-next.is at it.next-next.ensures.value in
     (grind parts,
-      λ all. it.loop-left.invariant.1 (
+      λ all. it.lop-left.invariant.1 (
         subst (λ rest. Ascends g.K-Ord.cmp (before ∷ rest)) (sym parts)
           (by_neighbors g.K-Ord.cmp g.K-Ord.total before (both_now it.in-Some-next.field-0)
             it.borrow-next-2.new grind all)),
-      λ all. subst (Ascends g.K-Ord.cmp) parts (it.loop-left.invariant.2 all).1)
+      λ all. subst (Ascends g.K-Ord.cmp) parts (it.lop-left.invariant.2 all).1)
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-first_gap-returns :
     needs.collections-btree_map-by_position-impl-RawMap-K-V-first_gap-returns-goal

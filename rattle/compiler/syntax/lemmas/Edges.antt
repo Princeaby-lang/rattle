@@ -16,7 +16,7 @@ from Rattle.syntax.specs.Lemmas.Spelling use byte_in_front, drop_spelled, first_
 from Rattle.syntax.specs.Lemmas.Tokens use
     IsBracedLen, block_ends, by_raw, by_test, number_ends, quoted_facts, raw_name_facts,
     slice_index-cons, slice_index-later, slice_index-take, word_end_facts, word_is_ascii
-from Rattle.syntax.specs.Lookahead use at, same_kind
+from Rattle.syntax.specs.Lokahead use at, same_kind
 from Rattle.syntax.specs.Positions use is_edge
 from Rattle.syntax.specs.Tokens use
     after_trivia, closed_block_len, find_prefix, first_token, is_quote, is_wide, is_word_byte,
@@ -26,9 +26,9 @@ from Rattle.syntax.types use Unknown, token-TokenKind as TokenKind
 from RattleLanguage.Options use all as list_all
 from RattleLemmas.Lists use get_or_zero, prefix_length
 from RattleLemmas.Tests use ◌==◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, length, length-drop, length-take, take
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, get_or
@@ -108,7 +108,7 @@ braced_edge text found braced = after_ascii text _ grind_qf
 
 -- Tokens
 
-prefix_stops : (test : ℕ → Bool) (text : Text)
+prefix_stops : (test : ℕ → Bol) (text : Text)
     → prefix_length test text < length text
     → test (get_or_zero text (prefix_length test text)) ≡ false
 prefix_stops test [] inside = grind_qf
@@ -130,7 +130,7 @@ same_start (_ ∷ _) (_ ∷ _) zero starts inside = grind_qf
 same_start (_ ∷ rest) (_ ∷ others) (suc index) starts inside =
     let later = same_start rest others index grind_qf omega in (omega later.0, later.1)
 
-abbrev ends_in_ascii : Text × TokenKind → Bool
+abbrev ends_in_ascii : Text × TokenKind → Bol
 ends_in_ascii entry = ltb (get_or_zero entry.0 (length entry.0 - 1)) 128
 
 sign_ends : (table : List (Text × TokenKind)) (text : Text)
@@ -195,21 +195,21 @@ known_is_ascii (first ∷ _) known = grind_qf (word_is_ascii first)
 abbrev pub IsRest : (text rest : Text) → Type 0
 IsRest text rest = (len : ℕ) × (rest ≡ drop len text) × CanCut text len
 
-abbrev IsSkipped : (in_comment : Bool) (text rest : Text) → Type 0
+abbrev IsSkipped : (in_comment : Bol) (text rest : Text) → Type 0
 IsSkipped in_comment text rest =
     (len : ℕ) × (rest ≡ drop len text)
     × (len ≤ length text)
     × (len < length text
         → (len ≡ 0 → in_comment ≡ false) × (0 < len → get_or_zero text (len - 1) < 128))
 
-one_more_skipped : (before after : Bool) (first : ℕ) (text rest : Text)
+one_more_skipped : (before after : Bol) (first : ℕ) (text rest : Text)
     → (after ≡ false → first < 128)
     → IsSkipped after text rest
     → IsSkipped before (first ∷ text) rest
 one_more_skipped before after first text rest ascii (len, same, inside, ends) =
     (suc len, same, omega, grind_qf (slice_index-cons first text len))
 
-trivia_is_skipped : (ignored : ℕ) (in_comment : Bool) (text : Text)
+trivia_is_skipped : (ignored : ℕ) (in_comment : Bol) (text : Text)
     → (0 < ignored → get_or_zero text (ignored - 1) < 128)
     → IsSkipped (ltb 0 ignored || in_comment) text (after_trivia ignored in_comment text)
 unfolding after_trivia

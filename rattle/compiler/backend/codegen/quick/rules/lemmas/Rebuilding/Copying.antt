@@ -30,17 +30,17 @@ from Rattle.flat_rules.specs.Lemmas.Rebuilding.Turning use Decided, either, stuc
 from Rattle.flat_rules.specs.Lemmas.Words use number_in-pointing, zero_beyond
 from Rattle.flat_rules.specs.Rebuilt use GivesAsMuch, anew, copies_third, may_be_copied
 from Rattle.flat_stages.specs.Building use IsQuiet, falls_through, is_pure
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
-from native.Bool use all_below_of_forall, eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from RattleLanguage.Profs.Options use bind_found
+from native.Bol use all_below_of_forall, eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_quietly_copied : Kind → Bool
+abbrev pub is_quietly_copied : Kind → Bol
 is_quietly_copied Kind.Atomic = false
 is_quietly_copied Kind.Copy = false
 is_quietly_copied Kind.Expose = false
@@ -49,11 +49,11 @@ is_quietly_copied Kind.Call = false
 is_quietly_copied Kind.Return = false
 is_quietly_copied kind = may_be_copied kind
 
-still_fits : (short blank_too : Bool) {ends blank ends_too : Bool}
+still_fits : (short blank_to : Bol) {ends blank ends_to : Bol}
     → short && (ends || blank) ≡ true
     → blank ≡ false
-    → (ends ≡ true → ends_too ≡ true)
-    → short && (ends_too || blank_too) ≡ true
+    → (ends ≡ true → ends_to ≡ true)
+    → short && (ends_to || blank_to) ≡ true
 still_fits _ _ fits known more = grind_qf only (fits, known, more)
 
 ends_later : (width class : ℕ) (word : Word)
@@ -95,12 +95,12 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) {copy : O
         then it (computed it.old it.placement s it.symbol this) _ λ less is_less.
           either it (has_class it.old it.placement s this less) _ _
             (λ fits.
-              let (more, is_more, has, fits_too) = more_of less is_less fits in
+              let (more, is_more, has, fits_to) = more_of less is_less fits in
               let later = giving it.old it.placement s (onward it.old it.placement s) less in
               let ready = giving it.whole it.placement t (onward it.whole it.placement t) more in
               Falling.slips turn copied later ready goes_on
                 (computing_step it.whole it.placement t it.symbol copy (rw same.0 only)
-                  ∙ rw (is_more, fits_too) refl)
+                  ∙ rw (is_more, fits_to) refl)
                 (refl, refl) (refl, refl) (refl, refl) alike.frame
                 (Falling.has_given_by turn copied same later ready less more (gives, other) has
                     (refl, refl, refl),
@@ -134,12 +134,12 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t)
 
   idles : (here.kind ≡ Kind.Nothing) ⊎ (here.kind ≡ Kind.Constant) → Done turn
   idles kind =
-      let (own, other, goes_on, no_loop) : (step it.old it.placement s it.symbol here
+      let (own, other, goes_on, no_lop) : (step it.old it.placement s it.symbol here
             ≡ some (goes λ _. Meaning.next it.old it.placement s))
           × (step it.whole it.placement t it.symbol copy
               ≡ some (goes λ _. Meaning.next it.whole it.placement t))
           × (falls_through here ≡ true)
-          × ¬ (here.kind ≡ Kind.Loop) =
+          × ¬ (here.kind ≡ Kind.Lop) =
         elim kind [
           | inl is_it ↦ (nothing_step it.old it.placement s it.symbol here is_it,
               nothing_step it.whole it.placement t it.symbol copy is_it, rw is_it refl,
@@ -153,7 +153,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t)
       let ready = Meaning.next it.whole it.placement t in
       rw own (
         Falling.slips turn copied later ready goes_on other (refl, refl) (refl, refl) (refl, refl)
-          alike.frame (Falling.nothing_new turn later ready no_loop (refl, refl, refl),
+          alike.frame (Falling.nothing_new turn later ready no_lop (refl, refl, refl),
             Falling.store_stays turn (refl, refl) (refl, refl))
           (alike.arrived, alike.outgoing))
 
@@ -162,7 +162,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t)
       let alike = turn.fell.is_alike in
       let other = frame_step it.whole it.placement t it.symbol copy is_it in
       let same_c : copy.c ≡ here.c = rw is_it refl in
-      let no_loop : ¬ (here.kind ≡ Kind.Loop) = λ never. cc only (never, is_it) in
+      let no_lop : ¬ (here.kind ≡ Kind.Lop) = λ never. cc only (never, is_it) in
       let later = Meaning.next it.old it.placement s in
       let ready = Meaning.next it.whole it.placement t in
       let cleared = record later { hidden = changed s.hidden here.c λ _. unknown_byte } in
@@ -172,13 +172,13 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t)
           (λ inside. rw inside (
             Falling.slips turn copied later ready (rw is_it refl) (rw inside at other) (refl, refl)
               (refl, refl) (refl, refl) alike.frame
-              (Falling.nothing_new turn later ready no_loop (refl, refl, refl),
+              (Falling.nothing_new turn later ready no_lop (refl, refl, refl),
                 Falling.store_stays turn (refl, refl) (refl, refl))
               (alike.arrived, alike.outgoing)))
           λ starts. rw starts (
             Falling.slips turn copied cleared also (rw is_it refl)
               (other ∙ rw (starts, same_c) refl) (refl, refl) (refl, refl) (refl, refl) alike.frame
-              (Falling.nothing_new turn cleared also no_loop (refl, refl, refl),
+              (Falling.nothing_new turn cleared also no_lop (refl, refl, refl),
                 record {
                   variables = alike.store.variables;
                   hidden = λ object offset plain_object.
@@ -232,8 +232,8 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t)
       by Kind.Return never = never
       by Kind.Unreachable never = never
       by Kind.Label never = never
-      by Kind.Loop never = never
-      by Kind.EndLoop never = never
+      by Kind.Lop never = never
+      by Kind.EndLop never = never
       by Kind.Jump never = never
       by Kind.Branch never = never
       by _ _ = refl
@@ -283,9 +283,9 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t)
         set_more it.old it.whole it.placement s t here copy.a copy.b here.class
           (Falling.first turn copied other) (Falling.second turn copied other) it.symbol _ less
           is_it (Falling.wholes turn copied other) is_less in
-      let fits_too : (word : Word) → has_class it.whole it.placement t copy word ≡ true =
+      let fits_to : (word : Word) → has_class it.whole it.placement t copy word ≡ true =
         λ _. rw is_it (rw is_it at fits) in
-      (more, ap (computed it.whole it.placement t it.symbol) same ∙ is_more, has, fits_too more)
+      (more, ap (computed it.whole it.placement t it.symbol) same ∙ is_more, has, fits_to more)
 
   third_stands :
       ¬ (here.kind ≡ Kind.Constant)

@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Which roots of a check STAND AS JUDGED, and what is said of them (`crate::judged` has the record and the rule).
+//! Which rots of a check STAND AS JUDGED, and what is said of them (`crate::judged` has the record and the rule).
 //!
-//! This stands in front of the checking loop and behind it. In front: the roots that stand, or wait ([`above`]), are taken out of what the loop is asked for, and where it comes to one all the same it may have it from its line ([`Unread`]). Behind: a
-//! report is made for each of the others from its line, the reports are put in the order that a run over all roots gives, and a line is made for each module that the loop took from a valid file, or
+//! This stands in front of the checking lop and behind it. In front: the rots that stand, or wait ([`above`]), are taken out of what the lop is asked for, and where it comes to one all the same it may have it from its line ([`Unread`]). Behind: a
+//! report is made for each of the others from its line, the reports are put in the order that a run over all rots gives, and a line is made for each module that the lop tok from a valid file, or
 //! made from source and wrote a file for.
 //!
 //! A run goes by several records: its own, and those of the other kind of run, with `--allow-holes` or without, that it can read ([`Front::sources`]).
@@ -13,7 +13,7 @@ pub(crate) use kept::KeptRefusals;
 use kept::KeptStop;
 #[cfg(test)]
 pub(crate) use kept::MET_EARLIER;
-pub(crate) use kept::room as room_for_terms;
+pub(crate) use kept::rom as rom_for_terms;
 
 mod kept;
 
@@ -28,7 +28,7 @@ mod source;
 
 pub(super) use above::AtTheEnd;
 
-/// The name of a line that is of no module. Under the run's key, its edges are the parts and the lower steps' modules that one run took with all of them in its graph; its `unread` lists [`short`] of each one's id, in the order of the edges.
+/// The name of a line that is of no module. Under the run's key, its edges are the parts and the lower steps' modules that one run tok with all of them in its graph; its `unread` lists [`short`] of each one's id, in the order of the edges.
 const HELD_TOGETHER: &str = " held together";
 
 /// Another. Under the run's key, its edges are [`tree::LinesByParts`]: those of the kind `Child` are the children that are not `pub`.
@@ -38,7 +38,7 @@ const LINES_BY_PARTS: &str = " lines by parts";
 const PRINTED: &str = " printed";
 
 /// A mark that was stated for a module ([`Modules::mark`]), or (`summed`) the hash that stands for its source, as a line keeps it.
-fn kept_as(summed: bool, mark: &str) -> Digest {
+fn kept_as(summed: bol, mark: &str) -> Digest {
     let mut h = antt_text::hash::Sha256::new();
     h.u64(u64::from(summed));
     h.bytes(mark.as_bytes());
@@ -56,7 +56,7 @@ fn short(content: Fixed) -> u128 {
 }
 
 /// Whether `name` can come as a part alone. The sums of the parts are in the key, so it has one mark; and one shape, unless its plug-in gives it children.
-fn is_absent(name: &str, resolve: &mut Resolve<'_>) -> bool {
+fn is_absent(name: &str, resolve: &mut Resolve<'_>) -> bol {
     resolve.plugins().lack(name) && resolve.no_module(name).is_some()
 }
 
@@ -123,7 +123,7 @@ pub fn have_moved(names: &[String], resolve: &mut Resolve<'_>, opts: &CheckOptio
     names.iter().filter(moved).cloned().collect()
 }
 
-/// The mark of a module that the loop has come to, which went by `text`. `None`: a mark is stated for it that is not the identity under which `text` was handed over, or for a text that
+/// The mark of a module that the lop has come to, which went by `text`. `None`: a mark is stated for it that is not the identity under which `text` was handed over, or for a text that
 /// its plug-in does not make ([`crate::plugin::Plugin::mark`] says what a mark is to be). Such a module gets no line.
 fn mark_of(text: &ModuleText, resolve: &mut Resolve<'_>) -> Option<Digest> {
     if is_absent(&text.name, resolve) {
@@ -137,13 +137,13 @@ fn mark_of(text: &ModuleText, resolve: &mut Resolve<'_>) -> Option<Digest> {
 }
 
 /// A module's shape ([`crate::judged::shape`]), of its children in any order. `given`: they are given for it, and not declared by its `mod` lines.
-fn shape_of(given: bool, mut children: Vec<Child>) -> Digest {
+fn shape_of(given: bol, mut children: Vec<Child>) -> Digest {
     // (in the order of the names; of two lines for one name the one written first stands first, as in the tree of modules)
     children.sort_by(|a, b| a.name.cmp(&b.name));
     crate::judged::shape(given, children.iter().map(|c| (c.name.as_str(), c.public)))
 }
 
-/// THE KEY: all that bears on every module's check and is no module's, but for the tables by which names are written ([`Line::under`]). What the key of a record pack begins with ([`key_prefix`]: the build, the limits and the arena's room as they were
+/// THE KEY: all that bears on every module's check and is no module's, but for the tables by which names are written ([`Line::under`]). What the key of a record pack begins with ([`key_prefix`]: the build, the limits and the arena's rom as they were
 /// resolved, the native extensions that are enabled or added); the project's libraries by name, each with its dependencies and whether a plug-in serves it, and which of them is the session's own;
 /// `carried`, which stands for the parts ([`carried_below`]). Where a library's files lie is not in it: the texts stand under their marks.
 ///
@@ -153,7 +153,7 @@ fn shape_of(given: bool, mut children: Vec<Child>) -> Digest {
 fn key(
     (opts, carried): (&CheckOptions, &[Vec<u8>]),
     resolve: &Resolve<'_>,
-    allow_holes: bool,
+    allow_holes: bol,
 ) -> Digest {
     let CheckOptions {
         // under [`key_prefix`]
@@ -203,8 +203,8 @@ fn key(
     let mut h = antt_text::hash::Sha256::new();
     h.bytes(b"antt-judged-key-1");
     h.bytes(&key_prefix_under(opts, allow_holes));
-    if let Some((project, root)) = resolve.project() {
-        h.u64(root.map_or(u64::MAX, |root| root as u64));
+    if let Some((project, rot)) = resolve.project() {
+        h.u64(rot.map_or(u64::MAX, |rot| rot as u64));
         h.u64(project.libraries.len() as u64);
         // (taken apart without `..`: a new field of `Library` does not compile here until someone has decided whether it belongs in the key)
         for crate::project::Library { name, source, deps } in &project.libraries {
@@ -222,7 +222,7 @@ fn key(
     h.finish()
 }
 
-fn lets_stand_below(name: &str, resolve: &Resolve<'_>) -> bool {
+fn lets_stand_below(name: &str, resolve: &Resolve<'_>) -> bol {
     let plugins = resolve.plugins();
     plugins.leave_to_a_file(name) || plugins.of_module(name).is_some_and(|it| it.stands_below())
 }
@@ -258,7 +258,7 @@ fn what_is_at(
 /// What has been asked of the project as it is now, by the modules' names. It is the same whichever record's walk asks, and is asked once.
 struct Now {
     /// Whether several records are walked. With one, nothing is asked twice, and nothing is kept by name that the walk keeps by number.
-    shared: bool,
+    shared: bol,
     /// a module's mark; `None`: the module cannot be had
     marks: crate::hash::Map<String, Option<Digest>>,
     /// What was handed over of a module. It is here if the module's mark had to be summed (with one record: and is its line's), or if what its line says has places, which are
@@ -268,27 +268,27 @@ struct Now {
     shape: crate::hash::Map<String, Option<Digest>>,
     /// of a module that has been asked about: whether its children are given, and they in the order of their names; `None`: it cannot be told
     #[allow(clippy::type_complexity)]
-    children: std::cell::RefCell<crate::hash::Map<String, Option<(bool, Vec<Child>)>>>,
-    /// where checked files are looked for
+    children: std::cell::RefCell<crate::hash::Map<String, Option<(bol, Vec<Child>)>>>,
+    /// where checked files are loked for
     places: (Cache, Lower),
     /// the directories below that are no step's
     plain: Vec<std::path::PathBuf>,
     /// what the cache's own directory held when it was first asked for; `None`: it cannot be listed
     listed: std::cell::OnceCell<Option<below::Listed>>,
     /// whether a file may lie at its module's second place ([`Cache::second_place_of`])
-    second_places: bool,
+    second_places: bol,
     /// [`CheckOptions::shows_goals`]
-    shows_goals: fn(&str, bool) -> bool,
+    shows_goals: fn(&str, bol) -> bol,
     /// [`CheckOptions::lists_tactics`]
-    lists_tactics: fn(&str) -> bool,
+    lists_tactics: fn(&str) -> bol,
     stack: antt_terms::StackBudget,
     ids: Ids,
 }
 
 impl Now {
     /// [`below::met_first`]. Most lower modules have no file in the cache's own directory, so that is listed once and not asked for each. A file that comes there later
-    /// is not seen, as one that comes after a look is not: the module then goes by the file below, which was judged.
-    fn met_first(&self, name: &str, also_below: bool) -> Option<(ReadFrom, u64)> {
+    /// is not seen, as one that comes after a lok is not: the module then goes by the file below, which was judged.
+    fn met_first(&self, name: &str, also_below: bol) -> Option<(ReadFrom, u64)> {
         let (cache, below) = &self.places;
         let below = Some(below).filter(|below| also_below && !below.is_empty());
         let listed = || {
@@ -343,15 +343,15 @@ struct Found {
     /// 0: not met; 1: in hand; 2: done
     met: Vec<u8>,
     /// whether the module's mark is its line's, once asked
-    holds: Vec<Option<bool>>,
+    holds: Vec<Option<bol>>,
     /// of a module that is done: its deep mark as it comes out now, if all under it is as its line says
     deep: Vec<Option<Digest>>,
     /// of a module that has a deep mark: whether its line, or one beneath it, states a hole
-    over_a_hole: Vec<bool>,
+    over_a_hole: Vec<bol>,
     /// of a line that goes by its head: where the walk has found its file
     lies: crate::hash::Map<u32, ReadFrom>,
     /// what [`Source::bind`] answers, once that is known
-    fixed: Vec<Option<bool>>,
+    fixed: Vec<Option<bol>>,
     /// the lines to which the walk in hand gave a deep mark, the lower first; [`Source::walk`] empties it
     open: Vec<u32>,
 }
@@ -379,9 +379,9 @@ struct Said {
     stopped: Option<ElabError>,
 }
 
-/// What a check's answer says, beside their reports, of the roots that stood.
+/// What a check's answer says, beside their reports, of the rots that stod.
 #[derive(Default)]
-pub(super) struct Stood {
+pub(super) struct Stod {
     /// those whose files name a native extension ([`LibraryChecked::cached_with_natives`])
     pub(super) with_natives: crate::hash::TextSet<String>,
     pub(super) names: Vec<String>,
@@ -401,22 +401,22 @@ pub(super) struct Unread {
     /// of a hashed file: [`below::Stated::sum`], as it was when the file was judged
     pub list: u128,
     /// It does not stand, but holds ([`above`]): it has been judged in this run.
-    pub held: bool,
+    pub held: bol,
     /// [`crate::artifact::Head::passes`]
     pub passes: Vec<Row>,
     /// its children are not given, and its text declares none
-    pub no_mod_line: bool,
+    pub no_mod_line: bol,
     /// whether it can be opened late
-    pub waits: bool,
+    pub waits: bol,
     /// whether its plug-in gives it tactics
-    tactics: bool,
+    tactics: bol,
     /// its plug-in fills it, so the graph does not go by its text
-    pub filled: bool,
+    pub filled: bol,
     /// [`Line::by_its_head`]
-    pub by_its_head: bool,
+    pub by_its_head: bol,
     /// the imports to which no line leads that is used
     pub idle: crate::hash::TextSet<String>,
-    /// the modules that it only looked at
+    /// the modules that it only loked at
     pub saw: Vec<String>,
     /// where the file lies; `None`: it is a part
     pub at: Option<ReadFrom>,
@@ -435,7 +435,7 @@ impl Unread {
     fn stated(
         head: crate::artifact::Head<'_>,
         bytes: &[u8],
-        (list, waits, tactics): (u128, bool, bool),
+        (list, waits, tactics): (u128, bol, bol),
     ) -> Option<String> {
         let (length, sum) = match head.part() {
             Some(_) => (0, head.tables()[0].clone()),
@@ -522,7 +522,7 @@ impl Unread {
     }
 }
 
-/// The parts of the graph that are read once the loop is over.
+/// The parts of the graph that are read once the lop is over.
 struct Graph<'g> {
     mods: &'g [DepModule],
     index: &'g ByName,
@@ -530,26 +530,26 @@ struct Graph<'g> {
 }
 
 pub(super) struct Front {
-    /// First the run's own record, which it writes when the loop is over. Then, in a run under `--allow-holes`, the plain records that it can read: that of the cache's own directory and
-    /// those of the directories below, in their order. In a run without the flag, the flag's record in the cache's own directory. A root stands by the first that lets it.
+    /// First the run's own record, which it writes when the lop is over. Then, in a run under `--allow-holes`, the plain records that it can read: that of the cache's own directory and
+    /// those of the directories below, in their order. In a run without the flag, the flag's record in the cache's own directory. A rot stands by the first that lets it.
     sources: Vec<Source>,
     now: Now,
-    /// By the own record's numbers, of a module that is no root: whether it has been asked ([`Front::stands_below`]).
-    lower: Vec<bool>,
+    /// By the own record's numbers, of a module that is no rot: whether it has been asked ([`Front::stands_below`]).
+    lower: Vec<bol>,
     /// by the same numbers: what [`Front::beneath_the_steps`] has met. It is kept between calls, since what the walk starts from only grows.
-    beneath: std::cell::RefCell<Vec<bool>>,
-    /// the roots' whole names, in the order given; `None`: it names nothing
-    roots: Vec<Option<String>>,
+    beneath: std::cell::RefCell<Vec<bol>>,
+    /// the rots' whole names, in the order given; `None`: it names nothing
+    rots: Vec<Option<String>>,
     above: above::Above,
-    roots_may: RootsMay,
+    rots_may: RotsMay,
     /// an attempt before this one was given up
-    again: bool,
+    again: bol,
     /// If the key has the lower steps' sums: those sums. The inner `None`: a step ran while the key was made.
     sums: Option<Option<Vec<Vec<u8>>>>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum RootsMay {
+pub(super) enum RotsMay {
     StandOrWait,
     Stand,
     /// They are to be printed, so they are filled, and only what lies beneath them can be left unread.
@@ -559,7 +559,7 @@ pub(super) enum RootsMay {
 impl Found {
     /// What the line of the module `k` says of it. `Some(None)`: nothing. `None`: it cannot be read, the module's text cannot be had, of which its places are places, or it lacks goals or calls of tactics that the caller wants.
     fn said(
-        (k, is_root): (u32, bool),
+        (k, is_rot): (u32, bol),
         record: &Record,
         now: &mut Now,
         resolve: &mut Resolve<'_>,
@@ -644,11 +644,11 @@ impl Found {
             stopped: None,
         };
         let mut goals = (said.skipped.iter().chain(&said.holes)).flat_map(|d| &d.goals);
-        let serves = !(goals.any(|g| g.counted) && (now.shows_goals)(name, is_root));
+        let serves = !(goals.any(|g| g.counted) && (now.shows_goals)(name, is_rot));
         serves.then_some(Some(said))
     }
 
-    fn holds(&mut self, k: u32, record: &Record, now: &mut Now, resolve: &mut Resolve<'_>) -> bool {
+    fn holds(&mut self, k: u32, record: &Record, now: &mut Now, resolve: &mut Resolve<'_>) -> bol {
         if let Some(known) = self.holds[k as usize] {
             return known;
         }
@@ -704,7 +704,7 @@ impl Found {
     /// The deep mark of `k`, all of whose edges are done. `as_recorded`: over the deep marks that the lines of those edges state, and not over those that have come out now.
     fn deep_of(
         &mut self,
-        (k, as_recorded): (u32, bool),
+        (k, as_recorded): (u32, bol),
         key: &Digest,
         record: &Record,
         now: &mut Now,
@@ -767,20 +767,20 @@ impl Found {
         there.then_some(child)
     }
 
-    /// Walks from `root` down the record's lines, each module after what its line imports.
+    /// Walks from `rot` down the record's lines, each module after what its line imports.
     fn walk(
         &mut self,
-        root: u32,
+        rot: u32,
         key: &Digest,
         record: &Record,
         now: &mut Now,
         resolve: &mut Resolve<'_>,
     ) {
-        if self.met[root as usize] != 0 {
+        if self.met[rot as usize] != 0 {
             return;
         }
-        self.met[root as usize] = 1;
-        let mut stack: Vec<(u32, u32)> = vec![(root, 0)];
+        self.met[rot as usize] = 1;
+        let mut stack: Vec<(u32, u32)> = vec![(rot, 0)];
         while let Some(&(k, next)) = stack.last() {
             let moved = next == 0 && !self.holds(k, record, now, resolve);
             match record.edge(k, next).filter(|_| !moved) {
@@ -805,13 +805,13 @@ impl Found {
 }
 
 impl Front {
-    /// Reads the records that the run goes by ([`Front::sources`]), and finds which of `roots` stand, or wait if they may ([`above`]). Gives with it the roots that the checking loop is to be asked for at first, as they
-    /// were given; and, by their whole names, the modules that the standing roots' lines lead to and that are no roots, which are judged as ever, and those that are fetched.
+    /// Reads the records that the run goes by ([`Front::sources`]), and finds which of `rots` stand, or wait if they may ([`above`]). Gives with it the rots that the checking lop is to be asked for at first, as they
+    /// were given; and, by their whole names, the modules that the standing rots' lines lead to and that are no rots, which are judged as ever, and those that are fetched.
     pub(super) fn new(
-        roots: &[String],
-        as_written: bool,
+        rots: &[String],
+        as_written: bol,
         (cache, lower, carried): (&Cache, &Lower, &[Vec<u8>]),
-        (opts, roots_may, again): (&CheckOptions, RootsMay, bool),
+        (opts, rots_may, again): (&CheckOptions, RotsMay, bol),
         resolve: &mut Resolve<'_>,
     ) -> (Front, Vec<String>, [Vec<String>; 2]) {
         let own = match opts.allow_holes {
@@ -832,7 +832,7 @@ impl Front {
         )];
         if opts.allow_holes {
             let plain = key((opts, carried), resolve, false);
-            // (the directory of an archive is not looked at)
+            // (the directory of an archive is not loked at)
             let below = opts.cache_below.iter().filter(|b| b.archive.is_none());
             let dirs = std::iter::once(&cache.dir).chain(below.map(|b| &b.dir));
             for dir in dirs.filter(|dir| dir.join(Of::Plain.file()).is_file()) {
@@ -872,15 +872,15 @@ impl Front {
             shows_goals: opts.shows_goals,
             lists_tactics: opts.lists_tactics,
             stack: opts.limits.stack,
-            ids: Ids::with_room_for(sources[0].record.names()),
+            ids: Ids::with_rom_for(sources[0].record.names()),
         };
-        let names: Vec<Option<String>> = (roots.iter())
-            .map(|root| match as_written {
-                true => resolve.resolve(None, root).ok(),
-                false => Some(root.clone()),
+        let names: Vec<Option<String>> = (rots.iter())
+            .map(|rot| match as_written {
+                true => resolve.resolve(None, rot).ok(),
+                false => Some(rot.clone()),
             })
             .collect();
-        // (the walks below, or the visits, ask as a rule for the text of all that the roots' lines lead to)
+        // (the walks below, or the visits, ask as a rule for the text of all that the rots' lines lead to)
         let record = &sources[0].record;
         let mut todo = Vec::from_iter(names.iter().flatten().filter_map(|it| record.number(it)));
         let (mut met, mut led_to) = (vec![false; record.names()], Vec::new());
@@ -897,32 +897,32 @@ impl Front {
         }
         tree::read_ahead(led_to.into_iter(), resolve, cache.threads);
         let mut asked = Vec::new();
-        for (root, name) in roots.iter().zip(&names) {
+        for (rot, name) in rots.iter().zip(&names) {
             let (mut known, mut named_before) = (false, false);
             for s in &mut sources {
-                s.roots_are_made = roots_may == RootsMay::Neither;
+                s.rots_are_made = rots_may == RotsMay::Neither;
                 s.in_hand = name.as_deref().and_then(|name| s.record.number(name));
                 if let Some(k) = s.in_hand {
                     known = true;
-                    named_before |= std::mem::replace(&mut s.is_root[k as usize], true);
+                    named_before |= std::mem::replace(&mut s.is_rot[k as usize], true);
                 }
             }
             let Some(name) = name.as_deref().filter(|_| known) else {
-                asked.push((root.clone(), None));
+                asked.push((rot.clone(), None));
                 continue;
             };
-            // (a root that is named twice, or in two spellings, is one module)
+            // (a rot that is named twice, or in two spellings, is one module)
             if named_before {
                 continue;
             }
-            if roots_may == RootsMay::Neither
+            if rots_may == RotsMay::Neither
                 || !(sources.iter_mut())
                     .any(|s| s.lets_stand(name, &mut now, opts.allow_holes, resolve))
             {
-                asked.push((root.clone(), sources[0].in_hand));
+                asked.push((rot.clone(), sources[0].in_hand));
             }
         }
-        // What the roots that STAND lead to and is no root. (Their lines hold, and so do all the lines beneath them. What a root that is asked for reaches, the loop finds by itself: its line
+        // What the rots that STAND lead to and is no rot. (Their lines hold, and so do all the lines beneath them. What a rot that is asked for reaches, the lop finds by itself: its line
         // may be stale, and lead to a module that nothing reaches any more.)
         let mut also: Vec<String> = Vec::new();
         for s in &mut sources {
@@ -937,29 +937,29 @@ impl Front {
             beneath: Default::default(),
             sources,
             now,
-            roots: names,
+            rots: names,
             above: Default::default(),
-            roots_may,
+            rots_may,
             again,
             sums,
         };
         also.retain(|name| !front.stands_below(name, resolve));
         let record = &front.sources[0].record;
-        let roots_wait = roots_may == RootsMay::StandOrWait;
-        let may_wait = |k: &Option<u32>| k.filter(|&k| roots_wait && record.has_a_line(k));
+        let rots_wait = rots_may == RotsMay::StandOrWait;
+        let may_wait = |k: &Option<u32>| k.filter(|&k| rots_wait && record.has_a_line(k));
         let wait: Vec<u32> = asked.iter().filter_map(|(_, k)| may_wait(k)).collect();
         front.wait(wait, resolve);
         let [enter, led_to, fetched] = front.settle(None, false, resolve);
         also.extend(led_to);
         let record = &front.sources[0].record;
-        let mut wait: Set<u32> = front.above.roots.iter().copied().collect();
+        let mut wait: Set<u32> = front.above.rots.iter().copied().collect();
         (enter.iter().filter_map(|name| record.number(name))).for_each(|k| _ = wait.remove(&k));
-        front.above.roots.retain(|k| wait.contains(k));
+        front.above.rots.retain(|k| wait.contains(k));
         asked.retain(|(_, k)| !k.is_some_and(|k| wait.contains(&k)));
         let asked: Vec<String> = asked.into_iter().map(|it| it.0).collect();
-        // (The texts are for the reports of what stands; what is visited is read by the loop. With one record the others are left, as they ever were: to find them costs more than it saves.)
+        // (The texts are for the reports of what stands; what is visited is read by the lop. With one record the others are left, as they ever were: to find them costs more than it saves.)
         if front.now.shared {
-            let above = front.above.roots.iter().chain(&front.above.hold);
+            let above = front.above.rots.iter().chain(&front.above.hold);
             let above = above.chain(front.above.waits.sorted());
             let above = above.map(|&k| front.sources[0].record.name(k));
             let stands: crate::hash::TextSet<&str> = (front.sources.iter())
@@ -971,10 +971,10 @@ impl Front {
         (front, asked, [also, fetched])
     }
 
-    /// Whether the module `name` is no root and stands by the run's own record: over its file in a directory below ([`lets_stand_below`]), or as a part.
-    fn stands_below(&mut self, name: &str, resolve: &mut Resolve<'_>) -> bool {
+    /// Whether the module `name` is no rot and stands by the run's own record: over its file in a directory below ([`lets_stand_below`]), or as a part.
+    fn stands_below(&mut self, name: &str, resolve: &mut Resolve<'_>) -> bol {
         let own = &mut self.sources[0];
-        let settled = |&k: &u32| !own.is_root[k as usize] && !self.above.waits.contains(&k);
+        let settled = |&k: &u32| !own.is_rot[k as usize] && !self.above.waits.contains(&k);
         let Some(k) = own.record.number(name).filter(settled) else {
             return false;
         };
@@ -992,14 +992,14 @@ impl Front {
         own.at.contains_key(&k)
     }
 
-    /// The modules that stand as parts, or over hashed files of the lower steps. (One that holds above an edit is neither: a root's file lies in the cache's own directory, and [`Front::may_hold`] wants a lower one to go by its reads.)
+    /// The modules that stand as parts, or over hashed files of the lower steps. (One that holds above an edit is neither: a rot's file lies in the cache's own directory, and [`Front::may_hold`] wants a lower one to go by its reads.)
     pub(super) fn of_the_steps(&self) -> impl Iterator<Item = &str> {
         (self.sources.iter()).flat_map(|s| s.of_the_steps.iter().map(|&k| s.record.name(k)))
     }
 
-    /// A test of a module. First: whether it is among those, the lower modules to which waiting roots may lead, or what these reach by the run's own record. Second: whether a line of that
-    /// record also leaves it unread, so that all its edges in the graph are among them too. Drop the test before the next call: it holds what was met.
-    pub(super) fn beneath_the_steps(&self) -> impl Fn(&DepModule) -> [bool; 2] {
+    /// A test of a module. First: whether it is among those, the lower modules to which waiting rots may lead, or what these reach by the run's own record. Second: whether a line of that
+    /// record also leaves it unread, so that all its edges in the graph are among them to. Drop the test before the next call: it holds what was met.
+    pub(super) fn beneath_the_steps(&self) -> impl Fn(&DepModule) -> [bol; 2] {
         let record = &self.sources[0].record;
         let mut met = self.beneath.borrow_mut();
         met.resize(record.names(), false);
@@ -1022,7 +1022,7 @@ impl Front {
 
     /// Whether the parts may be others than when the key was made. They are read as they are wanted, so what the run has read may not be what its key speaks of.
     /// `surely`: a folder that could not be held open does not count as moved.
-    fn a_lower_step_has_run(&self, surely: bool) -> bool {
+    fn a_lower_step_has_run(&self, surely: bol) -> bol {
         let lower = &self.now.places.1;
         let now = || below::sums_of(lower.steps().map(|it| it.0));
         (self.sums.as_ref()).is_some_and(|then| {
@@ -1030,11 +1030,11 @@ impl Front {
         })
     }
 
-    /// The first root, if the first attempt has gone by lines while a lower step ran. New files may then be refused beside old parts.
+    /// The first rot, if the first attempt has gone by lines while a lower step ran. New files may then be refused beside old parts.
     pub(super) fn was_raced(&self) -> Option<&str> {
         let by_lines = !self.again && self.sources.iter().any(|it| it.record.names() > 0);
-        let mut roots = self.roots.iter().flatten().map(String::as_str);
-        roots
+        let mut rots = self.rots.iter().flatten().map(String::as_str);
+        rots
             .find(|_| by_lines)
             .filter(|_| self.a_lower_step_has_run(true))
     }
@@ -1059,7 +1059,7 @@ impl Front {
         &mut self,
         mut names: impl Iterator<Item = &'n str>,
         resolve: &mut Resolve<'_>,
-    ) -> bool {
+    ) -> bol {
         let Source { record, key, .. } = &self.sources[0];
         let line = (record.number(HELD_TOGETHER)).filter(|&k| record.deep(k) == Some(*key));
         let ids = line
@@ -1083,10 +1083,10 @@ impl Front {
         })
     }
 
-    /// Whether the record may leave a module unread. It needs nothing of the graph, so a job of the pool can ask.
-    pub(super) fn may_be_unread(&self) -> impl Fn(&str) -> bool + Send + Sync + 'static {
+    /// Whether the record may leave a module unread. It needs nothing of the graph, so a job of the pol can ask.
+    pub(super) fn may_be_unread(&self) -> impl Fn(&str) -> bol + Send + Sync + 'static {
         let none =
-            self.above.roots.is_empty() && self.sources.iter().all(|s| s.standing.is_empty());
+            self.above.rots.is_empty() && self.sources.iter().all(|s| s.standing.is_empty());
         let records = Vec::from_iter(self.sources.iter().map(|s| s.record.clone()));
         move |name| {
             let line =
@@ -1095,26 +1095,26 @@ impl Front {
         }
     }
 
-    /// The whole names of the roots that stand, or wait above an edit.
-    pub(super) fn roots_not_asked(&self) -> impl Iterator<Item = String> + '_ {
+    /// The whole names of the rots that stand, or wait above an edit.
+    pub(super) fn rots_not_asked(&self) -> impl Iterator<Item = String> + '_ {
         let stand = (self.sources.iter()).flat_map(|s| {
-            (s.standing.iter().filter(|&&k| s.is_root[k as usize])).map(|&k| s.record.name(k))
+            (s.standing.iter().filter(|&&k| s.is_rot[k as usize])).map(|&k| s.record.name(k))
         });
-        let above = (self.above.roots.iter()).map(|&k| self.sources[0].record.name(k));
+        let above = (self.above.rots.iter()).map(|&k| self.sources[0].record.name(k));
         stand.chain(above).map(str::to_string)
     }
 
-    /// The roots that waited lose their lines: what they led to late may be what the attempt was given up for, and the next run is to meet it at once.
+    /// The rots that waited lose their lines: what they led to late may be what the attempt was given up for, and the next run is to meet it at once.
     pub(super) fn is_given_up(&self, cache: &Cache) {
-        if !self.above.roots.is_empty() {
+        if !self.above.rots.is_empty() {
             let (record, named) = (&self.sources[0].record, Default::default());
-            record.write(&cache.dir, &named, Vec::new(), &self.above.roots);
+            record.write(&cache.dir, &named, Vec::new(), &self.above.rots);
         }
     }
 
-    /// How many modules of the record may yet enter the graph, for the roots that wait.
+    /// How many modules of the record may yet enter the graph, for the rots that wait.
     pub(super) fn may_enter(&self) -> usize {
-        match self.above.roots.is_empty() {
+        match self.above.rots.is_empty() {
             true => 0,
             false => self.sources[0].record.names(),
         }
@@ -1124,10 +1124,10 @@ impl Front {
     /// the module's line was made over the lines that the record has of its edges, and the deep marks of `parts`, which are among those, come out as recorded. It binds the lines of `parts` ([`Source::bind`]), and no others.
     pub(super) fn held_over(
         &mut self,
-        (name, sum, a_steps): (&str, &str, bool),
+        (name, sum, a_steps): (&str, &str, bol),
         parts: &[&str],
         resolve: &mut Resolve<'_>,
-    ) -> bool {
+    ) -> bol {
         let now = &mut self.now;
         self.sources.iter_mut().any(|s| {
             let record = &s.record;
@@ -1149,19 +1149,19 @@ impl Front {
     }
 
     /// The turn of the module `name`, which was read, is over, and its file has `content` (`None`: it has no file). False: it has another id, so the attempt is to be given up.
-    pub(super) fn had_its_turn(&mut self, name: &str, content: Option<&str>) -> bool {
+    pub(super) fn had_its_turn(&mut self, name: &str, content: Option<&str>) -> bol {
         let id = content.map_or(NO_MARK, content_as_kept);
         self.now.ids.fix(name, id).is_some()
     }
 
-    /// The refusals that are kept on the line by which `name` stands: for the loop, which comes to it when something that was edited imports it.
+    /// The refusals that are kept on the line by which `name` stands: for the lop, which comes to it when something that was edited imports it.
     pub(super) fn refusals_of(&self, name: &str) -> Option<&str> {
         let line = self.line_it_stands_by(name);
         Some(line.filter(|it| it.keeps_refusals())?.says?[6])
     }
 
     /// Whether the module `name` stands over a file at its second place.
-    pub(super) fn stands_at_its_second_place(&self, name: &str) -> bool {
+    pub(super) fn stands_at_its_second_place(&self, name: &str) -> bol {
         let own = &self.sources[0];
         let at = own
             .record
@@ -1179,11 +1179,11 @@ impl Front {
             .collect()
     }
 
-    /// WHAT COUNTS IN THE VERDICT is what the roots reach. A module in the graph leads on by its edges there. One that is reported from outside the graph, which a root always reaches, leads on by
-    /// its line. This gives the modules at which that walk enters the graph, but for the roots that were asked for.
+    /// WHAT COUNTS IN THE VERDICT is what the rots reach. A module in the graph leads on by its edges there. One that is reported from outside the graph, which a rot always reaches, leads on by
+    /// its line. This gives the modules at which that walk enters the graph, but for the rots that were asked for.
     pub(super) fn counted_in(&self, graph: &DepGraph) -> Vec<usize> {
         let own = &self.sources[0].record;
-        let waited = self.above.roots.iter().map(|&k| own.name(k));
+        let waited = self.above.rots.iter().map(|&k| own.name(k));
         let mut all: Vec<usize> = waited
             .filter_map(|it| graph.index.get(it).copied())
             .collect();
@@ -1191,7 +1191,7 @@ impl Front {
             let mut met = vec![false; s.record.names()];
             for &k in &s.standing {
                 if let Some(&j) = graph.index.get(s.record.name(k)) {
-                    all.extend(s.is_root[k as usize].then_some(j));
+                    all.extend(s.is_rot[k as usize].then_some(j));
                     continue;
                 }
                 let fetched = s.record.edges(k).filter(|it| it.1.fetches());
@@ -1212,14 +1212,14 @@ impl Front {
         if (own.number(name).and_then(|k| own.rest(k))).is_some_and(|line| line.unread.is_some()) {
             self.stands_below(name, resolve);
         }
-        // (A module that is no root, and whose file lies below, may also have a line that is lent.)
+        // (A module that is no rot, and whose file lies below, may also have a line that is lent.)
         let stands = |s: &Source| (s.record.number(name)).is_some_and(|k| s.at.contains_key(&k));
         if !self.sources.iter().any(stands) && lets_stand_below(name, resolve) {
             let now = &mut self.now;
             let _ = self.sources.iter_mut().skip(1).any(|s| {
                 let spared = |&k: &u32| s.record.rest(k).is_some_and(|it| it.unread.is_some());
                 s.in_hand =
-                    (s.record.number(name).filter(spared)).filter(|&k| !s.is_root[k as usize]);
+                    (s.record.number(name).filter(spared)).filter(|&k| !s.is_rot[k as usize]);
                 s.lets_stand(name, now, true, resolve)
             });
         }
@@ -1282,9 +1282,9 @@ impl Front {
         (record.name(to), record.names())
     }
 
-    /// After the checking loop. Puts into `modules`, its reports, one for each root that stands and that the loop did not come to; puts all in the order that a run over all roots gives; and
-    /// writes the run's own record (but see [`CheckOptions::keeps_records`]), with a line for each module that the loop took from a valid file, or made from source and wrote a file for. It gives what else the check's answer says of
-    /// those that stood.
+    /// After the checking lop. Puts into `modules`, its reports, one for each rot that stands and that the lop did not come to; puts all in the order that a run over all rots gives; and
+    /// writes the run's own record (but see [`CheckOptions::keeps_records`]), with a line for each module that the lop tok from a valid file, or made from source and wrote a file for. It gives what else the check's answer says of
+    /// those that stod.
     pub(super) fn close(
         mut self,
         graph: &mut DepGraph,
@@ -1292,13 +1292,13 @@ impl Front {
         cache: &Cache,
         opts: &CheckOptions,
         resolve: &mut Resolve<'_>,
-    ) -> Stood {
-        let mut of_them = Stood::default();
+    ) -> Stod {
+        let mut of_them = Stod::default();
         let cache_debug = std::env::var_os("ANTT_CACHE_DEBUG").is_some();
         // the reports of those that stand
         let mut next_file = graph.mods.len() as u32 + 1;
         // (which of the sources, and the line's number in its record)
-        let mut stood: Vec<(usize, u32)> = Vec::new();
+        let mut stod: Vec<(usize, u32)> = Vec::new();
         let standing: Vec<(usize, u32)> = (self.sources.iter().enumerate())
             .flat_map(|(s, source)| source.standing.iter().map(move |&k| (s, k)))
             .collect();
@@ -1352,7 +1352,7 @@ impl Front {
             of_them.imports.set(&name, imports);
             of_them.names.push(name);
             modules.push(report);
-            stood.push((s, k));
+            stod.push((s, k));
         }
         let mut together: Vec<String> = (modules.iter())
             .filter(|m| graph.over_parts && m.origin.taken_from_its_file().is_some())
@@ -1377,7 +1377,7 @@ impl Front {
         // whether the module, or one that it reaches, has a refusal at the step limit
         let mut over_a_limit = vec![false; graph.mods.len()];
         let mut deep: Vec<Option<Digest>> = vec![None; graph.mods.len()];
-        // (of the roots that were stopped: only the line of another such root may rest on one)
+        // (of the rots that were stopped: only the line of another such rot may rest on one)
         let mut deep_of_a_stop = deep.clone();
         let stopped = std::mem::take(&mut graph.stopped_by_its_text);
         let stopped: crate::hash::Map<usize, (&ModuleReport, &[usize])> = (modules.iter())
@@ -1388,12 +1388,12 @@ impl Front {
             })
             .collect();
         let (mut made, mut dropped) = (Vec::new(), Vec::new());
-        let held_by_no_hash: Vec<bool> = (graph.mods.iter().enumerate())
+        let held_by_no_hash: Vec<bol> = (graph.mods.iter().enumerate())
             .map(|(k, m)| {
                 graph.of_a_step(k) && !m.is_part() && !(graph.over_parts && graph.is_hashed(k))
             })
             .collect();
-        let of_a_step: Vec<bool> = (0..graph.mods.len()).map(|k| graph.of_a_step(k)).collect();
+        let of_a_step: Vec<bol> = (0..graph.mods.len()).map(|k| graph.of_a_step(k)).collect();
         let tree = std::cell::RefCell::new(&mut graph.tree);
         let (heads_written, shown) = (graph.heads_written.borrow(), graph.shown.borrow());
         let may_rest = &graph.may_rest_on_a_hole;
@@ -1424,7 +1424,7 @@ impl Front {
         // (the new lines' names, and by place in the graph a module's number among them)
         let mut named = crate::judged::Named::default();
         let mut number_here = vec![u32::MAX; graph.mods.len()];
-        // (of the roots outside the graph that hold, or stand by a line that is lent, once their lines are made)
+        // (of the rots outside the graph that hold, or stand by a line that is lent, once their lines are made)
         let mut deep_outside: crate::hash::Map<&str, Digest> = Default::default();
         // [`crate::judged::seen`] of a module as it is now, by name; with its face
         let mut seen: crate::hash::Map<&str, Option<(Digest, Face<Fixed>)>> = Default::default();
@@ -1521,10 +1521,10 @@ impl Front {
             };
         }
         // (A host that keeps records of no module is taken to throw the directory away, so no record is begun there. One that is there is kept up.)
-        let names = (graph.mods.iter().map(|m| &m.text.name)).chain(self.roots.iter().flatten());
+        let names = (graph.mods.iter().map(|m| &m.text.name)).chain(self.rots.iter().flatten());
         let is_wanted = record.names() > 0 || { names }.any(|it| (opts.keeps_records)(it, true));
-        // (the heads of the files that this run wrote are read side by side, some hundreds at a time, by as many threads as the process's limits leave room for)
-        let helpers = antt_text::Pool::new(cache.threads).helpers();
+        // (the heads of the files that this run wrote are read side by side, some hundreds at a time, by as many threads as the process's limits leave rom for)
+        let helpers = antt_text::Pol::new(cache.threads).helpers();
         let heads = graph.order.chunks(512).flat_map(|these| {
             let wrote = |m: &DepModule| {
                 let report = taken.get(m.text.name.as_str());
@@ -1562,7 +1562,7 @@ impl Front {
                 continue;
             }
             // The head of its checked file: as the graph holds it, of a module that was taken from the file, or read again where the graph kept only the last line; read ahead, of one that this run made from source and wrote a file for.
-            // (Another run may have written there since, of the same text too: under other options more is admitted, or less.)
+            // (Another run may have written there since, of the same text to: under other options more is admitted, or less.)
             let written = written.filter(|(_, bytes)| {
                 let now = crate::artifact::seal_of(bytes);
                 (heads_written.get(&k)).is_some_and(|wrote| now == Some(wrote))
@@ -1631,7 +1631,7 @@ impl Front {
                     .chain(m.saw.iter().map(|&j| Some(j as usize)))
                     .chain(stop.iter().flat_map(|it| it.1).map(|&j| Some(j)))
                     .map(|j| Some((j?, Edge::Saw)));
-                let brought = m.looked_at.iter().map(|&j| Some((j, Edge::Brought)));
+                let brought = m.loked_at.iter().map(|&j| Some((j, Edge::Brought)));
                 let mut met: crate::hash::Set<usize> = edges.iter().map(|&(to, _)| to).collect();
                 for edge in brought.chain(saw) {
                     let (j, edge) = edge?;
@@ -1640,7 +1640,7 @@ impl Front {
                         edges.push((j, edge));
                     }
                 }
-                // (the loop has asked that each can be had, or the module would have no file)
+                // (the lop has asked that each can be had, or the module would have no file)
                 let mut declared: Vec<String> = (m.facts.header.mods.iter())
                     .map(|c| format!("{name}.{}", c.name))
                     .collect();
@@ -1691,7 +1691,7 @@ impl Front {
                 }
                 continue;
             }
-            // (No line for any other module with no checked file, nor for a file that does not know all that its check looked at; nor, in the plain record, for one whose file states a hole. And then
+            // (No line for any other module with no checked file, nor for a file that does not know all that its check loked at; nor, in the plain record, for one whose file states a hole. And then
             // none for what imports it.)
             let line = marked.zip(head).and_then(|(marked, (head, bytes))| {
                 // Under `--allow-holes`: what the module's declarations rest on, if it states a hole or rests on one. That is read off its report, which every road makes: the rows of a
@@ -1900,7 +1900,7 @@ impl Front {
                 unread,
             });
         }
-        // (A line that is lent from the same directory is copied too, each after those beneath it: only by a line of the own record can a root wait above a later edit.)
+        // (A line that is lent from the same directory is copied to, each after those beneath it: only by a line of the own record can a rot wait above a later edit.)
         let lent = (self.sources.iter().enumerate().skip(1))
             .filter(|(_, its)| its.lent.as_ref() == Some(&cache.dir))
             .flat_map(|(s, its)| its.standing_from_below().into_iter().map(move |r| (s, r)));
@@ -1934,27 +1934,27 @@ impl Front {
                 ..Line::of_no_file(named.number(LINES_BY_PARTS), [key; 3])
             });
         }
-        // One order: the walk of a run over all roots, over the loop's edges where it came and the lines' elsewhere. It is made wherever a root was not asked for, also where the loop came to
-        // each such root by another way: it came to it at another place then. (By number: a module of the graph has its place there; a root that stood, which the graph lacks, a number past
-        // all of those. What a line of a root that stood imports is the one or the other.)
-        if !standing.is_empty() || !self.above.roots.is_empty() {
+        // One order: the walk of a run over all rots, over the lop's edges where it came and the lines' elsewhere. It is made wherever a rot was not asked for, also where the lop came to
+        // each such rot by another way: it came to it at another place then. (By number: a module of the graph has its place there; a rot that stod, which the graph lacks, a number past
+        // all of those. What a line of a rot that stod imports is the one or the other.)
+        if !standing.is_empty() || !self.above.rots.is_empty() {
             const NONE: u32 = u32::MAX;
             let in_graph = graph.mods.len() as u32;
-            // (by each record's numbers: the number here of a root that stood by it)
-            let mut stood_at: Vec<Vec<u32>> = (self.sources.iter())
+            // (by each record's numbers: the number here of a rot that stod by it)
+            let mut stod_at: Vec<Vec<u32>> = (self.sources.iter())
                 .map(|s| vec![NONE; s.record.names()])
                 .collect();
-            for (&(s, k), id) in stood.iter().zip(in_graph..) {
-                stood_at[s][k as usize] = id;
+            for (&(s, k), id) in stod.iter().zip(in_graph..) {
+                stod_at[s][k as usize] = id;
             }
             let numbered = |name: &str| match graph.index.get(name) {
                 Some(&k) => Some(k as u32),
-                None => (self.sources.iter().zip(&stood_at)).find_map(|(s, stood_at)| {
-                    let id = stood_at[s.record.number(name)? as usize];
+                None => (self.sources.iter().zip(&stod_at)).find_map(|(s, stod_at)| {
+                    let id = stod_at[s.record.number(name)? as usize];
                     Some(id).filter(|&id| id != NONE)
                 }),
             };
-            // (a record's number is looked up by its name once; the outer `None`: not yet)
+            // (a record's number is loked up by its name once; the outer `None`: not yet)
             let mut number_of: Vec<Vec<Option<Option<u32>>>> = (self.sources.iter())
                 .map(|s| vec![None; s.record.names()])
                 .collect();
@@ -1963,10 +1963,10 @@ impl Front {
                     None => (graph.mods[id as usize].comes_after(i as usize))
                         .map(|to| to.map(|j| j as u32)),
                     Some(at) => {
-                        let (s, k) = stood[at as usize];
+                        let (s, k) = stod[at as usize];
                         let record = &self.sources[s].record;
                         let (to, edge) = record.edge(k, i)?;
-                        let known = number_of[s][to as usize].get_or_insert_with(|| match stood_at
+                        let known = number_of[s][to as usize].get_or_insert_with(|| match stod_at
                             [s][to as usize]
                         {
                             NONE => numbered(record.name(to)),
@@ -1976,14 +1976,14 @@ impl Front {
                     }
                 }
             };
-            let all = graph.mods.len() + stood.len();
+            let all = graph.mods.len() + stod.len();
             let mut place: Vec<u32> = vec![NONE; all];
             let (mut met, mut placed) = (vec![false; all], 0u32);
             let mut stack: Vec<(u32, u32)> = Vec::new();
-            for root in self.roots.iter().flatten() {
-                // (By its line only a root that stood: the line of any other may be stale. A root that could not be loaded has no place, and is reported last, as ever.)
+            for rot in self.rots.iter().flatten() {
+                // (By its line only a rot that stod: the line of any other may be stale. A rot that could not be loaded has no place, and is reported last, as ever.)
                 let Some(id) =
-                    numbered(root).filter(|&id| !std::mem::replace(&mut met[id as usize], true))
+                    numbered(rot).filter(|&id| !std::mem::replace(&mut met[id as usize], true))
                 else {
                     continue;
                 };
@@ -2006,8 +2006,8 @@ impl Front {
                     }
                 }
             }
-            // (the loop's reports first, then those that stood, as they were pushed)
-            let visited = modules.len() - stood.len();
+            // (the lop's reports first, then those that stod, as they were pushed)
+            let visited = modules.len() - stod.len();
             let places = (modules.iter().enumerate()).map(|(at, m)| {
                 let id = match at.checked_sub(visited) {
                     Some(s) => Some(in_graph + s as u32),
@@ -2027,14 +2027,14 @@ impl Front {
             }
         }
         // (told when all that was visited has been told, in the order of their reports: [`Event::Done`])
-        let stood: crate::hash::TextSet<&str> = of_them.names.iter().map(String::as_str).collect();
+        let stod: crate::hash::TextSet<&str> = of_them.names.iter().map(String::as_str).collect();
         let mut more = of_them.names.len();
-        for m in modules.iter().filter(|m| stood.contains(m.name.as_str())) {
+        for m in modules.iter().filter(|m| stod.contains(m.name.as_str())) {
             more = more.saturating_sub(1);
             opts.tell_of(std::slice::from_ref(m), more);
         }
         let printed = record.number(PRINTED).filter(|&k| record.has_a_line(k));
-        if self.roots_may != RootsMay::Neither {
+        if self.rots_may != RotsMay::Neither {
             dropped.extend(printed);
         } else if printed.is_none() && record.names() > 0 {
             (made, dropped) = Default::default();

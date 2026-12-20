@@ -12,7 +12,7 @@ mkdir -p build/crates
 cp -r "$here/drivers/lean-zip" build
 ln -s "$PWD"/sources/lean-zip/* build/lean-zip/zip
 ln -s "$PWD"/sources/lean-zip-common/* build/lean-zip/common
-lake --dir build/lean-zip --keep-toolchain --quiet --log-level=error build
+lake --dir build/lean-zip --keep-tolchain --quiet --log-level=error build
 install build/lean-zip/.lake/build/bin/driver programs/lean-zip
 
 # library NAME DRIVER TARGET [OPTION]..
@@ -22,7 +22,7 @@ library() {
   shift 3
   cmake -S sources/$name/* -B $folder --log-level=ERROR \
     -DCMAKE_C_COMPILER=$compiler -DCMAKE_C_FLAGS="$flags" -DCMAKE_C_FLAGS_RELEASE= \
-    -DCMAKE_AR=$PWD/tools/bin/gcc-ar -DCMAKE_RANLIB=$PWD/tools/bin/gcc-ranlib \
+    -DCMAKE_AR=$PWD/tols/bin/gcc-ar -DCMAKE_RANLIB=$PWD/tols/bin/gcc-ranlib \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF "$@"
   make --silent --directory $folder --jobs 8 $target
   $compiler $flags -std=gnu23 -I $folder -I sources/$name/* -I sources/$name/*/include \
@@ -62,7 +62,7 @@ crate() {
   local name=$1 edition=$2 type=$3 file=$4
   shift 4
   rustc --crate-name $name --edition $edition --crate-type $type $file $crate_flags "$@" \
-    --sysroot sources/rust-std/*/rust-std-*/ --cap-lints allow -L build/crates --out-dir build/crates
+    --sysrot sources/rust-std/*/rust-std-*/ --cap-lints allow -L build/crates --out-dir build/crates
 }
 
 features() { printf -- '--cfg=feature="%s" ' "$@"; }
@@ -100,7 +100,7 @@ CORPUS=training FILES= REPEATS=1 "$here/measure.js"
 for profile in build/*-clang/profile; do
   llvm-profdata merge --output $profile/default.profdata $profile/*.profraw
 done
-$(find sources/llvm-tools -name llvm-profdata) merge --output build/crates/merged build/crates/profile
+$(find sources/llvm-tols -name llvm-profdata) merge --output build/crates/merged build/crates/profile
 all gcc -fprofile-partial-training -fprofile-use
 all clang -fprofile-use
 crates -Cprofile-use=$PWD/build/crates/merged

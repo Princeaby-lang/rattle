@@ -10,7 +10,7 @@
 # to start instead of capping what they use. A background monitor reads /proc every 100 ms (one
 # `sleep` per tick and no other processes, so it adds well under 1% of a core to the child-CPU
 # figures /usr/bin/time reports, and the child's exit is not delayed by the poll interval); a
-# process can overshoot the cap by what it allocates in 100 ms.
+# process can overshot the cap by what it allocates in 100 ms.
 cap_kb=$(( $1 << 20 )); shift
 "$@" & pid=$!
 monitor() {

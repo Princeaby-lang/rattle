@@ -28,7 +28,7 @@ from RattleLanguage.Types use Concrete, a_const
 from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Name {𝓁} use concrete_of, life_in
 from RattleOwnership.Source {𝓁} use SourceType
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -49,12 +49,12 @@ pub record Clauses : Type (𝓁 + 3) where
 
 -- MIR passes a parameter that is declared, and not an associated type or a supertrait.
 pub data Header : Type (𝓁 + 3) where
-  for_lifetime : (lasts_the_call : Bool) → (Region → Header) → Header
+  for_lifetime : (lasts_the_call : Bol) → (Region → Header) → Header
   for_constant : (ℕ → Header) → Header
   for_constant_below : (limit : ℕ) → (ℕ → Header) → Header
-  for_type : (is_declared : Bool) → (Ty → Header) → Header
+  for_type : (is_declared : Bol) → (Ty → Header) → Header
   for_bound :
-      (is_declared : Bool) (asked : Asked) → (Witness → asked.bound.Members → Header) → Header
+      (is_declared : Bol) (asked : Asked) → (Witness → asked.bound.Members → Header) → Header
   for_any : (A : Type (𝓁 + 1)) → (A → Header) → Header
   for_value : (A : Type 0) → (A → Header) → Header
   -- All of a `dyn` but its `Drop`. The caller has to be able to call its methods.
@@ -103,7 +103,7 @@ pub record Chosen : Type (𝓁 + 3) where
   pub methods : List (List Method)
   pub clauses : Clauses
 
-abbrev pub passing : Bool → Concrete → Chosen → Chosen
+abbrev pub passing : Bol → Concrete → Chosen → Chosen
 passing is_declared argument it = record it {
   generic_args = cond is_declared [ argument ] [] ++ it.generic_args;
 }
@@ -135,7 +135,7 @@ abbrev pub where_marked_sync : Ty → Header → Header
 where_marked_sync T = where_met (being_marked_sync T)
 
 -- For a type that is `OnAccount`. The caller also picks a rule for each method.
-abbrev pub for_bound_with_rules : (is_declared : Bool) (asked : Asked)
+abbrev pub for_bound_with_rules : (is_declared : Bol) (asked : Asked)
     → (Witness → (members : asked.bound.Members) → RulesOf asked.bound members → Header)
     → Header
 for_bound_with_rules is_declared asked rest =
@@ -157,41 +157,41 @@ abbrev pub asking : List Constraint → Chosen → Chosen
 asking constraints it = record it { of_types = constraints ++ it.of_types }
 
 mod _ (context : Context) where
-  abbrev pub choose : (header : Header) → Choice header → Chosen
-  choose (for_lifetime false rest) (κ, more) = choose (rest λ _. κ) more
-  choose (for_lifetime true rest) (κ, more) = lasting (lasts_the_call κ) (choose (rest λ _. κ) more)
-  choose (for_constant rest) (n, more) =
-      lasting (is_usize context.declarations n) (passing true (a_const n) (choose (rest n) more))
-  choose (for_constant_below limit rest) (n, more) =
-      lasting (constant_below limit n) (passing true (a_const n) (choose (rest n) more))
-  choose (for_type is_declared rest) (T, more) =
-      passing is_declared (concrete_of T.name) (choose (rest (everywhere T)) more)
-  choose (for_bound is_declared asked rest) (witness, (members, more)) =
+  abbrev pub chose : (header : Header) → Choice header → Chosen
+  chose (for_lifetime false rest) (κ, more) = chose (rest λ _. κ) more
+  chose (for_lifetime true rest) (κ, more) = lasting (lasts_the_call κ) (chose (rest λ _. κ) more)
+  chose (for_constant rest) (n, more) =
+      lasting (is_usize context.declarations n) (passing true (a_const n) (chose (rest n) more))
+  chose (for_constant_below limit rest) (n, more) =
+      lasting (constant_below limit n) (passing true (a_const n) (chose (rest n) more))
+  chose (for_type is_declared rest) (T, more) =
+      passing is_declared (concrete_of T.name) (chose (rest (everywhere T)) more)
+  chose (for_bound is_declared asked rest) (witness, (members, more)) =
       let constraints = λ (inside : Context). constraints_of inside witness asked members in
       let it =
         asking (at_any_lifetimes asked.arguments constraints context)
-          (choose (rest (λ _. witness) members) more) in
+          (chose (rest (λ _. witness) members) more) in
       passing is_declared witness
         (record it { methods = marked_methods asked.bound members ∷ it.methods })
-  choose (for_any _ rest) (it, more) = choose (rest it) more
-  choose (for_value _ rest) (it, more) = choose (rest it) more
-  choose (for_dyn rest) (it, more) =
-      lasting (no_lower_than it.calling.floor) (choose (rest it) more)
-  choose (passing_type T rest) more = passing true (concrete_of (T.name context)) (choose rest more)
-  choose (passing_instead all rest) more = record (choose rest more) {
+  chose (for_any _ rest) (it, more) = chose (rest it) more
+  chose (for_value _ rest) (it, more) = chose (rest it) more
+  chose (for_dyn rest) (it, more) =
+      lasting (no_lower_than it.calling.flor) (chose (rest it) more)
+  chose (passing_type T rest) more = passing true (concrete_of (T.name context)) (chose rest more)
+  chose (passing_instead all rest) more = record (chose rest more) {
     passed_instead = some (map (λ (it : Witness). it context) all);
   }
-  choose (where_copy T rest) more = asking [ is_copy (T.name context) ] (choose rest more)
-  choose (where_unpin T rest) more = asking [ is_unpin (T.name context) ] (choose rest more)
-  choose (where_lasts region rest) more =
-      lasting (lasts_the_call (region context)) (choose rest more)
-  choose (where_outlived_by shorter longer rest) more =
-      lasting (outlived_by (shorter context) (longer context)) (choose rest more)
-  choose (where_outlives T region rest) more =
-      asking [ outlived_by (region context) (life_of (T.name context)) ] (choose rest more)
-  choose (where_met constraints rest) more = asking (constraints context) (choose rest more)
-  choose (where_alive stage rest) more = asking [ finds_alive stage ] (choose rest more)
-  choose (function clauses) _ = record {
+  chose (where_copy T rest) more = asking [ is_copy (T.name context) ] (chose rest more)
+  chose (where_unpin T rest) more = asking [ is_unpin (T.name context) ] (chose rest more)
+  chose (where_lasts region rest) more =
+      lasting (lasts_the_call (region context)) (chose rest more)
+  chose (where_outlived_by shorter longer rest) more =
+      lasting (outlived_by (shorter context) (longer context)) (chose rest more)
+  chose (where_outlives T region rest) more =
+      asking [ outlived_by (region context) (life_of (T.name context)) ] (chose rest more)
+  chose (where_met constraints rest) more = asking (constraints context) (chose rest more)
+  chose (where_alive stage rest) more = asking [ finds_alive stage ] (chose rest more)
+  chose (function clauses) _ = record {
     generic_args = [];
     passed_instead = none;
     of_lifetimes = [];

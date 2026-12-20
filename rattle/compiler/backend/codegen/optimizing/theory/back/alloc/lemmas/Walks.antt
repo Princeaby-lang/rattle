@@ -36,10 +36,10 @@ from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Instructions use perform
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Processor use Core, set_gpr
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, true_of_Passes
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, true_of_Passes
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -115,7 +115,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
     pub level : unnamed s.regs ≡ unnamed t.regs
     pub saved : All (λ r. s.first r ≡ t.first r) τ.saved
 
-  mod _ (X : Calls) (Q : Goal (State τ)) (may_stop : Bool) where
+  mod _ (X : Calls) (Q : Goal (State τ)) (may_stop : Bol) where
     abbrev pub Runs : State τ → Mem → Type 0
     Runs = Replies X (meaning π G') Q (Phase.before may_stop)
 
@@ -201,19 +201,19 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
       unfolding step finish
       ends {σ} (A.jumps b d) ρ ρ' k f = edge σ (λ z. ρ) (λ z. ρ') _ (some b) refl d (λ z. k) λ z. f
       ends {σ} (A.branches {c} {c'} a b rs same r d d') ρ ρ' k f =
-          let to : Option Bool → Option ℕ = λ o. o >>= λ t. some (cond t a b) in
+          let to : Option Bol → Option ℕ = λ o. o >>= λ t. some (cond t a b) in
           edge σ (λ z. ρ) (λ z. ρ') (state ([], End.jcc c' a b) ρ' old')
             (to (τ.holds c ρ.gpr ρ.flags))
             (ap (λ o. goto π G' (λ z. ρ') old' m (to o)) (sym (tests ρ ρ' k f rs same r)))
             (which (τ.holds c ρ.gpr ρ.flags)) (λ z. k) λ z. f
         where
-          which : (o : Option Bool)
+          which : (o : Option Bol)
               → IfSome (o >>= λ t. some (cond t a b)) (Edge τ π G.id H.equations here σ)
           which none = tt
           which (some true) = d
           which (some false) = d'
       ends {σ} (A.branches₂ {c} {c'} {d = e} {d' = e'} a b rs ss same r same' r' d d') ρ ρ' k f =
-          let to : Option Bool → Option Bool → Option ℕ =
+          let to : Option Bol → Option Bol → Option ℕ =
             λ o o'. o >>= λ t. o' >>= λ u. some (cond (t || u) a b) in
           edge σ (λ z. ρ) (λ z. ρ') (state ([], End.either c' e' a b) ρ' old')
             (to (τ.holds c ρ.gpr ρ.flags) (τ.holds e ρ.gpr ρ.flags))
@@ -221,7 +221,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
               (sym (tests ρ ρ' k f ss same' r')))
             (either (τ.holds c ρ.gpr ρ.flags) (τ.holds e ρ.gpr ρ.flags)) (λ z. k) λ z. f
         where
-          either : (o o' : Option Bool)
+          either : (o o' : Option Bol)
               → IfSome
                   (o >>= λ t. o' >>= λ u. some (cond (t || u) a b))
                   (Edge τ π G.id H.equations here σ)
@@ -249,7 +249,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
             λ z. unnamed-with ρ ρ' _ _ _ _ refl (same-masks ρ ρ' f)
       ends (A.returns r r') ρ ρ' k f = back (restored ρ.gpr old τ.saved) refl
         where
-          back : (b : Bool)
+          back : (b : Bol)
               → restored ρ.gpr old τ.saved ≡ b
               → Answers
                   (cond b (ret (map (word_in ρ ρ.ins) (π G.id).results)) stuck)

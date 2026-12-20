@@ -10,7 +10,7 @@ use limits::CompilationConfig;
 use mir::{Function, FunctionRef, PackedFunction, Preorder, Statement};
 use mir_library::{Bodies, LeftAlone};
 use mir_optimizer::Outgrown;
-use pool::Pool;
+use pol::Pol;
 use rewrite::{Missed, Rewrite};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -29,17 +29,17 @@ pub(crate) const SPARE_PLACES: usize = 512;
 
 const CROWDED: Cause = Cause {
     pass: "register allocation",
-    reason: "too many values have to lie in its frame",
+    reason: "to many values have to lie in its frame",
 };
 
 const NOT_INLINED: Cause = Cause {
     pass: MIR_PASSES,
-    reason: "it recurses, or is too large for this call",
+    reason: "it recurses, or is to large for this call",
 };
 
 const NOT_DECLARED: Cause = Cause {
     pass: "the link",
-    reason: "its types are too many or too deep, so pointers and tables lead to its shared code",
+    reason: "its types are to many or to deep, so pointers and tables lead to its shared code",
 };
 
 /// What the generator reports of a function, which it knows only by its id.
@@ -84,12 +84,12 @@ pub(crate) fn of(
     hints: &[Bodies],
     reported: Vec<Reported>,
     crowded: &[Crowded],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Fallback> {
     let places = places_of(crowded);
     let (runs, mut by_backend) = (Runs::of(rewrites), by_id(reported));
     let (mut all, mut callers) = (Vec::new(), HashMap::new());
-    let mut shared = pool.map(parts, |part: &Arc<Unit>| shared_in(part, &runs.changed));
+    let mut shared = pol.map(parts, |part: &Arc<Unit>| shared_in(part, &runs.changed));
     shared.reverse();
     'parts: for part in parts {
         note_callers(shared.pop().unwrap_or(Vec::new()), &mut callers);
@@ -131,10 +131,10 @@ pub(crate) fn add_undeclared(
     limits: CompilationConfig,
     out: &mut Vec<Fallback>,
 ) {
-    let mut room = codegen::Room::new(limits);
+    let mut rom = codegen::Rom::new(limits);
     'runs: for run in rewrites {
         'copies: for copy in run.exposed() {
-            if !room.takes(copy) {
+            if !rom.takes(copy) {
                 add(copy.name(), Loss::Unspecialized, NOT_DECLARED, out);
             }
         }
@@ -167,7 +167,7 @@ fn places_of(crowded: &[Crowded]) -> HashMap<u64, usize> {
     places
 }
 
-fn has_outgrown(named: &Named<PackedFunction>, places: usize, rewrites: &[Rewrite]) -> bool {
+fn has_outgrown(named: &Named<PackedFunction>, places: usize, rewrites: &[Rewrite]) -> bol {
     places > 0 && places > written_locals(named.name(), rewrites).saturating_mul(2)
 }
 
@@ -218,7 +218,7 @@ fn of_function(missed: Option<Missed>) -> &'static str {
         Some(Missed::NoBody) => "its crate doesn't export its body",
         Some(Missed::Coroutine) => "it is a coroutine that has no plain form",
         Some(Missed::UnknownConstant) => "it reads a constant whose value isn't known",
-        Some(Missed::LargeType) => "one of its types is too large or too deep",
+        Some(Missed::LargeType) => "one of its types is to large or to deep",
         Some(Missed::Undeclared) => "it names a type or an impl that isn't declared",
         Some(Missed::SameHash) => "two generic arguments have the same hash",
         Some(Missed::LocalsGrew) => "its locals grew past their limit",
@@ -233,7 +233,7 @@ fn of_copy(missed: Missed) -> &'static str {
         Missed::NoBody => "its crate doesn't export its body",
         Missed::Coroutine => "it is a coroutine that has no plain form",
         Missed::UnknownConstant => "a copy of it reads a constant whose value isn't known",
-        Missed::LargeType => "a copy of it has a type that is too large or too deep",
+        Missed::LargeType => "a copy of it has a type that is to large or to deep",
         Missed::Undeclared => "a copy of it names a type or an impl that isn't declared",
         Missed::SameHash => "two generic arguments have the same hash",
         Missed::LocalsGrew => "the locals of a copy of it grew past their limit",
@@ -334,7 +334,7 @@ fn forced<'a>(parts: &'a [Arc<Unit>], hints: &'a [Bodies]) -> HashMap<u64, &'a N
     all
 }
 
-fn is_in_library(name: &Name) -> bool {
+fn is_in_library(name: &Name) -> bol {
     let krate = name.as_str().split("::").next();
     matches!(krate, Some("access" | "alloc" | "core" | "global" | "heap" | "os" | "std"))
 }
@@ -347,15 +347,15 @@ fn add_called(parts: &[Arc<Unit>], forced: &HashMap<u64, &Name>, out: &mut Vec<F
     }
 }
 
-/// Only those in loops, and not in shared generic code, which is left as it is written.
+/// Only those in lops, and not in shared generic code, which is left as it is written.
 fn add_calls(named: &Named<PackedFunction>, forced: &HashMap<u64, &Name>, out: &mut Vec<Fallback>) {
     let function = named.item().get();
     if function.generics.parameter_count > 0 {
         return;
     }
     let (mut walk, mut seen) = (Preorder::new(function.body.clone(), false), HashSet::new());
-    while let Some((statement, is_in_loop)) = walk.next() {
-        if is_in_loop
+    while let Some((statement, is_in_lop)) = walk.next() {
+        if is_in_lop
             && let Statement::Call(_, FunctionRef::Function(id, _), _) = &statement
             && let Some(callee) = forced.get(&id.to_bits())
             && seen.insert(id.to_bits())
@@ -365,7 +365,7 @@ fn add_calls(named: &Named<PackedFunction>, forced: &HashMap<u64, &Name>, out: &
         }
         walk.enter(
             &statement,
-            is_in_loop || matches!(statement, Statement::Loop(_)),
+            is_in_lop || matches!(statement, Statement::Lop(_)),
         );
     }
 }
@@ -386,7 +386,7 @@ fn not_copied(body: Option<&PackedFunction>, missed: Option<Missed>) -> Cause {
 
 fn left_alone(function: &Function<'_>, otherwise: &'static str) -> Cause {
     let reason = match LeftAlone::of(function) {
-        Some(LeftAlone::TooLarge) => "it has too many statements for how deeply they nest",
+        Some(LeftAlone::ToLarge) => "it has to many statements for how deeply they nest",
         Some(LeftAlone::ReadConstant) => "it reads a trait's constant",
         Some(LeftAlone::WithWitness) => "it opens or upcasts a `dyn`",
         None => otherwise,

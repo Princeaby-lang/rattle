@@ -47,14 +47,14 @@ pub(super) struct Written<'t> {
     pub(super) clauses: &'t [scope::Clause],
     /// the signature's binders: each implicit one, none for an explicit one
     pub(super) skeleton: &'t [Option<ImplicitBinder>],
-    /// which of the signature's binders are proofs `[φ]`
-    pub(super) proofs: &'t [bool],
+    /// which of the signature's binders are profs `[φ]`
+    pub(super) profs: &'t [bol],
     pub(super) ty: Val,
     pub(super) name: TokIx,
     pub(super) at: Span,
 }
 
-/// What is read off a function's left-hand sides, before any body is looked at.
+/// What is read off a function's left-hand sides, before any body is loked at.
 struct Shape {
     binders: Vec<Plicity>,
     explicit: usize,
@@ -140,17 +140,17 @@ fn shape_of(el: &Elab<'_>, data: &TableData<'_>, written: &Written<'_>) -> EResu
     let Written {
         clauses,
         skeleton,
-        proofs,
+        profs,
         ..
     } = *written;
     let binders: Vec<Plicity> = (skeleton.iter().enumerate())
-        .map(|(k, name)| match (name, proofs.get(k)) {
+        .map(|(k, name)| match (name, profs.get(k)) {
             (_, Some(true)) => Plicity::Constraint,
             (Some(_), _) => Plicity::Implicit,
             (None, _) => Plicity::Explicit,
         })
         .collect();
-    // the next explicit binder from `from` on: a proof's is never written
+    // the next explicit binder from `from` on: a prof's is never written
     let explicit_from =
         |from: usize| (from..skeleton.len()).find(|k| binders[*k] == Plicity::Explicit);
     let mut table = OfAClause {
@@ -400,7 +400,7 @@ fn pattern_within(
                     if let PatHead::Def(_) = con {
                         // (the words have not had the steps to write it out)
                         let what =
-                            "what a `pattern abbrev` stands for takes too many steps to write out";
+                            "what a `pattern abbrev` stands for takes to many steps to write out";
                         let short = ElabError::new(ElabErrorKind::ResourceLimit, *span, what);
                         return short
                             .limited_by(Some(Limit::Steps))
@@ -469,7 +469,7 @@ struct Callee<'t> {
 
 /// The calls of the block's functions in the body of clause `k` of the function whose `table` this is, in the order of the text (11.1). A `where` block does not see the
 /// function that it belongs to. `marked`: what a head in the argument at that place stands for, if it is a `pattern abbrev`.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 fn calls_of(
     el: &Elab<'_>,
     data: &TableData<'_>,
@@ -577,7 +577,7 @@ fn argument(
             .map(|a| argument(el, data, names, a))
             .collect()
     };
-    // (`ArgSpelling` frees itself by a loop of its own, so its parts are taken out and not moved out)
+    // (`ArgSpelling` frees itself by a lop of its own, so its parts are taken out and not moved out)
     let mut spelled = spelled;
     match &mut spelled {
         ArgSpelling::Blank => CallArg::Blank,

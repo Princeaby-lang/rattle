@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/elab/forms/fields.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -11,18 +11,18 @@ The bound for which a walk over the fields of records left fields out.
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
 | `records` | `Records` | it enters so many records that have a field at most, and as many with labels and no name, and goes so deep at most `first_not_entered`: the first record that this bound kept the walk from entering. | `most: u32`; `deep: u32`; `first_not_entered: Option<ShownTerm>` |
-| `steps` | `Steps` | to see which fields are records took more steps of computing than so many | `most: u64` |
+| `steps` | `Steps` | to see which fields are records tok more steps of computing than so many | `most: u64` |
 
-## `NotLookedInto`
+## `NotLokedInto`
 
-What a walk over the fields of records could not look into. A clause of a tactic's finding: it says nothing where there is nothing to say.
+What a walk over the fields of records could not lok into. A clause of a tactic's finding: it says nothing where there is nothing to say.
 
 | Field | Type | What it is |
 |---|---|---|
 | `bound` | `Option<CutAt>` | the bound for which the walk left fields out, if it met one |
-| `above_type_0` | `Option<ShownTerm>` | the first field that was not entered because its type is a record with a type in it, or one of too many above `Type 0` |
-| `sealed` | `Vec<NamedItem>` | The first few abstract definitions of which the type of a root or of a field is a call where the tactic's call stands: such a type may hide a record. |
-| `and_more_sealed` | `bool` | there are more such definitions than those. (No word says so.) |
+| `above_type_0` | `Option<ShownTerm>` | the first field that was not entered because its type is a record with a type in it, or one of to many above `Type 0` |
+| `sealed` | `Vec<NamedItem>` | The first few abstract definitions of which the type of a rot or of a field is a call where the tactic's call stands: such a type may hide a record. |
+| `and_more_sealed` | `bol` | there are more such definitions than those. (No word says so.) |
 
 ## `Shut`
 

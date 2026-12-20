@@ -53,14 +53,14 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn is_higher_ranked(&self, lifetime: Expr<'a>) -> bool {
+    pub(crate) fn is_higher_ranked(&self, lifetime: Expr<'a>) -> bol {
         matches!(self.exprs.node(lifetime), Node::HigherRanked(..))
     }
 
     /// A part of a function type that is `depth` others deep, with the lifetimes that it binds replaced.
     pub(crate) fn opened(&self, ty: &Type<'a>, depth: u32, chosen: &[Expr<'a>]) -> Type<'a> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter((ty, depth)));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter((ty, depth)) => {
                     let (head, mut lifetimes, mut parts) = (
@@ -151,14 +151,14 @@ impl<'a> Builder<'a> {
     // The contract
 
     /// That one requires nothing and promises nothing.
-    pub(crate) fn has_default_contract(&self, pointer: &Type<'a>) -> bool {
+    pub(crate) fn has_default_contract(&self, pointer: &Type<'a>) -> bol {
         let Ok((mut terms, value, _)) = self.in_own_scope(pointer) else {
             return false;
         };
         terms.choice_for(&value).is_none()
     }
 
-    pub(crate) fn share_a_contract(&self, one: &Type<'a>, other: &Type<'a>) -> bool {
+    pub(crate) fn share_a_contract(&self, one: &Type<'a>, other: &Type<'a>) -> bol {
         match (self.in_own_scope(one), self.in_own_scope(other)) {
             (Ok((_, first, _)), Ok((_, second, _))) => first.is_same_type(&second),
             _ => false,
@@ -166,7 +166,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A total pointer can't go in a field or be returned, so one is made only if something could use it.
-    fn calls_one_that_asks(&self) -> bool {
+    fn calls_one_that_asks(&self) -> bol {
         for it in self.planned.uses() {
             if let goals::Use::Calls(callee, ..) = *it
                 && let Some(summary) = self.plan.summary(callee)
@@ -179,7 +179,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the body has a call through a pointer of this type that has to end.
-    fn has_total_call(&mut self, pointer: &statements::Value<'a>) -> bool {
+    fn has_total_call(&mut self, pointer: &statements::Value<'a>) -> bol {
         for point in self.function.body().points() {
             if let Statement::Call(_, callee, _) = self.function.statement(point)
                 && let Callee::Indirect(variable) = self.function.callee(callee)
@@ -191,14 +191,14 @@ impl<'a> Builder<'a> {
         false
     }
 
-    fn is_pointer_like(&mut self, variable: Variable<'a>, pointer: &statements::Value<'a>) -> bool {
+    fn is_pointer_like(&mut self, variable: Variable<'a>, pointer: &statements::Value<'a>) -> bol {
         let ty = self.plain_type(self.function.declaration(variable).ty);
         matches!(&self.in_own_scope(&ty), Ok((_, own, _)) if own.is_same_type(pointer))
     }
 
     /// Whether each pointer of this type that the body makes is to a lower function that always ends,
     /// and has no bounds.
-    pub(crate) fn makes_total_pointers(&mut self, pointer: &statements::Value<'a>) -> bool {
+    pub(crate) fn makes_total_pointers(&mut self, pointer: &statements::Value<'a>) -> bol {
         let (body, mut makes_one) = (self.function.body(), false);
         for point in body.points() {
             if let Statement::Assign(variable, Rvalue::ToPointer(callee)) = self
@@ -227,7 +227,7 @@ impl<'a> Builder<'a> {
         makes_one && (self.calls_one_that_asks() || self.has_total_call(pointer))
     }
 
-    pub(crate) fn is_own_total_pointer(&self, pointer: &Type<'a>) -> bool {
+    pub(crate) fn is_own_total_pointer(&self, pointer: &Type<'a>) -> bol {
         matches!(&self.in_own_scope(pointer), Ok((terms, value, _)) if terms.own_measure(value).is_some())
     }
 
@@ -446,7 +446,7 @@ impl<'a> Builder<'a> {
     // The goals of making one
 
     /// A partial pointer among its parameters doesn't count, nor a thread local that is known to be alive.
-    fn has_bounds(&mut self, called: &Called<'a>) -> Result<bool, Unsupported> {
+    fn has_bounds(&mut self, called: &Called<'a>) -> Result<bol, Unsupported> {
         for need in &self.needs_of(called)? {
             match need {
                 Need::FindsAlive(local) if self.alive_at_entry(local).is_some() => continue,

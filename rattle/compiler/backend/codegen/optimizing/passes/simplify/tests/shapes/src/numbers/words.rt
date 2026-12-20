@@ -89,7 +89,7 @@ pub fn three_tests(f: &mut Func) {
 
 /// A branch on `early | (t2 | t3)`, or `t1 | (early | (t2 | t3))` if `deep`, where the block before
 /// wrote `early` and stored it.
-pub fn tests_from_before(f: &mut Func, deep: bool) {
+pub fn tests_from_before(f: &mut Func, deep: bol) {
     let entry = open(f, 1);
     let (x, y, right, left, all) = (local(f), local(f), local(f), local(f), local(f));
     let (body, skip) = (build::label(f), build::label(f));
@@ -128,7 +128,7 @@ pub fn right_joins(f: &Func) -> u32 {
     count
 }
 
-fn is_join(f: &Func, x: Operand) -> bool {
+fn is_join(f: &Func, x: Operand) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Bin {
             op: BinOp::Or, dst, ..
@@ -170,11 +170,11 @@ pub enum Step {
     Plain,
     /// `x * 11 + 3`
     Mixed,
-    /// A sum from before the loop.
+    /// A sum from before the lop.
     Kept,
 }
 
-/// A loop that takes the remainder of a sum by `n` for the next `x`.
+/// A lop that takes the remainder of a sum by `n` for the next `x`.
 pub fn ring(f: &mut Func, step: Step) {
     let entry = open(f, 2);
     let (x, sum, left) = (local(f), local(f), local(f));
@@ -363,7 +363,7 @@ pub fn limb_taken_twice(f: &mut Func) {
 }
 
 /// The carries of `x + y` and of that sum and one more, a flag or, if not `is_bit`, a word.
-pub fn adds_on(f: &mut Func, is_bit: bool) {
+pub fn adds_on(f: &mut Func, is_bit: bol) {
     let entry = open(f, 1);
     let (x, y, z, bit) = limb_words(f);
     let (sum, first) = carried(f, x, y);
@@ -452,7 +452,7 @@ pub fn sum_of_flags(f: &mut Func, op: BinOp, cond: Cond) {
 
 const LATE: i32 = 8;
 
-fn is_late(f: &Func, x: Operand) -> bool {
+fn is_late(f: &Func, x: Operand) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Load { dst, addr, .. } = f.insts[k] {
             if same(reg(dst), x) && addr.disp == LATE {
@@ -464,7 +464,7 @@ fn is_late(f: &Func, x: Operand) -> bool {
 }
 
 /// Whether the first sum reads a word that arrives late.
-pub fn starts_late(f: &Func) -> bool {
+pub fn starts_late(f: &Func) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Bin { lhs, rhs, .. } = f.insts[k] {
             return is_late(f, lhs) || is_late(f, rhs);
@@ -474,7 +474,7 @@ pub fn starts_late(f: &Func) -> bool {
 }
 
 /// Whether the flag is of a word that arrives late.
-fn flags_late(f: &Func, x: Operand) -> bool {
+fn flags_late(f: &Func, x: Operand) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Set {
             test: Test::Int { lhs, .. },
@@ -490,7 +490,7 @@ fn flags_late(f: &Func, x: Operand) -> bool {
 }
 
 /// Whether the first line that joins flags reads the flag of a word that arrives late.
-pub fn first_flag_late(f: &Func) -> bool {
+pub fn first_flag_late(f: &Func) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Bin { lhs, rhs, .. } = f.insts[k] {
             return flags_late(f, lhs) || flags_late(f, rhs);
@@ -553,7 +553,7 @@ pub fn rotated(f: &mut Func) {
 }
 
 /// The product of two differences of floats, the second with its sides swapped if `turned`.
-pub fn differences(f: &mut Func, turned: bool) {
+pub fn differences(f: &mut Func, turned: bol) {
     let entry = open(f, 1);
     let (x, y) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
     load(f, Width::W64, x, at(PLACE, 0));
@@ -590,7 +590,7 @@ pub fn float_lines(f: &Func) -> u32 {
 }
 
 /// Whether the last sum still adds `b`.
-pub fn keeps_order(f: &Func) -> bool {
+pub fn keeps_order(f: &Func) -> bol {
     let last = reg(f.results[f.params.first as usize + 2]);
     let mut keeps = false;
     for k in 0..f.ninsts {

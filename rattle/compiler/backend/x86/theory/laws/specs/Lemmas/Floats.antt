@@ -19,46 +19,46 @@ from RattleIntegers.Integer use ℤ
 from RattleLemmas.Floats use convert, from_int, other_format
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use Width, bits, width_of
-from RattleSep.Proofs.Ieee.Fits use down_pos
-from RattleSep.Proofs.Ieee.Nearest use div_same
+from RattleSep.Profs.Ieee.Fits use down_pos
+from RattleSep.Profs.Ieee.Nearest use div_same
 from RattleX86Floats.Formats use default_controls, rounding_of
-from RattleX86Floats.Proofs.Comparisons use FloatPredicate-bit_value, IsOutcome-compared
-from RattleX86Floats.Proofs.Conversions use toNat-Ieee-ofInt, toNat-convert, toNat-toSigned
-from RattleX86Floats.Proofs.Exact use one_pos, round_units_whole
-from RattleX86Floats.Proofs.Operations use
+from RattleX86Floats.Profs.Comparisons use FloatPredicate-bit_value, IsOutcome-compared
+from RattleX86Floats.Profs.Conversions use toNat-Ieee-ofInt, toNat-convert, toNat-toSigned
+from RattleX86Floats.Profs.Exact use one_pos, round_units_whole
+from RattleX86Floats.Profs.Operations use
     toNat-FloatOp-apply, toNat-fmadd, toNat-round_whole, toNat-sqrt, toNat-unary
-from RattleX86Floats.Proofs.Patterns use one-layout_of
+from RattleX86Floats.Profs.Patterns use one-layout_of
 from RattleX86Floats.Results use
     IsOutcome, operation_result, result_bits, satisfies, truncated, unless_nan
 from RattleX86Floats.Values use Denotes, finites, nearest_float
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt, toNat-zero, zext_self
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt, toNat-zero, zext_self
 from X86.Arith.Convert use Fraction-control, convertFloat, floatToInt
 use X86.Arith.FloatArith
 from X86.Arith.FloatArith use FloatPredicate-apply, Precision-control, Rounding-apply
 from X86.Arith.FloatCompare use FloatOrder-flags, FloatPredicate-bit
 use X86.Arith.Ieee as X
 from X86.Arith.Ieee use FloatValue
-from X86.Base.Bits use Bits, ofBool, ofNat, sext, toNat
+from X86.Base.Bits use Bits, ofBol, ofNat, sext, toNat
 from X86.Insn.Simd.SimdMath use FloatUnaryOp-lane
 from X86.State.Mxcsr use Mxcsr, RoundMode, initial
 use X86.Std.BitVec as V
 from X86.Std.BitVec use toNat_lt
 from X86.Syntax.General use Sign
 from X86.Syntax.Simd use FloatOp as Binary, Fraction
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub Word : Format → ℕ → Type 0
 Word f a = a < 2 ^ bits (width_of f)
 
-abbrev pub test_of : FloatLaneOp → Float → Float → Bool
+abbrev pub test_of : FloatLaneOp → Float → Float → Bol
 test_of FloatLaneOp.Eq = eq
 test_of FloatLaneOp.Lt = lt
 test_of FloatLaneOp.Le = le
 test_of _ = ne
 
-abbrev pub tested : (Float → Float → Bool) → Format → ℕ → ℕ → ℕ
+abbrev pub tested : (Float → Float → Bol) → Format → ℕ → ℕ → ℕ
 tested t f a b = ones_if (width_of f) (t (of_bits f a) (of_bits f b))
 
 unfoldable pub on_lane : FloatLaneOp → Format → ℕ → ℕ → ℕ
@@ -92,14 +92,14 @@ pub tests : (o : FloatLaneOp) (x y : Float) → satisfies (predicate o) x y ≡ 
 tests FloatLaneOp.Eq _ _ = grind_qf
 tests _ _ _ = grind_qf
 
-spread : (f : Format) (b : Bool) → toNat (sext (wide f) (ofBool 1 b)) ≡ ones_if (width_of f) b
-unfolding V.toNat V.ofNat V.ofInt V.toInt V.signExtend sext ofBool
+spread : (f : Format) (b : Bol) → toNat (sext (wide f) (ofBol 1 b)) ≡ ones_if (width_of f) b
+unfolding V.toNat V.ofNat V.ofInt V.toInt V.signExtend sext ofBol
 spread binary32 true = refl
 spread binary64 true = refl
 spread binary32 false = refl
 spread binary64 false = refl
 
-half_up : (f : Format) (s : Bool) (u m : ℕ) (e : ℤ)
+half_up : (f : Format) (s : Bol) (u m : ℕ) (e : ℤ)
     → m * up e * 2 ^ low f ≡ u * down e
     → nearest_float f (X.ratio s ((2 * u + 2 ^ low f) / (2 * 2 ^ low f) * 2 ^ low f) 1)
       ≡ round f s ((2 * (m * up e) + down e) / (2 * down e)) 1
@@ -131,20 +131,20 @@ mod _ (f : Format) (R : Mxcsr) where
   unary_at : (u : FloatUn) (z x y : Bits (wide f))
       → toNat (unary_fn u (precision f) (default_controls R) z x y).value
         ≡ unless_nan f (toNat y) (result_bits f (unary u f (of_bits f (toNat y))))
-  unfolding FloatArith.squareRoot X.unary
+  unfolding FloatArith.squareRot X.unary
   unary_at FloatUn.Sqrt z x y = toNat-sqrt f R y
   unary_at FloatUn.Trunc z x y = whole_at RoundMode.towardZero z x y
-  unary_at FloatUn.Floor z x y = whole_at RoundMode.down z x y
+  unary_at FloatUn.Flor z x y = whole_at RoundMode.down z x y
   unary_at FloatUn.Ceil z x y = whole_at RoundMode.up z x y
   unary_at FloatUn.RoundEven z x y = whole_at RoundMode.nearest z x y
   unary_at FloatUn.Round z x y = toNat-unary f R _ (unary FloatUn.Round f) (away_eq f) y
 
   pub bit_at : (o : FloatLaneOp) (x y : Bits (wide f))
       → (FloatPredicate-bit (predicate o) (layout f) (default_controls R) x y).value
-        ≡ ofBool 1 (test_of o (of_bits f (toNat x)) (of_bits f (toNat y)))
+        ≡ ofBol 1 (test_of o (of_bits f (toNat x)) (of_bits f (toNat y)))
   bit_at o x y =
       FloatPredicate-bit_value f R x y (predicate o)
-      ∙ ap (ofBool 1) (tests o (of_bits f (toNat x)) (of_bits f (toNat y)))
+      ∙ ap (ofBol 1) (tests o (of_bits f (toNat x)) (of_bits f (toNat y)))
 
   test_at : (o : FloatLaneOp) (z x y : Bits (wide f))
       → toNat (FloatPredicate-apply (predicate o) (precision f) (default_controls R) z x y).value

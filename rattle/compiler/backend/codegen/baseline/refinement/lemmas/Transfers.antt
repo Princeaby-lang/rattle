@@ -35,7 +35,7 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     kept_as, kept_is_housed, local_place, stays_in
 from Rattle.x64_refinement.specs.Lemmas.Operands use
     can_read_home, can_read_private, can_write_private, constant_represents, effective-home,
-    home_is_inside, home_is_own, home_represents, local_place-as, place_has_room, place_is_inside,
+    home_is_inside, home_is_own, home_represents, local_place-as, place_has_rom, place_is_inside,
     place_is_own, read_is_housed, repr_of_operand, run_load_word, run_store_scalar
 from Rattle.x64_refinement.specs.Lemmas.Places.Buffers use run_load_buffer
 from Rattle.x64_refinement.specs.Lemmas.Places.Long use run_write_long
@@ -49,16 +49,16 @@ from Rattle.x64_refinement.specs.Lemmas.Values use
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, update
 from RattleFunction.Agreement use IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, end_of, in_order, in_range, range
 from RattleLanguage.Layout use Layout, layout_of
-from RattleLanguage.Proofs.Layout use has_bytes
+from RattleLanguage.Profs.Layout use has_bytes
 from RattleLanguage.Syntax use Local, Operand, TermIndex, constant, copy
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Value, has_nan
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Memory
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -107,7 +107,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_extend_if_signed kind code is_small =
       by_cases (has_sign kind) (is_narrow (scalar_width kind)) code
     where
-      by_cases : (signed narrow : Bool)
+      by_cases : (signed narrow : Bol)
           → When (signed && narrow) (Is (SignExtend Rax (scalar_width kind))) at from to
           → (let (bits, word) : ℕ × ℕ = (bit_count (scalar_width kind), s.register Rax) in
               At aim tree h to (
@@ -212,7 +212,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {rsp : �
       → is_private this.host.setting h.shared.memory a ≡ true
   place_is_hidden local value can_hold is_housed a above_start below_end =
       let is_inside : a < end_of (local_place scope local) =
-        omega only (below_end, (place_has_room ready.frame local value can_hold is_housed).0) in
+        omega only (below_end, (place_has_rom ready.frame local value can_hold is_housed).0) in
       is_hidden a (inl (place_is_own ready.frame local a (grind_qf only (above_start, is_inside))))
 
   pub home_is_readable : (local : Local)
@@ -223,13 +223,13 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {rsp : �
 
   pub own_table_of : HasOwnTable this h s
   own_table_of =
-      let has_room : (16 ≤ locals_depth this.plan) × (16 ≤ frame_base this) =
+      let has_rom : (16 ≤ locals_depth this.plan) × (16 ≤ frame_base this) =
         omega only (home_is_inside scope 0) in
       record {
-        has_rbp = (ready.has_rbp, omega only has_room);
+        has_rbp = (ready.has_rbp, omega only has_rom);
         can_read = can_read_private this h _ 8 λ a above_start below_end.
             is_hidden a
-              (inl (inl (omega only (has_room, above_start, below_end, (bounds this).2))));
+              (inl (inl (omega only (has_rom, above_start, below_end, (bounds this).2))));
         has_started = scope.places.has_started;
         spares_are_closed = scope.places.spares_are_closed;
         is_instance = λ instantiates.
@@ -248,7 +248,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {rsp : �
   can_call_with (can_read, can_write) are_clear = record {
     can_call = record {
       can_push = record {
-        has_room = omega only (ready.has_rsp, (bounds this).0);
+        has_rom = omega only (ready.has_rsp, (bounds this).0);
         is_hidden = λ a above_start below_end.
             is_hidden a
               (inr (inl (omega only (above_start, below_end, ready.has_rsp, (bounds this).0))));
@@ -329,7 +329,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   | inl unchanged ↦ inl unchanged
                   | inr (inl inside) ↦
                       let is_before : a < end_of place = omega only (inside.1,
-                        (place_has_room ready.frame target value can_hold
+                        (place_has_rom ready.frame target value can_hold
                           (read_is_housed code)).0) in
                       inr (inr (grind_qf only (inside.0, is_before)))
                   | inr (inr pushed) ↦

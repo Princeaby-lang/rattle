@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the core sees of the session. A look goes through [`Seen`], which lists its read, or says at its lint why it lists none.
+//! What the core sees of the session. A lok goes through [`Seen`], which lists its read, or says at its lint why it lists none.
 //! What the core's machines read of `item`, `late` and `bindings` is listed by `has_read`.
 
 use super::*;
@@ -14,7 +14,7 @@ use antt_terms::globals::{DefBody, ItemRef};
 use antt_terms::syntax::{DataId, DefId, RecordId};
 use antt_tree::finding;
 use antt_tree::ids::{Item, Ref, Sort, Table as Of};
-use antt_tree::looks::{Around, Glance, Late, Looks, Mark, Prim, at_home};
+use antt_tree::loks::{Around, Glance, Late, Loks, Mark, Prim, at_home};
 use antt_tree::made::{Answer, Part};
 use antt_tree::names::Made;
 use antt_tree::rows::{Derived, Kernel, Row};
@@ -74,7 +74,7 @@ pub(crate) struct Host<'a> {
     pub(super) declares: Vec<String>,
     around: Around,
     kept: Arc<Rows>,
-    /// kept rows of other modules that were looked at lately, each with the watch that noted the look: another look lists nothing new
+    /// kept rows of other modules that were loked at lately, each with the watch that noted the lok: another lok lists nothing new
     met: [Cell<(u32, u64)>; 1 << MET],
     /// what is handed out and kept nowhere else
     rows: Appended<Row>,
@@ -84,9 +84,9 @@ pub(crate) struct Host<'a> {
     /// what holds the body that this run owes
     promised: Option<DefId>,
     /// of the call that ended last
-    pub(super) took: std::cell::Cell<u64>,
+    pub(super) tok: std::cell::Cell<u64>,
     /// what stopped the reading apart was no limit
-    pub(crate) needs_a_group: std::cell::Cell<bool>,
+    pub(crate) needs_a_group: std::cell::Cell<bol>,
     /// the ids that the group was given
     own: RefCell<Vec<ItemRef>>,
 }
@@ -140,7 +140,7 @@ impl<'a> Host<'a> {
                 ahead::Turn::OnAHand(it, _) => Some(it.held),
                 _ => None,
             },
-            took: Default::default(),
+            tok: Default::default(),
             needs_a_group: Default::default(),
             ast: &told.ast,
             #[cfg(test)]
@@ -168,7 +168,7 @@ impl<'a> Host<'a> {
         let (rows, derived, names, bytes, own) = Default::default();
         Host {
             promised: None,
-            took: Default::default(),
+            tok: Default::default(),
             needs_a_group: Default::default(),
             ast,
             #[cfg(test)]
@@ -203,33 +203,33 @@ impl<'a> Host<'a> {
         }
     }
 
-    fn with<T>(&self, look: impl FnOnce(&Table, &Globals, &crate::incr::Recorder) -> T) -> T {
+    fn with<T>(&self, lok: impl FnOnce(&Table, &Globals, &crate::incr::Recorder) -> T) -> T {
         match &self.on {
             On::Group(el) => {
                 let el = el.borrow();
-                look(&el.table, &el.globals, &el.recorder)
+                lok(&el.table, &el.globals, &el.recorder)
             }
             On::Apart(seen) => {
-                #[expect(clippy::disallowed_methods, reason = "each look lists its own read")]
+                #[expect(clippy::disallowed_methods, reason = "each lok lists its own read")]
                 let (table, globals, recorder) = seen.parts();
-                look(table, globals, recorder)
+                lok(table, globals, recorder)
             }
         }
     }
 
     /// Whether `whole` is one name of the module or lies in one of its named blocks, or is a name that antt made below such a one.
-    fn declares(&self, table: &Table, whole: &str) -> bool {
+    fn declares(&self, table: &Table, whole: &str) -> bol {
         let written = whole.split(".@").next().unwrap_or(whole);
         let own = written.strip_prefix(&self.around.prefix);
         let block = |it: (_, _)| table.home.ways.is_an_outermost_block(it.0);
         own.is_some_and(|it| it.split_once('.').is_none_or(block))
     }
 
-    fn seen<T>(&self, look: impl FnOnce(Seen<'_>) -> T) -> T {
+    fn seen<T>(&self, lok: impl FnOnce(Seen<'_>) -> T) -> T {
         self.with(|table, globals, recorder| {
-            let look = || look(Seen::new(table, globals, recorder));
+            let lok = || lok(Seen::new(table, globals, recorder));
             // (hashing what was read can stop at a body that is not loaded)
-            at_the_door(recorder, look)
+            at_the_dor(recorder, lok)
         })
     }
 
@@ -238,7 +238,7 @@ impl<'a> Host<'a> {
         clippy::disallowed_methods,
         reason = "the read of the instances in scope holds the hash of each row, and the key cites those that a late line brings"
     )]
-    fn glance(&self, instance: Item) -> (Glance, bool) {
+    fn glance(&self, instance: Item) -> (Glance, bol) {
         use antt_terms::syntax::Tm;
         if let Some(kept) = self.kept.glances.get(instance.0).and_then(OnceLock::get) {
             return (*kept, true);
@@ -281,7 +281,7 @@ impl<'a> Host<'a> {
         }
     }
 
-    /// A fault that a test has put into the group: at its first look, or where it first puts an item.
+    /// A fault that a test has put into the group: at its first lok, or where it first puts an item.
     #[cfg(test)]
     fn a_tests_fault(&self, places: &[FaultAt]) {
         let On::Group(el) = &self.on else { return };
@@ -301,15 +301,15 @@ impl<'a> Host<'a> {
     )]
     fn behind<T>(&self, ask: impl FnOnce(&dyn antt_terms::behind::Copies, &Globals) -> T) -> T {
         self.with(|_, g, recorder| {
-            at_the_door(recorder, || ask(g.behind().expect("a kernel is behind"), g))
+            at_the_dor(recorder, || ask(g.behind().expect("a kernel is behind"), g))
         })
     }
 }
 
 /// A limit of the session's goes on as one of the core's.
-fn at_the_door<T>(recorder: &crate::incr::Recorder, look: impl FnOnce() -> T) -> T {
+fn at_the_dor<T>(recorder: &crate::incr::Recorder, lok: impl FnOnce() -> T) -> T {
     use antt_values::Limit as Its;
-    antt_terms::store::catch_resource_limit(look).unwrap_or_else(|met| {
+    antt_terms::store::catch_resource_limit(lok).unwrap_or_else(|met| {
         let for_all = met.limit == antt_text::words::FOR_ALL_TASKS;
         let met = Limit::of(met.resource);
         recorder.limit_felt(met);
@@ -326,7 +326,7 @@ fn at_the_door<T>(recorder: &crate::incr::Recorder, look: impl FnOnce() -> T) ->
     })
 }
 
-impl Looks for Host<'_> {
+impl Loks for Host<'_> {
     fn around(&self) -> &Around {
         &self.around
     }
@@ -345,7 +345,7 @@ impl Looks for Host<'_> {
             let row = seen.row(GlobalId(g.0));
             #[cfg(test)]
             if row.name == "breaks" {
-                self.a_tests_fault(&[FaultAt::ALook, FaultAt::Once]);
+                self.a_tests_fault(&[FaultAt::ALok, FaultAt::Once]);
             }
             if let KernelRef::Unadmitted | KernelRef::Waiting(_) | KernelRef::Set = row.kernel {
                 return self.rows.push(rows::row(row));
@@ -397,7 +397,7 @@ impl Looks for Host<'_> {
         self.seen(found).map(|g| Item(g.0))
     }
 
-    fn may_be_meant(&self, sort: Sort, name: &str, near: bool) -> bool {
+    fn may_be_meant(&self, sort: Sort, name: &str, near: bol) -> bol {
         self.seen(|seen| {
             let directory = seen.directory();
             let capital = name.starts_with(|c: char| c.is_ascii_uppercase());
@@ -422,7 +422,7 @@ impl Looks for Host<'_> {
         had.or_else(new).map(|it| &it.1)
     }
 
-    fn at_home(&self, g: Item) -> bool {
+    fn at_home(&self, g: Item) -> bol {
         let row = self.row(g);
         let item = match row.kernel {
             Kernel::Def(d) | Kernel::Sealed(d) | Kernel::Field(d) => Ref(Of::Def, d),
@@ -447,7 +447,7 @@ impl Looks for Host<'_> {
         for &name in &here.not_admitted {
             use crate::ast::{Head, Tm};
             if let Tm::Head(Head::Global(g, _) | Head::FromOutside(g)) = self.ast.get(name) {
-                el.recorder.looked_at(*g);
+                el.recorder.loked_at(*g);
             }
         }
     }
@@ -471,7 +471,7 @@ impl Looks for Host<'_> {
         found
     }
 
-    fn stands_by_its_signature(&self, def: u32) -> bool {
+    fn stands_by_its_signature(&self, def: u32) -> bol {
         self.seen(|seen| seen.stands_by_its_signature(DefId(def)).is_some())
     }
 
@@ -485,7 +485,7 @@ impl Looks for Host<'_> {
         self.names.push(name.expect(HELD))
     }
 
-    fn name_taken(&self, whole: &str) -> bool {
+    fn name_taken(&self, whole: &str) -> bol {
         self.seen(|seen| seen.name_taken(whole))
     }
 
@@ -493,7 +493,7 @@ impl Looks for Host<'_> {
         clippy::disallowed_methods,
         reason = "an item's name says its module, and whoever holds the id has the name; the group's key holds the names of the blocks"
     )]
-    fn is_declared_here(&self, it: Ref) -> bool {
+    fn is_declared_here(&self, it: Ref) -> bol {
         self.is_in_view(old(it));
         self.with(|table, globals, _| {
             let name = globals.items().name_of(old(it));
@@ -501,13 +501,13 @@ impl Looks for Host<'_> {
         })
     }
 
-    fn refusal_for_a_form(&self) -> Option<(u32, Vec<Item>, bool)> {
+    fn refusal_for_a_form(&self) -> Option<(u32, Vec<Item>, bol)> {
         let tried = matches!(&self.on, On::Group(el) if el.borrow().in_a_trial.is_some());
         let (_, opened) = self.ast.refused_for_a_form()?;
         Some((0, opened.iter().map(|g| Item(g.0)).collect(), tried))
     }
 
-    fn is_built(&self) -> bool {
+    fn is_built(&self) -> bol {
         matches!(&self.on, On::Group(el) if el.borrow().group_is_built)
     }
 
@@ -530,7 +530,7 @@ impl Looks for Host<'_> {
         clippy::disallowed_methods,
         reason = "the name of what a goal shows, which the words have read"
     )]
-    fn parts_are_wanted(&self, of: Ref, sort: u32) -> bool {
+    fn parts_are_wanted(&self, of: Ref, sort: u32) -> bol {
         let el = self.el().borrow();
         let items = el.globals.items();
         let name = match old(of) {
@@ -543,7 +543,7 @@ impl Looks for Host<'_> {
     #[expect(clippy::disallowed_methods, reason = "it goes with the build")]
     fn built_in(&self, whole: &str) -> Option<u32> {
         assert!(whole.starts_with(PRIM_PREFIX));
-        self.with(|table, globals, _| table.lookup(globals, whole).map(|d| d.0))
+        self.with(|table, globals, _| table.lokup(globals, whole).map(|d| d.0))
     }
 
     fn prim(&self) -> Option<Prim> {
@@ -561,7 +561,7 @@ impl Looks for Host<'_> {
     fn literals(&self, extension: &str) -> Option<Sort> {
         self.with(|_, g, _| {
             let (_, ext) = g.natives().iter().find(|it| it.1.name() == extension)?;
-            match g.lookup_data(ext.scalar()?.sort())? {
+            match g.lokup_data(ext.scalar()?.sort())? {
                 antt_terms::globals::DataName::Sort(sort) => {
                     g.native_bindings().ext_of(sort).map(|_| rows::sort(sort))
                 }
@@ -624,11 +624,11 @@ impl Looks for Host<'_> {
         all.into_iter().map(|(it, part)| (new(it), part)).collect()
     }
 
-    fn a_call_took(&self, steps: u64) {
-        self.took.set(self.took.get().max(steps));
+    fn a_call_tok(&self, steps: u64) {
+        self.tok.set(self.tok.get().max(steps));
     }
 
-    fn has_read(&self, reads: &[(u8, u32)]) -> bool {
+    fn has_read(&self, reads: &[(u8, u32)]) -> bol {
         let (el, own, mut all) = (self.el().borrow(), self.own.borrow(), Default::default());
         (reads.iter()).for_each(|it| crate::values::note_a_read(&el.globals, &own, *it, &mut all));
         // (whoever has found a body wanting may have asked whether it is a hole's)
@@ -639,7 +639,7 @@ impl Looks for Host<'_> {
         match (el.recorder).kernel(hashes, &others) {
             Ok(()) => !all.1,
             Err(met) if Limit::of(met.resource) == Limit::Body => false,
-            Err(met) => at_the_door(&el.recorder, || std::panic::resume_unwind(Box::new(met))),
+            Err(met) => at_the_dor(&el.recorder, || std::panic::resume_unwind(Box::new(met))),
         }
     }
 
@@ -658,7 +658,7 @@ impl Looks for Host<'_> {
             self.el().borrow_mut().new_item(table, whole)
         });
         let stop = |met| std::panic::resume_unwind(Box::new(met));
-        let new = at_the_door(&self.el().borrow().recorder, || new.unwrap_or_else(stop));
+        let new = at_the_dor(&self.el().borrow().recorder, || new.unwrap_or_else(stop));
         self.own.borrow_mut().push(old(Ref(table, new.0)));
         // (the group's own, whether it stays or not)
         let recorder = &self.el().borrow().recorder;
@@ -677,38 +677,38 @@ impl Looks for Host<'_> {
             FaultAt::Record,
         ]);
         #[cfg(test)]
-        return hooks::put(self.el(), part, &self.declares);
+        return hoks::put(self.el(), part, &self.declares);
         #[cfg(not(test))]
         self.el().borrow_mut().put(part)
     }
 
     #[cfg(test)]
-    fn for_a_test(&self, asked: antt_tree::looks::ForATest) -> Option<u64> {
-        use antt_tree::looks::ForATest::*;
+    fn for_a_test(&self, asked: antt_tree::loks::ForATest) -> Option<u64> {
+        use antt_tree::loks::ForATest::*;
         match asked {
-            Passes(door) => {
-                self.a_tests_fault(&[FaultAt::At(door)]);
+            Passes(dor) => {
+                self.a_tests_fault(&[FaultAt::At(dor)]);
                 if let Some(FaultAt::ALimitAt(at, met)) = TestFault::default().0.map(|it| it.at)
-                    && at == door
+                    && at == dor
                 {
                     antt_values::limit::limit(met)
                 }
                 let planted = TestFault::default()
                     .0
-                    .is_some_and(|it| it.at == FaultAt::At(door));
+                    .is_some_and(|it| it.at == FaultAt::At(dor));
                 assert!(
                     !planted || matches!(self.on, On::Group(_)),
-                    "(a test's fault at {door:?})"
+                    "(a test's fault at {dor:?})"
                 );
                 None
             }
-            NoClausesKept => (!hooks::keeps_clauses(&self.declares)).then_some(1),
-            KeepsOtherwise => (hooks::LIES.get())
-                .is_some_and(|it| it != hooks::Lies::InItems)
+            NoClausesKept => (!hoks::keeps_clauses(&self.declares)).then_some(1),
+            KeepsOtherwise => (hoks::LIES.get())
+                .is_some_and(|it| it != hoks::Lies::InItems)
                 .then_some(1),
-            EveryEquation => hooks::EVERY_EQUATION_IS_TRIED.get().then_some(1),
-            StepsForRecords => hooks::COUNTS_OF_SEARCH.get()[0],
-            StepsForParts => hooks::COUNTS_OF_SEARCH.get()[1],
+            EveryEquation => hoks::EVERY_EQUATION_IS_TRIED.get().then_some(1),
+            StepsForRecords => hoks::COUNTS_OF_SEARCH.get()[0],
+            StepsForParts => hoks::COUNTS_OF_SEARCH.get()[1],
         }
     }
 

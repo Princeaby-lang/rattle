@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Choosing the lifetimes of the real type behind each returned `impl Trait`.
+//! Chosing the lifetimes of the real type behind each returned `impl Trait`.
 //!
 //! Each is the longest of the function's own that all that flows into it outlives. Of several unrelated
 //! ones, it is one that outlives the type's `+ 'a`. The usual check then runs with that choice, so a wrong
@@ -55,7 +55,7 @@ struct Limits {
     /// Pairs of choices that some body would refuse. One choice alone is there twice.
     refused: Vec<(Choice, Choice)>,
     /// Whether the bodies and the promises have no error but for those.
-    is_checked: bool,
+    is_checked: bol,
     /// How many more choices may be tried for that.
     tries_left: u32,
 }
@@ -67,13 +67,13 @@ type Choice = (u32, u32);
 pub struct RealTypes {
     pub items: Vec<Item>,
     /// Whether [`Scratch::check`] and [`Scratch::check_promises`] would find no error with these items.
-    pub is_checked: bool,
+    pub is_checked: bol,
 }
 
 impl Scratch {
     /// Gives the first local items anew, which are the types with their fields.
     #[cold]
-    pub fn choose_lifetimes(
+    pub fn chose_lifetimes(
         &mut self,
         tested: &mut Tested<'_>,
         local: &[Item],
@@ -84,12 +84,12 @@ impl Scratch {
         ensures own { FailsIf self.new.walk.relations.tables result }
         ensures items { tested.new.items.now ≡ tested.old.items.now }
     {
-        let RealTypes { items, .. } = self.choose_and_check(tested, local, bodies, witnesses)?;
+        let RealTypes { items, .. } = self.chose_and_check(tested, local, bodies, witnesses)?;
         Ok(items)
     }
 
     #[cold]
-    pub fn choose_and_check(
+    pub fn chose_and_check(
         &mut self,
         tested: &mut Tested<'_>,
         local: &[Item],
@@ -102,13 +102,13 @@ impl Scratch {
     {
         self.forgive();
         let bodies = known::in_range(bodies).ok_or(Error::IllFormed)?;
-        let chosen = self.choose(tested, local, &bodies, witnesses);
+        let chosen = self.chose(tested, local, &bodies, witnesses);
         self.walk.relations.tables.fault()?;
         chosen.ok_or(Error::IllFormed)
     }
 
     /// `None` if what elaboration gave is ill formed.
-    fn choose(
+    fn chose(
         &mut self,
         tested: &mut Tested<'_>,
         local: &[Item],
@@ -249,7 +249,7 @@ impl Scratch {
         self.walk.relations.open_count = 0;
     }
 
-    fn add_limits(&mut self, context: &Context<'_>, limits: &mut Limits, is_own_body: bool)
+    fn add_limits(&mut self, context: &Context<'_>, limits: &mut Limits, is_own_body: bol)
         requires { IsWalk self.old.walk × AreOf (body_of context.now) self.old.walk.facts }
         ensures { KeepsFault self.old.walk.relations.tables self.new.walk.relations.tables }
     {
@@ -260,7 +260,7 @@ impl Scratch {
 
     /// Does what is left of the usual check. What it finds holds at any choice only if no flow waited
     /// for others, and no loan was followed by path.
-    fn passes_rest(&mut self, context: &Context<'_>) -> bool
+    fn passes_rest(&mut self, context: &Context<'_>) -> bol
         requires { IsWalk self.old.walk × AreOf (body_of context.now) self.old.walk.facts }
         ensures { KeepsFault self.old.walk.relations.tables self.new.walk.relations.tables }
     {
@@ -289,7 +289,7 @@ fn is_usual(
     bodies: &[(ItemId, Ranged<'_>)],
     open: &[Item],
     inherited: usize,
-) -> bool {
+) -> bol {
     let (Some(&(_, function)), [real]) = (bodies.first(), open) else {
         return false;
     };
@@ -303,7 +303,7 @@ fn is_usual(
 }
 
 /// Whether one of its lifetimes is still to be chosen.
-pub fn is_open(relations: &Relations, bound: Unmet) -> bool {
+pub fn is_open(relations: &Relations, bound: Unmet) -> bol {
     open_index(relations, bound.longer).is_some() || open_index(relations, bound.shorter).is_some()
 }
 
@@ -331,7 +331,7 @@ fn filled_from(item: &Item, first: u32, limits: Option<&Limits>) -> Option<(Item
 
 /// Whether only what a value holds may rule a choice out. That is so if it has to be `'static`, or may
 /// come from another function's `impl Trait + 'a`.
-fn goes_by_held(items: &Items, open: &[Item], bodies: &[(ItemId, Ranged<'_>)]) -> bool {
+fn goes_by_held(items: &Items, open: &[Item], bodies: &[(ItemId, Ranged<'_>)]) -> bol {
     let Some(&(function, _)) = bodies.first() else {
         return false;
     };
@@ -341,7 +341,7 @@ fn goes_by_held(items: &Items, open: &[Item], bodies: &[(ItemId, Ranged<'_>)]) -
             .any(|it| uses_a_promise(items, function, it.1.table()))
 }
 
-fn uses_a_promise(items: &Items, function: ItemId, table: &Table) -> bool {
+fn uses_a_promise(items: &Items, function: ItemId, table: &Table) -> bol {
     for index in 0..table.len() {
         if let Head::Named(id) = table.head_at(Ty::from_index(index))
             && items.promised_by(id).is_some()
@@ -363,7 +363,7 @@ fn promised_choices(items: &Items, open: &[Item]) -> Vec<(ItemId, u32)> {
     all
 }
 
-fn is_any_static(items: &Items, open: &[Item]) -> bool {
+fn is_any_static(items: &Items, open: &[Item]) -> bol {
     for item in open {
         if items.promised_by(item.id()) == Some(Lifetime::Static) {
             return true;
@@ -372,7 +372,7 @@ fn is_any_static(items: &Items, open: &[Item]) -> bool {
     false
 }
 
-/// An impl's header, in a copy of its table that has the real types and its witness too.
+/// An impl's header, in a copy of its table that has the real types and its witness to.
 #[derive(Drop)]
 struct Promise<'a> {
     owner: &'a Item,
@@ -504,7 +504,7 @@ impl Limits {
     }
 
     /// Says whether each unmet bound is on an open lifetime.
-    fn add(&mut self, relations: &mut Relations, is_own_body: bool) -> bool
+    fn add(&mut self, relations: &mut Relations, is_own_body: bol) -> bol
         ensures { Grows relations.old.tables relations.new.tables }
     {
         let mut are_open = true;
@@ -542,8 +542,8 @@ impl Limits {
         are_open
     }
 
-    /// With too many tries, the usual check is the cheaper way.
-    fn may_try(&mut self, count: u32) -> bool {
+    /// With to many tries, the usual check is the cheaper way.
+    fn may_try(&mut self, count: u32) -> bol {
         self.is_checked &= count <= self.tries_left;
         self.tries_left = self.tries_left.saturating_sub(count);
         self.is_checked
@@ -574,7 +574,7 @@ impl Limits {
     }
 
     /// Whether the only type's longest choices meet every bound that was found.
-    fn suit_all(&self, ty: ItemId, count: u32) -> bool {
+    fn suit_all(&self, ty: ItemId, count: u32) -> bol {
         let mut chosen = Vec::new();
         for open in 0..count {
             let Some(choice) = self.best(ty, open) else {

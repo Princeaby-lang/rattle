@@ -16,7 +16,7 @@ use antt_values::{Binder, Cx, Kind, Name, Node, Run, Subst, Tag, Tm, Val, View};
 struct Clause {
     /// which of the form's faces it belongs to, from 0
     face: usize,
-    /// from 1, among the clauses of all these faces, those that are left out too; a place is told by it
+    /// from 1, among the clauses of all these faces, those that are left out to; a place is told by it
     number: u32,
     /// what solves the clause
     s: Subst,
@@ -116,7 +116,7 @@ impl<S: Seeker> Walk<'_, S> {
         all.iter().zip(news).map(row).collect()
     }
 
-    /// The body under a hypothesis, if it has changed: a system, unless the face is one clause. The context of `p` has the proof's variable.
+    /// The body under a hypothesis, if it has changed: a system, unless the face is one clause. The context of `p` has the prof's variable.
     fn under_a_hypothesis(
         &mut self,
         tc: &mut Tc,
@@ -137,7 +137,7 @@ impl<S: Seeker> Walk<'_, S> {
         }))
     }
 
-    /// A function type whose domain `sort` is the proofs of `face`.
+    /// A function type whose domain `sort` is the profs of `face`.
     #[inline(never)]
     pub(super) fn type_under_a_hypothesis(
         &mut self,
@@ -160,7 +160,7 @@ impl<S: Seeker> Walk<'_, S> {
         }))
     }
 
-    /// A function of a proof of `face`. `ty`: the head form of its type, or `NONE`.
+    /// A function of a prof of `face`. `ty`: the head form of its type, or `NONE`.
     #[inline(never)]
     pub(super) fn body_under_a_hypothesis(
         &mut self,
@@ -189,7 +189,7 @@ impl<S: Seeker> Walk<'_, S> {
         let new = self.under_a_hypothesis(tc, &p.within(cx), (face, word), &under)?;
         Ok(new.map(|body| {
             let face = tc.m.quote(p.cx, face);
-            tc.m.out().lam(name, Binder::Proof(face), body)
+            tc.m.out().lam(name, Binder::Prof(face), body)
         }))
     }
 

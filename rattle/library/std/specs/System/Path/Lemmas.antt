@@ -3,16 +3,16 @@
 
 -- How the pieces of a path follow from those of its parts. A reviewer can skip these.
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_at
 from Rattle.core.specs.Sequences.Slice use HasAt
 use Rattle.core.specs.Text.Bytes as bytes
 from Rattle.std.specs.System.Path.Parts use
-    IsName, Lacks, Text, has_lead, has_root, is_skipped, names, pieces, unskipped
+    IsName, Lacks, Text, has_lead, has_rot, is_skipped, names, pieces, unskipped
 from Rattle.std.specs.System.Path.Pieces use IsBare, IsFirst, IsLast, left_in
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, length, length-eq-zero_iff, lengths, take, take-append-drop, take_left
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -60,7 +60,7 @@ some_piece : (path : Text) → (first : Text) × (rest : List Text) × (pieces p
 some_piece [] = ([], [], refl)
 some_piece (byte ∷ path) =
     let (first, rest, is) = some_piece path in
-    by_bool (eqb byte 47) (λ test. ([], pieces path, rw test refl))
+    by_bol (eqb byte 47) (λ test. ([], pieces path, rw test refl))
       λ test. (byte ∷ first, rest, rw (test, is) refl)
 
 pieces_around : (before after : Text) → pieces (before ++ 47 ∷ after) ≡ pieces before ++ pieces after
@@ -114,7 +114,7 @@ lead_of_front (_ ∷ []) _ none_here = grind only none_here
 lead_of_front (_ ∷ _ ∷ _) _ none_here = none_here
 
 -- No byte leads.
-pub last_of_names : (path : Text) (is_at_start : Bool) (before piece : Text)
+pub last_of_names : (path : Text) (is_at_start : Bol) (before piece : Text)
     → (is_at_start && has_lead path) ≡ false
     → path ≡ before ++ 47 ∷ piece
     → Lacks 47 piece
@@ -127,7 +127,7 @@ last_of_names path is_at_start before piece plain is lacks =
           inr (before, refl))),
       front)
 
-pub only_name : (path : Text) (is_at_start : Bool)
+pub only_name : (path : Text) (is_at_start : Bol)
     → (is_at_start && has_lead path) ≡ false
     → 0 < length path
     → Lacks 47 path
@@ -158,13 +158,13 @@ last_after_lead first body before piece leads is lacks =
           inr (first ∷ before, refl))),
       λ none_here. absurd (grind only (leads, none_here)))
 
-is_root : (first : ℕ) (body : Text)
+is_rot : (first : ℕ) (body : Text)
     → has_lead (first ∷ body) ≡ true
     → 0 < length body
     → Lacks 47 body
     → first ≡ 47
-is_root _ [] _ some_bytes _ = absurd (omega only some_bytes)
-is_root _ (_ ∷ _) leads _ lacks = grind only (leads, lacks.0)
+is_rot _ [] _ some_bytes _ = absurd (omega only some_bytes)
+is_rot _ (_ ∷ _) leads _ lacks = grind only (leads, lacks.0)
 
 pub only_after_lead : (first : ℕ) (body : Text)
     → has_lead (first ∷ body) ≡ true
@@ -172,11 +172,11 @@ pub only_after_lead : (first : ℕ) (body : Text)
     → Lacks 47 body
     → IsLast (first ∷ body) true [ first ] body
 only_after_lead first body leads some_bytes lacks =
-    let root = is_root first body leads some_bytes lacks in
-    let alone : has_lead [ first ] ≡ true = grind only root in
+    let rot = is_rot first body leads some_bytes lacks in
+    let alone : has_lead [ first ] ≡ true = grind only rot in
     (rw (leads, alone) (ap (λ it. [ first ] ∷ it) (one_name body lacks)), lacks,
       inr (refl, inr (refl, alone, refl)), grind only some_bytes,
-      λ kept. inr (inr ([ first ], body, refl, lacks, kept, inr ([], ap (λ it. [ it ]) root))),
+      λ kept. inr (inr ([ first ], body, refl, lacks, kept, inr ([], ap (λ it. [ it ]) rot))),
       λ none_here. absurd (grind only (leads, none_here)))
 
 -- ---- What is cut from the end
@@ -185,12 +185,12 @@ pub cut_names : (piece after : Text)
     → Lacks 47 piece
     → is_skipped piece ≡ true
     → names after ≡ []
-    → (after ≡ []) ⊎ (has_root after ≡ true)
+    → (after ≡ []) ⊎ (has_rot after ≡ true)
     → names (piece ++ after) ≡ []
 cut_names piece [] lacks skipped _ _ = grind only (append-nil piece, one_name piece lacks, skipped)
 cut_names _ (_ ∷ _) _ _ _ (inl never) = absurd (grind only never)
-cut_names piece (first ∷ after) lacks skipped no_names (inr root) =
-    let is : first ≡ 47 = grind only root in
+cut_names piece (first ∷ after) lacks skipped no_names (inr rot) =
+    let is : first ≡ 47 = grind only rot in
     let later : names after ≡ [] = grind only (no_names, is) in
     grind only (is, names_around piece after, one_name piece lacks, skipped, later)
 
@@ -239,14 +239,14 @@ front_of path before piece is =
     let size : length path - length piece - 1 ≡ length before = grind only (lengths, is) in
     (λ i. take (size i) (is i)) ∙ take_left before (47 ∷ piece)
 
-pub cut_once : (path : Text) (is_at_start : Bool) (before piece : Text)
+pub cut_once : (path : Text) (is_at_start : Bol) (before piece : Text)
     → IsLast path is_at_start before piece
     → (passed : Text) × (path ≡ before ++ passed)
 cut_once _ _ _ piece (_, _, inl is, _, _, _) = (47 ∷ piece, is)
 cut_once _ _ _ piece (_, _, inr is, _, _, _) = (piece, is.0)
 
 -- A bare path has no piece to cut.
-not_bare : (path : Text) (is_at_start : Bool) (before piece : Text)
+not_bare : (path : Text) (is_at_start : Bol) (before piece : Text)
     → IsLast path is_at_start before piece
     → is_skipped piece ≡ true
     → IsBare path is_at_start
@@ -257,15 +257,15 @@ not_bare path is_at_start before piece last skipped (inr (starts, leads, single)
     let counted = ap length last.0 in
     grind only (counted, starts, leads, none_before, skipped)
 
-pub cut_more : (path : Text) (is_at_start : Bool) (before piece after : Text)
+pub cut_more : (path : Text) (is_at_start : Bol) (before piece after : Text)
     → IsLast path is_at_start before piece
     → is_skipped piece ≡ true
     → names after ≡ []
-    → (after ≡ []) ⊎ (has_root after ≡ true) ⊎ IsBare path is_at_start
+    → (after ≡ []) ⊎ (has_rot after ≡ true) ⊎ IsBare path is_at_start
     → (more : Text) × (path ++ after ≡ before ++ more) × (names more ≡ [])
-      × ((more ≡ []) ⊎ (has_root more ≡ true) ⊎ IsBare before is_at_start)
+      × ((more ≡ []) ⊎ (has_rot more ≡ true) ⊎ IsBare before is_at_start)
 cut_more path is_at_start before piece after last skipped no_names how =
-    let apart : (after ≡ []) ⊎ (has_root after ≡ true) =
+    let apart : (after ≡ []) ⊎ (has_rot after ≡ true) =
       grind only (how, not_bare path is_at_start before piece last skipped) in
     let gone = cut_names piece after last.1 skipped no_names apart in
     elim last.2 [
@@ -273,7 +273,7 @@ cut_more path is_at_start before piece after last skipped no_names how =
       | inr is ↦ (piece ++ after, ap (λ it. it ++ after) is.0 ∙ append_assoc before _ after, gone, inr (inr is.1))
     ]
 
-pub bare_lead : (path : Text) (is_at_start : Bool)
+pub bare_lead : (path : Text) (is_at_start : Bol)
     → IsBare path is_at_start
     → (is_at_start ≡ true) × (has_lead path ≡ true)
     → left_in path is_at_start ≡ [ take 1 path ]
@@ -282,7 +282,7 @@ bare_lead path _ (inr bare) leads =
     let alone : drop 1 path ≡ [] = (length-eq-zero_iff (drop 1 path)).0 (grind only (lengths, bare.2)) in
     rw (leads.0, leads.1, alone) refl
 
-pub bare_end : (path : Text) (is_at_start : Bool)
+pub bare_end : (path : Text) (is_at_start : Bol)
     → IsBare path is_at_start
     → (is_at_start && has_lead path) ≡ false
     → left_in path is_at_start ≡ []

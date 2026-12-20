@@ -65,7 +65,7 @@ mod Set where
   pub from mathlib.Order.SetNotation.Set use mem-s_union
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert, Nonempty
 
   pub mod Nonempty where
@@ -147,7 +147,7 @@ pub mod PSet where
   -- The n-th von Neumann ordinal
   unfoldable pub of_nat {ℓ} : ℕ → PSet {ℓ}
   of_nat zero = ∅
-  of_nat (suc n') = Root.insert (of_nat {ℓ} n') (of_nat n')
+  of_nat (suc n') = Rot.insert (of_nat {ℓ} n') (of_nat n')
 
 pub from PSet use has_empty_collection as PSet-has_empty_collection, has_insert as PSet-has_insert
 
@@ -491,15 +491,15 @@ pub mod PSet where
     unfolding Nonemptyᵖ
     to_set_iff = Iff.rfl
 
-    pub Type_iff_Nonempty {ℓ} : {x : PSet {ℓ}} → Root.Nonempty (proj0 x).carrier ↔ Nonempty x
+    pub Type_iff_Nonempty {ℓ} : {x : PSet {ℓ}} → Rot.Nonempty (proj0 x).carrier ↔ Nonempty x
     unfolding Memᵖ Nonemptyᵖ Set.Nonemptyᵖ ◌∈ᵖ◌
     Type_iff_Nonempty {x = PSet.mk A f} =
-        (λ h. Root.Nonempty.cases_on h λ i. of_mem (Func-mem (PSet.mk A f) i),
+        (λ h. Rot.Nonempty.cases_on h λ i. of_mem (Func-mem (PSet.mk A f) i),
           λ h. obtain (out_ex h) λ y hy.
             let m : y ∈ PSet.mk A f = (mem-to_set y (PSet.mk A f)).0 hy in
-            obtain (out_ex m) λ j _. Root.Nonempty.intro j)
+            obtain (out_ex m) λ j _. Rot.Nonempty.intro j)
 
-    pub of_Nonempty-Type {ℓ} : (x : PSet {ℓ}) ⦃h : Root.Nonempty (proj0 x).carrier⦄ → Nonempty x
+    pub of_Nonempty-Type {ℓ} : (x : PSet {ℓ}) ⦃h : Rot.Nonempty (proj0 x).carrier⦄ → Nonempty x
     of_Nonempty-Type x ⦃h⦄ = Type_iff_Nonempty.0 h
 
   pub mod Equiv where
@@ -544,35 +544,35 @@ pub mod PSet where
   equiv-empty x = equiv_of_IsEmpty _ _
 
   instance abbrev pub has_singleton {ℓ} : Singleton (PSet {ℓ}) (PSet {ℓ})
-  has_singleton = record { singleton = λ s. Root.insert s ∅ }
+  has_singleton = record { singleton = λ s. Rot.insert s ∅ }
 
   instance pub lawful_singleton {ℓ} : LawfulSingleton (PSet {ℓ}) (PSet {ℓ})
   lawful_singleton = LawfulSingleton.intro λ x. refl
 
   unfoldable abbrev pub Type-inhabited-cast {ℓ} :
-      {a b : PSet {ℓ}} (x : Option (proj0 b).carrier) → (proj0 (Root.insert a b)).carrier
+      {a b : PSet {ℓ}} (x : Option (proj0 b).carrier) → (proj0 (Rot.insert a b)).carrier
   unfolding insert
   Type-inhabited-cast x = x
 
-  abbrev pub Type-inhabited {ℓ} : (x y : PSet {ℓ}) → Inhabited (proj0 (Root.insert x y)).carrier
+  abbrev pub Type-inhabited {ℓ} : (x y : PSet {ℓ}) → Inhabited (proj0 (Rot.insert x y)).carrier
   Type-inhabited x y = record { default = Type-inhabited-cast none }
 
-  pub mem-insert_iff {ℓ} : {x y z : PSet {ℓ}} → x ∈ Root.insert y z ↔ Equiv x y ∨₁ x ∈ z
+  pub mem-insert_iff {ℓ} : {x y z : PSet {ℓ}} → x ∈ Rot.insert y z ↔ Equiv x y ∨₁ x ∈ z
   unfolding Memᵖ insert ◌∈ᵖ◌
   mem-insert_iff {x} {y} {z = PSet.mk α A} = (λ m. obtain (out_ex m) go,
       λ m.
         or_elim m (λ h. dec (in_ex none h)) λ h. obtain (out_ex h) λ a ha. dec (in_ex (some a) ha))
     where
-      go : (o : (proj0 (Root.insert y (PSet.mk α A))).carrier)
-          → Equiv x (proj1 (Root.insert y (PSet.mk α A)) o)
+      go : (o : (proj0 (Rot.insert y (PSet.mk α A))).carrier)
+          → Equiv x (proj1 (Rot.insert y (PSet.mk α A)) o)
           → Equiv x y ∨₁ x ∈ PSet.mk α A
       go none h = or_inl h
       go (some a) h = or_inr (dec (in_ex a h))
 
-  pub mem-insert {ℓ} : (x y : PSet {ℓ}) → x ∈ Root.insert x y
+  pub mem-insert {ℓ} : (x y : PSet {ℓ}) → x ∈ Rot.insert x y
   mem-insert x y = mem-insert_iff.1 (or_inl Equiv.rfl)
 
-  pub mem-insert_of_mem {ℓ} : {y z : PSet {ℓ}} (x : PSet {ℓ}) (h : z ∈ y) → z ∈ Root.insert x y
+  pub mem-insert_of_mem {ℓ} : {y z : PSet {ℓ}} (x : PSet {ℓ}) (h : z ∈ y) → z ∈ Rot.insert x y
   mem-insert_of_mem x h = mem-insert_iff.1 (or_inr h)
 
   pub mem-singleton {ℓ} : {x y : PSet {ℓ}} → x ∈ ｛ y ｝⟨ PSet {ℓ} ⟩ ↔ Equiv x y
@@ -580,7 +580,7 @@ pub mod PSet where
       λ e. mem-insert_iff.1 (or_inl e))
 
   pub mem-pair {ℓ} :
-      {x y z : PSet {ℓ}} → x ∈ Root.insert y ｛ z ｝⟨ PSet {ℓ} ⟩ ↔ Equiv x y ∨₁ Equiv x z
+      {x y z : PSet {ℓ}} → x ∈ Rot.insert y ｛ z ｝⟨ PSet {ℓ} ⟩ ↔ Equiv x y ∨₁ Equiv x z
   mem-pair = (λ m. Or.imp (λ e. e) mem-singleton.0 (mem-insert_iff.0 m),
       λ o. mem-insert_iff.1 (Or.imp (λ e. e) mem-singleton.1 o))
 

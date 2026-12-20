@@ -9,8 +9,8 @@ from Rattle.flat.specs.Internal.Code.Handle use
     CanServe, Handle, IsFollowing, IsKept, reading_of, terms_in
 from Rattle.flat.specs.Internal.Code.Reading use Fact, IsAbout, Source, State, both
 from Rattle.flat.specs.Internal.Code.Values use
-    FindsAlign, FindsField, FindsOffset, FindsShape, FindsType, LaysOut, LooksUp, Places
-from Rattle.flat.specs.Internal.Code.Vectors use Looks
+    FindsAlign, FindsField, FindsOffset, FindsShape, FindsType, LaysOut, LoksUp, Places
+from Rattle.flat.specs.Internal.Code.Vectors use Loks
 from Rattle.flat.specs.Internal.Data use IsFit
 use Rattle.flat.specs.Internal.Types
 from Rattle.flat.specs.Internal.Types use IsType, is_kept, kept_type
@@ -46,14 +46,14 @@ from RattleLanguage.Layout use Layout, layout_of, scalar_layout
 from RattleLanguage.Layout.Rules use Extent
 from RattleLanguage.Layout.Shapes use Field
 from RattleLanguage.Options use is_some, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, concrete_type, scalar, variants_of
 from RattleLists.Cases use by_test, same_found, same_some
 from RattleLists.Elements use at_below, mapped_from, passes_at
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, get_or, none as None, some, some as Some
@@ -91,7 +91,7 @@ mod _ (declarations : Declarations) (for_x86 : declarations.target ≡ x86_64) w
     form_is_type (scalar (Mir.float _)) form _ = rw (form.form, form.size)
     form_is_type (scalar (Mir.maybe_nan binary32)) form _ = rw (form.form, form.size)
     form_is_type (scalar (Mir.maybe_nan _)) form _ = rw (form.form, form.size)
-    form_is_type (scalar Mir.bool) form _ = rw (form.form, form.size)
+    form_is_type (scalar Mir.bol) form _ = rw (form.form, form.size)
     form_is_type (scalar Mir.raw_pointer) form _ = rw (form.form, sized Mir.raw_pointer _ form refl)
     form_is_type (scalar Mir.non_null) form _ = rw (form.form, sized Mir.non_null _ form refl)
     form_is_type (scalar _) form has_bytes = absurd (omega only (form.size, has_bytes))
@@ -108,7 +108,7 @@ mod _ (declarations : Declarations) (for_x86 : declarations.target ≡ x86_64) w
   scalar_align (Mir.maybe_nan binary32) _ found = rw (← same_some found)
   scalar_align (Mir.maybe_nan _) _ found = rw (← same_some found)
   scalar_align Mir.unit _ found = rw (← same_some found)
-  scalar_align Mir.bool _ found = rw (← same_some found)
+  scalar_align Mir.bol _ found = rw (← same_some found)
   scalar_align Mir.raw_pointer _ found = rw (← same_some found)
   scalar_align Mir.non_null _ found = rw (← same_some found)
   scalar_align _ _ never = absurd (cc only never)
@@ -131,56 +131,56 @@ follows_lasting _ s program ready last term known found = elim (last term known 
 -- ## Types
 
 mod _ {old new : State} {term : ℕ} {Claim : Declarations → Concrete → Type 0}
-    (looks : LooksUp old new term Claim) where
+    (loks : LoksUp old new term Claim) where
   -- The claim, of the type that the code's own reading gives.
-  pub looked_up : {source : Source} (own : Concrete)
+  pub loked_up : {source : Source} (own : Concrete)
       → IsAbout source old
       → (new.r.l.is_supported ≡ true) × IsFit old.r.l.b
       → source.reading.value term ≡ some own
       → Claim source.program.declarations own
-  looked_up {source} own about (is, fit) found =
-      let (other, has, claim) = (looks.reads.claim source about is fit).holds in
-      let keeps = (looks.reads.is_kept.each source.program about.is_ready).1 in
+  loked_up {source} own about (is, fit) found =
+      let (other, has, claim) = (loks.reads.claim source about is fit).holds in
+      let keeps = (loks.reads.is_kept.each source.program about.is_ready).1 in
       let later = keeps.reading.values term own (about.has_reading.values term own found) in
       rw (same_found later has) claim
 
   pub same_lowerer : new.r.l.is_supported ≡ true → new.r.l ≡ old.r.l
   same_lowerer is =
-      ap (λ (r : Reader). r.l) looks.keeps ∙ rw (is ∙ sym (looks.reads.was_supported is))
+      ap (λ (r : Reader). r.l) loks.keeps ∙ rw (is ∙ sym (loks.reads.was_supported is))
 
-  pub looks_less : {Other : Declarations → Concrete → Type 0}
+  pub loks_less : {Other : Declarations → Concrete → Type 0}
       → ((program : Program) (own : Concrete)
           → CanServe new.s program × ((reading_of new.s).value term ≡ some own)
           → Claim program.declarations own
           → Other program.declarations own)
-      → LooksUp old new term Other
-  looks_less implies = record {
-    keeps = looks.keeps;
-    reads = reads_less looks.reads λ source about _ did.
+      → LoksUp old new term Other
+  loks_less implies = record {
+    keeps = loks.keeps;
+    reads = reads_less loks.reads λ source about _ did.
         let (own, has, claim) = did.holds in
-        let ready = (looks.reads.is_kept.each source.program about.is_ready).0 in
+        let ready = (loks.reads.is_kept.each source.program about.is_ready).0 in
         record { holds = (own, has, implies source.program own (ready, has) claim) };
   }
 
   -- It may decline afterwards.
-  pub looks_and_tests : {Other : Declarations → Concrete → Type 0} (test : Bool)
+  pub loks_and_tests : {Other : Declarations → Concrete → Type 0} (test : Bol)
       → (test ≡ true
           → (program : Program) (own : Concrete) → CanServe new.s program
           → Claim program.declarations own
           → Other program.declarations own)
-      → LooksUp old
+      → LoksUp old
           (both (record new.r { l.is_supported = new.r.l.is_supported && test }) new.s)
           term Other
-  looks_and_tests test implies = record {
-    keeps = rw looks.keeps;
+  loks_and_tests test implies = record {
+    keeps = rw loks.keeps;
     reads = record {
-      is_kept = looks.reads.is_kept;
-      follows = looks.reads.follows;
-      same = looks.reads.same;
-      was_supported = λ is. looks.reads.was_supported (grind_qf only is);
+      is_kept = loks.reads.is_kept;
+      follows = loks.reads.follows;
+      same = loks.reads.same;
+      was_supported = λ is. loks.reads.was_supported (grind_qf only is);
       claim = λ source about is fit.
-          let (own, has, claim) = (looks.reads.claim source about (grind_qf only is) fit).holds in
-          let ready = (looks.reads.is_kept.each source.program about.is_ready).0 in
+          let (own, has, claim) = (loks.reads.claim source about (grind_qf only is) fit).holds in
+          let ready = (loks.reads.is_kept.each source.program about.is_ready).0 in
           record { holds = (own, has, implies (grind_qf only is) source.program own ready claim) };
     };
   }
@@ -301,8 +301,8 @@ field_is declarations own variant index offset for_x86 it =
       (field_has_layout declarations for_x86 own it.inner variant index offset it.has_layout
         is_at).1)
 
-pub looks_in_vain : (old : State) (s : Handle) → IsKept old.s s → Looks old (both old.r s) λ _. Unit
-looks_in_vain old s is_kept = record {
+pub loks_in_vain : (old : State) (s : Handle) → IsKept old.s s → Loks old (both old.r s) λ _. Unit
+loks_in_vain old s is_kept = record {
   keeps = refl;
   reads = record {
     is_kept = is_kept;
@@ -358,7 +358,7 @@ offset_in_value {term = term} typed finds = record {
       };
 }
 
-abbrev is_plain : Mir.Ty → Bool
+abbrev is_plain : Mir.Ty → Bol
 is_plain own = elim (concrete_type x86_64 [] own) [ some (scalar _) ↦ true | _ ↦ false ]
 
 is_concrete : (written : Mir.Ty)
@@ -376,15 +376,15 @@ is_concrete written =
 mod _ {old new : State} {term : ℕ} where
   pub has_no_shape : {Claim : Declarations → Concrete → Type 0}
       → FindsShape old new term None
-      → LooksUp old new term Claim
-  has_no_shape finds = looks_less finds λ _ _ _ (_, never, _). absurd (cc only never)
+      → LoksUp old new term Claim
+  has_no_shape finds = loks_less finds λ _ _ _ (_, never, _). absurd (cc only never)
 
   pub align_of_scalar : (ty : Written-Type)
       → term < 20
       → FindsType old new term ty
       → FindsAlign old new term (max ty.size 1)
   align_of_scalar ty is_scalar finds =
-      looks_less finds λ program own (ready, has) (_, form) layout found.
+      loks_less finds λ program own (ready, has) (_, form) layout found.
         let (written, is_listed) = at_below scalars term is_scalar in
         let (kind, is_kind) =
           is_concrete written (passes_at is_plain scalars term refl is_listed) in
@@ -400,7 +400,7 @@ mod _ {old new : State} {term : ℕ} where
       → align ≡ ((answers_of (terms_in new.s).layouts).layout id).align
       → FindsAlign old new term align
   align_of_shape id _ finds is_align =
-      looks_less finds λ program own _ (other, same, stands) layout found.
+      loks_less finds λ program own _ (other, same, stands) layout found.
         let same_id : other ≡ id = cc only same in
         is_align
         ∙ align_is _ program _ (ids_are_sound (terms_in new.s).layouts program.declarations) id own

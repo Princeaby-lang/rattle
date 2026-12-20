@@ -28,9 +28,9 @@ from RattleMemory.Memory use
     Memory, MemoryChoice, ThreadId, block_id, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌, ◌>>◌
 from RattleMemory.ThreadLocals use own_copy
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -38,7 +38,7 @@ from std.Option use Option, none, some
 pub record Sleeper : Type 0 where
   pub thread : ThreadId
   pub address : ℕ
-  pub has_timeout : Bool
+  pub has_timeout : Bol
 
 pub record World : Type 0 where
   pub memory : Memory
@@ -46,7 +46,7 @@ pub record World : Type 0 where
   pub sleepers : List Sleeper
   pub trace : List Event
 
-abbrev pub access_at : Pointer → (size : ℕ) (writes is_atomic : Bool) → Option Access
+abbrev pub access_at : Pointer → (size : ℕ) (writes is_atomic : Bol) → Option Access
 access_at pointer size writes is_atomic = bind (block_id pointer) λ id. some (record {
   location = record { block = id; addresses = range pointer.address size };
   writes = writes;
@@ -68,7 +68,7 @@ abbrev pub refusals : (o : MemoryOp) → MemoryAnswer o → List Event → List 
 refusals (map_pages size) none trace = trace ++ [ map_refused size ]
 refusals _ _ trace = trace
 
-abbrev pub reads : AtomicOp → Bool
+abbrev pub reads : AtomicOp → Bol
 reads (atomic_store _) = false
 reads _ = true
 
@@ -78,11 +78,11 @@ sent_numbers (suc size) bytes junk =
     elim (bytes 0) [ byte n _ ↦ n | uninit ↦ junk 0 % 256 ]
     ∷ sent_numbers size (λ i. bytes (suc i)) λ i. junk (suc i)
 
-abbrev pub may_write : AtomicOp → Bool
+abbrev pub may_write : AtomicOp → Bol
 may_write atomic_load = false
 may_write _ = true
 
-abbrev pub needs_a_number : AtomicOp → Bool
+abbrev pub needs_a_number : AtomicOp → Bol
 needs_a_number (compare_exchange _ _) = true
 needs_a_number (update _) = true
 needs_a_number (update_if _ _) = true
@@ -102,7 +102,7 @@ abbrev pub atomic_answer : (o : AtomicOp) (old : Bytes) → AtomicAnswer o
 atomic_answer (atomic_store _) _ = tt
 atomic_answer _ old = old
 
--- What the machine chooses at each request. For an atomic or a wait it is the age of a message.
+-- What the machine choses at each request. For an atomic or a wait it is the age of a message.
 abbrev pub RequestChoice : Request → Type 0
 RequestChoice (plain o) = MemoryChoice o
 RequestChoice (remap_pages _ _ _) = Option ℕ  -- an address, or a refusal
@@ -126,7 +126,7 @@ latest_writes w p size count = elim (access_at p size false true) [
   | none ↦ []
 ]
 
-abbrev pub skips_nothing_fenced : World → Pointer → (size age : ℕ) → Bool
+abbrev pub skips_nothing_fenced : World → Pointer → (size age : ℕ) → Bol
 skips_nothing_fenced w p size age =
     all (λ (newer : Message). not (w.history.fenced newer.access)) (latest_writes w p size age)
 
@@ -183,7 +183,7 @@ mod _ (target : Target) (me : ThreadId) where
     history = learn me (view_if (reads o) world.history.fenced) world.history;
   }
 
-  abbrev pub after_seq_cst : (wrote : Bool) → World → World
+  abbrev pub after_seq_cst : (wrote : Bol) → World → World
   after_seq_cst wrote world = record world {
     history = publish (view_if wrote (world.history.views me)) world.history;
   }
@@ -219,11 +219,11 @@ mod _ (target : Target) (me : ThreadId) where
     let load_all = λ (it : Buffer). perform_plain (load it.start it.size 1) tt
     header ← load_all (row.header operands) world
     list ← load_all (row.list header.0 operands) header.1
-    footprint ← required (row.footprint header.0 list.0 operands)
-    sent ← send_buffers junk footprint.sent list.1
+    fotprint ← required (row.fotprint header.0 list.0 operands)
+    sent ← send_buffers junk fotprint.sent list.1
     require (row.accepts sent.0)
-    let it : SystemRequest = record { name = name; arguments = footprint.arguments; sent = sent.0 }
-    done (record { row = row; request = it; filled = footprint.filled },
+    let it : SystemRequest = record { name = name; arguments = fotprint.arguments; sent = sent.0 }
+    done (record { row = row; request = it; filled = fotprint.filled },
         record sent.1 { trace = world.trace ++ [ requested me it ] })
 
   abbrev pub perform :

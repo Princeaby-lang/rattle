@@ -10,17 +10,17 @@ use super::*;
 /// Two definitions with one value, and a third that is the one or the other.
 fn picks(which: &str, more: &str) -> String {
     format!(
-        "pub data N : Type 0 where\n  zero : N\n  suc : N → N\n\nabbrev pub aa : N\naa = zero\n\nabbrev pub bb : N\nbb = zero\n\nabbrev pub good : N\ngood = {which}\n{more}"
+        "pub data N : Type 0 where\n  zero : N\n  suc : N → N\n\nabbrev pub aa : N\naa = zero\n\nabbrev pub bb : N\nbb = zero\n\nabbrev pub god : N\ngod = {which}\n{more}"
     )
 }
-/// Its proof goes through the body of `good`, and so through that of `aa` or of `bb`: its checked file has other reads for the one than for the other, and the same length.
-const READS_A_BODY: &str = "from H use N, zero, good\n\npub p : Id N good zero\np = refl\n";
+/// Its prof goes through the body of `god`, and so through that of `aa` or of `bb`: its checked file has other reads for the one than for the other, and the same length.
+const READS_A_BODY: &str = "from H use N, zero, god\n\npub p : Id N god zero\np = refl\n";
 
 /// A PLAIN RUN DOES NOT STAND OVER A FILE THAT A RUN UNDER THE FLAG WROTE. One directory. `U` reads a body of `H`. A plain run. Then that body is changed and a hole is dug elsewhere in `H`, and a
 /// run under the flag makes `U` again: its file has the same length and other reads. The edit is undone. `U` is again what its plain line said, and a file of the right length lies at its place;
 /// but its checksum is not the line's. So `U` is visited, and its own file comes back. And the other way about: a plain run between two runs under the flag.
 #[test]
-fn a_root_does_not_stand_over_a_file_that_a_run_of_the_other_kind_wrote() {
+fn a_rot_does_not_stand_over_a_file_that_a_run_of_the_other_kind_wrote() {
     for (test, first, between, dug) in [
         (
             "plain-flag-plain",
@@ -37,12 +37,12 @@ fn a_root_does_not_stand_over_a_file_that_a_run_of_the_other_kind_wrote() {
     ] {
         let was = picks("aa", "");
         let mut w = world(test, OneDirectory, &[("H", &was), ("U", READS_A_BODY)]);
-        let roots = ["H", "U"];
-        w.settle_under(&roots, first);
+        let rots = ["H", "U"];
+        w.settle_under(&rots, first);
         let file = |w: &World| std::fs::read(w.cache(WITH).path_of("U")).expect("its checked file");
         let judged = file(&w);
         w.set("H", &picks("bb", dug));
-        let c = w.run_under(&roots, between);
+        let c = w.run_under(&rots, between);
         assert!(
             c.module("U").expect("reported").file_written,
             "PREMISE, {test}"
@@ -54,10 +54,10 @@ fn a_root_does_not_stand_over_a_file_that_a_run_of_the_other_kind_wrote() {
             judged.len()
         );
         w.set("H", &was);
-        let said = told(&w.run_under(&roots, first));
+        let said = told(&w.run_under(&rots, first));
         assert!(!stands(of(&said, "U")), "{test}: {said:?}");
         assert!(file(&w) == judged, "{test}: {said:?}");
-        w.settle_under(&roots, first);
+        w.settle_under(&rots, first);
     }
 }
 
@@ -65,19 +65,19 @@ fn a_root_does_not_stand_over_a_file_that_a_run_of_the_other_kind_wrote() {
 /// under the flag makes `U` again, and puts its file, of the same length and with other reads, into its own folder. The edit is undone. `U`'s plain line holds again; but the file that this run
 /// would meet first is the one in its own folder, of which that line says nothing. So `U` does not stand by it: it is visited, as on the road without the records.
 #[test]
-fn in_two_folders_a_root_does_not_stand_by_a_line_from_below_over_a_file_of_the_flags_own_folder() {
+fn in_two_folders_a_rot_does_not_stand_by_a_line_from_below_over_a_file_of_the_flags_own_folder() {
     let was = picks("aa", "");
     let mut w = world(
         "stale-above",
         TwoFolders,
         &[("H", &was), ("U", READS_A_BODY)],
     );
-    let roots = ["H", "U"];
-    w.settle(&roots);
-    assert_eq!(flagged(&w, &roots), all(&roots, Stands));
+    let rots = ["H", "U"];
+    w.settle(&rots);
+    assert_eq!(flagged(&w, &rots), all(&rots, Stands));
     let judged = std::fs::read(w.cache(WITH).path_of("U")).expect("its checked file");
     w.set("H", &picks("bb", "\npub other : N\nother = ?\n"));
-    w.run_under(&roots, allow_holes);
+    w.run_under(&rots, allow_holes);
     let above = std::fs::read(w.cache_of_the_flag(WITH).path_of("U")).expect("PREMISE: a file");
     assert!(
         above != judged && above.len() == judged.len(),
@@ -86,17 +86,17 @@ fn in_two_folders_a_root_does_not_stand_by_a_line_from_below_over_a_file_of_the_
         judged.len()
     );
     w.set("H", &was);
-    let said = flagged(&w, &roots);
+    let said = flagged(&w, &rots);
     assert!(!stands(of(&said, "U")), "{said:?}");
-    w.settle_under(&roots, allow_holes);
+    w.settle_under(&rots, allow_holes);
 }
 
-/// IN TWO FOLDERS A ROOT WHOSE OWN CHECKED FILE IS GONE IS VISITED, as in one directory ([`super::a_root_whose_checked_file_is_gone_is_visited_and_the_file_comes_back`]), also where an older file of the module
+/// IN TWO FOLDERS A ROOT WHOSE OWN CHECKED FILE IS GONE IS VISITED, as in one directory ([`super::a_rot_whose_checked_file_is_gone_is_visited_and_the_file_comes_back`]), also where an older file of the module
 /// lies below. The plain run leaves `D`'s file in its folder. A comment in `D`: the run under the flag makes `D` again, and puts its file into its own folder. It has the length of the older one: a
 /// comment moves hashes, and no length. Then that file is taken away, and the flag's record stays. The line speaks of the file that is gone, and not of the one below, which is another text's: so
 /// `D` does not stand over that one. It is visited, and its file comes back.
 #[test]
-fn in_two_folders_a_root_whose_own_file_is_gone_does_not_stand_over_a_file_below() {
+fn in_two_folders_a_rot_whose_own_file_is_gone_does_not_stand_over_a_file_below() {
     let mut w = world("gone-above", TwoFolders, &FOUR_TEXTS);
     w.settle(&FOUR);
     w.set("D", &commented(D));
@@ -126,7 +126,7 @@ fn in_two_folders_a_root_whose_own_file_is_gone_does_not_stand_over_a_file_below
 
 /// The flag's record has a line for `A`, over its file in the plain folder below. A plain run puts the file of another text there, of the same length, and the edit is undone.
 #[test]
-fn in_two_folders_a_root_does_not_stand_over_another_texts_file_below() {
+fn in_two_folders_a_rot_does_not_stand_over_another_texts_file_below() {
     let mut w = world("exchanged-below", TwoFolders, &FOUR_TEXTS);
     w.settle(&FOUR);
     w.set("B", &commented(B));
@@ -147,21 +147,21 @@ fn in_two_folders_a_root_does_not_stand_over_another_texts_file_below() {
 
 /// The same with a file of `U`'s own text and head, which has read another body of `H`.
 #[test]
-fn in_two_folders_a_root_does_not_stand_over_a_file_below_with_other_reads() {
+fn in_two_folders_a_rot_does_not_stand_over_a_file_below_with_other_reads() {
     let was = picks("zero", "");
     let mut w = world(
         "reads-below",
         TwoFolders,
         &[("H", &was), ("U", READS_A_BODY)],
     );
-    let roots = ["H", "U"];
-    w.settle(&roots);
+    let rots = ["H", "U"];
+    w.settle(&rots);
     std::fs::remove_file(w.record()).expect("it lies there");
-    w.run_under(&roots, allow_holes);
+    w.run_under(&rots, allow_holes);
     w.set("H", &picks("let n = zero in n", ""));
-    w.run_under(&roots, plainly);
+    w.run_under(&rots, plainly);
     w.set("H", &was);
-    assert_eq!(of(&flagged(&w, &roots), "U"), Made);
+    assert_eq!(of(&flagged(&w, &rots), "U"), Made);
 }
 
 /// A PLAIN RUN GOES BY THE FLAG'S LINES where no hole lies beneath. `D` and what is edited beside the hole stand at once. `W` reaches a hole, and `K` a refused body that stands by its signature:
@@ -171,21 +171,21 @@ fn a_plain_run_goes_by_the_lines_of_the_flag_where_no_hole_is_beneath() {
     let refused = H.replace("f = ?", "f = N");
     let k = W.replace("from H ", "from R ");
     let texts = [("H", H), ("W", W), ("R", &refused), ("K", &k), ("D", D)];
-    let roots = texts.map(|(name, _)| name);
+    let rots = texts.map(|(name, _)| name);
     let mut w = world("lent-back", OneDirectory, &texts);
     for text in [D.to_string(), commented(D)] {
         w.set("D", &text);
-        w.run_under(&roots, allow_holes);
-        let c = w.run_under(&roots, plainly);
-        assert!(c.stood.contains(&"D".to_string()));
-        assert_eq!(c.stood.len() == 1, text == D, "{:?}", c.stood);
+        w.run_under(&rots, allow_holes);
+        let c = w.run_under(&rots, plainly);
+        assert!(c.stod.contains(&"D".to_string()));
+        assert_eq!(c.stod.len() == 1, text == D, "{:?}", c.stod);
     }
 }
 
 // ------------------------------------------------------------------------------------------------ the second place
 
 /// It brings the name with the hole and uses the other: it is admitted whole by both kinds of run, and their files have other reads.
-const BRINGS_IT: &str = "from H use N, good, f\n\npub b : N\nb = good\n";
+const BRINGS_IT: &str = "from H use N, god, f\n\npub b : N\nb = god\n";
 /// It stands above all the others.
 const TOP: &str = "from H use N\nfrom U use x\nfrom W use w\nfrom B use b\n\npub t : N\nt = w\n\npub s : N\ns = x\n";
 const SIX: [&str; 6] = ["H", "U", "W", "G", "B", "T"];
@@ -220,7 +220,7 @@ fn after_a_run_under_the_flag_a_plain_run_makes_what_holes_touch_once() {
     assert_eq!(made(&w.run_under(&SIX, plainly)), touched);
     assert_eq!(at_second_places(&w), touched);
     for under in [plainly, allow_holes, allow_holes, plainly, allow_holes] {
-        assert_eq!(w.run_under(&SIX, under as Under).stood.len(), SIX.len());
+        assert_eq!(w.run_under(&SIX, under as Under).stod.len(), SIX.len());
         assert!(first(&w) == of_the_flag);
     }
 }
@@ -233,7 +233,7 @@ fn a_run_under_the_flag_keeps_the_files_in_part_that_it_replaces() {
     w.run_under(&SIX, allow_holes);
     assert_eq!(at_second_places(&w), ["H", "U", "G", "T"]);
     assert_eq!(made(&w.run_under(&SIX, plainly)), ["B"]);
-    assert_eq!(w.run_under(&SIX, plainly).stood.len(), SIX.len());
+    assert_eq!(w.run_under(&SIX, plainly).stod.len(), SIX.len());
 }
 
 /// An edit above the holes: the plain run makes the edited module alone, with the record and (but for the refusals, which only the record keeps) without it.
@@ -265,13 +265,13 @@ fn once_the_holes_are_filled_a_plain_run_takes_the_files_at_the_first_places() {
     assert!(!at_second_places(&w).contains(&"H"));
 }
 
-/// A whole file that rests on no file in part is not taken from a second place, though it holds: a host looks for such a file at the first. Here `B` has one there, gets a hole of its own and
+/// A whole file that rests on no file in part is not taken from a second place, though it holds: a host loks for such a file at the first. Here `B` has one there, gets a hole of its own and
 /// loses it again, while the hole beneath it is filled.
 #[test]
 fn a_whole_file_over_whole_files_is_not_taken_from_a_second_place() {
     let mut w = six("second-whole");
-    let roots = ["H", "B"];
-    w.run_under(&roots, allow_holes);
+    let rots = ["H", "B"];
+    w.run_under(&rots, allow_holes);
     let h = |other: &str| {
         H.replace(
             "f = ?",
@@ -280,13 +280,13 @@ fn a_whole_file_over_whole_files_is_not_taken_from_a_second_place() {
     };
     w.set("H", &h("?").replace("pub f", "abbrev pub f"));
     w.run_under(&["H"], allow_holes);
-    w.run(&roots);
-    assert_eq!(at_second_places(&w), roots, "PREMISE");
+    w.run(&rots);
+    assert_eq!(at_second_places(&w), rots, "PREMISE");
     w.set("B", &format!("{BRINGS_IT}\npub c : N\nc = ?\n"));
-    w.run_under(&roots, allow_holes);
+    w.run_under(&rots, allow_holes);
     w.set("B", BRINGS_IT);
     w.set("H", &h("zero").replace("pub f", "abbrev pub f"));
-    assert_eq!(made(&w.run_under(&roots, plainly)), roots);
+    assert_eq!(made(&w.run_under(&rots, plainly)), rots);
     assert_eq!(at_second_places(&w), [""; 0]);
 }
 
@@ -295,14 +295,14 @@ fn a_whole_file_over_whole_files_is_not_taken_from_a_second_place() {
 #[test]
 fn a_plain_run_takes_its_own_file_where_the_first_still_states_a_refusal() {
     let mut w = six("second-refusal");
-    let roots = ["H", "B"];
-    w.set("B", "from H use N, f, more\n\npub b : N\nb = H.good\n");
-    w.run_under(&roots, allow_holes);
-    w.run(&roots);
+    let rots = ["H", "B"];
+    w.set("B", "from H use N, f, more\n\npub b : N\nb = H.god\n");
+    w.run_under(&rots, allow_holes);
+    w.run(&rots);
     w.set("H", &format!("{H}\npub more : N\nmore = zero\n"));
-    w.run(&roots);
+    w.run(&rots);
     assert_eq!(at_second_places(&w), ["B"], "PREMISE");
-    let without = w.without_the_record(&roots, plainly).checked;
+    let without = w.without_the_record(&rots, plainly).checked;
     assert_eq!(made(&without), ["H"]);
 }
 
@@ -310,19 +310,19 @@ fn a_plain_run_takes_its_own_file_where_the_first_still_states_a_refusal() {
 #[test]
 fn a_plain_run_takes_its_own_file_where_a_marker_lies_at_the_first() {
     let mut w = six("second-marker");
-    let roots = ["H", "B"];
-    w.set("B", "from H use N, f\n\npub b : N\nb = H.good\n");
-    w.run_under(&roots, allow_holes);
-    w.run(&roots);
+    let rots = ["H", "B"];
+    w.set("B", "from H use N, f\n\npub b : N\nb = H.god\n");
+    w.run_under(&rots, allow_holes);
+    w.run(&rots);
     w.set("H", &format!("{H}\nmore : N\nmore = {{! zero !}}\n"));
-    w.run_under(&roots, allow_holes);
+    w.run_under(&rots, allow_holes);
     let first = std::fs::read(w.cache(WITH).path_of("B")).expect("a marker");
     assert!(
         first.starts_with(crate::artifact::SOURCE_ONLY_MARK.as_bytes())
-            && at_second_places(&w) == roots,
+            && at_second_places(&w) == rots,
         "PREMISE"
     );
-    assert_eq!(made(&w.run_under(&roots, plainly)), ["H"]);
+    assert_eq!(made(&w.run_under(&rots, plainly)), ["H"]);
 }
 
 /// Files that a plain run under a higher limit has put at the second places give way to those of a run under a lower one.
@@ -332,10 +332,10 @@ fn at_a_second_place_a_file_gives_way_to_one_made_under_lower_limits() {
     for under in [allow_holes, more_steps, plainly] {
         w.run_under(&SIX, under as Under);
     }
-    assert_eq!(w.run_under(&SIX, plainly).stood.len(), SIX.len());
+    assert_eq!(w.run_under(&SIX, plainly).stod.len(), SIX.len());
 }
 
-/// A module that a plain run cannot file leaves the files of the runs under the flag as they are, and what stands above it too.
+/// A module that a plain run cannot file leaves the files of the runs under the flag as they are, and what stands above it to.
 #[test]
 fn a_module_with_no_file_at_either_place_leaves_what_stands_above_it() {
     let w = six("second-none");
@@ -354,7 +354,7 @@ fn a_module_with_no_file_at_either_place_leaves_what_stands_above_it() {
     let c = w.with_the_record(&SIX, plainly).checked;
     w.held_to_a_fresh_run(&c, &SIX, plainly);
     assert_eq!(
-        w.with_the_record(&SIX, plainly).checked.stood.len(),
+        w.with_the_record(&SIX, plainly).checked.stod.len(),
         SIX.len()
     );
 }
@@ -437,25 +437,25 @@ fn a_copy_of_the_one_record_under_the_others_name_is_read_as_none() {
 // ------------------------------------------------------------------------------------------------ two runs at once
 
 /// One check of modules held in memory, with nothing held of it: for a check beside which another one runs over the same directory.
-fn bare(texts: Texts, dirs: Dirs, roots: &[&str], under: Under) -> LibraryChecked {
+fn bare(texts: Texts, dirs: Dirs, rots: &[&str], under: Under) -> LibraryChecked {
     let Texts::Memory(texts) = texts else {
         panic!("the modules are held in memory")
     };
-    let roots: Vec<String> = roots.iter().map(|root| root.to_string()).collect();
+    let rots: Vec<String> = rots.iter().map(|rot| rot.to_string()).collect();
     antt_terms::with_large_stack(move |stack| {
         let mut resolve = MemoryModules(texts.into_iter().collect());
-        check_modules(&roots, &mut resolve, options(&dirs, stack, under))
+        check_modules(&rots, &mut resolve, options(&dirs, stack, under))
             .expect("the session opens")
     })
 }
 
 /// TWO RUNS AT ONE TIME over one directory, one without the flag and one under it, after each of a row of edits that dig a hole, fill it, and change a comment. Each writes checked files at the same places,
 /// in whatever order the threads come to it. Neither panics, and each says what a fresh run says. Whatever they leave, the runs that follow, one at a time, say
-/// what fresh runs say too. So also in two folders, where the run without the flag writes into the directory that the other one reads below its own.
+/// what fresh runs say to. So also in two folders, where the run without the flag writes into the directory that the other one reads below its own.
 #[test]
 fn two_runs_at_once_one_of_each_kind_say_what_fresh_runs_say_and_so_do_the_next() {
     let filled = H.replace("f = ?", "f = zero");
-    let roots = ["H", "U", "W", "G", "D"];
+    let rots = ["H", "U", "W", "G", "D"];
     for layout in LAYOUTS {
         let texts = [("H", H), ("U", U), ("W", W), ("G", HOLED_ABOVE), ("D", D)];
         let mut w = world("at-once", layout, &texts);
@@ -481,7 +481,7 @@ fn two_runs_at_once_one_of_each_kind_say_what_fresh_runs_say_and_so_do_the_next(
             let answers = std::thread::scope(|scope| {
                 let runs = kinds.map(|under| {
                     let (texts, dirs) = (w.texts.clone(), w.dirs(WITH, under));
-                    scope.spawn(move || bare(texts, dirs, &roots, under))
+                    scope.spawn(move || bare(texts, dirs, &rots, under))
                 });
                 runs.map(|run| {
                     run.join()
@@ -489,7 +489,7 @@ fn two_runs_at_once_one_of_each_kind_say_what_fresh_runs_say_and_so_do_the_next(
                 })
             });
             for (c, under) in answers.iter().zip(kinds) {
-                w.held_to_a_fresh_run(c, &roots, under);
+                w.held_to_a_fresh_run(c, &rots, under);
             }
             for under in [
                 allow_holes as Under,
@@ -497,8 +497,8 @@ fn two_runs_at_once_one_of_each_kind_say_what_fresh_runs_say_and_so_do_the_next(
                 allow_holes as Under,
                 plainly as Under,
             ] {
-                let c = w.with_the_record(&roots, under).checked;
-                w.held_to_a_fresh_run(&c, &roots, under);
+                let c = w.with_the_record(&rots, under).checked;
+                w.held_to_a_fresh_run(&c, &rots, under);
             }
         }
     }

@@ -13,7 +13,7 @@ use crate::terms::TermId;
 #[derive(Clone, Copy)]
 struct Choice {
     /// The instance isn't whole, and has no target yet.
-    is_undecided: bool,
+    is_undecided: bol,
     /// The latest of its calls from bought instances, in `calls`, or `NONE`.
     calls: u32,
     /// How many of its callees aren't whole, and have no target yet.
@@ -67,7 +67,7 @@ impl Choices {
         }
     }
 
-    /// Forgets the latest choices, and makes room for this many records.
+    /// Forgets the latest choices, and makes rom for this many records.
     #[never_panics]
     pub fn start(&mut self, count: u32)
         ensures { length self.new.choices ≡ count }
@@ -90,7 +90,7 @@ impl Choices {
     }
 
     #[never_panics]
-    pub fn note_call(&mut self, caller: RecordId, callee: RecordId, is_bought: bool)
+    pub fn note_call(&mut self, caller: RecordId, callee: RecordId, is_bought: bol)
         requires { (caller < length self.old.choices) × (callee < length self.old.choices) }
         ensures { length self.new.choices ≡ length self.old.choices }
     {
@@ -120,7 +120,7 @@ impl Choices {
         }
     }
 
-    /// It waits for good, and so do its callers.
+    /// It waits for god, and so do its callers.
     #[never_panics]
     pub fn hold(&mut self, id: RecordId)
         requires { id < length self.old.choices }
@@ -164,7 +164,7 @@ impl Choices {
 
     /// The callers that this affects become pending.
     #[never_panics]
-    pub fn decide(&mut self, id: RecordId, is_undecided: bool)
+    pub fn decide(&mut self, id: RecordId, is_undecided: bol)
         requires { id < length self.old.choices }
         ensures { length self.new.choices ≡ length self.old.choices }
     {
@@ -199,7 +199,7 @@ impl Choices {
     }
 
     #[never_panics]
-    fn count_wait(&mut self, caller: RecordId, is_undecided: bool)
+    fn count_wait(&mut self, caller: RecordId, is_undecided: bol)
         requires { caller < length self.old.choices }
         ensures choices { length self.new.choices ≡ length self.old.choices }
         ensures calls { self.new.calls ≡ self.old.calls }

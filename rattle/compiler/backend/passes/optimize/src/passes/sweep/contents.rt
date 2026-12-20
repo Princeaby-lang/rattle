@@ -8,7 +8,7 @@ ghost { from Rattle.mir.specs.Meaning use operand_of, place_of, rvalue_of };
 ghost {
   from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, NamesOnly, PlaceNames, below
 };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleMirOptimizer.Promote.Reads use operands_of };
 ghost { from std.List use map };
 
@@ -17,17 +17,17 @@ use mir::{FunctionRef, GenericArg, List, Local, Operand, Place, Projection, Rval
 #[derive(Clone, Copy)]
 pub struct Contents {
     /// A load from storage whose address stays here, or a store to it.
-    pub uses_storage: bool,
+    pub uses_storage: bol,
     /// An access to any storage, at an index that is in a local.
-    pub has_index: bool,
+    pub has_index: bol,
     /// A value may be both put together and taken apart.
-    pub has_parts: bool,
+    pub has_parts: bol,
     /// A branch or an exit.
-    pub has_control: bool,
+    pub has_control: bol,
     /// A call through a pointer or a table.
-    pub has_late_call: bool,
+    pub has_late_call: bol,
     /// An address inside storage whose variant was read.
-    pub lends_tested: bool,
+    pub lends_tested: bol,
 }
 
 impl Contents {
@@ -46,7 +46,7 @@ impl Contents {
 pub struct Inventory {
     pub found: Contents,
     usages: Vec<Usage>,
-    has_storage: bool,
+    has_storage: bol,
     /// For each local, which of the marks below it has.
     marks: Vec<u8>,
     ghost count: { length marks ≡ length usages },
@@ -107,7 +107,7 @@ impl Inventory {
         }
     }
 
-    fn has(&self, marks: u8) -> bool {
+    fn has(&self, marks: u8) -> bol {
         self.marks.iter().any(|it| it & marks == marks)
     }
 
@@ -208,7 +208,7 @@ impl Inventory {
         self.found.has_index |= has_index(place);
     }
 
-    fn is_tested(&self, pointer: Operand) -> bool
+    fn is_tested(&self, pointer: Operand) -> bol
         requires { IsAllowed (below (length self.now.usages)) (operand_of pointer) }
     {
         let Operand::Copy(local) = pointer else {
@@ -243,7 +243,7 @@ impl Inventory {
     }
 }
 
-fn has_index(place: &Place<'_>) -> bool {
+fn has_index(place: &Place<'_>) -> bol {
     let mut steps = place.projections.clone();
     while let Some(step) = steps.next() {
         if matches!(step, Projection::Element(Operand::Copy(_))) {
@@ -253,7 +253,7 @@ fn has_index(place: &Place<'_>) -> bool {
     false
 }
 
-fn is_late(callee: &FunctionRef<'_>) -> bool {
+fn is_late(callee: &FunctionRef<'_>) -> bol {
     !matches!(
         callee,
         FunctionRef::Function(..) | FunctionRef::Method(GenericArg::Known(_), ..)

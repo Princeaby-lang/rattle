@@ -31,7 +31,7 @@ from RattleDenotation.Vectors use
     as_all_ones, build, in_lane, is_active, lane_of, read_lane_as, top_bit
 from RattleLanguage.Operators use unary_value
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Operand, Ty, VectorOp
 from RattleLanguage.Value use Value, from_values, to_values
@@ -39,7 +39,7 @@ from RattleLists.Cases use none_or_some
 from RattleLists.Elements use at_below, is_below
 from RattleLists.Traversals use traversed
 from native.List use get_elem?
-from std.Bool use cond
+from std.Bol use cond
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -339,7 +339,7 @@ mod _ (context : Context) (locals : Locals) (total : ℕ) where
               rw ((seen_back count index p u has_u).1, (seen_back count index q v has_v).1) at
                 unread))
 
-  mod _ (made : Written-Type) (destination : Ty) (Good : Value → Type 0) (is_size : IsSize total)
+  mod _ (made : Written-Type) (destination : Ty) (God : Value → Type 0) (is_size : IsSize total)
       (is_integer : IsInteger made) where
     never_given : (value : Value)
         → o3_lanes-specs-Lanes-IsVectorOf
@@ -348,7 +348,7 @@ mod _ (context : Context) (locals : Locals) (total : ℕ) where
             Never
             (λ _. 0)
             value
-        → Good value
+        → God value
     never_given _ (values, _, (counted, each)) =
         let (value, found) =
           at_below values 0 (rw counted (has_lanes total made is_size is_integer)) in
@@ -358,7 +358,7 @@ mod _ (context : Context) (locals : Locals) (total : ℕ) where
         → IsMadeFor total Work.Fills made (concrete context destination)
         → ((index : ℕ)
             → CanGive (Never 0) (action (type_of_lane made) (lane_count total made) index))
-        → CanFollow Good (build context locals destination 0 action)
+        → CanFollow God (build context locals destination 0 action)
     never_built action typed each =
         follows_less (build context locals destination 0 action) never_given (
           builds context locals _ destination _ typed Never (λ _. 0) 0 action λ index _. each index)
@@ -373,7 +373,7 @@ mod _ (context : Context) (locals : Locals) (total : ℕ) where
         → IsWork operation work sources
         → IsMadeFor total work made (concrete context destination)
         → traverse (read context locals) sources ≡ none
-        → CanOperate context locals Good destination operation
+        → CanOperate context locals God destination operation
     faults_unread (fills p) typed unread = (0,
         never_built (each_by (Mir.Rvalue.operand p)) typed λ index.
           unless_none (CanGive (Never 0)) tt (read context (lane_view locals many index) p) gives

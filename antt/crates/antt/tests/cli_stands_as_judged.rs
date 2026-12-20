@@ -236,7 +236,7 @@ fn the_command_goes_by_the_record_and_says_so() {
 }
 
 /// What came in on trust is as easy to see where a module stands as where it is visited. A module that declares axioms, one that uses them, and one beside them: with
-/// the record all stand, the axioms' module too. `antt check` prints the same to the byte, but for the seconds, with the record and without it, where every module is visited; and
+/// the record all stand, the axioms' module to. `antt check` prints the same to the byte, but for the seconds, with the record and without it, where every module is visited; and
 /// `antt report` has the same verdicts, the same list of axioms, the same rows for them and the same trust report, but for what says how each module's file was found. The run from nothing, which
 /// tells other things of the cache, has the same exit status.
 #[test]
@@ -275,7 +275,7 @@ fn what_a_run_says_of_axioms_is_the_same_where_their_module_stands() {
         found
             .iter()
             .all(|(_, _, found)| found == "stands-as-judged"),
-        "PREMISE: all stand, the axioms' module too: {found:?}"
+        "PREMISE: all stand, the axioms' module to: {found:?}"
     );
     let (with, told_with) = (p.antt("check"), doc(&p));
     p.forget_the_record();

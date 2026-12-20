@@ -13,7 +13,7 @@ use limits::CompilationConfig;
 use mir::PackedFunction;
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::{Budget, Outgrown};
-use pool::Pool;
+use pol::Pol;
 use profile::Profile;
 use rewrite::Rewrite;
 
@@ -25,7 +25,7 @@ pub(crate) fn run(
     program: Program<'_>,
     profile: &Profile,
     outgrown: &Outgrown,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Rewrite>
     ensures { Every IsRewrite result }
 {
@@ -36,7 +36,7 @@ pub(crate) fn run(
     let (limits, budget) = (program.limits, optimizer.budget);
     let hints = Library::of_functions(program.hints, limits);
     if optimizer.is_for_library {
-        return library_alone(source, &hints, limits, budget, profile, outgrown, pool);
+        return library_alone(source, &hints, limits, budget, profile, outgrown, pol);
     }
     match optimizer.scope {
         Scope::WholeProgram => {
@@ -46,16 +46,16 @@ pub(crate) fn run(
                 None
             };
             whole_program(
-                original, source, &hints, limits, budget, profile, outgrown, pool,
+                original, source, &hints, limits, budget, profile, outgrown, pol,
             )
         }
         Scope::EachCrate => each_crate(
-            &apart(source, &hints, pool),
+            &apart(source, &hints, pol),
             limits,
             budget,
             profile,
             outgrown,
-            pool,
+            pol,
         ),
     }
 }
@@ -69,18 +69,18 @@ fn whole_program(
     budget: Budget,
     profile: &Profile,
     outgrown: &Outgrown,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Rewrite>
     ensures { Every IsRewrite result }
 {
-    let own = [as_one(source, hints, pool)];
+    let own = [as_one(source, hints, pol)];
     let mut first = Vec::new();
     if let Some(original) = original {
-        first.push(as_one(original, hints, pool));
+        first.push(as_one(original, hints, pol));
     }
     let library = Library::new(&own, limits);
     let originals = Library::of_functions(if first.is_empty() { &own } else { &first }, limits);
-    let id = ItemId::root("the whole program");
+    let id = ItemId::rot("the whole program");
     let budget = Budget {
         sees_all_calls: true,
         ..budget
@@ -89,7 +89,7 @@ fn whole_program(
     let mut rewrites = Vec::new();
     let (lent, before) = (library.lend(), originals.lend());
     let run =
-        mir_optimizer::rewrite_by(id, &own[0], lent, before, budget, profile, outgrown, pool);
+        mir_optimizer::rewrite_by(id, &own[0], lent, before, budget, profile, outgrown, pol);
     rewrites.push(run);
     rewrites
 }
@@ -102,11 +102,11 @@ fn library_alone(
     budget: Budget,
     profile: &Profile,
     outgrown: &Outgrown,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Rewrite>
     ensures { Every IsRewrite result }
 {
-    let (functions, declarations) = as_one(source, hints, pool).into_items();
+    let (functions, declarations) = as_one(source, hints, pol).into_items();
     let (mut own, mut others) = (Vec::new(), Vec::new());
     for it in functions {
         if is_plain_in_library(&it) {
@@ -120,16 +120,16 @@ fn library_alone(
         Bodies::new(others, declarations, Vec::new()),
     ];
     let library = Library::new(&crates, limits);
-    let (id, lent) = (ItemId::root("the library"), library.lend());
+    let (id, lent) = (ItemId::rot("the library"), library.lend());
 
     let mut rewrites = Vec::new();
     let run =
-        mir_optimizer::rewrite_by(id, &crates[0], lent, lent, budget, profile, outgrown, pool);
+        mir_optimizer::rewrite_by(id, &crates[0], lent, lent, budget, profile, outgrown, pol);
     rewrites.push(run);
     rewrites
 }
 
-fn is_plain_in_library(it: &Defined) -> bool {
+fn is_plain_in_library(it: &Defined) -> bol {
     let Some(source) = &it.source else {
         return false;
     };
@@ -144,41 +144,41 @@ fn each_crate(
     budget: Budget,
     profile: &Profile,
     outgrown: &Outgrown,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Rewrite>
     ensures { Every IsRewrite result }
 {
     // Each crate's instances take their ids from its position.
     let mut crates = Vec::new();
     for own in bodies {
-        crates.push((ItemId::root(&format!("crate {}", crates.len())), own));
+        crates.push((ItemId::rot(&format!("crate {}", crates.len())), own));
     }
 
     let library = &Library::new(bodies, limits);
-    pool.map(
+    pol.map(
         &crates,
         |it: &(ItemId, &Bodies)| -> Rewrite
             ensures { IsRewrite result }
         {
             let lent = library.lend();
-            mir_optimizer::rewrite_by(it.0, it.1, lent, lent, budget, profile, outgrown, pool)
+            mir_optimizer::rewrite_by(it.0, it.1, lent, lent, budget, profile, outgrown, pol)
         },
     )
 }
 
-fn apart(units: &[Unit], hints: &Library<'_>, pool: &Pool) -> Vec<Bodies> {
+fn apart(units: &[Unit], hints: &Library<'_>, pol: &Pol) -> Vec<Bodies> {
     let mut all = Vec::with_capacity(units.len());
     for unit in units {
-        all.push(as_one(std::slice::from_ref(unit), hints, pool));
+        all.push(as_one(std::slice::from_ref(unit), hints, pol));
     }
     all
 }
 
 /// The bodies come from `units`. Those of `hints` may differ, and a run that read one would be stale.
-fn as_one(units: &[Unit], hints: &Library<'_>, pool: &Pool) -> Bodies {
+fn as_one(units: &[Unit], hints: &Library<'_>, pol: &Pol) -> Bodies {
     let (mut functions, mut declarations) = (Vec::new(), Vec::new());
     'units: for unit in units {
-        functions.append(&mut pool.map(unit.functions(), |named: &Named<PackedFunction>| {
+        functions.append(&mut pol.map(unit.functions(), |named: &Named<PackedFunction>| {
             defined(named, hints)
         }));
         'declarations: for named in unit.declarations() {

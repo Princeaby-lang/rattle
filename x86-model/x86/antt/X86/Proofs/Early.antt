@@ -14,7 +14,7 @@ use X86.Base.Table.{Table}
 use X86.Config.Config.{Config, CpuModel}
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, DecidableEq, Fin, List, Nat, Option, [], addNat, eqBits, eqBool, eqFin, eqList, eqNat,
+  Bol, DecidableEq, Fin, List, Nat, Option, [], addNat, eqBits, eqBol, eqFin, eqList, eqNat,
   eqPair, false, inl, inr, modNat, mulNat, ne_of_beq_false, none, refl, some, true, !◌, ◌!=◌, ◌&&◌,
   ◌*◌, ◌++◌, ◌==◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌⊎◌,
 }
@@ -42,9 +42,9 @@ use X86.Machine.ReadAhead
 use X86.Machine.ReadAhead.{Bytes-unmark, EarlyRead, EarlyRead-claim, EarlyRead-forward, ReadAhead}
 use X86.Machine.Request.{PlatformReq, PlatformReq-Ans, Req, Req-Ans, VirtReq}
 use X86.Machine.Request.PlatformReq.{clock, eoi, invlpgb, ipi, random, readMsr, writeMsr}
-use X86.Machine.Shootdown.{Machine-ShootdownPrefetch, Machine-shootdown, Machine-splitShootdown}
+use X86.Machine.Shotdown.{Machine-ShotdownPrefetch, Machine-shotdown, Machine-splitShotdown}
 use X86.Machine.Step.{Machine-Serve, Machine-Step, Processor-Answer, Processor-Step, machine}
-use X86.Machine.Step.Machine-Step.{memory, shootdown, timer}
+use X86.Machine.Step.Machine-Step.{memory, shotdown, timer}
 use X86.Machine.Step.Processor-Answer.{
   any, changeTlb, choice, persist, readApic, translatePhysical, virt, writeApic,
 }
@@ -53,16 +53,16 @@ use X86.Machine.Step.Processor-Step.{
 }
 use X86.Machine.Timers.{Machine-timerStep}
 use X86.Machine.Tlb
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   all_mono, and_left, and_right, beq_false_of_ne, beq_self, by_cases, eq_of_beq, foldl_append,
   get_set_other, get_set_same, map_same, mem_of_take, or_true,
 }
-use X86.Proofs.Bytes.{Contents-get_writes, place_values}
-use X86.Proofs.Ex86.{
+use X86.Profs.Bytes.{Contents-get_writes, place_values}
+use X86.Profs.Ex86.{
   History, Queues, Rest, Rest-enqueue, Rest-follows, Rest-internal, Rest-lfence, Rest-load,
   Rest-nil, Rest-serve, Rest-skip, Sees, Sees-served, by_agent, cut, set_get, set_set,
 }
-use X86.Proofs.GuestPaging.{
+use X86.Profs.GuestPaging.{
   MemEvent-paging, Mmu-Fill-table, Mmu-SetDirty-table, Mmu-Translate-table, Tabled,
 }
 use X86.State.Mode.{Regs-paging}
@@ -76,7 +76,7 @@ use X86.Theory.Runs.{
   ReadAhead-unused, Reordered,
 }
 use X86.Theory.Theorems
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.List.{append-nil, append_assoc, map-append}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
@@ -85,7 +85,7 @@ EarlyRead-entries (MemEvent.store kind bytes) = [ write kind bytes ]
 EarlyRead-entries (MemEvent.fence (buffered m)) = [ BufferEntry.fence m ]
 EarlyRead-entries _ = []
 
-abbrev EarlyRead-passed : MemEvent → Bool
+abbrev EarlyRead-passed : MemEvent → Bol
 EarlyRead-passed (MemEvent.fence drain) = false
 EarlyRead-passed (MemEvent.fence (buffered mfence)) = false
 EarlyRead-passed (MemEvent.store _ _) = true
@@ -144,12 +144,12 @@ abbrev EarlyRead-reads : Option ReadAhead → List Bytes
 EarlyRead-reads none = []
 EarlyRead-reads (some x) = EarlyRead-loaded x.reads
 
-abbrev EarlyRead-Clean : (PAddr → Bool) → Option ReadAhead → Type 0
+abbrev EarlyRead-Clean : (PAddr → Bol) → Option ReadAhead → Type 0
 EarlyRead-Clean shared none = Unit
 EarlyRead-Clean shared (some y) = (a : ByteUpdate) → a ∈ y.marked → shared a.addr ≡ false
 
 -- The step asks nothing and leaves the buffers alone.
-abbrev EarlyRead-quiet : ProcessorEvent → Bool
+abbrev EarlyRead-quiet : ProcessorEvent → Bol
 EarlyRead-quiet (ProcessorEvent.speculative (MemEvent.load _)) = true
 EarlyRead-quiet (ProcessorEvent.speculative (rmw implicit _)) = true
 EarlyRead-quiet (ProcessorEvent.memory e) = ! MemEvent-isData e
@@ -157,7 +157,7 @@ EarlyRead-quiet (ProcessorEvent.speculative e) = ! MemEvent-isData e
 EarlyRead-quiet (ProcessorEvent.early e) = ! MemEvent-isData e
 EarlyRead-quiet _ = true
 
-data EarlyRead-Effect (shared : PAddr → Bool)
+data EarlyRead-Effect (shared : PAddr → Bol)
     : List Bytes → ProcessorEvent → List Bytes → Type 0 where
   drop : {rs : List Bytes} {e : ProcessorEvent} (ok : EarlyRead-quiet e ≡ true)
       → EarlyRead-Effect shared rs e []
@@ -201,7 +201,7 @@ Takes-entries : {r : Bytes} {e : MemEvent} → EarlyRead-Takes r e → EarlyRead
 Takes-entries loads = refl
 Takes-entries fetches = refl
 
-module _ {shared : PAddr → Bool} {c : Contents} where
+module _ {shared : PAddr → Bol} {c : Contents} where
   sees : {q : List BufferEntry} {y : Bytes} (e : MemEvent)
       → Sees shared c q y
       → EarlyRead-passed e ≡ true
@@ -239,10 +239,10 @@ EarlyRead-event e = ProcessorEvent.early e
 abbrev EarlyRead-label : {n : Nat} → Fin n × MemEvent → Label n
 EarlyRead-label x = Label.processor x.0 (EarlyRead-event x.1)
 
-abbrev EarlyRead-seen : {n : Nat} → (PAddr → Bool) → List (Label n) → History (Fin n)
+abbrev EarlyRead-seen : {n : Nat} → (PAddr → Bol) → List (Label n) → History (Fin n)
 EarlyRead-seen shared ks = cut shared (List.filterMap Label-dataAccess ks)
 
-EarlyRead-seen_cons : {n : Nat} (shared : PAddr → Bool) (l : Label n) (ks : List (Label n))
+EarlyRead-seen_cons : {n : Nat} (shared : PAddr → Bol) (l : Label n) (ks : List (Label n))
     → EarlyRead-seen shared (l ∷ ks)
       ≡ cut shared (List.ofOption (Label-dataAccess l)) ++ EarlyRead-seen shared ks
 EarlyRead-seen_cons shared l ks = grind_qf
@@ -251,7 +251,7 @@ abbrev tag : {n : Nat} → Fin n → List MemEvent → List (Fin n × MemEvent)
 tag i = List.map λ e. (i, e)
 
 Rest-pass :
-    {n : Nat} {p : Profile} {shared : PAddr → Bool} {final : Memory (Fin n)} {c : Contents}
+    {n : Nat} {p : Profile} {shared : PAddr → Bol} {final : Memory (Fin n)} {c : Contents}
     (i : Fin n) (Q : Queues (Fin n)) {h : History (Fin n)} (e : MemEvent)
     → EarlyRead-passed e ≡ true
     → List.any (Table.get Q (Agent.processor i)) (BufferEntry-isFence mfence) ≡ false
@@ -272,7 +272,7 @@ Rest-pass i Q (MemEvent.fence discardRewritten) ok free rest = rw (append-nil, s
 Rest-pass i Q _ ok free rest = absurd (false≢true ok)
 
 EarlyRead-Uses-serve :
-    {n : Nat} {p : Profile} {shared : PAddr → Bool} {final : Memory (Fin n)} {c : Contents}
+    {n : Nat} {p : Profile} {shared : PAddr → Bol} {final : Memory (Fin n)} {c : Contents}
     (i : Fin n) (ks : List (Label n)) (es : List MemEvent) (Q : Queues (Fin n)) {y : Bytes}
     → EarlyRead-Uses [ y ] es
     → Sees shared c (Table.get Q (Agent.processor i)) y
@@ -295,20 +295,20 @@ EarlyRead-Uses-serve {shared} i ks (e ∷ es) Q (pass ok h) k rest =
           (rw (get_set_same Q, set_set Q, append_assoc) rest)))
 EarlyRead-Uses-serve i ks (_ ∷ es) Q (skip h) k rest = EarlyRead-Uses-serve i ks es Q h k rest
 
-abbrev Outside : (PAddr → Bool) → ProcessorEvent → Type 0
+abbrev Outside : (PAddr → Bol) → ProcessorEvent → Type 0
 Outside shared e =
     (x : MemEvent)
     → ProcessorEvent-access e ≡ some x
     → Bytes-outside shared (MemEvent-foreign x) ≡ true
 
-EarlyRead-Effect-passes : {shared : PAddr → Bool} (rs : List Bytes) (e : MemEvent)
+EarlyRead-Effect-passes : {shared : PAddr → Bol} (rs : List Bytes) (e : MemEvent)
     → EarlyRead-passed e ≡ true
     → EarlyRead-Effect shared rs (ProcessorEvent.memory e) (List.map (EarlyRead-after e) rs)
 EarlyRead-Effect-passes [] e ok = asks
 EarlyRead-Effect-passes (r ∷ rs) e ok = pass ok
 
 EarlyRead-Effect-skips :
-    {shared : PAddr → Bool} (rs : List Bytes) {loc : Loc} {v : Option (List Byte)}
+    {shared : PAddr → Bol} (rs : List Bytes) {loc : Loc} {v : Option (List Byte)}
     → EarlyRead-Effect shared rs (ProcessorEvent.early (MemEvent.fetch loc v)) rs
 unfolding MemEvent-isData
 EarlyRead-Effect-skips [] = drop refl
@@ -319,7 +319,7 @@ unfolding EarlyRead-after BufferEntry-bytes byteAfter
 after_fence (buffered _) b = map_same _ b λ _. refl
 after_fence _ b = map_same _ b λ _. refl
 
-EarlyRead-Effect-fence : {shared : PAddr → Bool} (rs : List Bytes) (f : Fence)
+EarlyRead-Effect-fence : {shared : PAddr → Bol} (rs : List Bytes) (f : Fence)
     → EarlyRead-passed (MemEvent.fence f) ≡ true
     → EarlyRead-Effect shared rs (ProcessorEvent.memory (MemEvent.fence f)) rs
 EarlyRead-Effect-fence {shared} rs f ok =
@@ -334,7 +334,7 @@ forall_cons : {α : Type 0} (P : α → Type 0) {y : α} {xs : List α}
 forall_cons P here there x ◌∈◌.head = here
 forall_cons P here there x (◌∈◌.tail m) = there x m
 
-forall_filter : {α : Type 0} (P : α → Type 0) (f : α → Bool) (xs : List α)
+forall_filter : {α : Type 0} (P : α → Type 0) (f : α → Bol) (xs : List α)
     → ((x : α) → x ∈ xs → P x)
     → (x : α) → x ∈ List.filter f xs
     → P x
@@ -352,7 +352,7 @@ mapped : {α β γ : Type 0} (g : γ → α) (f : γ → β) (o : Option γ) (a 
 mapped g f none a b h = absurd cc
 mapped g f (some x) a b h = (x, sym (second h))
 
-module _ (shared : PAddr → Bool) where
+module _ (shared : PAddr → Bol) where
   abbrev Private : List ByteUpdate → Type 0
   Private loc = (a : ByteUpdate) → a ∈ loc → shared a.addr ≡ false
 
@@ -361,7 +361,7 @@ module _ (shared : PAddr → Bool) where
       EarlyRead-Effect shared (EarlyRead-reads old) e (EarlyRead-reads new)
       × EarlyRead-Clean shared new
 
-  private_marks : (f : ByteUpdate → Bool) (changes marked : List ByteUpdate)
+  private_marks : (f : ByteUpdate → Bol) (changes marked : List ByteUpdate)
       → Bytes-outside shared (newBytes changes) ≡ true
       → Private marked
       → Private (List.filter f changes ++ marked)
@@ -447,7 +447,7 @@ module _ (shared : PAddr → Bool) where
   early_effect x rs _ a e h = absurd cc
 
   watch_effect :
-      (entry : PAddr) (v : PageEntry) (faults : Bool) (bytes : Bytes) (old : Option ReadAhead)
+      (entry : PAddr) (v : PageEntry) (faults : Bol) (bytes : Bytes) (old : Option ReadAhead)
       → EarlyRead-Clean shared old
       → Result old
           (ProcessorEvent.speculative (walkRead faults bytes))
@@ -500,7 +500,7 @@ module _ (shared : PAddr → Bool) where
   note_effect x (walkUpdate _) h out k = (keep refl refl, private_marks _ _ x.marked out k)
   note_effect x _ h out k = absurd (false≢true h)
 
-  module _ {p : Profile} {cpu : CpuModel} {ram : PAddr → Bool} where
+  module _ {p : Profile} {cpu : CpuModel} {ram : PAddr → Bol} where
     answer_effect : {c : Processor} {q : Req} {a : Req-Ans q} {e : ProcessorEvent} {d : Processor}
         → Processor-Answer p cpu ram c q a e d
         → (old : Option ReadAhead) → EarlyRead-Clean shared old
@@ -584,7 +584,7 @@ quiet_lease c d (MemEvent.load _) h = (refl, grind_qf)
 quiet_lease c d _ h = absurd cc
 
 EarlyRead-effect :
-    (shared : PAddr → Bool) {isa : Isa} {p : Profile} {cpu : CpuModel} {ram : PAddr → Bool}
+    (shared : PAddr → Bol) {isa : Isa} {p : Profile} {cpu : CpuModel} {ram : PAddr → Bol}
     {c : Processor} {e : ProcessorEvent} {d : Processor}
     → Processor-Step isa p cpu ram c e d
     → EarlyRead-Clean shared c.readAhead
@@ -641,7 +641,7 @@ unfolding Memory.setBuffer Memory.land Memory.overwrite
 queue_internal {m} {a} (Memory.Internal.propagate _ _ _ _ _) b c = get_set_other m.buffer a b _ c
 queue_internal _ b c = refl
 
-module _ {n : Nat} (p : Profile) (shared : PAddr → Bool) (final : Memory (Fin n)) where
+module _ {n : Nat} (p : Profile) (shared : PAddr → Bol) (final : Memory (Fin n)) where
   -- `Rest`, with the stores and fences of `P` already buffered.
   record EarlyRead-Ext (P : EarlyRead-Aside n) (m : Memory (Fin n)) (h : History (Fin n))
       : Type 0 where
@@ -697,7 +697,7 @@ module _ {n : Nat} (p : Profile) (shared : PAddr → Bool) (final : Memory (Fin 
 
 -- ## Reordering
 
-module _ {α : Type 0} {ok : α → α → Bool} where
+module _ {α : Type 0} {ok : α → α → Bol} where
   Reordered-cons : {x : α} {xs ys : List α} → Reordered ok xs ys → Reordered ok (x ∷ xs) (x ∷ ys)
   Reordered-cons Reordered.same = Reordered.same
   Reordered-cons {x} (Reordered.swap a y z b h k) =
@@ -740,7 +740,7 @@ module _ {n : Nat} where
   abbrev Passes : EarlyRead-Aside n → Label n → Type 0
   Passes P l = List.all P (λ x. Label-passes (EarlyRead-label x) l) ≡ true
 
-  all_mine : (g : MemEvent → Bool) (P : EarlyRead-Aside n)
+  all_mine : (g : MemEvent → Bol) (P : EarlyRead-Aside n)
       → ((i : Fin n) → List.all (EarlyRead-mine P i) g ≡ true)
       → List.all P (λ x. g x.1) ≡ true
   unfolding EarlyRead-mine
@@ -869,7 +869,7 @@ unasked : (y : MemEvent)
     → (MemEvent-isData y ≡ false) × (EarlyRead-quiet (ProcessorEvent.speculative y) ≡ true)
 unasked y ok = grind_qf
 
-module _ {n : Nat} (p : Profile) (shared : PAddr → Bool) (final : Memory (Fin n)) where
+module _ {n : Nat} (p : Profile) (shared : PAddr → Bol) (final : Memory (Fin n)) where
   -- The events set aside, and the others in their new order.
   record Planned (held : Fin n → List Bytes) (m : Memory (Fin n)) (ls : List (Label n))
       : Type 0 where
@@ -1026,14 +1026,14 @@ module _ {n : Nat} (p : Profile) (shared : PAddr → Bool) (final : Memory (Fin 
 Uses-dropped : (rs : List Bytes) {es : List MemEvent} → EarlyRead-Uses [] es → EarlyRead-Uses rs es
 Uses-dropped rs nil = nil
 
-module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bool) where
+module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bol) where
   abbrev holds : X86Machine n → Fin n → List Bytes
   holds s i = EarlyRead-reads (Table.get s.processors i).readAhead
 
   abbrev AllClean : Table (Fin n) Processor → Type 0
   AllClean cores = (i : Fin n) → EarlyRead-Clean shared (Table.get cores i).readAhead
 
-  abbrev outside : Agent (Fin n) × MemEvent → Bool
+  abbrev outside : Agent (Fin n) × MemEvent → Bol
   outside x = Bytes-outside shared (MemEvent-foreign x.1)
 
   clean_set : (cores : Table (Fin n) Processor) (j : Fin n) (c : Processor)
@@ -1053,26 +1053,26 @@ module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bool) where
   refetched :
       {final m : Memory (Fin n)} {i : Fin n} {P : EarlyRead-Aside n} {h : History (Fin n)}
       {t : Memory (Fin n)}
-      → Machine-ShootdownPrefetch cfg (x86Memory cfg.profile) m i t
+      → Machine-ShotdownPrefetch cfg (x86Memory cfg.profile) m i t
       → EarlyRead-Ext cfg.profile shared final P t h
       → EarlyRead-Ext cfg.profile shared final P m h
   unfolding Bytes-outside Bytes-loc MemEvent-foreign
-  refetched (Machine-ShootdownPrefetch.dropped step) rest =
+  refetched (Machine-ShotdownPrefetch.dropped step) rest =
       Ext-quiet _ _ _ step refl (inr refl) rest
-  refetched (Machine-ShootdownPrefetch.kept _) rest = rest
+  refetched (Machine-ShotdownPrefetch.kept _) rest = rest
 
   module _ {s : X86Machine n} (clean : AllClean s.processors) where
     step_clean : {l : Label n} {u : X86Machine n}
         → machine isa cfg s l u
         → Option.all outside (Label.access l) ≡ true
         → AllClean u.processors
-    unfolding Machine-timerStep Machine-shootdown Machine-splitShootdown
+    unfolding Machine-timerStep Machine-shotdown Machine-splitShotdown
     step_clean (Machine-Step.processor {i} {e} {c} step _) out =
         clean_set s.processors i c clean
           (EarlyRead-effect shared step (clean i) (outside_core i e out)).1
     step_clean (timer {i}) out = clean_set s.processors i _ clean (clean i)
-    step_clean (shootdown _ _ {x} _ _ _ _ _) out = clean_set s.processors x.target _ clean tt
-    step_clean (Machine-Step.splitShootdown _ _ {x} _ _ _ _) out =
+    step_clean (shotdown _ _ {x} _ _ _ _ _) out = clean_set s.processors x.target _ clean tt
+    step_clean (Machine-Step.splitShotdown _ _ {x} _ _ _ _) out =
         clean_set s.processors x.target _ clean (clean x.target)
     step_clean _ out = clean
 
@@ -1082,7 +1082,7 @@ module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bool) where
           → Option.all outside (Label.access l) ≡ true
           → Planned cfg.profile shared final (holds u) u.mem ls
           → Planned cfg.profile shared final (holds s) s.mem (l ∷ ls)
-      unfolding Machine-timerStep Machine-shootdown Machine-splitShootdown Label.access
+      unfolding Machine-timerStep Machine-shotdown Machine-splitShotdown Label.access
           Label-dataAccess Label-passes
       step_plan (Machine-Step.processor {i} {e} {c} step serve) out x =
           Planned-core _ _ _ x (holds s) s.mem i
@@ -1102,7 +1102,7 @@ module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bool) where
                 (λ h. rw (eq_of_beq k i h) (rw (get_set_same s.processors i) at (x.uses i)))
                 λ h. rw (get_set_other s.processors i k _ h) at (x.uses k))
             x.rest
-      step_plan (shootdown _ _ {x = f} _ _ _ _ code) out x =
+      step_plan (shotdown _ _ {x = f} _ _ _ _ code) out x =
           let i = f.target in
           behind _ _ _ x _ (Planned-moves _ _ _ x)
             (λ k.
@@ -1112,7 +1112,7 @@ module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bool) where
                     (Uses-dropped _ (rw (get_set_same s.processors i) at (x.uses i))))
                 λ h. rw (get_set_other s.processors i k _ h) at (x.uses k))
             (refetched code x.rest)
-      step_plan (Machine-Step.splitShootdown _ _ {x = f} _ _ _ _) out x =
+      step_plan (Machine-Step.splitShotdown _ _ {x = f} _ _ _ _) out x =
           let i = f.target in
           behind _ _ _ x _ (Planned-moves _ _ _ x)
             (λ k.
@@ -1147,14 +1147,14 @@ module _ {n : Nat} (isa : Isa) (cfg : Config n) (shared : PAddr → Bool) where
       let first : Option.all outside (Label.access l) ≡ true = grind_qf in
       step_plan clean step first (plan run (step_clean clean step first) grind_qf)
 
-unmarked : (shared : PAddr → Bool) {a : ByteUpdate} {loc : List ByteUpdate}
+unmarked : (shared : PAddr → Bol) {a : ByteUpdate} {loc : List ByteUpdate}
     → a ∈ loc
     → List.any loc (λ y. shared y.addr) ≡ false
     → shared a.addr ≡ false
 unmarked shared ◌∈◌.head h = grind_qf
 unmarked shared (◌∈◌.tail k) h = unmarked shared k grind_qf
 
-unused : (shared : PAddr → Bool) (x : Option ReadAhead)
+unused : (shared : PAddr → Bol) (x : Option ReadAhead)
     → Option.all (λ y. ReadAhead-unused shared y) x ≡ true
     → (EarlyRead-reads x ≡ []) × EarlyRead-Clean shared x
 unfolding ReadAhead-unused

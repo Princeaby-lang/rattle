@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Choosing a line of the opcode maps. The decoder tries each variant of each line that covers the
+-- Chosing a line of the opcode maps. The decoder tries each variant of each line that covers the
 -- opcode, and takes the first whose conditions hold.
 
 from Prim.Native.Nat use ℕ, ◌/◌
-from RattleX86Decoding.Proofs.Decoding use decoder_monad
-from RattleX86Decoding.Proofs.Operands use read_digit_test, read_mode, read_modrm_test
-from RattleX86Decoding.Proofs.Readers use
+from RattleX86Decoding.Profs.Decoding use decoder_monad
+from RattleX86Decoding.Profs.Operands use read_digit_test, read_mode, read_modrm_test
+from RattleX86Decoding.Profs.Readers use
     read_all_used, read_bind, read_feature, read_if, read_pure, read_same, read_state, read_unknown,
     unsupported
 from RattleX86Decoding.Readers use Reader, done
@@ -16,8 +16,8 @@ from X86.Decode.DecodeM use DecodeM, TupleType
 from X86.Decode.Decoder use allHold, byLine, firstFit
 from X86.Decode.Head use opcodeKey
 from X86.Decode.Line use Line, Variant, WBit, WBit-holds, When, When-holds
-from X86.Init use Bool, List, [], eqNat, false, refl, true, ◌++◌, ◌==◌, ◌∷◌, ◌≡◌
-from X86.Proofs.Encode.Select use candidates_eq, linesAt, opcodeRows, rowsAt, spans
+from X86.Init use Bol, List, [], eqNat, false, refl, true, ◌++◌, ◌==◌, ◌∷◌, ◌≡◌
+from X86.Profs.Encode.Select use candidates_eq, linesAt, opcodeRows, rowsAt, spans
 from X86.Std.List use filter, flatMap, map
 from X86.Syntax.Instr use Instr
 from X86.Syntax.Operand use Encoding, eqEncoding
@@ -26,9 +26,9 @@ from std.Path use ap
 pub ruleset monad_rules = (read_pure, read_bind, read_if, read_state, read_feature, read_mode)
 
 -- A case split that computes.
-abbrev choose : {Goal : Type 0} (test : Bool) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
-choose true passes _ = passes refl
-choose false _ fails = fails refl
+abbrev chose : {Goal : Type 0} (test : Bol) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
+chose true passes _ = passes refl
+chose false _ fails = fails refl
 
 -- ## Conditions
 
@@ -116,7 +116,7 @@ mod _ (key : ℕ) (encoding : Encoding) where
   read_variants [] _ _ otherwise = otherwise tt
   read_variants (variant ∷ rest) {read} later reader otherwise =
       let others = λ (_ : Unit {0}). read_variants rest later reader otherwise in
-      choose (variant.encoding == encoding)
+      chose (variant.encoding == encoding)
         (λ fits.
           read_same (rw fits) (read_variant variant (offered read rest ++ later) reader others))
         λ differs. read_same (rw differs) (others tt)
@@ -128,7 +128,7 @@ mod _ (key : ℕ) (encoding : Encoding) where
   unfolding candidates_in
   read_lines [] _ _ = unsupported _
   read_lines (line ∷ row) rest (next_line reader readers) =
-      choose (spans key line)
+      chose (spans key line)
         (λ has_key. read_same (rw has_key) (
           read_variants line.variants (candidates_in (row ++ rest)) reader
             λ _. read_lines row rest readers))
@@ -140,7 +140,7 @@ mod _ (key : ℕ) (encoding : Encoding) where
   unfolding rowsAt
   read_rows [] _ = unsupported _
   read_rows ((number, row) ∷ rows) (next_row readers table) =
-      choose (number == key / 16)
+      chose (number == key / 16)
         (λ is_here. read_same (rw is_here) (read_lines row (rowsAt (key / 16) rows) readers))
         λ is_later. read_same (rw is_later) (read_rows rows table)
 

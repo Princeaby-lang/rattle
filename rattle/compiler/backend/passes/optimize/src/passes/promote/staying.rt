@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses the arrays that stay in their storage, since a variable indexes them.
+//! Choses the arrays that stay in their storage, since a variable indexes them.
 
 ghost { from Rattle.mir_optimizer.specs.Promote.Growing use Narrows, StaysRight };
 ghost {
@@ -30,11 +30,11 @@ const SHORT: u32 = 4;
 const SMALL: u64 = 8;
 
 /// It splits only the structs on the way.
-pub fn find(plan: &mut Plan, steps: &Table<Step>, terms: &mut Terms<'_>, may_pick: bool)
-    requires steps { All (StartsBelow (length plan.old.roots)) steps.now }
+pub fn find(plan: &mut Plan, steps: &Table<Step>, terms: &mut Terms<'_>, may_pick: bol)
+    requires steps { All (StartsBelow (length plan.old.rots)) steps.now }
     requires typed { ArePartsIn (count_of terms.old) plan.old }
     ensures right { StaysRight terms.old terms.new plan.old plan.new }
-    ensures roots { length plan.new.roots ≡ length plan.old.roots }
+    ensures rots { length plan.new.rots ≡ length plan.old.rots }
     ensures items { KeepsItems terms.old terms.new }
     ensures typed { ArePartsIn (count_of terms.new) plan.new }
 {
@@ -53,16 +53,16 @@ fn advance(
     fewest: u32,
 ) -> Option<PartId>
     requires reached { IfSome reached (Has plan.old) }
-    requires step { StartsBelow (length plan.old.roots) step }
+    requires step { StartsBelow (length plan.old.rots) step }
     requires typed { ArePartsIn (count_of terms.old) plan.old }
     ensures right { StaysRight terms.old terms.new plan.old plan.new }
-    ensures roots { length plan.new.roots ≡ length plan.old.roots }
+    ensures rots { length plan.new.rots ≡ length plan.old.rots }
     ensures items { KeepsItems terms.old terms.new }
     ensures inside { IfSome result (Has plan.new) }
     ensures typed { ArePartsIn (count_of terms.new) plan.new }
 {
     match step {
-        Step::From(pointer) => uncovered(plan, plan.root(pointer)),
+        Step::From(pointer) => uncovered(plan, plan.rot(pointer)),
         Step::Into(Projection::Element(_)) => {
             let id = reached?;
             if !pays(plan, id, terms, fewest) {
@@ -84,7 +84,7 @@ fn advance(
 }
 
 /// An array of fewer elements pays for the store that stays only if that is one word.
-fn pays(plan: &Plan, id: PartId, terms: &mut Terms<'_>, fewest: u32) -> bool
+fn pays(plan: &Plan, id: PartId, terms: &mut Terms<'_>, fewest: u32) -> bol
     requires part { Has plan.now id }
     requires typed { ArePartsIn (count_of terms.old) plan.now }
     ensures right { StaysRight terms.old terms.new plan.now plan.now }
@@ -102,11 +102,11 @@ fn pays(plan: &Plan, id: PartId, terms: &mut Terms<'_>, fewest: u32) -> bool
 }
 
 /// Clearing would have to reach what stays.
-fn uncovered(plan: &Plan, root: Option<PartId>) -> Option<PartId>
-    requires { IfSome root (Has plan.now) }
+fn uncovered(plan: &Plan, rot: Option<PartId>) -> Option<PartId>
+    requires { IfSome rot (Has plan.now) }
     ensures { IfSome result (Has plan.now) }
 {
-    let id = root?;
+    let id = rot?;
     let None = plan.part(id).cover else {
         return None;
     };
@@ -115,7 +115,7 @@ fn uncovered(plan: &Plan, root: Option<PartId>) -> Option<PartId>
 
 fn keep(plan: &mut Plan, mut id: PartId)
     requires { Has plan.old id }
-    ensures roots { plan.new.roots ≡ plan.old.roots }
+    ensures rots { plan.new.rots ≡ plan.old.rots }
     ensures right { (c : Context) → IsRight plan.old c → IsRight plan.new c }
     ensures typed { IfPartsIn plan.old λ count. ArePartsIn count plan.new }
 {
@@ -124,7 +124,7 @@ fn keep(plan: &mut Plan, mut id: PartId)
         return;
     }
     plan.set_holds(id, true);
-    'parents: loop {
+    'parents: lop {
         let parent = plan.part(id).parent;
         if parent >= id {
             return;
@@ -137,7 +137,7 @@ fn keep(plan: &mut Plan, mut id: PartId)
 /// Storage with a part that stays gains only if the body names another. What holds such a part has
 /// no value in locals to load.
 pub fn refuse_idle(plan: &mut Plan, steps: &Table<Step>)
-    requires { All (StartsBelow (length plan.old.roots)) steps.now }
+    requires { All (StartsBelow (length plan.old.rots)) steps.now }
     ensures { Narrows plan.old plan.new }
 {
     let gains = gains(plan, steps);
@@ -151,19 +151,19 @@ pub fn refuse_idle(plan: &mut Plan, steps: &Table<Step>)
 
 #[derive(Clone, Copy)]
 struct Gain {
-    names_another: bool,
-    loads_holder: bool,
+    names_another: bol,
+    loads_holder: bol,
 }
 
 impl Gain {
-    fn is_worth(self) -> bool {
+    fn is_worth(self) -> bol {
         self.names_another & !self.loads_holder
     }
 }
 
-/// By the root.
+/// By the rot.
 fn gains(plan: &Plan, steps: &Table<Step>) -> Table<Gain>
-    requires { All (StartsBelow (length plan.now.roots)) steps.now }
+    requires { All (StartsBelow (length plan.now.rots)) steps.now }
     ensures { length result ≡ length plan.now.parts }
 {
     let none = Gain {
@@ -171,14 +171,14 @@ fn gains(plan: &Plan, steps: &Table<Step>) -> Table<Gain>
         loads_holder: false,
     };
     let mut gains = Table::filled(plan.parts.len(), none);
-    let (mut root, mut reached) = (None, None);
+    let (mut rot, mut reached) = (None, None);
     for index in 0..steps.len() {
         let step = steps.item(index);
         reached = follow(plan, reached, step);
         if let Step::From(_) = step {
-            root = reached;
+            rot = reached;
         }
-        note(plan, &mut gains, root, reached, step);
+        note(plan, &mut gains, rot, reached, step);
     }
     gains
 }
@@ -186,15 +186,15 @@ fn gains(plan: &Plan, steps: &Table<Step>) -> Table<Gain>
 fn note(
     plan: &Plan,
     gains: &mut Table<Gain>,
-    root: Option<PartId>,
+    rot: Option<PartId>,
     reached: Option<PartId>,
     step: Step,
 )
-    requires parts { IfSome root (Has plan.now) × IfSome reached (Has plan.now) }
+    requires parts { IfSome rot (Has plan.now) × IfSome reached (Has plan.now) }
     requires count { length gains.old ≡ length plan.now.parts }
     ensures { length gains.new ≡ length gains.old }
 {
-    let Some(whole) = root else {
+    let Some(whole) = rot else {
         return;
     };
     let Some(id) = reached else {
@@ -210,7 +210,7 @@ fn note(
     gains.put(whole, gain);
 }
 
-pub fn are_orderly(plan: &Plan) -> bool
+pub fn are_orderly(plan: &Plan) -> bol
     ensures { IsTrue result → Below (length plan.now.parts) (IsOrderly (plan_of plan.now)) }
 {
     for id in 0..plan.parts.len() {
@@ -221,7 +221,7 @@ pub fn are_orderly(plan: &Plan) -> bool
     true
 }
 
-fn is_orderly(plan: &Plan, id: PartId) -> bool
+fn is_orderly(plan: &Plan, id: PartId) -> bol
     requires { Has plan.now id }
     ensures { IsTrue result → IsOrderly (plan_of plan.now) id }
 {

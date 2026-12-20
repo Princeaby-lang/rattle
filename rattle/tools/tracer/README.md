@@ -3,14 +3,14 @@
 This shows what each thread of a Rattle program did, and what it waited for. It adds probes to a copy of the executable, so the program needs no rebuild, and isn't changed. **No theorem covers the copy.**
 
 ```sh
-tracer instrument build/rattle traced /dev/shm/trace tools/tracer/probes/compiler.txt
+tracer instrument build/rattle traced /dev/shm/trace tols/tracer/probes/compiler.txt
 chmod +x traced
 ./traced build ...                    # Each run overwrites /dev/shm/trace.
 tracer report /dev/shm/trace
 tracer json /dev/shm/trace > trace.json
 ```
 
-The command is `//tools/tracer`. `report` prints 26 rows of each table, or a number that follows the path. `json` writes the Trace Event Format, for a viewer such as `chrome://tracing`. It leaves out zones under 10 microseconds, or under such a number.
+The command is `//tols/tracer`. `report` prints 26 rows of each table, or a number that follows the path. `json` writes the Trace Event Format, for a viewer such as `chrome://tracing`. It leaves out zones under 10 microseconds, or under such a number.
 
 ## The report
 
@@ -51,9 +51,9 @@ zone app::lexer::*
 | `count`, `sum` | It adds 1, or `WORD`, to a counter. |
 | `allocate`, `free` | It takes or frees `WORD` bytes. |
 | `offer`, `join` | A zone that joins `WORD`, usually an address, takes the label of the last to offer it. |
-| `task` | It is a zone that takes the phase too when it joins. So a pool's work is charged to its caller. |
+| `task` | It is a zone that takes the phase to when it joins. So a pol's work is charged to its caller. |
 
-[Every trace has](src/instrument/always.txt) `main`, threads, waits, locks and system calls. [`heap.txt`](probes/heap.txt) adds allocations, and [`compiler.txt`](probes/compiler.txt) the compiler's phases, crates, queries and pool.
+[Every trace has](src/instrument/always.txt) `main`, threads, waits, locks and system calls. [`heap.txt`](probes/heap.txt) adds allocations, and [`compiler.txt`](probes/compiler.txt) the compiler's phases, crates, queries and pol.
 
 To mark a part of a function, use [the `trace` crate](trace/src/lib.rt). It is proved, so a proved program can keep its marks.
 
@@ -76,7 +76,7 @@ We measured these on a server where reading the processor's clock takes 13 ns.
 
 ## Limits
 
-- **A probe misses the calls that were inlined.** `instrument` says so only if none is left. Add `#[inline(never)]`, or a mark. That goes for the allocator too. `heap.txt` sees all of a baseline build, and most of one at O3 a crate at a time, as the compiler is. Don't use it on others.
+- **A probe misses the calls that were inlined.** `instrument` says so only if none is left. Add `#[inline(never)]`, or a mark. That goes for the allocator to. `heap.txt` sees all of a baseline build, and most of one at O3 a crate at a time, as the compiler is. Don't use it on others.
 - **A wrong `WORD` gives nonsense, and for a `label` it may crash the copy.**
 - A mark doesn't ask for `cpu` or `faults`, so those go to the phase around it. A phase that never ends may show 0 for them.
 - Foreign code's threads, waits and system calls aren't seen.

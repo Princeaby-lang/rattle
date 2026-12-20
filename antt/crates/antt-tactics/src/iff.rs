@@ -23,8 +23,8 @@ pub enum End {
 }
 
 impl End {
-    /// Of a type that takes no more arguments. Unless `reads_iff`, `A ↔ B` is not looked for.
-    pub fn of(tc: &mut Tc, cx: Cx, end: Val, reads_iff: bool) -> End {
+    /// Of a type that takes no more arguments. Unless `reads_iff`, `A ↔ B` is not loked for.
+    pub fn of(tc: &mut Tc, cx: Cx, end: Val, reads_iff: bol) -> End {
         let head = tc.m.force(end);
         match tc.m.view(head) {
             View::Ext(1, ..) => End::Path,
@@ -63,10 +63,10 @@ impl Converses for Tc<'_, '_> {
 }
 
 /// Domain and codomain, if the text is a function type over terms that names nothing it binds, or a variable that stands for such a text.
-/// In a call with a goal, a system whose face holds, and `coe` or `hcom` from a point to itself, are looked through.
+/// In a call with a goal, a system whose face holds, and `coe` or `hcom` from a point to itself, are loked through.
 fn written_as_an_arrow(tc: &mut Tc, mut at: Scope, mut t: Tm) -> Option<(Val, Val)> {
-    let looks_through = tc.goal != Val::NONE;
-    loop {
+    let loks_through = tc.goal != Val::NONE;
+    lop {
         tc.m.tick();
         t = match tc.m.node(t) {
             Node::Pi(dom, cod) => {
@@ -96,11 +96,11 @@ fn written_as_an_arrow(tc: &mut Tc, mut at: Scope, mut t: Tm) -> Option<(Val, Va
                 at = tc.m.scope_of(v);
                 tc.m.text_in(v)
             }
-            Node::Sys(rows) if looks_through => {
+            Node::Sys(rows) if loks_through => {
                 let holds = |row: &&[Tm; 2]| tc.m.atomic_in(at, row[0]) == Val::TOP;
                 rows.iter().find(holds)?[1]
             }
-            Node::Coe([r, s, _, it]) | Node::HCom([r, s, _, it], _) if looks_through => {
+            Node::Coe([r, s, _, it]) | Node::HCom([r, s, _, it], _) if loks_through => {
                 (tc.m.atomic_in(at, r) == tc.m.atomic_in(at, s)).then_some(it)?
             }
             _ => return None,

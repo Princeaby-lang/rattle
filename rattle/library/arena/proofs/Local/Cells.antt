@@ -16,7 +16,7 @@ from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌
 from RattleAssertions.Quantifiers use exists
 from RattleContracts.Forms.Facts use by_fact
 from RattleContracts.Thread {𝓁} use MayEnter
-from RattleDescriptions.Calls use Floor, needs_for, panic
+from RattleDescriptions.Calls use Flor, needs_for, panic
 from RattleDescriptions.Function {𝓁} use FunctionContract, callee_at, lasts_the_call, ranked_offer
 from RattleDescriptions.Use {𝓁} use Basics, IsOffered
 from RattleLanguage.Types use Concrete
@@ -25,7 +25,7 @@ from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use own, shared
 from RattleOwnership.Model use Model, nil
 from RattleOwnership.Name {𝓁} use concrete_of, life_in
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -33,14 +33,14 @@ from RattleOwnership.Source {𝓁} use SourceType
 from RattleOwnership.Tokens use Token
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Forms.Needs use Offers, OwesLittle
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, first, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleStatements.Goal {𝓁} use AreMet, Budget, at_height, own_floor
-from RattleStatements.Proofs.Calls {𝓁} use called, declared_at
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, first, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleStatements.Goal {𝓁} use AreMet, Budget, at_height, own_flor
+from RattleStatements.Profs.Calls {𝓁} use called, declared_at
+from RattleStatements.Profs.Flors {𝓁} use may_call_at
 from RattleTypes.Builtin.Shared {𝓁} use ref_in
 from RattleTypes.Lifetime use ⊑_append, ⊑_meet, ⊑_refl
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -57,12 +57,12 @@ abbrev pub replace : FunctionContract
 replace = core.cell-plain_cell-impl-Cell-T-replace-contract
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) ⦃free : IsUnlimited B.wanted.may⦄
-    (τ : Token) (t : Thread) (suits : Offers (needs_for B.wanted (own_floor B)) t) (life : Lifetime)
+    (τ : Token) (t : Thread) (suits : Offers (needs_for B.wanted (own_flor B)) t) (life : Lifetime)
     (lives : τ.lifetime ⊑ life) where
-  abbrev floor : Floor
-  floor = at_height B life B.witnesses.level 0
+  abbrev flor : Flor
+  flor = at_height B life B.witnesses.level 0
 
-  has_token : AreMet G B.wanted.is_total floor [ lasts_the_call (life_in (Free life)) ]
+  has_token : AreMet G B.wanted.is_total flor [ lasts_the_call (life_in (Free life)) ]
   has_token = (record { satisfied = by_fact (⊑_append {α = life} {β = []} ⊑_refl ⊑_static) }, tt)
 
   abbrev pub MayUse : FunctionContract → Type (𝓁 + 1)
@@ -80,11 +80,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) ⦃free : 
   can_make offered v =
       by_contract _
         (declared_at B.wanted (
-          called G new (record { T = free_source life }) floor offered tt has_token))
+          called G new (record { T = free_source life }) flor offered tt has_token))
         (passing_in [] [ nil ] [ v ]) refl
         (lives, passed_on B t _ suits, may_call_at B life B.witnesses.level 1)
         (alone ⨾ with_plain λ _. (tt, λ _. tt, covering _ B.wanted impossible, tt))
-        λ _ _. for_each λ x. choosing _ x (first _)
+        λ _ _. for_each λ x. chosing _ x (first _)
 
   pub can_replace : {κ : Lifetime}
       → MayUse replace
@@ -100,9 +100,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) ⦃free : 
       let instance builtins = G.runtime.builtins in
       by_contract _
         (declared_at B.wanted (
-          called G replace (record { T = free_source life }) floor offered tt has_token))
+          called G replace (record { T = free_source life }) flor offered tt has_token))
         (passing_in κ [ x, nil ] [ ptr p, v ]) refl
         (⊑_meet live lives, passed_on B t _ suits, may_call_at B life B.witnesses.level 1)
         (mono (ref_in κ (FreeCell life) x (ptr p)) alone
           ⨾ with_plain λ _. (tt, λ _. tt, covering _ B.wanted impossible, tt))
-        λ _ _. for_each λ m. choosing _ m (first _)
+        λ _ _. for_each λ m. chosing _ m (first _)

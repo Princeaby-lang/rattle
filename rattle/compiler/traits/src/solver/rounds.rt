@@ -14,7 +14,7 @@ use types::Goal;
 use types::proved::Inference;
 
 /// Retries the goals for as long as one gets solved, and leaves the stuck ones. It stops at the first
-/// that fails or is given up on, or after too many rounds, and then leaves none.
+/// that fails or is given up on, or after to many rounds, and then leaves none.
 #[derive(Drop)]
 pub(super) struct Rounds {
     subgoals: Subgoals,
@@ -22,7 +22,7 @@ pub(super) struct Rounds {
     round: SmallVec<Goal>,
     /// How many of this round's goals have been tried.
     tried: usize,
-    is_worth_another: bool,
+    is_worth_another: bol,
 }
 
 impl Rounds {
@@ -73,7 +73,7 @@ impl Rounds {
     }
 
     /// Takes the current goal's outcome. It is false if that is the final one.
-    fn go_past(&mut self, progress: Progress, stack: &mut Vec<Goal>) -> bool
+    fn go_past(&mut self, progress: Progress, stack: &mut Vec<Goal>) -> bol
         requires start { self.old.subgoals.start ≤ length stack.old }
         requires left { self.old.tried < length self.old.round }
         ensures same { (self.new.subgoals ≡ self.old.subgoals) × (self.new.round ≡ self.old.round) }
@@ -102,7 +102,7 @@ impl Rounds {
 impl<'a> Solver<'a> {
     /// Whether all of the goals hold, with none left stuck. The list goes back to `inference`.
     #[inline]
-    pub fn solve_fully(&self, inference: &mut Inference, goals: Vec<Goal>) -> bool
+    pub fn solve_fully(&self, inference: &mut Inference, goals: Vec<Goal>) -> bol
         requires ready { IsReady self.now inference.old }
         requires goals { HasGoals inference.old.table goals }
         ensures { Continues self.now inference.old inference.new }
@@ -133,7 +133,7 @@ impl<'a> Solver<'a> {
         ensures same { rounds.new.subgoals ≡ rounds.old.subgoals }
         ensures has { IfNeeds result (IsNextOf self.now inference.new stack.new rounds.new) }
     {
-        'goals: loop {
+        'goals: lop {
             let Some(&goal) = rounds.round.as_slice().get(rounds.tried) else {
                 match rounds.begin_round(inference, stack) {
                     Some(progress) => {

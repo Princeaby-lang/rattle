@@ -47,14 +47,14 @@ const LENGTH_FIELD: u32 = 1;
 impl<'a> Walk<'a> {
     /// What is computed while compiling is never checked, since an overflow there is refused.
     #[inline]
-    pub(crate) fn checks_at_run_time(&self) -> bool
+    pub(crate) fn checks_at_run_time(&self) -> bol
         requires known { IsReady self.now }
     {
         self.tree.settings().checked_operations && self.is_run_time
     }
 
     /// Whether this is the whole value of a written `drop`.
-    pub(crate) fn is_being_dropped(&self, place: Place) -> bool
+    pub(crate) fn is_being_dropped(&self, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now }
     {
@@ -136,7 +136,7 @@ impl<'a> Walk<'a> {
 
     /// Whether an operator or a cast may be sugar for a call.
     #[inline]
-    pub(crate) fn may_call_library(&self) -> bool {
+    pub(crate) fn may_call_library(&self) -> bol {
         self.tree.settings().checked_operations || self.tree.settings().lossy_casts
     }
 
@@ -254,7 +254,7 @@ impl<'a> Walk<'a> {
         Some((callee, SmallVec::from_slice(&[left.1, right.1])))
     }
 
-    /// As a `u64`, a negative amount is too large, so it still panics.
+    /// As a `u64`, a negative amount is to large, so it still panics.
     fn shift_amount(&mut self, span: Span, ty: Ty, amount: Value) -> Option<(Ty, Value)>
         requires amount { HasValue self.old amount }
         requires known { IsReady self.old × HasTy self.old ty }
@@ -407,7 +407,7 @@ impl<'a> Walk<'a> {
         if self.checks_at_run_time() {
             return self.call_check(span, Value::Copy(position), length);
         }
-        let holds = self.temporary(span, self.cx.types.boolean());
+        let holds = self.temporary(span, self.cx.types.bolean());
         self.assign(
             span,
             holds,
@@ -454,7 +454,7 @@ impl<'a> Walk<'a> {
         ensures { Keeps self.old self.new }
     {
         let (ty, span) = (self.tree.ty(to.expr), self.tree.span(to.expr));
-        if self.cx.types.head(ty) == Head::Scalar(Scalar::Bool) {
+        if self.cx.types.head(ty) == Head::Scalar(Scalar::Bol) {
             let zero = Value::Constant(word, 0);
             return self.deliver(to, Rvalue::Binary(body::BinaryOp::Ne, bits, zero));
         }
@@ -485,7 +485,7 @@ impl<'a> Walk<'a> {
         Value::Move(length)
     }
 
-    /// A proof forgets a slice's length once its elements may have been written, so an index that runs
+    /// A prof forgets a slice's length once its elements may have been written, so an index that runs
     /// code is followed by the checks of the slices before it.
     pub(crate) fn check_rows_again(&mut self, span: Span, whole: Place, index: Expr)
         requires whole { Has self.old whole }
@@ -518,8 +518,8 @@ impl<'a> Walk<'a> {
         rows
     }
 
-    /// A proof can't lend several parts of an element, or a `dyn` in one, so the Rust dialect borrows it first.
-    pub(crate) fn out_of_element(&mut self, span: Span, place: Place, is_needed: bool) -> Place
+    /// A prof can't lend several parts of an element, or a `dyn` in one, so the Rust dialect borrows it first.
+    pub(crate) fn out_of_element(&mut self, span: Span, place: Place, is_needed: bol) -> Place
         requires place { Has self.old place }
         requires known { IsReady self.old }
         ensures keeps { Keeps self.old self.new }
@@ -538,7 +538,7 @@ impl<'a> Walk<'a> {
         self.behind(span, reference, borrow, ty)
     }
 
-    fn is_in_element(&self, place: Place) -> bool
+    fn is_in_element(&self, place: Place) -> bol
         requires { Has self.now place }
     {
         let mut current = place;
@@ -631,7 +631,7 @@ impl<'a> Walk<'a> {
     }
 }
 
-fn is_called(op: body::BinaryOp, on: Number) -> bool {
+fn is_called(op: body::BinaryOp, on: Number) -> bol {
     match on {
         Number::Int(int) => int.is_wide(),
         Number::Float(_) => matches!(op, body::BinaryOp::Rem),

@@ -79,7 +79,7 @@ mod Subgroup where
   pub from mathlib.Algebra.Group.Subgroup.Pointwise.Subgroup use
       Subgroup-mul-singleton, singleton-mul-Subgroup
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Quotient
 
   pub mod Quotient where
@@ -155,13 +155,13 @@ pub mod DoubleCoset where
 
     -- Quotient of `G` by the double coset relation, i.e. H \ G / K
     unfoldable pub Quotient : Type ℓ
-    Quotient = Root.Quotient setoid
+    Quotient = Rot.Quotient setoid
 
   pub mod Quotient where
     instance unfoldable abbrev pub coded {ℓ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ {gG : Group G} {H K : Set G} → Coded (Quotient ⦃gG = gG⦄ H K)
     unfolding Quotient
-    coded = Root.Quotient.coded
+    coded = Rot.Quotient.coded
 
   from Quotient use coded as Quotient-coded
 
@@ -220,14 +220,14 @@ pub mod DoubleCoset where
 
   pub mod Quotient where
     unfoldable abbrev pub wrap {ℓ} :
-        {G : Type ℓ} {gG : Group G} {H K : Set G} (x : Root.Quotient (setoid ⦃gG = gG⦄ H K))
+        {G : Type ℓ} {gG : Group G} {H K : Set G} (x : Rot.Quotient (setoid ⦃gG = gG⦄ H K))
         → Quotient ⦃gG = gG⦄ H K
     unfolding Quotient
     wrap x = x
 
   -- Map from `G` to H \ G / K
   abbrev pub mk {ℓ} : {G : Type ℓ} ⦃gG : Group G⦄ (H K : Subgroup G) → G → Quotient ⟦ H ⟧ ⟦ K ⟧
-  mk H K a = Quotient.wrap (Root.Quotient.mk'' a)
+  mk H K a = Quotient.wrap (Rot.Quotient.mk'' a)
 
   pub mod Quotient where
     instance abbrev pub inhabited {ℓ} :
@@ -236,16 +236,16 @@ pub mod DoubleCoset where
 
     unfoldable abbrev pub unwrap {ℓ} :
         {G : Type ℓ} {gG : Group G} {H K : Set G} (x : Quotient ⦃gG = gG⦄ H K)
-        → Root.Quotient (setoid ⦃gG = gG⦄ H K)
+        → Rot.Quotient (setoid ⦃gG = gG⦄ H K)
     unfolding Quotient
     unwrap x = x
 
     mod _ {ℓ} {G : Type ℓ} ⦃gG : Group G⦄ {H K : Set G} where
       instance abbrev pub wrap-cast : Wrap (Quotient H K)
-      wrap-cast = record { Inner = Root.Quotient (setoid H K); fn = wrap }
+      wrap-cast = record { Inner = Rot.Quotient (setoid H K); fn = wrap }
 
       instance abbrev pub unwrap-cast : Unwrap (Quotient H K)
-      unwrap-cast = record { Inner = Root.Quotient (setoid H K); fn = unwrap }
+      unwrap-cast = record { Inner = Rot.Quotient (setoid H K); fn = unwrap }
 
   from Quotient use inhabited as Quotient-inhabited
 
@@ -260,13 +260,13 @@ pub mod DoubleCoset where
     eq = Iff.trans eq'' rel_iff
 
     pub out-eq' : {H K : Subgroup G} (q : Quotient ⟦ H ⟧ ⟦ K ⟧)
-        → mk H K (Root.Quotient.out (Quotient.unwrap q)) ≡ q
+        → mk H K (Rot.Quotient.out (Quotient.unwrap q)) ≡ q
     unfolding Quotient
     out-eq' q = simp mathlib.Data.Quot.Quotient.out-eq'
 
     pub mk-out-eq-mul : (H K : Subgroup G) (g : G)
         → ∃ λ (h : G).
-          h ∈ H × ∃ λ (k : G). k ∈ K × Root.Quotient.out (Quotient.unwrap (mk H K g)) ≡ h * g * k
+          h ∈ H × ∃ λ (k : G). k ∈ K × Rot.Quotient.out (Quotient.unwrap (mk H K g)) ≡ h * g * k
     mk-out-eq-mul H K g = grind (eq, out-eq')
 
     pub mk-eq_of_double_coset-eq :
@@ -299,8 +299,8 @@ pub mod DoubleCoset where
     pub Disjoint-out : {H K : Subgroup G} {a b : Quotient ⟦ H ⟧ ⟦ K ⟧}
         → a ≢ b
         → Disjoint
-            (double_coset (Root.Quotient.out (Quotient.unwrap a)) ⟦ H ⟧ ⟦ K ⟧)
-            (double_coset (Root.Quotient.out (Quotient.unwrap b)) ⟦ H ⟧ ⟦ K ⟧)
+            (double_coset (Rot.Quotient.out (Quotient.unwrap a)) ⟦ H ⟧ ⟦ K ⟧)
+            (double_coset (Rot.Quotient.out (Quotient.unwrap b)) ⟦ H ⟧ ⟦ K ⟧)
     Disjoint-out {a} {b} h =
         suppose_not
           λ n. h (sym (out-eq' a) ∙ mk-eq_of_double_coset-eq (eq_of_not-Disjoint n) ∙ out-eq' b)
@@ -344,10 +344,10 @@ pub mod DoubleCoset where
         let e : setoid ⟦ ⊥ₒ {α = Subgroup G} ⟧ ⟦ H ⟧ ≡ QuotientGroup.left_rel H =
           Setoid.ext λ _ _. iff_by (rw (← bot-rel-eq-left_rel H)) in
         unfold Quotient HasQuotient-Quotient in
-        ap (λ s. ⟨◌⟩ (Root.Quotient s) ⦃c = Root.Quotient.coded ⦃cα = cG⦄⦄) e
+        ap (λ s. ⟨◌⟩ (Rot.Quotient s) ⦃c = Rot.Quotient.coded ⦃cα = cG⦄⦄) e
 
     pub right_bot-eq_right_quot : (H : Subgroup G)
-        → ⟨ Quotient ⟦ H ⟧ ⟦ ⊥ₒ {α = Subgroup G} ⟧ ⟩ ≡ ⟨ Root.Quotient (QuotientGroup.right_rel H) ⟩
+        → ⟨ Quotient ⟦ H ⟧ ⟦ ⊥ₒ {α = Subgroup G} ⟧ ⟩ ≡ ⟨ Rot.Quotient (QuotientGroup.right_rel H) ⟩
     unfolding Quotient
     right_bot-eq_right_quot H =
         ap (λ s. ⟨ mathlib.Prelude.Basic.Quotient s ⟩)
@@ -383,7 +383,7 @@ pub mod DoubleCoset where
     pub i_union-image-mk-left_rel : {H K : Subgroup G}
         → let instance iK = QuotientGroup.left_rel K in
           (⋃ λ (q : Quotient ⟦ H ⟧ ⟦ K ⟧).
-            Quot.mk Setoid.rᵖ '' double_coset (Root.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
+            Quot.mk Setoid.rᵖ '' double_coset (Rot.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
           ≡ Set.univ
     unfolding mathlib.Core.Core.Quotient.mk quot_to_double_coset Set Set.image ◌∈ᵖ◌
     i_union-image-mk-left_rel {H} {K} =
@@ -399,7 +399,7 @@ pub mod DoubleCoset where
     pub i_union-image-mk-right_rel : {H K : Subgroup G}
         → let instance iH = QuotientGroup.right_rel H in
           (⋃ λ (q : Quotient ⟦ H ⟧ ⟦ K ⟧).
-            Quot.mk Setoid.rᵖ '' double_coset (Root.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
+            Quot.mk Setoid.rᵖ '' double_coset (Rot.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
           ≡ Set.univ
     unfolding mathlib.Core.Core.Quotient.mk quot_to_double_coset Set Set.image ◌∈ᵖ◌
     i_union-image-mk-right_rel {H} {K} =
@@ -416,9 +416,9 @@ pub mod DoubleCoset where
         (ht : let instance iK = QuotientGroup.left_rel K in
           Set.univ {α = Quot Setoid.rᵖ}
           ⊆ ⋃∈ t λ (i : Quotient ⟦ H ⟧ ⟦ K ⟧).
-            Quot.mk Setoid.rᵖ '' double_coset (Root.Quotient.out (Quotient.unwrap i)) ⟦ H ⟧ ⟦ K ⟧)
+            Quot.mk Setoid.rᵖ '' double_coset (Rot.Quotient.out (Quotient.unwrap i)) ⟦ H ⟧ ⟦ K ⟧)
         → ⋃∈ t (λ (q : Quotient ⟦ H ⟧ ⟦ K ⟧).
-          double_coset (Root.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
+          double_coset (Rot.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
           ≡ Set.univ
     i_union-Finset-left_rel-eq-univ_of_left_rel {H} {K} ht =
         let instance iK = QuotientGroup.left_rel K in
@@ -431,7 +431,7 @@ pub mod DoubleCoset where
               obtain ((Set.mem-image ⦃cβ = q⦄ _ _ _).0 m₂) λ y (hy, e).
                 let k : y ⁻¹ * x ∈ K =
                   unfold mathlib.Prelude.Basic.Quotient mathlib.Core.Core.Quotient.mk in
-                  QuotientGroup.left_rel_apply.0 ((Root.Quotient.eq).0 e) in
+                  QuotientGroup.left_rel_apply.0 ((Rot.Quotient.eq).0 e) in
                 Set.mem-i_union.1 (
                   ∣ (i,
                     Set.mem-i_union.1 (
@@ -447,9 +447,9 @@ pub mod DoubleCoset where
         (ht : let instance iH = QuotientGroup.right_rel H in
           Set.univ {α = Quot Setoid.rᵖ}
           ⊆ ⋃∈ t λ (i : Quotient ⟦ H ⟧ ⟦ K ⟧).
-            Quot.mk Setoid.rᵖ '' double_coset (Root.Quotient.out (Quotient.unwrap i)) ⟦ H ⟧ ⟦ K ⟧)
+            Quot.mk Setoid.rᵖ '' double_coset (Rot.Quotient.out (Quotient.unwrap i)) ⟦ H ⟧ ⟦ K ⟧)
         → ⋃∈ t (λ (q : Quotient ⟦ H ⟧ ⟦ K ⟧).
-          double_coset (Root.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
+          double_coset (Rot.Quotient.out (Quotient.unwrap q)) ⟦ H ⟧ ⟦ K ⟧)
           ≡ Set.univ
     i_union-Finset-right_rel-eq-univ_of_right_rel {H} {K} {t} ht = Set.eq-univ_iff_forall.1 λ x.
         obtain (step x) λ i (hi, m). Set.mem-i_union.1 (∣ (i, Set.mem-i_union.1 (∣ (hi, m) ∣₁)) ∣₁)
@@ -458,12 +458,12 @@ pub mod DoubleCoset where
             → let instance iH = QuotientGroup.right_rel H in
               Quot.mk Setoid.rᵖ y ≡ Quot.mk Setoid.rᵖ x → ∃ λ (m : ↥ H). m.0 * x ≡ y
         orb x y e =
-            let e' : Root.Quotient.mk (QuotientGroup.right_rel H) y
-                ≡ Root.Quotient.mk (QuotientGroup.right_rel H) x =
+            let e' : Rot.Quotient.mk (QuotientGroup.right_rel H) y
+                ≡ Rot.Quotient.mk (QuotientGroup.right_rel H) x =
               unfold mathlib.Prelude.Basic.Quotient mathlib.Core.Core.Quotient.mk in e in
             let r = (MulAction.mem-orbit_iff ⦃smulγα = _⦄).0 (
               (MulAction.orbit_rel_apply ⦃gG = _⦄ ⦃actGα = _⦄).0
-                ((Root.Quotient.eq ⦃r = QuotientGroup.right_rel H⦄).0 e')) in
+                ((Rot.Quotient.eq ⦃r = QuotientGroup.right_rel H⦄).0 e')) in
             ∥∥₁_map r λ (m, hm). (m,
               sym (smul-eq-mul m.0 x)
                 ∙ sym (Subgroup.smul_def ⦃actGα = Monoid.to_mul_action G⦄ m x)
@@ -479,7 +479,7 @@ pub mod DoubleCoset where
 
         step : (x : G)
             → ∃ λ (i : Quotient ⟦ H ⟧ ⟦ K ⟧).
-              i ∈ t × x ∈ double_coset (Root.Quotient.out (Quotient.unwrap i)) ⟦ H ⟧ ⟦ K ⟧
+              i ∈ t × x ∈ double_coset (Rot.Quotient.out (Quotient.unwrap i)) ⟦ H ⟧ ⟦ K ⟧
         step x =
             let instance iH = QuotientGroup.right_rel H in
             let q = Quot.coded Setoid.rᵖ in

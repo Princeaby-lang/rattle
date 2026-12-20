@@ -6,26 +6,26 @@ mod Mark {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌, ◌^◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
 from Rattle.specializer.specs.Lemmas.Sweep.Marking use
     arm_begins, block_begins, block_ends, can_visit, dead_arm, dropped_exit, dropped_set,
-    dropped_store, dropped_switch, dropped_value, ends_pass, grown_is_long, inner_loop_ends,
-    kept_exit, kept_get, kept_step, kept_storage, lacks_a_store, loop_begins, loop_ends,
-    loop_repeats, reads_one_more, reset_is_long, same_sizes, sets_below, starts_marking,
-    starts_pass, still_has_room, storage_ends, switch_ends, used_is_plain, uses_storage
+    dropped_store, dropped_switch, dropped_value, ends_pass, grown_is_long, inner_lop_ends,
+    kept_exit, kept_get, kept_step, kept_storage, lacks_a_store, lop_begins, lop_ends,
+    lop_repeats, reads_one_more, reset_is_long, same_sizes, sets_below, starts_marking,
+    starts_pass, still_has_rom, storage_ends, switch_ends, used_is_plain, uses_storage
 from Rattle.specializer.specs.Lemmas.Sweep.Sweeping use
     as_switch, flagged, needs_next, op_is, row_marked, sets_flag
 from Rattle.specializer_passes.specs.Lemmas.Marking.Kept use needs_one
-from RattleLemmas.Proofs.Rules use common_steps, elements
+from RattleLemmas.Profs.Rules use common_steps, elements
 from native.List use length, length-set
-from std.Bool use false, true, true≢false
+from std.Bol use false, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub sweep-mark-choose-loop-is_open-init : goal.sweep-mark-choose-loop-is_open-init-goal
-sweep-mark-choose-loop-is_open-init known =
+pub sweep-mark-chose-lop-is_open-init : goal.sweep-mark-chose-lop-is_open-init-goal
+sweep-mark-chose-lop-is_open-init known =
     let plan = known.args.plan.old in
     let len = known.len-len.ensures.value in
     ((omega (len, ap length known.reset.ensures.value,
@@ -41,34 +41,34 @@ sweep-mark-choose-loop-is_open-init known =
             (rw same.0 known.reset-2.ensures.value),
           λ never. absurd (true≢false never)))
 
-pub sweep-mark-choose-mark-is_open-requires-clause-can :
-    goal.sweep-mark-choose-mark-is_open-requires-clause-can-goal
-sweep-mark-choose-mark-is_open-requires-clause-can known =
-    let (rows, variables, marks) = known.loop-is_open.invariant in
+pub sweep-mark-chose-mark-is_open-requires-clause-can :
+    goal.sweep-mark-chose-mark-is_open-requires-clause-can-goal
+sweep-mark-chose-mark-is_open-requires-clause-can known =
+    let (rows, variables, marks) = known.lop-is_open.invariant in
     let (given, count, named) = known.requires in
     let step = known.use_all_storage.ensures in
     (given,
-      still_has_room _ _ given known.loop-is_open.plan _ step.sizes (rows, rw named variables),
+      still_has_rom _ _ given known.lop-is_open.plan _ step.sizes (rows, rw named variables),
       step.uses _ given (marks given (count, named)).0)
 
-pub sweep-mark-choose-loop-is_open-preserved : goal.sweep-mark-choose-loop-is_open-preserved-goal
-sweep-mark-choose-loop-is_open-preserved known =
-    let (rows, variables, marks) = known.loop-is_open.invariant in
+pub sweep-mark-chose-lop-is_open-preserved : goal.sweep-mark-chose-lop-is_open-preserved-goal
+sweep-mark-chose-lop-is_open-preserved known =
+    let (rows, variables, marks) = known.lop-is_open.invariant in
     let step = known.use_all_storage.ensures in
     let (used, leads, outer, read, dropped_in) =
-      same_sizes known.loop-is_open.plan _ _ step.sizes known.mark-is_open.ensures.sizes in
+      same_sizes known.lop-is_open.plan _ _ step.sizes known.mark-is_open.ensures.sizes in
     (rw (used, leads, outer) rows, rw (read, dropped_in) variables,
       λ given same.
         known.mark-is_open.ensures.passes given
-          (still_has_room _ _ given known.loop-is_open.plan _ step.sizes
+          (still_has_rom _ _ given known.lop-is_open.plan _ step.sizes
             (rows, rw same.1 variables))
           (step.uses _ given (marks given same).0))
 
-pub sweep-mark-use_all_storage-loop-here-preserved :
-    goal.sweep-mark-use_all_storage-loop-here-preserved-goal
-sweep-mark-use_all_storage-loop-here-preserved known =
-    let (sizes, uses) = known.loop-here.invariant in
-    let plan = record known.args.plan.old { is_used = known.loop-here.plan-is_used } in
+pub sweep-mark-use_all_storage-lop-here-preserved :
+    goal.sweep-mark-use_all_storage-lop-here-preserved-goal
+sweep-mark-use_all_storage-lop-here-preserved known =
+    let (sizes, uses) = known.lop-here.invariant in
+    let plan = record known.args.plan.old { is_used = known.lop-here.plan-is_used } in
     elim known.after-match-op.branch [
       | inl way ↦ rw (way.plan-is_used-is, way.put.ensures.items) (
           (length-set plan.is_used _ _ ∙ sizes.0, refl, refl, refl, refl),
@@ -82,7 +82,7 @@ pub sweep-mark-enter_block-returns-clause-moves :
     goal.sweep-mark-enter_block-returns-clause-moves-goal
 sweep-mark-enter_block-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ lists is code found given room before. elim (known).if-next-eq4294967295.branch [
+      (λ lists is code found given rom before. elim (known).if-next-eq4294967295.branch [
         | inl w ↦ rw w.scan-next-is (
             block_ends lists known.args.it known.args.plan.old known.args.scan.old known.args.here
               code found given before _ _ is (inl (w.if-next-eq4294967295.is, refl))
@@ -102,30 +102,30 @@ sweep-mark-enter_block-returns-clause-moves known = bridge.but known.args.scan.n
       ],
         refl))
 
-pub sweep-mark-enter_loop-returns-clause-moves :
-    goal.sweep-mark-enter_loop-returns-clause-moves-goal
-sweep-mark-enter_loop-returns-clause-moves known =
+pub sweep-mark-enter_lop-returns-clause-moves :
+    goal.sweep-mark-enter_lop-returns-clause-moves-goal
+sweep-mark-enter_lop-returns-clause-moves known =
     rw (known.end-scan, known.end-plan)
-      λ lists is code found given room before.
+      λ lists is code found given rom before.
         let put = known.put.ensures in
-        elim known.if-loop_start-eq4294967295.branch [
+        elim known.if-lop_start-eq4294967295.branch [
           | inl w ↦
-              rw (w.scan-loop_start-is, w.scan-loop_end-is, w.scan-is_stale-is)
-                (loop_ends lists known.args.it known.args.plan.old known.args.scan.old
+              rw (w.scan-lop_start-is, w.scan-lop_end-is, w.scan-is_stale-is)
+                (lop_ends lists known.args.it known.args.plan.old known.args.scan.old
                   known.args.here code found given before _ is (put.in_range, put.items)
-                  w.if-loop_start-eq4294967295.is)
+                  w.if-lop_start-eq4294967295.is)
           | inr w ↦
-              rw (w.scan-loop_start-is, w.scan-loop_end-is, w.scan-is_stale-is)
-                (inner_loop_ends lists known.args.it known.args.plan.old known.args.scan.old
+              rw (w.scan-lop_start-is, w.scan-lop_end-is, w.scan-is_stale-is)
+                (inner_lop_ends lists known.args.it known.args.plan.old known.args.scan.old
                   known.args.here code found given before _ is (put.in_range, put.items)
-                  w.if-loop_start-eq4294967295.is)
+                  w.if-lop_start-eq4294967295.is)
         ]
 
 pub sweep-mark-enter_switch-returns-clause-moves :
     goal.sweep-mark-enter_switch-returns-clause-moves-goal
 sweep-mark-enter_switch-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ lists is code found given room before.
+      (λ lists is code found given rom before.
           switch_ends lists known.args.it known.args.plan.old known.args.scan.old known.args.here
             code found given before _ _ is
             ((simp (known.end-scan, known.end-plan) at
@@ -164,7 +164,7 @@ sweep-mark-is_last_arm-returns known = elim known.after-match.branch [
 pub sweep-mark-keep_get-returns-clause-moves : goal.sweep-mark-keep_get-returns-clause-moves-goal
 sweep-mark-keep_get-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ is code found given room before.
+      (λ is code found given rom before.
           kept_get known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
             known.args.here code found given before _ _ _ _ is
             ((simp (known.end-scan, known.end-plan) at
@@ -210,7 +210,7 @@ sweep-mark-keep_row-returns-clause-keeps known = elim known.if-has.branch [
 pub sweep-mark-keep_step-returns-clause-moves : goal.sweep-mark-keep_step-returns-clause-moves-goal
 sweep-mark-keep_step-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ can code found given room before.
+      (λ can code found given rom before.
           kept_step known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
             known.args.here code found given before _ can
             (((simp (known.end-scan, known.end-plan) at
@@ -223,7 +223,7 @@ pub sweep-mark-leave_block-returns-clause-moves :
 sweep-mark-leave_block-returns-clause-moves known = elim known.if-next-here.branch [
   | inl way ↦ bridge.but known.args.scan.new (
       simp (known.end-scan, way.scan-next-is)
-        (λ lists it is code found given room before.
+        (λ lists it is code found given rom before.
             block_begins lists it known.args.plan.now known.args.scan.old known.args.here code found
               given before _ _ is known.item.ensures.value
               (inl
@@ -233,7 +233,7 @@ sweep-mark-leave_block-returns-clause-moves known = elim known.if-next-here.bran
           refl))
   | inr way ↦ bridge.but known.args.scan.new (
       simp (known.end-scan, way.scan-next-is)
-        (λ lists it is code found given room before.
+        (λ lists it is code found given rom before.
             block_begins lists it known.args.plan.now known.args.scan.old known.args.here code found
               given before _ _ is known.item.ensures.value
               (inr
@@ -243,16 +243,16 @@ sweep-mark-leave_block-returns-clause-moves known = elim known.if-next-here.bran
           refl))
 ]
 
-pub sweep-mark-mark-loop-position-init : goal.sweep-mark-mark-loop-position-init-goal
-sweep-mark-mark-loop-position-init known = ((refl, refl, refl, refl, refl),
+pub sweep-mark-mark-lop-position-init : goal.sweep-mark-mark-lop-position-init-goal
+sweep-mark-mark-lop-position-init known = ((refl, refl, refl, refl, refl),
     (omega known.len-position.ensures.value, λ p. omega (p, known.len-position.ensures.value)),
     λ given _.
       starts_pass _ _ given _
         (record {
           next = 2 ^ 32 - 1;
           is_needed = false;
-          loop_start = 2 ^ 32 - 1;
-          loop_end = 0;
+          lop_start = 2 ^ 32 - 1;
+          lop_end = 0;
           is_stale = false;
           lacks_store = false;
           repeats = 0;
@@ -266,29 +266,29 @@ sweep-mark-mark-visit-position-requires-clause-can known = bridge.but known.len-
       (λ it found.
           let (sizes, _, marks) =
             (simp known.len-position.ensures.value at
-              (bridge.beside known.len-position.result known.loop-position.invariant)).0 in
-          let (given, room, between) = known.requires.can in
-          let next : known.loop-position.position ≡ suc (known.loop-position.position - 1) =
-            omega known.loop-position-test.is in
-          can_visit _ it known.loop-position.plan known.loop-position.scan _ _ found given
-            (rw next at (marks given room between))
-            (still_has_room _ _ given known.args.plan.old known.loop-position.plan sizes room),
+              (bridge.beside known.len-position.result known.lop-position.invariant)).0 in
+          let (given, rom, between) = known.requires.can in
+          let next : known.lop-position.position ≡ suc (known.lop-position.position - 1) =
+            omega known.lop-position-test.is in
+          can_visit _ it known.lop-position.plan known.lop-position.scan _ _ found given
+            (rw next at (marks given rom between))
+            (still_has_rom _ _ given known.args.plan.old known.lop-position.plan sizes rom),
         refl))
 
 pub sweep-mark-mark-visit-position-requires-clause-sets :
     goal.sweep-mark-mark-visit-position-requires-clause-sets-goal
 sweep-mark-mark-visit-position-requires-clause-sets known =
-    let (given, room, _) = known.requires.can in
-    rw known.loop-position.invariant.0.3 (sets_below _ _ given known.args.plan.old room)
+    let (given, rom, _) = known.requires.can in
+    rw known.lop-position.invariant.0.3 (sets_below _ _ given known.args.plan.old rom)
 
 pub sweep-mark-mark-returns-clause-passes : goal.sweep-mark-mark-returns-clause-passes-goal
 sweep-mark-mark-returns-clause-passes known = bridge.but known.len-position.result (
     simp (known.len-position.ensures.value, known.end-plan)
-      (λ given room between.
-        ends_pass _ _ given _ known.loop-position.scan _ (omega known.loop-position-test.is) (
+      (λ given rom between.
+        ends_pass _ _ given _ known.lop-position.scan _ (omega known.lop-position-test.is) (
           ((simp (known.len-position.ensures.value, known.end-plan) at
-              (bridge.beside known.len-position.result known.loop-position.invariant.2)).0)
-            given room between),
+              (bridge.beside known.len-position.result known.lop-position.invariant.2)).0)
+            given rom between),
         refl))
 
 pub sweep-mark-need-returns-clause-needs : goal.sweep-mark-need-returns-clause-needs-goal
@@ -303,12 +303,12 @@ sweep-mark-need-returns-clause-needs known = elim known.if-value-lt2147483648.br
   | inr way ↦ grind_qf
 ]
 
-pub sweep-mark-need_all-loop-index-preserved : goal.sweep-mark-need_all-loop-index-preserved-goal
-sweep-mark-need_all-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-starts = index-loop.starts in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub sweep-mark-need_all-lop-index-preserved : goal.sweep-mark-need_all-lop-index-preserved-goal
+sweep-mark-need_all-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-starts = index-lop.starts in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = (known.need.ensures.size ∙ index-holds.0,
@@ -324,7 +324,7 @@ sweep-mark-visit-returns-then-has-clause-visits known = elim known.if-item.branc
   | inl way ↦ grind (usual, elements)
   | inr way ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ given room before.
+        (λ given rom before.
             dropped_value known.args.lists.now known.item-it.result known.args.plan.old
               known.args.scan.old known.args.here known.args.code.now known.item-it.ensures.value
               given before (sym (rw known.if-has.is at known.has.ensures.value))
@@ -341,7 +341,7 @@ sweep-mark-visit-returns-clause-visits known = elim known.match-op.branch [
   | inr (inr (inl way)) ↦ grind (usual, common_steps)
   | inr (inr (inr (inl way))) ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ given room before.
+        (λ given rom before.
             storage_ends known.args.lists.now known.item-it.result known.args.plan.old
               known.args.scan.old known.args.here known.args.code.now known.item-it.ensures.value
               given before way.in-EndStorage.is,
@@ -353,7 +353,7 @@ sweep-mark-visit-returns-clause-visits known = elim known.match-op.branch [
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind (usual, common_steps)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ given room before.
+        (λ given rom before.
             arm_begins known.args.lists.now known.item-it.result known.args.plan.old
               known.args.scan.old known.args.here known.args.code.now known.item-it.ensures.value
               given before _ way.in-Case.is
@@ -378,7 +378,7 @@ pub sweep-mark-visit_exit-returns-then-target-next-clause-moves :
     goal.sweep-mark-visit_exit-returns-then-target-next-clause-moves-goal
 sweep-mark-visit_exit-returns-then-target-next-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ lists is code found given room before.
+      (λ lists is code found given rom before.
           dropped_exit lists known.args.it known.args.plan.old known.args.scan.old known.args.here
             code found given before _ is
             ((simp (known.end-scan, known.end-plan) at
@@ -396,7 +396,7 @@ pub sweep-mark-visit_exit-returns-clause-moves :
     goal.sweep-mark-visit_exit-returns-clause-moves-goal
 sweep-mark-visit_exit-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ lists is code found given room before.
+      (λ lists is code found given rom before.
           kept_exit lists known.args.it known.args.plan.old known.args.scan.old known.args.here code
             found given before _ is
             ((simp (known.end-scan, known.end-plan) at
@@ -414,7 +414,7 @@ pub sweep-mark-visit_fault-returns-clause-moves :
 sweep-mark-visit_fault-returns-clause-moves known = elim known.if-is_last_arm.branch [
   | inl way ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ is found given room before.
+        (λ is found given rom before.
             dead_arm known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
               known.args.here known.args.code.now found given before _ is
               ((rw way.if-is_last_arm.is at known.is_last_arm.ensures.value) refl)
@@ -426,50 +426,50 @@ sweep-mark-visit_fault-returns-clause-moves known = elim known.if-is_last_arm.br
   | inr way ↦ grind usual
 ]
 
-pub sweep-mark-read_all_set-loop-here-preserved :
-    goal.sweep-mark-read_all_set-loop-here-preserved-goal
-sweep-mark-read_all_set-loop-here-preserved known =
-    let (size, more) = known.loop-here.invariant in
+pub sweep-mark-read_all_set-lop-here-preserved :
+    goal.sweep-mark-read_all_set-lop-here-preserved-goal
+sweep-mark-read_all_set-lop-here-preserved known =
+    let (size, more) = known.lop-here.invariant in
     elim known.after-match-op.branch [
       | inl way ↦ rw (way.is_read-is, way.put.ensures.items) (
-          length-set known.loop-here.is_read _ _ ∙ size,
+          length-set known.lop-here.is_read _ _ ∙ size,
           reads_one_more _ _ _ way.put.ensures.in_range more)
       | inr way ↦ rw way.is_read-is (size, more)
     ]
 
-pub sweep-mark-visit_loop-read_all_set-requires-clause-rows :
-    goal.sweep-mark-visit_loop-read_all_set-requires-clause-rows-goal
-sweep-mark-visit_loop-read_all_set-requires-clause-rows known = elim known.if-repeats-lt8.branch [
+pub sweep-mark-visit_lop-read_all_set-requires-clause-rows :
+    goal.sweep-mark-visit_lop-read_all_set-requires-clause-rows-goal
+sweep-mark-visit_lop-read_all_set-requires-clause-rows known = elim known.if-repeats-lt8.branch [
   | inl way ↦ omega only way.last-is
   | inr way ↦ omega only (way.last-is, known.requires.end.1)
 ]
 
-pub sweep-mark-visit_loop-returns-then-is_stale-clause-moves :
-    goal.sweep-mark-visit_loop-returns-then-is_stale-clause-moves-goal
-sweep-mark-visit_loop-returns-then-is_stale-clause-moves known = bridge.but known.args.scan.new (
+pub sweep-mark-visit_lop-returns-then-is_stale-clause-moves :
+    goal.sweep-mark-visit_lop-returns-then-is_stale-clause-moves-goal
+sweep-mark-visit_lop-returns-then-is_stale-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ _ code found given room before.
+      (λ _ code found given rom before.
           rw
             ((simp (known.end-scan, known.end-plan) at
               (bridge.beside known.args.scan.new known.after.ensures.value)).0)
-            (loop_repeats known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
+            (lop_repeats known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
               known.args.here code found given before _ known.read_all_set.ensures.more
               ((simp (known.end-scan, known.end-plan) at
-                (bridge.beside known.args.scan.new known.if-loop_start-here.is)).0)),
+                (bridge.beside known.args.scan.new known.if-lop_start-here.is)).0)),
         refl))
 
-pub sweep-mark-visit_loop-returns-clause-moves :
-    goal.sweep-mark-visit_loop-returns-clause-moves-goal
-sweep-mark-visit_loop-returns-clause-moves known = bridge.but known.args.scan.new (
+pub sweep-mark-visit_lop-returns-clause-moves :
+    goal.sweep-mark-visit_lop-returns-clause-moves-goal
+sweep-mark-visit_lop-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ _ code found given room before.
-          loop_begins known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
+      (λ _ code found given rom before.
+          lop_begins known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
             known.args.here code found given before _
             ((simp (known.end-scan, known.end-plan) at
-              (bridge.beside known.args.scan.new known.if-loop_start-here.is)).0)
+              (bridge.beside known.args.scan.new known.if-lop_start-here.is)).0)
             (let said =
                 (simp (known.end-scan, known.end-plan) at
-                  (bridge.beside known.args.scan.new known.if-loop_start-here.is)).0 in
+                  (bridge.beside known.args.scan.new known.if-lop_start-here.is)).0 in
               grind_qf)
             (((simp (known.end-scan, known.end-plan) at
                 (bridge.beside known.args.scan.new known.keep_row.ensures.keeps)).0)
@@ -481,7 +481,7 @@ sweep-mark-visit_set-returns-clause-moves known = elim known.if-item.branch [
   | inl way ↦ grind (usual, elements)
   | inr way ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ is code found given room before.
+        (λ is code found given rom before.
             dropped_set known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
               known.args.here code found given before _ is
               (rw way.if-item.is at (
@@ -498,7 +498,7 @@ pub sweep-mark-visit_storage-returns-clause-moves :
     goal.sweep-mark-visit_storage-returns-clause-moves-goal
 sweep-mark-visit_storage-returns-clause-moves known = bridge.but known.args.scan.new (
     simp (known.end-scan, known.end-plan)
-      (λ lists it is code found given room before. elim known.if-is_used-leads.branch [
+      (λ lists it is code found given rom before. elim known.if-is_used-leads.branch [
         | inl w ↦
             rw (w.plan-leads-is, w.scan-lacks_store-is)
               (lacks_a_store lists it known.args.plan.old known.args.scan.old known.args.here code
@@ -520,7 +520,7 @@ pub sweep-mark-visit_store-returns-clause-moves :
 sweep-mark-visit_store-returns-clause-moves known = elim known.if-is_hidden.branch [
   | inl way ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ is found given room before.
+        (λ is found given rom before.
             dropped_store known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
               known.args.here known.args.code.now found given before _ is
               ((rw way.if-is_hidden.is at known.is_hidden.ensures).hidden refl)
@@ -538,7 +538,7 @@ sweep-mark-visit_switch-returns-clause-moves known = elim known.if-is_needed-b.b
   | inl way ↦ grind_qf
   | inr way ↦ bridge.but known.args.plan.new (
       simp (way.end-plan, way.end-scan)
-        (λ is code found given room before.
+        (λ is code found given rom before.
             let test =
               (simp (way.end-plan, way.end-scan) at
                 (bridge.beside known.args.plan.new way.if-is_needed-b.is)).0 in
@@ -558,9 +558,9 @@ pub sweep-mark-visit_value-returns-clause-moves :
     goal.sweep-mark-visit_value-returns-clause-moves-goal
 sweep-mark-visit_value-returns-clause-moves known = elim known.match-op.branch [
   | inl way ↦ grind_qf
-  | inr way ↦ λ pure used code found given room before.
+  | inr way ↦ λ pure used code found given rom before.
       way.keep_step.ensures.moves
         (used_is_plain known.args.lists.now known.args.it known.args.plan.old known.args.scan.old
           known.args.here code found given before pure used grind_qf)
-        code found given room before
+        code found given rom before
 ]

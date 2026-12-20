@@ -8,30 +8,30 @@ from Rattle.block_order.specs.Ordered use Chained, Unseen, no_label
 from Rattle.block_order.types use order-Order as Order, order-Visit as Visit
 from Rattle.ids.types use Label
 from Rattle.wide_low.specs.TheConstants use BLOCKS
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 -- the blocks seen among the first n
 
-pub seen_count : List Bool → ℕ → ℕ
+pub seen_count : List Bol → ℕ → ℕ
 seen_count l zero = 0
 seen_count l (suc n) = seen_count l n + cond (get_or l n false) 1 0
 
-pub count_most : (l : List Bool) (n : ℕ) → seen_count l n ≤ n
+pub count_most : (l : List Bol) (n : ℕ) → seen_count l n ≤ n
 unfolding seen_count
 count_most l zero = omega
 count_most l (suc n) = by (get_or l n false) refl (count_most l n)
   where
-    by : (b : Bool) → get_or l n false ≡ b → seen_count l n ≤ n → seen_count l (suc n) ≤ suc n
+    by : (b : Bol) → get_or l n false ≡ b → seen_count l n ≤ n → seen_count l (suc n) ≤ suc n
     by true e h = rw e omega
     by false e h = rw e omega
 
 pub count_none :
-    (l : List Bool) (n : ℕ) → ((b : ℕ) → b < n → get_or l b false ≡ false) → seen_count l n ≡ 0
+    (l : List Bol) (n : ℕ) → ((b : ℕ) → b < n → get_or l b false ≡ false) → seen_count l n ≡ 0
 unfolding seen_count
 count_none l zero h = refl
 count_none l (suc n) h = rw (h n omega, count_none l n λ b q. h b omega) refl
@@ -39,7 +39,7 @@ count_none l (suc n) h = rw (h n omega, count_none l n λ b q. h b omega) refl
 -- writing at or past n leaves the count
 
 pub count_past :
-    (l : List Bool) (i n : ℕ) (v : Bool) → n ≤ i → seen_count (set l i v) n ≡ seen_count l n
+    (l : List Bol) (i n : ℕ) (v : Bol) → n ≤ i → seen_count (set l i v) n ≡ seen_count l n
 unfolding seen_count
 count_past l i zero v h = refl
 count_past l i (suc n) v h =
@@ -47,7 +47,7 @@ count_past l i (suc n) v h =
 
 -- a block newly seen counts one more
 
-pub count_set : (l : List Bool) (i n : ℕ)
+pub count_set : (l : List Bol) (i n : ℕ)
     → i < n
     → i < length l
     → get_or l i false ≡ false
@@ -63,7 +63,7 @@ count_set l i (suc n) s near e = elim (dec_eq i n) [
 
 -- a block seen is counted
 
-pub count-pos : (l : List Bool) (i n : ℕ) → i < n → get_or l i false ≡ true → 0 < seen_count l n
+pub count-pos : (l : List Bol) (i n : ℕ) → i < n → get_or l i false ≡ true → 0 < seen_count l n
 unfolding seen_count
 count-pos l i zero s e = absurd omega
 count-pos l i (suc n) s e = elim (dec_eq i n) [
@@ -71,9 +71,9 @@ count-pos l i (suc n) s e = elim (dec_eq i n) [
   | no q ↦ omega (count-pos l i n (omega (s, q)) e)
 ]
 
--- a block not seen leaves room
+-- a block not seen leaves rom
 
-pub count_less : (l : List Bool) (i n : ℕ) → i < n → get_or l i false ≡ false → seen_count l n < n
+pub count_less : (l : List Bol) (i n : ℕ) → i < n → get_or l i false ≡ false → seen_count l n < n
 unfolding seen_count
 count_less l i zero s e = absurd omega
 count_less l i (suc n) s e = elim (dec_eq i n) [
@@ -81,7 +81,7 @@ count_less l i (suc n) s e = elim (dec_eq i n) [
   | no q ↦ by (get_or l n false) refl (count_less l i n (omega (s, q)) e)
 ]
   where
-    by : (b : Bool) → get_or l n false ≡ b → seen_count l n < n → seen_count l (suc n) < suc n
+    by : (b : Bol) → get_or l n false ≡ b → seen_count l n < n → seen_count l (suc n) < suc n
     by true g h = rw g omega
     by false g h = rw g omega
 
@@ -137,7 +137,7 @@ I n o depth =
     × Rows n o depth
     × Lens o
 
-abbrev pub measure : ℕ → List Bool → List Visit → ℕ → ℕ
+abbrev pub measure : ℕ → List Bol → List Visit → ℕ → ℕ
 measure n seen stack depth = (n - seen_count seen n) * big + rows_sum stack depth
 
 -- the top row counts one edge more
@@ -191,8 +191,8 @@ pub i_push : (n : ℕ) (o o' : Order) (depth : ℕ) (to : Label)
     → o'.stack ≡ set o.stack depth (record { block = to; done = 0 })
     → I n o' (depth + 1)
 i_push n o o' depth to h low fresh en ep ee ex el es st =
-    let room = count_less o.seen to.id n low fresh in
-    let near_d : depth < length o.stack = omega (h.4.1, room, h.1, h.0.most) in
+    let rom = count_less o.seen to.id n low fresh in
+    let near_d : depth < length o.stack = omega (h.4.1, rom, h.1, h.0.most) in
     let near_t : to.id < length o.seen = omega (h.4.0, low, h.0.most) in
     let seen_more : (b : ℕ) → get_or o.seen b false ≡ true → get_or o'.seen b false ≡ true = λ b e.
       elim (dec_eq b to.id) [
@@ -305,11 +305,11 @@ pub less_push : (n : ℕ) (o : Order) (depth : ℕ) (to : Label)
       ≤ measure n o.seen o.stack depth
 less_push n o depth to h low fresh =
     let near_t : to.id < length o.seen = omega (h.4.0, low, h.0.most) in
-    let room = count_less o.seen to.id n low fresh in
-    let near_d : depth < length o.stack = omega (h.4.1, room, h.1, h.0.most) in
+    let rom = count_less o.seen to.id n low fresh in
+    let near_d : depth < length o.stack = omega (h.4.1, rom, h.1, h.0.most) in
     rw (count_set o.seen to.id n low near_t fresh,
         sum_top o.stack depth (record { block = to; done = 0 }) near_d)
-      (omega room)
+      (omega rom)
 
 -- both at once
 
@@ -365,7 +365,7 @@ i_cold n o o' depth h es st en ep ee ex el = (Chained-same h.0 en ep ee ex (rw e
     rw (es, en) h.1, rw es h.2, λ d l. rw (st, es) (h.3 d l), (rw es h.4.0, rw st h.4.1,
     rw ep h.4.2))
 
-pub not_seen : (b : Bool) → not b ≡ true → b ≡ false
+pub not_seen : (b : Bol) → not b ≡ true → b ≡ false
 not_seen true e = sym e
 not_seen false e = refl
 

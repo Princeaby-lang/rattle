@@ -4,7 +4,7 @@
 -- The error of a quotient of logarithms.
 use Prim.Native.Nat as N
 from Prim.Native.Nat use suc, zero, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Stepwise.Drift use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Stepwise.Drift use
     Gives-of_Made, IsModerate-some, Off-inv, Off-mul, Off-same, Tracks, abs-inv, in_range, limits,
     near_of_Off, rounding, with_bits
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LnSizes use
@@ -17,16 +17,16 @@ from Rattle.core.specs.Numbers.Elementary.Functions use ln
 from Rattle.core.specs.Numbers.Elementary.Stepwise use IsModerate, NearLog, great
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, Format, binary32, binary64, fin, fits, inf, nan, prec
-from RattleFloats.Proofs.Bounds use Beside, Loosely, slack
-from RattleFloats.Proofs.ErrorFree use Good
-from RattleFloats.Proofs.FloatOps use div_made, neg_val, rounded_made, val-zero
-from RattleFloats.Proofs.Held use fl_stays
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use ℝ_algebra
-from RattleFloats.Proofs.Results use Close, Close-step
-from RattleFloats.Proofs.RoundRat use HasVal-round_rat, fl-nat, round_rat_of_negative, val-round_rat
-from RattleFloats.Proofs.Rounding use fl-fl
-from RattleFloats.Proofs.Sizes use rat-abs
+from RattleFloats.Profs.Bounds use Beside, Losely, slack
+from RattleFloats.Profs.ErrorFree use God
+from RattleFloats.Profs.FloatOps use div_made, neg_val, rounded_made, val-zero
+from RattleFloats.Profs.Held use fl_stays
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use ℝ_algebra
+from RattleFloats.Profs.Results use Close, Close-step
+from RattleFloats.Profs.RoundRat use HasVal-round_rat, fl-nat, round_rat_of_negative, val-round_rat
+from RattleFloats.Profs.Rounding use fl-fl
+from RattleFloats.Profs.Sizes use rat-abs
 from RattleFloats.Rounds use bit, round_rat
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
@@ -40,7 +40,7 @@ from reals.Rational.Dec use T
 from reals.Rational.Rat use abs, computes, inv, nat, neg, ℚ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌<◌, ◌≤◌
 from reals.Rational.RatLaws use //_nonneg, mul-inv, total, ℚ_algebra, ≤_antisymm, ≤_dec
 from reals.Solver.Order use abs-mul, abs-≤, abs_nonneg, neg-≤-abs, ≤-abs
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -50,24 +50,24 @@ from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 abbrev Sized : ℚ → Type 0
 Sized q = abs q ≤ nat 1024 × bit 55 ≤ abs q
 
-roomy : (f : Format) → nat (2 ^ 65) ≤ great f × N.◌≤◌ 1024 (2 ^ prec f)
+romy : (f : Format) → nat (2 ^ 65) ≤ great f × N.◌≤◌ 1024 (2 ^ prec f)
 unfolding computes
-roomy binary32 = (tt, omega)
-roomy binary64 = (tt, omega)
+romy binary32 = (tt, omega)
+romy binary64 = (tt, omega)
 
 moderate : (f : Format) (q : ℚ) → abs q ≤ nat (2 ^ 65) → bit 65 ≤ abs q → IsModerate f q
 moderate f q high low =
-    let room = (roomy f).0 in
-    (lin (high & room) (reify atom) unfold follows in tt,
-      lin (low & room ✕ abs_nonneg ℚ_algebra q) (reify atom) unfold follows in tt)
+    let rom = (romy f).0 in
+    (lin (high & rom) (reify atom) unfold follows in tt,
+      lin (low & rom ✕ abs_nonneg ℚ_algebra q) (reify atom) unfold follows in tt)
 
 abbrev operand : Format → ℚ → Float
 operand f q = F.rounded f (round_rat f q)
 
 operand_val : (f : Format) (q : ℚ) → abs q ≤ nat 1024 → HasVal (operand f q) (fl f q)
 operand_val f q small =
-    let (room, digits) = roomy f in
-    let (low, high) = in_range f q (lin (small & room) (reify atom) unfold follows in tt) in
+    let (rom, digits) = romy f in
+    let (low, high) = in_range f q (lin (small & rom) (reify atom) unfold follows in tt) in
     let finite : IsFinite (round_rat f q) = elim (≤_dec 𝟘 q) [
       | inl h ↦ (HasVal-round_rat f q h high).0
       | inr h ↦
@@ -80,7 +80,7 @@ operand_val f q small =
     let stays = fl_stays f _ q (fl-nat f 1024 digits) small in
     let (kept, again) =
       Gives-of_Made f _ _ (rounded_made f _ finite) (
-        inl (in_range f _ (lin (ap abs value & stays & room) (reify atom) unfold follows in tt))) in
+        inl (in_range f _ (lin (ap abs value & stays & rom) (reify atom) unfold follows in tt))) in
     (kept, again ∙ ap (fl f) value ∙ fl-fl f q)
 
 operand_tracks : (f : Format) (q : ℚ) → Sized q → ¬ (q ≡ 𝟘) × Tracks (unit_error f) q (operand f q)
@@ -171,12 +171,12 @@ margin f = 1 // 7 * unit_error f
 abbrev IsSized : ℝ → Type 0
 IsSized y = R.◌≤◌ (R.abs y) (rat (nat 745)) × R.◌≤◌ (rat (bit 54)) (R.abs y)
 
-ln_sized : (x : Float) → Good x → 𝟘 < val x → ¬ (val x ≡ 𝟙) → IsSized (ln (val x))
-ln_sized x good positive other =
+ln_sized : (x : Float) → God x → 𝟘 < val x → ¬ (val x ≡ 𝟙) → IsSized (ln (val x))
+ln_sized x god positive other =
     let y = ln (val x) in
-    let (low, high) = ln_size x good positive in
+    let (low, high) = ln_size x god positive in
     (Real.abs_le _ _ low high,
-      elim (apart_from_one x good other) [
+      elim (apart_from_one x god other) [
         | inl h ↦ S.lin (ln_above _ h & ≤-abs ℝ_algebra y) (reify atom) unfold follows in tt
         | inr h ↦
             S.lin (ln_below _ positive h & neg-≤-abs ℝ_algebra y) (reify atom) unfold follows in tt
@@ -216,20 +216,20 @@ beside_sized f y q sized beside =
       (Real.rat_reflects _ _ (S.lin (most & size) (reify atom) unfold follows in tt),
       Real.rat_reflects _ _ (S.lin (least & sized & size) (reify atom) unfold follows in tt)))
 
-loosely : (f : Format) (x a : Float)
+losely : (f : Format) (x a : Float)
     → 𝟘 < val x
     → Gave f (Outcomes.ln x) a
-    → IsFinite x × Loosely f (ln (val x)) a
-loosely f (nan _ _ _) a positive _ = absurd (positive unfold val computes in tt)
-loosely f (inf _) a positive _ = absurd (positive unfold val computes in tt)
-loosely f (fin s zero e) a positive _ =
+    → IsFinite x × Losely f (ln (val x)) a
+losely f (nan _ _ _) a positive _ = absurd (positive unfold val computes in tt)
+losely f (inf _) a positive _ = absurd (positive unfold val computes in tt)
+losely f (fin s zero e) a positive _ =
     absurd (positive (lin (val-zero s e) (reify atom) unfold follows in tt))
-loosely f (fin true (suc m) e) a positive _ =
+losely f (fin true (suc m) e) a positive _ =
     absurd (positive unfold val in not_above _ (//_nonneg _ _))
   where
     not_above : (z : ℚ) → 𝟘 ≤ z → neg z ≤ 𝟘
     not_above z h = lin h (reify atom) unfold follows in tt
-loosely f (fin false (suc m) e) a _ h = (tt, h)
+losely f (fin false (suc m) e) a _ h = (tt, h)
 
 abbrev IsEstimate : Format → (v q : ℚ) → Type 0
 IsEstimate f v q = Close (margin f) (ln v) q × (((v ≡ 𝟙) × (q ≡ 𝟘)) ⊎ Sized q)
@@ -239,9 +239,9 @@ estimate : (f : Format) (x a : Float)
     → 𝟘 < val x
     → Gave f (Outcomes.ln x) a
     → ¬ ¬ ((q : ℚ) × (round_rat f q ≡ a) × IsEstimate f (val x) q)
-unfolding Loosely
+unfolding Losely
 estimate f x a held positive gave never =
-    let (finite, found) = loosely f x a positive gave in
+    let (finite, found) = losely f x a positive gave in
     let y = ln (val x) in
     found λ it.
       let (q, rough, beside, is) = it in

@@ -12,24 +12,24 @@ from RattleLemmas.Processor use Core, load, store
 from RattleX86Execution.Accesses use CanAccess
 from RattleX86Execution.Environment use
     CanFault, CanFaultAfterStores, Environment, HasBytes, Permits, Post, Wp
-from RattleX86Execution.Proofs.Accesses use
+from RattleX86Execution.Profs.Accesses use
     Wp-load, Wp-loadAt, Wp-locate, Wp-storeAt, Wp_load_halves, Wp_load_repeatedly, Wp_store_halves
-from RattleX86Execution.Proofs.Places use Permits_ends_low, Permits_part, load_bytes_fits
-from RattleX86Execution.Proofs.Representation use Represents-set_mem, Represents_of_eq
-from RattleX86Execution.Proofs.Rules use
+from RattleX86Execution.Profs.Places use Permits_ends_low, Permits_part, load_bytes_fits
+from RattleX86Execution.Profs.Representation use Represents-set_mem, Represents_of_eq
+from RattleX86Execution.Profs.Rules use
     CanFault_of_stores, Wp-bind, Wp-cpu, Wp-if, Wp-pure, Wp-regs, Wp-shows, Wp-void, Wp-when_either,
     Wp-when_false
 from RattleX86Execution.Representation use Represents, View
 from RattleX86Execution.Trees use IsOrdered
 from RattleX86Instructions.Operands use StartsAt, offset_of
-from RattleX86Instructions.Proofs.Addresses use
+from RattleX86Instructions.Profs.Addresses use
     Represents-CanReach, Represents-load, Represents-store, Wp-effectiveAddress,
     Yields-effectiveAddress
-from RattleX86Instructions.Proofs.Vectors.Shapes use has_first_lane, two-pow_of_bytes
+from RattleX86Instructions.Profs.Vectors.Shapes use has_first_lane, two-pow_of_bytes
 from RattleX86Instructions.Vectors use IsAccessSize, MaySplit
-from RattleX86Words.Proofs.Lanes use setLanes_all
-from RattleX86Words.Proofs.Sizes use Size-bytes_bounds, lanes_fill
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Lanes use setLanes_all
+from RattleX86Words.Profs.Sizes use Size-bytes_bounds, lanes_fill
+from RattleX86Words.Profs.Words use
     add_assoc, toNat-add-ofNat, toNat-append, toNat-ofNat_of_lt, toNat-zext_wider, zext_self
 from X86.Arith.Shuffle use replicate
 from X86.Base.Address use Contents
@@ -51,8 +51,8 @@ from X86.State.Translation use AccessKind
 from X86.Std.List use range
 from X86.Syntax.Operand use Address, Alignment, Encoding, Length, Masking
 from X86.Syntax.VecShape use Length-bits, Shape-lanes, Shape-whole
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from native.Bol use leb
+from std.Bol use Bol, false, true
 from std.Option use some
 from std.Path use refl, ◌∙◌, ◌≡◌
 
@@ -80,7 +80,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} where
         rw (has_first_lane length size)
           (Wp-bind (Wp-pure _ (Wp-bind (Wp-when_false _ refl (Wp-pure _ rest)))))))
 
-  Wp-inHalves : {bits : ℕ} {kind : AccessKind} {Then : Post Bool}
+  Wp-inHalves : {bits : ℕ} {kind : AccessKind} {Then : Post Bol}
       → Then false regs memory
       → (256 ≤ bits → Then true regs memory)
       → Wp env (inHalves bits kind) regs memory Then
@@ -91,7 +91,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} where
         λ _. Wp-pure false whole
 
   -- A check that passes and changes nothing doesn't matter, whether or not it runs.
-  Wp_after_check : {test : Bool} {check : Sem Unit} {Then : Post Unit}
+  Wp_after_check : {test : Bol} {check : Sem Unit} {Then : Post Unit}
       → (test ≡ true → (Next : Post Unit) → Next tt regs memory → Wp env check regs memory Next)
       → Then tt regs memory
       → Wp env (Sem.when test check) regs memory Then
@@ -187,7 +187,7 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
                         (omega (load_bytes-add core.mem half half first)))))))
 
   pub Wp-storeUnmasked :
-      {bits value : ℕ} {after : Core view.isa} {is_written : ℕ → Bool} {Then : Post Unit}
+      {bits value : ℕ} {after : Core view.isa} {is_written : ℕ → Bol} {Then : Post Unit}
       (atomicity : Atomicity) (kind : StoreKind)
       → IsOrdered kind
       → (count : ℕ) → Represents view env core pc regs memory

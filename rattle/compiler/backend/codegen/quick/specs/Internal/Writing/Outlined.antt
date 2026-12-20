@@ -9,24 +9,24 @@ from Rattle.flat.types use
     encode-Jump as Jump, encode-Point as Point, encode-Reference as Reference,
     encode-outline-Outline as Outline
 from RattleLemmas.Lists use slice
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
-abbrev pub is_moved : List Bool → (stretch : ℕ) → Bool
+abbrev pub is_moved : List Bol → (stretch : ℕ) → Bol
 is_moved moves stretch = get_or moves stretch false
 
 -- It is among those that move, or among those that stay.
-abbrev pub is_on : List Bool → (side : Bool) (stretch : ℕ) → Bool
+abbrev pub is_on : List Bol → (side : Bol) (stretch : ℕ) → Bol
 is_on moves side stretch = cond side (is_moved moves stretch) (not (is_moved moves stretch))
 
-abbrev pub turns : List Bool → Jump → (index : ℕ) → Bool
+abbrev pub turns : List Bol → Jump → (index : ℕ) → Bol
 turns moves jump index = ltb jump.condition 16 && is_moved moves (suc index)
 
 mod _ (jumps : List Jump) (labels : List Point) where
-  abbrev pub MayMove : List Bool → (stretch : ℕ) → Type 0
+  abbrev pub MayMove : List Bol → (stretch : ℕ) → Type 0
   MayMove moves stretch =
       let over = jump_in jumps (stretch - 1) in
       let last = jump_in jumps stretch in
@@ -35,18 +35,18 @@ mod _ (jumps : List Jump) (labels : List Point) where
       × (point_in labels over.label ≡ record { bytes = last.bytes; jumps = suc stretch })
       × ((is_moved moves (stretch - 1) ≡ false) × (is_moved moves (suc stretch) ≡ false))
 
-  abbrev pub AllMayMove : List Bool → Type 0
+  abbrev pub AllMayMove : List Bol → Type 0
   AllMayMove moves = (stretch : ℕ) → is_moved moves stretch ≡ true → MayMove moves stretch
 
   -- None of the first jumps goes back to a stretch that moves.
-  abbrev pub NoneGoesBack : List Bool → (count : ℕ) → Type 0
+  abbrev pub NoneGoesBack : List Bol → (count : ℕ) → Type 0
   NoneGoesBack moves count =
       (index : ℕ)
       → index < count
       → let to = (point_in labels (jump_in jumps index).label).jumps in
         to ≤ index → is_moved moves to ≡ false
 
-  pub record AreChosen (moves : List Bool) : Type 0 where
+  pub record AreChosen (moves : List Bol) : Type 0 where
     pub size : length moves ≡ suc (length jumps)
     pub may_move : AllMayMove moves
     pub stay : NoneGoesBack moves (length jumps)
@@ -54,26 +54,26 @@ mod _ (jumps : List Jump) (labels : List Point) where
 abbrev pub moved_from : (start : Point) (old : ℕ) → Point → Point
 moved_from start old it = record { bytes = start.bytes + (it.bytes - old); jumps = start.jumps }
 
-mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
+mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bol) where
   -- What one side has of the code before the point of so many jumps and bytes.
-  unfoldable pub bytes_on : (side : Bool) (count end : ℕ) → List ℕ
+  unfoldable pub bytes_on : (side : Bol) (count end : ℕ) → List ℕ
   bytes_on side zero end = cond (is_on moves side 0) (slice bytes 0 end) []
   bytes_on side (suc index) end =
       bytes_on side index (jump_in jumps index).bytes
       ++ cond (is_on moves side (suc index)) (slice bytes (jump_in jumps index).bytes end) []
 
-  unfoldable pub count_on : (side : Bool) (count : ℕ) → ℕ
+  unfoldable pub count_on : (side : Bol) (count : ℕ) → ℕ
   count_on _ zero = 0
   count_on side (suc index) = count_on side index + cond (is_on moves side index) 1 0
 
-  abbrev pub bytes_before : (side : Bool) → List ℕ
+  abbrev pub bytes_before : (side : Bol) → List ℕ
   bytes_before side = cond side (bytes_on false (length jumps) (length bytes)) []
 
-  abbrev pub count_before : (side : Bool) → ℕ
+  abbrev pub count_before : (side : Bol) → ℕ
   count_before side = cond side (count_on false (length jumps)) 0
 
   -- Where this side would go on, at the start of a stretch.
-  abbrev pub start_on : (side : Bool) (stretch : ℕ) → Point
+  abbrev pub start_on : (side : Bol) (stretch : ℕ) → Point
   start_on side stretch = record {
     bytes = length (bytes_before side ++ bytes_on side stretch (resumes jumps stretch));
     jumps = count_before side + count_on side stretch;
@@ -95,21 +95,21 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
         before = 0;
       }
 
-  unfoldable pub jumps_on : (side : Bool) (count : ℕ) → List Jump
+  unfoldable pub jumps_on : (side : Bol) (count : ℕ) → List Jump
   jumps_on _ zero = []
   jumps_on side (suc index) =
       jumps_on side index ++ cond (is_on moves side index) [ new_jump index ] []
 
-  unfoldable pub references_on : (side : Bool) → List Reference → List Reference
+  unfoldable pub references_on : (side : Bol) → List Reference → List Reference
   references_on _ [] = []
   references_on side (it ∷ rest) =
       cond (is_on moves side it.start.jumps) [ record it { start = moved it.start } ] []
       ++ references_on side rest
 
-  abbrev pub jumps_before : (side : Bool) → List Jump
+  abbrev pub jumps_before : (side : Bol) → List Jump
   jumps_before side = cond side (jumps_on false (length jumps)) []
 
-  abbrev pub references_before : (side : Bool) → List Reference → List Reference
+  abbrev pub references_before : (side : Bol) → List Reference → List Reference
   references_before side references = cond side (references_on false references) []
 
   abbrev pub target_of : List Point → (index : ℕ) → Point
@@ -118,7 +118,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
       cond (turns moves old index) (start_of (suc index)) (moved (point_in labels old.label))
 
   -- The table has the starts of the first stretches of this side, and of all of the side before.
-  abbrev pub HasStarts : List Point → (side : Bool) (count : ℕ) → Type 0
+  abbrev pub HasStarts : List Point → (side : Bol) (count : ℕ) → Type 0
   HasStarts starts side count =
       (length starts ≡ suc (length jumps))
       × ((stretch : ℕ)

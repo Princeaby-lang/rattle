@@ -6,7 +6,7 @@ from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.Input use Input
 from Rattle.syntax.specs.Internal.ItemTasks use
-    AreReady, AreSound, Lists, Opens, Plans, first_mark, kept, load, resume, room, round, rule_of
+    AreReady, AreSound, Lists, Opens, Plans, first_mark, kept, load, resume, rom, round, rule_of
 from Rattle.syntax.specs.Internal.Nesting use unlimited
 from Rattle.syntax.specs.Internal.Productions use item_list_end, item_or_broken, items, items_up_to
 from Rattle.syntax.specs.Internal.State use
@@ -31,10 +31,10 @@ ready_at : (tasks : List ItemTask) (text : Input) (parser : Parser)
     → parser.tokens.input ≡ text
     → AreSound text tasks
     → first_mark tasks ≤ stack_len parser
-    → rest_len parser ≤ room text tasks
+    → rest_len parser ≤ rom text tasks
     → AreReady tasks parser
 ready_at tasks text parser same sound marks short =
-    (subst (λ it. AreSound it tasks) (sym same) sound, marks, omega (ap (λ it. room it tasks) same))
+    (subst (λ it. AreSound it tasks) (sym same) sound, marks, omega (ap (λ it. rom it tasks) same))
 
 kept_grows : (tasks : List ItemTask) (low high : ℕ) → low ≤ high → kept tasks low ≤ kept tasks high
 kept_grows tasks low high ordered = grind_qf
@@ -47,7 +47,7 @@ finished rule {old = old} {new = new} {tasks = tasks} (text, same, shorter, tall
       text = text;
       tasks = same;
       rest = omega;
-      floor = kept_grows tasks (stack_len old) (stack_len new) taller;
+      flor = kept_grows tasks (stack_len old) (stack_len new) taller;
       ready =
           λ ready short. (ready_at tasks old.tokens.input new text.0 ready.0 omega omega, omega);
       state = ap (resume tasks) state;
@@ -64,12 +64,12 @@ preceded rule {rounds = rounds} {old} {middle} {before = before} {after} plan mo
   text = (plan.text.0 ∙ moves.0.0, λ leaves. plan.text.1 (moves.0.1 leaves));
   tasks = plan.tasks ∙ moves.1;
   rest = omega;
-  floor = omega (kept_grows before (stack_len old) (stack_len middle) moves.3);
+  flor = omega (kept_grows before (stack_len old) (stack_len middle) moves.3);
   ready = λ ready short.
       let still = ready_at before old.tokens.input middle moves.0.0 ready.0 omega omega in
       let end = plan.ready still omega in
       (end.0,
-        subst (λ it. load it after ≤ load it before + rounds * (round (room it before) + 1))
+        subst (λ it. load it after ≤ load it before + rounds * (round (rom it before) + 1))
           moves.0.0 end.1);
   state = plan.state ∙ ap (resume before) state;
 }
@@ -97,10 +97,10 @@ closing rule start form {later} {rounds} {old} {middle} {new} {before} {after = 
       text = plan.text;
       tasks = plan.tasks;
       rest = plan.rest;
-      floor = grind_qf (plan.floor, mark);
+      flor = grind_qf (plan.flor, mark);
       ready = λ ready short.
           let end = plan.ready ((mark.1, omega, ready.0), omega, ready.2) short in
-          (end.0, omega (end.1, one_round_more rounds (round (room old.tokens.input before))));
+          (end.0, omega (end.1, one_round_more rounds (round (rom old.tokens.input before))));
       state = plan.state ∙ ap (resume before) state;
     }
 
@@ -122,11 +122,11 @@ guarded rule start {later} {rounds} {old} {new} {before} {after = after} inner p
       text = plan.text;
       tasks = plan.tasks;
       rest = omega plan.rest;
-      floor = grind_qf (plan.floor, mark);
+      flor = grind_qf (plan.flor, mark);
       ready = λ ready short.
           let end =
             plan.ready (((refl, ready.2, mark.1, mark.2), omega, ready.0), omega, ready.2) short in
-          (end.0, omega (end.1, one_round_more rounds (round (room old.tokens.input before))));
+          (end.0, omega (end.1, one_round_more rounds (round (rom old.tokens.input before))));
       state = plan.state ∙ ap (resume before) state;
     }
 
@@ -139,10 +139,10 @@ unguarded rule {rounds = rounds} {old} {before = before} plan state = record {
   text = plan.text;
   tasks = plan.tasks;
   rest = plan.rest;
-  floor = plan.floor;
+  flor = plan.flor;
   ready = λ ready short.
       let end = plan.ready ready short in
-      (end.0, omega (end.1, one_round_more rounds (round (room old.tokens.input before))));
+      (end.0, omega (end.1, one_round_more rounds (round (rom old.tokens.input before))));
   state = plan.state ∙ ap (resume before) state;
 }
 
@@ -167,7 +167,7 @@ opened rule start {old} {new} {before} pushed mark moves reads state =
       text = moves.0;
       tasks = moves.1;
       rest = omega;
-      floor = grind_qf (mark, moves.3);
+      flor = grind_qf (mark, moves.3);
       ready = λ ready short.
           (ready_at (with_list start before) old.tokens.input new moves.0.0
               (tt, omega, (tt, omega, (mark.1, omega, ready.0))) omega
@@ -205,9 +205,9 @@ one_more_item closer limit {old} {middle} {new} {before} {after = after} inner p
       text = plan.text;
       tasks = plan.tasks;
       rest = plan.rest;
-      floor = grind_qf plan.floor;
+      flor = grind_qf plan.flor;
       ready = λ ready short.
           let end = plan.ready ((tt, omega, ready.0), ready.1, short) omega in
-          (end.0, omega (end.1, round_is_enough limit (room old.tokens.input before) some omega));
+          (end.0, omega (end.1, round_is_enough limit (rom old.tokens.input before) some omega));
       state = plan.state ∙ ap (resume before) state;
     }

@@ -16,11 +16,11 @@ from Rattle.flat_rules.specs.Reading.Data use IsExtended, sign, zeros
 from Rattle.flat_stages.specs.Building use IsMore
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Activation use Activation
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes, from_offset
 from RattleLanguage.Value use Byte, byte, uninit
-from native.Bool use all_below_of_forall, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use all_below_of_forall, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use refl, ◌≡◌
@@ -67,7 +67,7 @@ mod _ (call : Activation) (hiding : Hiding) (now : MirState) where
         (it above : Word) → AreIn count image it → AreIn count image (low_part count it above)
     in_low it above each i inside = rw (in_low_part count i it above inside.0) (each i inside)
 
-    pub in_widened : (is_signed : Bool) (it : Word)
+    pub in_widened : (is_signed : Bol) (it : Word)
         → AreIn count image it
         → AreIn count image (widened_from count is_signed it)
     in_widened is_signed it each i inside =
@@ -75,14 +75,14 @@ mod _ (call : Activation) (hiding : Hiding) (now : MirState) where
           (λ blank. rw blank (rw (blank_at count i it inside.0 blank) at (each i inside)))
           λ known. rw known (in_low it (filling count is_signed it) each i inside)
 
-    pub in_cut : (is_signed : Bool) (it : Word)
+    pub in_cut : (is_signed : Bol) (it : Word)
         → AreIn count image it
         → AreIn count image (cut count is_signed it)
     in_cut is_signed it each =
         by_test (is_whole count) (λ whole. rw whole (in_widened is_signed it each))
           λ other. rw other (in_low it _ each)
 
-    pub widened_is_extended : (is_signed : Bool) (it : Word)
+    pub widened_is_extended : (is_signed : Bol) (it : Word)
         → (0 < count) × (count ≤ 8)
         → ((i : ℕ) → i < count → ¬ (image i ≡ uninit))
         → AreIn count image it
@@ -95,7 +95,7 @@ mod _ (call : Activation) (hiding : Hiding) (now : MirState) where
                 (rw (blank_at count 0 it fits.0 blank) at (each 0 (fits.0, omega only))))))
           λ known. by_sign is_signed known
       where
-        by_sign : (which : Bool)
+        by_sign : (which : Bol)
             → is_blank count it ≡ false
             → IsExtended (cond which sign zeros) count (widened_from count which it)
         by_sign false known = rw known (

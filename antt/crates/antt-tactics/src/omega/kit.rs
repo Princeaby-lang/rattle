@@ -71,7 +71,7 @@ pub fn piece(tc: &mut Tc, entry: &Entry, likely: usize) -> Option<Piece> {
     };
     let named = |it: &&(K, &str, &str)| it.1 == row.name;
     let it = (ALL.get(likely).filter(named)).or_else(|| ALL.iter().find(named))?;
-    (tc.looks.built_in(it.2) == Some(d)).then(|| (it.0, tc.m.def_id(d)))
+    (tc.loks.built_in(it.2) == Some(d)).then(|| (it.0, tc.m.def_id(d)))
 }
 
 /// Sorts the members out.
@@ -88,7 +88,7 @@ pub fn apart(tc: &mut Tc, all: impl IntoIterator<Item = Entry>) -> (Vec<Piece>, 
 }
 
 /// None is missing.
-pub fn is_whole(pieces: &[Piece]) -> bool {
+pub fn is_whole(pieces: &[Piece]) -> bol {
     let had = pieces.iter().fold(0u64, |had, it| had | 1 << it.0 as u32);
     had.count_ones() as usize == KIT
 }
@@ -106,7 +106,7 @@ impl Kit {
         let (bottom, le) = (pi(tc, denial)?.1, tc.m.terms.head_of(order));
         let [nat, le, bottom] = [nat, le, bottom].map(|t| Some((data(tc, t)?, t)));
         let (nat, le, bottom) = (nat?, le?, bottom?);
-        let bound = tc.looks.literals("nat")?;
+        let bound = tc.loks.literals("nat")?;
         (tc.sort_id(bound).0 == nat.0).then_some(())?;
         Some(Kit {
             suc: ConId(tc.m.data(nat.0).first_con.0 + 1),
@@ -157,7 +157,7 @@ impl Kit {
     }
 
     /// The data type of the member's first or second argument: its former, and its first constructor.
-    pub fn data_of(&self, tc: &mut Tc, k: K, second: bool) -> (Tm, ConId) {
+    pub fn data_of(&self, tc: &mut Tc, k: K, second: bol) -> (Tm, ConId) {
         let ty = tc.m.type_text(self.def(k));
         let rest = || {
             if second {

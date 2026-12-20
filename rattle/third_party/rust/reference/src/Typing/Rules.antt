@@ -5,7 +5,7 @@
 from RattleReference.Names.Items use Id, item, members
 from RattleReference.Names.Queries use trait_of
 from RattleReference.Prelude use
-    Action, Bool, List, Option, String, [], attempt, expect, false, find, for_each, get, invalid,
+    Action, Bol, List, Option, String, [], attempt, expect, false, find, for_each, get, invalid,
     map, modify, pure, spells, starting_from, try_map, when, ℕ, if◌then◌else◌, ◌+◌, ◌>>=◌, ◌>>◌,
     ◌||◌, ◌∷◌
 from RattleReference.Traits use
@@ -22,7 +22,7 @@ pub record State : Type 0 where
   pub fallbacks : List (Ty × Ty)  -- what an unknown becomes if nothing decides it
   pub count : ℕ  -- of variables, labels, closures and promoted values
   pub broken : List Label  -- those that a `break` has named
-  pub diverges : Bool
+  pub diverges : Bol
   pub promoted : List (ℕ × Expr)
 
 abbrev pub Rule : Type 0 → Type 0
@@ -40,7 +40,7 @@ Checker = Expectation → Rule Expr
 abbrev pub expecting : Ty → Expectation
 expecting τ = if is_unsized τ then unsizes_to τ else has_type τ
 
-abbrev pub function_type : (is_unsafe : Bool) (parameters : List Ty) (result : Ty) → Ty
+abbrev pub function_type : (is_unsafe : Bol) (parameters : List Ty) (result : Ty) → Ty
 function_type is_unsafe parameters = function_ty is_unsafe (tuple_of parameters)
 
 abbrev pub sequence : {A : Type 0} → List (Rule A) → Rule (List A)
@@ -111,11 +111,11 @@ associated name bound = do
 abbrev pub new_number : Rule ℕ
 new_number = do modify λ it. record it { count = it.count + 1 }; pure (← get).count
 
-abbrev pub diverges_if : Bool → Rule Unit
+abbrev pub diverges_if : Bol → Rule Unit
 diverges_if always = modify λ it. record it { diverges = it.diverges || always }
 
 -- For code that may not run. It also tells whether that code always diverges.
-abbrev pub maybe_run : {A : Type 0} → Rule A → Rule (A × Bool)
+abbrev pub maybe_run : {A : Type 0} → Rule A → Rule (A × Bol)
 maybe_run rule = do
   before ← get
   modify λ it. record it { diverges = false }

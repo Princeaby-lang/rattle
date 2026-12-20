@@ -32,12 +32,12 @@ from Rattle.x64_double_theory.specs.Doubled.Seats use Plan, Seated, is_known, ol
 from Rattle.x64_double_theory.specs.Doubled.Views use View, seated, start
 from Rattle.x64_double_theory.specs.Table use KnownValue, Same, entry, zero
 from Rattle.x64_halves.types use Fact, Halves, Seat
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     eq_of_Passes-eqb, eq_of_Passes-eqb as eqb→eq, false_unless_Passes, lt_of_Passes-ltb,
     true_of_Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -106,7 +106,7 @@ fresh_view t u b k w e =
     let after = fun_ext λ (x : ℕ). go_new x (ltb x t.nnew) refl in
     λ i. record { table = e i; before = before i; after = after i }
   where
-    go_old : (x : ℕ) (c : Bool)
+    go_old : (x : ℕ) (c : Bol)
         → ltb x t.nold ≡ c
         → (view_of (fresh_walk t u b)).before x ≡ (start (plan_of t) b).before x
     go_old x true q = rw (q,
@@ -114,7 +114,7 @@ fresh_view t u b k w e =
           (k.old_stamps x (omega (w, lt_of_Passes-ltb x t.nold (rw q tt)))))
     go_old x false q = rw q
 
-    go_new : (x : ℕ) (c : Bool)
+    go_new : (x : ℕ) (c : Bol)
         → ltb x t.nnew ≡ c
         → (view_of (fresh_walk t u b)).after x ≡ (start (plan_of t) b).after x
     go_new x true q = rw (q,
@@ -140,7 +140,7 @@ mod _ (t : Tables) (w : WalkOk t) (nb : t.bad ≡ false) (A : AllSit (plan_of t)
   stamped_or y =
       go (eqb (get_or t.before_at y 0) t.stamp) (eqb (get_or t.after_at y 0) t.stamp) refl refl
     where
-      go : (a b : Bool)
+      go : (a b : Bol)
           → eqb (get_or t.before_at y 0) t.stamp ≡ a
           → eqb (get_or t.after_at y 0) t.stamp ≡ b
           → Stamped t y ⊎ Fresh y
@@ -152,7 +152,7 @@ mod _ (t : Tables) (w : WalkOk t) (nb : t.bad ≡ false) (A : AllSit (plan_of t)
   known_old x q =
       rw q
         (elim (ltb (P.numbers x) 512 && is_known P t.block (P.numbers x))
-          as (λ (c : Bool). KnownValue (cond c zero (entry x))) [
+          as (λ (c : Bol). KnownValue (cond c zero (entry x))) [
             | true ↦ (tt, tt)
             | false ↦ (tt, tt)
           ])
@@ -344,7 +344,7 @@ doubled_of t s f g f' o zg zf h c =
       blocks = λ b code e. go b code f.full refl e;
     }
   where
-    go : (b : ℕ) (code : Code) (full : Bool)
+    go : (b : ℕ) (code : Code) (full : Bol)
         → f.full ≡ full
         → get_elem? (cond f.full [] (map (viewed f) (take f.nblocks f.blocks))) b ≡ some code
         → (c' : Code) × (get_elem? (cond f'.full [] (map (viewed f') (take f'.nblocks f'.blocks))) b

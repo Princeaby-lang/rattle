@@ -13,7 +13,7 @@ namespace X86
 
 /-- The bits of RFLAGS that ordinary instructions compute and test. -/
 structure Flags where
-  (cf pf af zf sf of df : Bool)
+  (cf pf af zf sf of df : Bol)
 
 def Flags.toBits (f : Flags) : Bits 64 :=
   Bits.ofFlags 64 [(0, f.cf), (2, f.pf), (4, f.af), (6, f.zf), (7, f.sf), (10, f.df), (11, f.of)]
@@ -25,7 +25,7 @@ def Flags.ofBits (x : Bits 64) : Flags :=
 inductive Flag
   | cf | pf | af | zf | sf | of
 
-def Flags.get (f : Flags) : Flag → Bool
+def Flags.get (f : Flags) : Flag → Bol
   | .cf => f.cf
   | .pf => f.pf
   | .af => f.af
@@ -33,7 +33,7 @@ def Flags.get (f : Flags) : Flag → Bool
   | .sf => f.sf
   | .of => f.of
 
-def Flags.set (f : Flags) (b : Bool) : Flag → Flags
+def Flags.set (f : Flags) (b : Bol) : Flag → Flags
   | .cf => { f with cf := b }
   | .pf => { f with pf := b }
   | .af => { f with af := b }
@@ -42,12 +42,12 @@ def Flags.set (f : Flags) (b : Bool) : Flag → Flags
   | .of => { f with of := b }
 
 /-- Set `flag` to `b` and clear the other arithmetic flags. -/
-def Flags.only (flag : Flag) (b : Bool) (f : Flags) : Flags :=
+def Flags.only (flag : Flag) (b : Bol) (f : Flags) : Flags :=
   { Flags.ofBits 0#64 with df := f.df }.set b flag
 
 /-- The bits of RFLAGS that control traps, interrupts and checks. `ie` is IF. -/
 structure SystemFlags where
-  (tf ie nt rf vm ac vif vip id : Bool)
+  (tf ie nt rf vm ac vif vip id : Bol)
   iopl : Bits 2
 
 def SystemFlags.toBits (f : SystemFlags) : Bits 64 :=
@@ -61,7 +61,7 @@ def SystemFlags.ofBits (x : Bits 64) : SystemFlags :=
 
 /-- Protection, paging and caching switches. SDM 3A 2.5, APM 2 3.1.1. -/
 structure Cr0 where
-  (pe mp em ts ne wp am nw cd pg : Bool)
+  (pe mp em ts ne wp am nw cd pg : Bol)
   /-- Unused bits that a write left set. -/
   spare : Bits 64
 
@@ -77,13 +77,13 @@ def Cr0.ofBits (x : Bits 64) : Cr0 :=
     wp := x.bit 16, am := x.bit 18, nw := x.bit 29, cd := x.bit 30, pg := x.bit 31
     spare := 0#64 }
 
-/-- The root of the page tables. `low` is the context identifier when CR4.PCIDE is set,
+/-- The rot of the page tables. `low` is the context identifier when CR4.PCIDE is set,
 and holds cache controls otherwise. SDM 3A 5.5.2, APM 2 5.3.2. -/
 structure Cr3 where
   low : Bits 12
   frame : Bits 40
   /-- Addresses in the lower half carry a tag from bit 57 or 48. -/
-  (lamU57 lamU48 : Bool)
+  (lamU57 lamU48 : Bol)
 
 def Cr3.toBits (c : Cr3) : Bits 64 :=
   Bits.zext 64 (c.frame ++ c.low) ||| Bits.ofFlags 64 [(61, c.lamU57), (62, c.lamU48)]
@@ -96,7 +96,7 @@ def Cr3.cacheBits (c : Cr3) : Bits 2 := c.low.slice 3 2
 /-- Switches for later extensions. SDM 3A 2.5, APM 2 3.1.3. -/
 structure Cr4 where
   (vme pvi tsd de pse pae mce pge pce osfxsr osxmmexcpt umip la57 vmxe smxe fsgsbase pcide
-   osxsave kl smep smap pke cet pks uintr lass lamSup fred : Bool)
+   osxsave kl smep smap pke cet pks uintr lass lamSup fred : Bol)
 
 def Cr4.toBits (c : Cr4) : Bits 64 :=
   Bits.ofFlags 64
@@ -119,7 +119,7 @@ def Cr4.linearBits (c : Cr4) : Nat := if c.la57 then 57 else 48
 
 /-- Switches for 64-bit mode and AMD's extensions. SDM 3A 2.2.1, APM 2 3.1.7. -/
 structure Efer where
-  (sce lme lma nxe svme ffxsr tce intwb uaie aibrse enhancedTlbi : Bool)
+  (sce lme lma nxe svme ffxsr tce intwb uaie aibrse enhancedTlbi : Bol)
 
 def Efer.toBits (c : Efer) : Bits 64 :=
   Bits.ofFlags 64
@@ -140,7 +140,7 @@ def Efer.ofBits (x : Bits 64) : Option Efer :=
 
 /-- Which groups of registers are enabled. SDM 3A 2.6. -/
 structure Xcr0 where
-  (x87 sse avx bndregs bndcsr opmask zmmHi256 hi16Zmm pkru tilecfg tiledata apx : Bool)
+  (x87 sse avx bndregs bndcsr opmask zmmHi256 hi16Zmm pkru tilecfg tiledata apx : Bol)
 
 def Xcr0.toBits (c : Xcr0) : Bits 64 :=
   Bits.ofFlags 64
@@ -155,7 +155,7 @@ def Xcr0.ofBits (x : Bits 64) : Option Xcr0 :=
       tilecfg := x.bit 17, tiledata := x.bit 18, apx := x.bit 19 }
   if c.toBits == x then some c else none
 
-def Xcr0.consistent (x : Xcr0) : Bool :=
+def Xcr0.consistent (x : Xcr0) : Bol :=
   x.x87 && (x.sse || !x.avx) && x.bndregs == x.bndcsr && (x.avx || !x.opmask) &&
     x.opmask == x.zmmHi256 && x.opmask == x.hi16Zmm && x.tilecfg == x.tiledata
 

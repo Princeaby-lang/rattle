@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A flooded undercroft in the evening sun. Lengths are in meters, and colors are from 0 to 1.
+//! A floded undercroft in the evening sun. Lengths are in meters, and colors are from 0 to 1.
 
 mod building;
 mod grains;
@@ -11,9 +11,9 @@ mod texture;
 
 use crate::hall::building::{LENGTH, WIDTH};
 use crate::hall::grains::{View, block, color};
-use crate::tools::random::Random;
-use crate::tools::ties::untie;
-use crate::tools::vector::{point, v};
+use crate::tols::random::Random;
+use crate::tols::ties::untie;
+use crate::tols::vector::{point, v};
 use optics::{Scene, Sun, Thing};
 
 pub fn scene(width: u16, height: u16) -> Scene {
@@ -65,7 +65,7 @@ fn slice(view: View, number: i32) -> Vec<Thing> {
     things
 }
 
-/// The roof and the blind walls keep light from leaking between the grains.
+/// The rof and the blind walls keep light from leaking between the grains.
 fn cover() -> Vec<Thing> {
     let rubble = |low, high, gray| block(low, high, v(gray, gray, gray), 0.0);
     let (side, inside, outside) = (WIDTH + 1.0, LENGTH + 0.1, LENGTH + 0.5);

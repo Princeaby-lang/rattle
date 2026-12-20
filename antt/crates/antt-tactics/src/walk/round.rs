@@ -13,10 +13,10 @@ use antt_values::{Cx, DefId, Subst, Tag, Tm, Val, View};
 struct Offers<'r> {
     rules: &'r mut dyn Rules,
     not_inside: Option<u64>,
-    apart: bool,
+    apart: bol,
     breaks_off_at: u64,
     /// the round has given up
-    cut: bool,
+    cut: bol,
     /// how many places were left alone because they are frozen
     frozen: u64,
     /// what the faces around assume of the call's context
@@ -36,13 +36,13 @@ struct Gauge {
 /// How the visit moved them, which a reuse has to repeat.
 #[derive(Clone)]
 struct Moved {
-    asked: bool,
+    asked: bol,
     fits: u32,
     /// `LACKED` and `INSIDE`
     lack: u8,
 }
 
-/// Bits beside the walk's marks: look-ups were barred somewhere in the value; and the value itself lay inside `⦃ ⦄`.
+/// Bits beside the walk's marks: lok-ups were barred somewhere in the value; and the value itself lay inside `⦃ ⦄`.
 const LACKED: u8 = 4;
 const INSIDE: u8 = 8;
 
@@ -56,13 +56,13 @@ impl Offers<'_> {
         }
     }
 
-    /// Look-ups are barred at the place in hand.
-    fn bars(w: &Walk<Self>, tc: &mut Tc) -> bool {
+    /// Lok-ups are barred at the place in hand.
+    fn bars(w: &Walk<Self>, tc: &mut Tc) -> bol {
         w.inside && w.s.not_inside.is_some_and(|it| tc.steps() >= it) && !tc.gives_a_value()
     }
 
-    /// Whether an earlier result holds here. One for which look-ups were barred holds only where they are barred too, and counts again.
-    fn lacks_again(w: &Walk<Self>, tc: &mut Tc, lack: u8) -> bool {
+    /// Whether an earlier result holds here. One for which lok-ups were barred holds only where they are barred to, and counts again.
+    fn lacks_again(w: &Walk<Self>, tc: &mut Tc, lack: u8) -> bol {
         let barred = w.s.not_inside.is_some() && (lack & INSIDE == 0 || Offers::bars(w, tc));
         tc.matcher.lacked += u32::from(barred && lack & LACKED != 0);
         barred || lack & LACKED == 0
@@ -88,8 +88,8 @@ impl Offers<'_> {
     }
 }
 
-/// Nothing is remembered of it: to offer it costs no more than to look it up.
-fn is_a_word(v: Val) -> bool {
+/// Nothing is remembered of it: to offer it costs no more than to lok it up.
+fn is_a_word(v: Val) -> bol {
     matches!(v.tag(), Tag::Imm | Tag::Nat | Tag::Dim | Tag::Con0)
 }
 
@@ -104,15 +104,15 @@ fn assumed(tc: &mut Tc, cx: Cx) -> Val {
 
 impl Seeker for Offers<'_> {
     const ORDER: Order = Order::Round;
-    const ANNOTATES: bool = false;
+    const ANNOTATES: bol = false;
     type Gauge = Gauge;
     type Kept = Moved;
 
-    fn passes_by(w: &mut Walk<Self>, _: &mut Tc, _: Cx, _: Val) -> bool {
+    fn passes_by(w: &mut Walk<Self>, _: &mut Tc, _: Cx, _: Val) -> bol {
         w.stop
     }
 
-    fn passes_by_at(w: &mut Walk<Self>, tc: &mut Tc, _: &Place) -> bool {
+    fn passes_by_at(w: &mut Walk<Self>, tc: &mut Tc, _: &Place) -> bol {
         if tc.steps() > w.s.breaks_off_at {
             (w.s.cut, w.stop) = (true, true);
         }
@@ -156,7 +156,7 @@ impl Seeker for Offers<'_> {
         Ok(new)
     }
 
-    fn tries(w: &mut Walk<Self>, _: &mut Tc, is: Is) -> bool {
+    fn tries(w: &mut Walk<Self>, _: &mut Tc, is: Is) -> bol {
         matches!(is, Is::Projected | Is::Eliminated)
             || w.s.rules.tries_parts(is == Is::AtDimensions)
     }
@@ -187,11 +187,11 @@ impl Seeker for Offers<'_> {
         })
     }
 
-    fn holds_there_alone(it: &Moved) -> bool {
+    fn holds_there_alone(it: &Moved) -> bol {
         it.asked
     }
 
-    fn again(w: &mut Walk<Self>, tc: &mut Tc, p: &Place, seen: &Seen<Moved>) -> bool {
+    fn again(w: &mut Walk<Self>, tc: &mut Tc, p: &Place, seen: &Seen<Moved>) -> bol {
         let it = &seen.own;
         if !Offers::lacks_again(w, tc, it.lack) {
             return false;
@@ -203,7 +203,7 @@ impl Seeker for Offers<'_> {
         true
     }
 
-    fn is_quiet(w: &mut Walk<Self>, tc: &mut Tc, p: &Place, v: Val) -> bool {
+    fn is_quiet(w: &mut Walk<Self>, tc: &mut Tc, p: &Place, v: Val) -> bol {
         let note = Offers::quiet(w, tc, p, v).and_then(|it| w.s.rules.quiet(it, None));
         let note = note.filter(|&it| Offers::lacks_again(w, tc, it));
         w.marks |= note.unwrap_or(0) & (PASSED_CASES | MAY_HIDE);
@@ -242,7 +242,7 @@ impl Seeker for Offers<'_> {
     }
 
     fn writes_cases(w: &mut Walk<Self>, tc: &mut Tc, cx: Cx, t: Tm) -> Res {
-        if w.is_too_large(tc, (t, cx.depth), w.start.depth - 1) {
+        if w.is_to_large(tc, (t, cx.depth), w.start.depth - 1) {
             (w.s.cut, w.stop) = (true, true);
         }
         Ok(())
@@ -252,7 +252,7 @@ impl Seeker for Offers<'_> {
         w.s.out.waited_on.insert(t);
     }
 
-    fn goes_inside(w: &mut Walk<Self>, tc: &mut Tc, head: Val, k: usize) -> bool {
+    fn goes_inside(w: &mut Walk<Self>, tc: &mut Tc, head: Val, k: usize) -> bol {
         w.s.not_inside.is_some() && tc.in_brackets(head, k)
     }
 }
@@ -262,7 +262,7 @@ impl Seeker for Offers<'_> {
 pub fn round(
     tc: &mut Tc,
     (cx, goal): (Cx, Val),
-    (how, plain): (How, bool),
+    (how, plain): (How, bol),
     rules: &mut dyn Rules,
 ) -> Res<Round> {
     let offers = Offers {
@@ -296,12 +296,12 @@ pub fn round(
 
 /// The seeker of [`settled`]: it replaces calls by what they show, and nothing else.
 struct Settles {
-    computed: bool,
+    computed: bol,
 }
 
 impl Settles {
     /// The form that is shown, and whether it is to be written though no part of it changes.
-    fn form(w: &Walk<Self>, tc: &mut Tc, v: Val) -> (Shown, bool) {
+    fn form(w: &Walk<Self>, tc: &mut Tc, v: Val) -> (Shown, bol) {
         let (mut shown, mut opened) = (tc.shown(v, w.reading), Vec::new());
         if w.s.computed {
             let fired = shown.fired;
@@ -328,11 +328,11 @@ impl Settles {
 
 impl Seeker for Settles {
     const ORDER: Order = Order::Round;
-    const TRIES_UNTYPED: bool = true;
+    const TRIES_UNTYPED: bol = true;
     type Gauge = ();
     type Kept = ();
 
-    fn passes_by(_: &mut Walk<Self>, _: &mut Tc, _: Cx, _: Val) -> bool {
+    fn passes_by(_: &mut Walk<Self>, _: &mut Tc, _: Cx, _: Val) -> bol {
         false
     }
 
@@ -341,7 +341,7 @@ impl Seeker for Settles {
         Ok((gives_way && is == Is::Whole).then(|| w.keep(tc, p.cx, shown.v, p.ty)))
     }
 
-    fn tries(_: &mut Walk<Self>, _: &mut Tc, _: Is) -> bool {
+    fn tries(_: &mut Walk<Self>, _: &mut Tc, _: Is) -> bol {
         false
     }
 
@@ -351,7 +351,7 @@ impl Seeker for Settles {
         Some(())
     }
 
-    fn again(_: &mut Walk<Self>, _: &mut Tc, _: &Place, _: &Seen<()>) -> bool {
+    fn again(_: &mut Walk<Self>, _: &mut Tc, _: &Place, _: &Seen<()>) -> bol {
         true
     }
 
@@ -363,7 +363,7 @@ impl Seeker for Settles {
 /// Another spelling of `ty`, on which `simp` may begin again. Under `computed` every call that has taken a step is replaced by the form in
 /// which a first round meets it. Otherwise the calls are unfolded that are handed a variable whole and are blocked by one of its fields.
 /// `None`: the spelling would be the same, or the walk was refused.
-pub fn settled(tc: &mut Tc, cx: Cx, ty: Val, computed: bool) -> Option<Val> {
+pub fn settled(tc: &mut Tc, cx: Cx, ty: Val, computed: bol) -> Option<Val> {
     let reading = Reading {
         opened: &[],
         held: false,

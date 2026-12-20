@@ -10,7 +10,7 @@ from Rattle.o3_bytes.specs.Lines use Line
 from Rattle.o3_emission.specs.Internal.Setup use
     Setup, ShownAt, address_at, body_rsp, entry_core, entry_rsp, frame, layout, limit_register,
     opened_rsp, scene
-from Rattle.o3_emission.specs.Internal.Tracks use Opening, Room
+from Rattle.o3_emission.specs.Internal.Tracks use Opening, Rom
 from Rattle.o3_emission.specs.Lemmas.Checking.Receiving use opening_at_entry
 from Rattle.o3_emission.specs.Lemmas.Geometry use
     begins_at_once, by_lowering, frame_is_small, lowered_by, opens_at_once, past_negative
@@ -39,11 +39,11 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use neg_ℤ, pos
 from RattleLanguage.Bytes use in_range
 from RattleLemmas.Processor use IsWellFormed, set_flags, set_gpr
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
 from RattleLemmas.Widths use w64
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -86,11 +86,11 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
           omega only (opened, sized, deep), λ _. omega only (opened, sized, aligned, deep))
   ]
 
-  has_room :
+  has_rom :
       it.x86.setting.stack.start + 16 + it.size ≤ entry_rsp it + 8
       → (it.rewritten.is_checked ≡ true → limit + it.size ≤ entry_rsp it + 8)
-      → Room it
-  has_room deep checked =
+      → Rom it
+  has_rom deep checked =
       let (near, within, aligned, lowered) = opens_near deep in
       record {
         entered = entered;
@@ -103,12 +103,12 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
         is_lowered = lowered;
       }
 
-  checked_room : limit + it.size ≤ entry_rsp it + 8 → Room it
-  checked_room fits = has_room (omega only (fits, entered.is_called.has_limit)) λ _. fits
+  checked_rom : limit + it.size ≤ entry_rsp it + 8 → Rom it
+  checked_rom fits = has_rom (omega only (fits, entered.is_called.has_limit)) λ _. fits
 
-  unchecked_room : it.rewritten.is_checked ≡ false → Room it
-  unchecked_room skipped =
-      has_room
+  unchecked_rom : it.rewritten.is_checked ≡ false → Rom it
+  unchecked_rom skipped =
+      has_rom
         (omega only (it.rewritten.may_skip skipped, entered.is_called.has_limit,
           entered.is_called.is_above_limit))
         λ checked. absurd (cc only (skipped, checked))
@@ -124,11 +124,11 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
       opening_behaves it 1 (compare rax) (rw (checked, early) refl),
       opening_behaves it 2 abort_if_less (rw (checked, early) refl))
 
-  mod _ (readable writable : ℕ → Bool) where
+  mod _ (readable writable : ℕ → Bol) where
     abbrev Checked : (pointer item : ℕ) → Cpu Registers → Type 0
     Checked pointer item cpu =
         Overflows (frame it) cpu
-        ⊎ (Room it
+        ⊎ (Rom it
             × (core : Core) × Opening it pointer core
             × ShownAt it (address_at it item) core cpu)
 
@@ -136,11 +136,11 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
     LeadsTo pointer item = Leads it readable writable (Checked pointer item)
 
     has_passed : {pointer : ℕ} {core : Core} (item : ℕ)
-        → Room it
+        → Rom it
         → Opening it pointer core
         → LeadsTo pointer item (address_at it item) core
-    has_passed {core} _ room opening = record {
-      out = λ _ _ shown. Runs.arrives (inr (room, core, opening, shown));
+    has_passed {core} _ rom opening = record {
+      out = λ _ _ shown. Runs.arrives (inr (rom, core, opening, shown));
     }
 
     -- The register has the entry's stack pointer less this amount.
@@ -169,14 +169,14 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
         opening_at_entry it entered sane entry (core_fits it.start sane.has_bytes) (λ _ _. refl)
           refl refl
 
-    early_leads : (is_checked : Bool)
+    early_leads : (is_checked : Bol)
         → it.rewritten.is_checked ≡ is_checked
         → it.rewritten.is_late ≡ false
         → LeadsTo (entry_rsp it) 0 (it.address 0) entry
     early_leads false skipped early =
         let here : position it.rewritten 0 ≡ 0 = rw skipped refl in
         subst (λ line. LeadsTo (entry_rsp it) 0 (it.address line) entry) here
-          (has_passed 0 (unchecked_room skipped) entry_opens)
+          (has_passed 0 (unchecked_rom skipped) entry_opens)
     early_leads true checked early =
         let (aims, compares_here, branches) = early_check_behaves checked early in
         let difference = lowered_by (entry_rsp it) it.size in
@@ -193,7 +193,7 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
               let here : position it.rewritten 0 ≡ 3 = rw (checked, early) refl in
               subst (λ line. LeadsTo (entry_rsp it) 0 (it.address line) (set_flags aimed flags))
                 here
-                (has_passed 0 (checked_room (omega only is_above)) (
+                (has_passed 0 (checked_rom (omega only is_above)) (
                   opening_at_entry it entered sane (set_flags aimed flags) fits
                     (update_other entry.gpr rax difference) refl refl)))
 
@@ -234,7 +234,7 @@ mod _ (it : Setup) (entered : IsAtEntry (frame it))
               let is_body : lowered_by (entry_rsp it) top ≡ body_rsp it =
                 omega only (is_above, opened, entry_is_low) in
               rw (← next) (
-                has_passed it.laid.start (checked_room (omega only (is_above, sized))) (
+                has_passed it.laid.start (checked_rom (omega only (is_above, sized))) (
                   after_compare it
                     (after_bump it opening (rw is_body at bumped)
                       λ _ lowered. absurd (cc only (stays, lowered)))
@@ -261,7 +261,7 @@ starts_shown it entered =
     subst (λ address. ShownAt it address (entry_core it) it.start) entered.is_at
       (shows_own_core it it.start)
 
-pub checks : (it : Setup) (readable writable : ℕ → Bool)
+pub checks : (it : Setup) (readable writable : ℕ → Bol)
     → it.rewritten.is_late ≡ false
     → IsAtEntry (frame it)
     → Runs
@@ -269,7 +269,7 @@ pub checks : (it : Setup) (readable writable : ℕ → Bool)
         readable writable
         (λ _ cpu.
           Overflows (frame it) cpu
-          ⊎ (Room it
+          ⊎ (Rom it
               × (core : Core) × Opening it (entry_rsp it) core
               × ShownAt it (address_at it 0) core cpu))
         0 it.start
@@ -277,7 +277,7 @@ checks it readable writable early entered = Runs.assumes λ sane _.
     (early_leads it entered sane readable writable _ refl early).out 0 it.start
       (starts_shown it entered)
 
-pub checks_late : (it : Setup) (readable writable : ℕ → Bool)
+pub checks_late : (it : Setup) (readable writable : ℕ → Bol)
     → it.rewritten.is_late ≡ true
     → is_bare (it.rewritten.known 1).stance ≡ false
     → IsAtEntry (frame it)
@@ -286,7 +286,7 @@ pub checks_late : (it : Setup) (readable writable : ℕ → Bool)
         readable writable
         (λ _ cpu.
           Overflows (frame it) cpu
-          ⊎ (Room it
+          ⊎ (Rom it
               × (core : Core) × Opening it (body_rsp it) core
               × ShownAt it (address_at it it.laid.start) core cpu))
         0 it.start

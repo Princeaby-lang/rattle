@@ -5,24 +5,24 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.ExpTable use root
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.ExpTaylor use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.ExpTable use rot
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.ExpTaylor use
     exp_taylor, exp_taylor_wide, exp_terms
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.About use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.About use
     About, moved, times, within_size
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Kernels use series, taylor
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Parts use rat-taylor
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use Is, ln_high
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Scale use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Kernels use series, taylor
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use power
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Parts use rat-taylor
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use Is, ln_high
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Scale use
     power-pos, powers-mul, powers_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Steps use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Steps use
     Counts, ln_low, nearest, per_step, splits, steps_of
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Table use Row, row_is
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Narrowly use number
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Table use Row, row_is
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Narrowly use number
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use
     fits_easily, of_abs, rounded, to_abs, ◌≤±◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Sine.Values use rat_within
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Sine.Values use rat_within
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use ln_2_near
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp_first, exp_reduced
@@ -30,8 +30,8 @@ from Rattle.core.specs.Numbers.Elementary.Functions use ln_2
 use Rattle.core.specs.Numbers.Elementary.Models.Exp as M
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use Good, Held-val, mul_add_good
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono
+from RattleFloats.Profs.ErrorFree use God, Held-val, mul_add_god
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
 from RattleFloats.Tracking use tests
@@ -67,7 +67,7 @@ pub record Stepped (x : Float) : Type 0 where
   pub has_steps : M.HasSteps x
   pub whole : Is (M.steps_in x).0 (steps_of count)
   pub near : steps_of count - per_step * val x ≤± 1 // 2
-  pub good : Good (M.steps_in x).2
+  pub god : God (M.steps_in x).2
   pub short : val (M.steps_in x).2 ≤± 271 // 100000
   pub leaves :
       Leaves
@@ -94,7 +94,7 @@ leaves x count few =
             (reify atom) unfold follows in tt;
     }
 
-pub stepped : (x : Float) → Good x → val x ≤± nat 700 → Stepped x
+pub stepped : (x : Float) → God x → val x ≤± nat 700 → Stepped x
 unfolding M.steps_in M.nearest_steps
 stepped x X size =
     let product = size & multiple (val x) closed.0.1 in
@@ -105,18 +105,18 @@ stepped x X size =
     let left : val k * val M.step_back + val x ≤± 2708 // 1000000 =
       lin facts (reify atom) unfold follows in tt in
     let (G, is) =
-      mul_add_good k _ x it.whole.0 closed.1.0 X
+      mul_add_god k _ x it.whole.0 closed.1.0 X
         (fits_easily _ (lin left (reify atom) unfold follows in tt)) in
     record {
       count = it.count;
       counts = it.counts;
       has_steps =
           number _
-            (mul_add_good x _ _ X closed.0.0 closed.3.0
+            (mul_add_god x _ _ X closed.0.0 closed.3.0
               (fits_easily _ (lin (product & closed.3.1) (reify atom) unfold follows in tt))).0;
       whole = it.whole;
       near = lin facts (reify atom) unfold follows in tt;
-      good = G;
+      god = G;
       short = lin (is & rounded _ _ left & left) (reify atom) unfold follows in tt;
       leaves =
           moved (leaves (val x) it.count (lin facts (reify atom) unfold follows in tt)) _ _
@@ -134,7 +134,7 @@ rest_of x = Ops.mul_add (M.steps_in x).0 M.step_back_low (M.steps_in x).2
 pub rest_near : (x : Float) (it : Stepped x)
     → val x ≤± nat 700
     → let r = val (rest_of x) in
-      Good (rest_of x)
+      God (rest_of x)
       × (r ≤± 272 // 100000 × val (M.steps_in x).2 - r ≤± 1 // (2 ^ 44))
       × Leaves (rat (val x)) it.count r (1 // (2 ^ 60))
 rest_near x it size =
@@ -143,7 +143,7 @@ rest_near x it size =
     let left : val k * val M.step_back_low + val (M.steps_in x).2 ≤± 2711 // 1000000 =
       lin facts (reify atom) unfold follows in tt in
     let (G, is) =
-      mul_add_good k _ _ it.whole.0 closed.2.0 it.good
+      mul_add_god k _ _ it.whole.0 closed.2.0 it.god
         (fits_easily _ (lin left (reify atom) unfold follows in tt)) in
     (G, lin (facts & is & rounded _ _ left) (reify atom) unfold follows in tt,
       moved it.leaves _ _ (lin (facts & is & rounded _ _ left) (reify atom) unfold follows in tt))
@@ -173,16 +173,16 @@ taylor_near r small =
             (reify atom) unfold follows in tt;
     }
 
-factors : (size u root series A V e : ℝ)
+factors : (size u rot series A V e : ℝ)
     → rat 𝟙 ≤ℝ size × rat 𝟘 ≤ℝ e
     → u ≤±ℝ rat (1001 // 1000) *ℝ size
-    → u -ℝ root ≤±ℝ rat (1 // (2 ^ 100))
+    → u -ℝ rot ≤±ℝ rat (1 // (2 ^ 100))
     → A -ℝ series ≤±ℝ rat (1 // (2 ^ 70))
     → A ≤±ℝ rat (1003 // 1000)
     → V -ℝ rat 𝟙 ≤±ℝ rat (1001 // 1000) *ℝ e
     → V ≤±ℝ rat (nat 2)
-    → u *ℝ series -ℝ root *ℝ (A *ℝ V) ≤±ℝ (rat (101 // 100) *ℝ e +ℝ rat (1 // (2 ^ 69))) *ℝ size
-factors size u root series A V e (one, some) U table near a v whole =
+    → u *ℝ series -ℝ rot *ℝ (A *ℝ V) ≤±ℝ (rat (101 // 100) *ℝ e +ℝ rat (1 // (2 ^ 69))) *ℝ size
+factors size u rot series A V e (one, some) U table near a v whole =
     S.lin
       (≤±-mul _ _ _ _ U near
         & ≤±-mul _ _ _ _ U (≤±-mul _ _ _ _ a v)
@@ -235,7 +235,7 @@ mod _ (it : Float × Float) (count : ℕ) (row : RowAt it count) where
       let p = power (N.◌/◌ count 128) in
       let u = row.size * (𝟙 + val it.1) in
       let c = 101 // 100 * e + 1 // (2 ^ 69) in
-      let value : exp X ≡ rat p *ℝ root (N.◌%◌ count 128) *ℝ (exp (rat r) *ℝ exp δ) =
+      let value : exp X ≡ rat p *ℝ rot (N.◌%◌ count 128) *ℝ (exp (rat r) *ℝ exp δ) =
         exp_reduced X k (rat r +ℝ δ) (S.to_≡ (S.lin tt (reify atom) unfold follows in tt))
         ∙ ap₂ ◌*ℝ◌ (splits count) (exp-add _ _) in
       let size : row.size ≤± row.size = lin row.range (reify atom) unfold follows in tt in

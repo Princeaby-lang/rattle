@@ -32,14 +32,14 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use after_end, meets, passes
 from Rattle.flat_rules.specs.Lemmas.Giving use found_at
 from Rattle.o3_bytes.specs.Lemmas.Lists use get_elem?-append
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleMirOptimizer.Proofs.Lists use found_below
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleMirOptimizer.Profs.Lists use found_below
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or-eq_default, get_or-set-ne, length,
     length-set, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -86,7 +86,7 @@ jumps_away old aimed label added =
           refines_then first (
             refines_tables follows (refl, λ never. absurd (cc only never)) first.are_fine
               (same_sides_known (follows_grows follows) (refl, refl) first.are_fine.sides,
-                first.are_fine.rooms)
+                first.are_fine.roms)
               (opens false));
       builds = record {
         follows = follows_then added.builds.follows follows;
@@ -159,7 +159,7 @@ mod _ (old : Builder) (label : ℕ) (aim : Target)
   binds_nothing none_yet = binds_idly old label λ _ was from is_jump.
       omega only (none_yet, ((was.is_aware.aims label aim is_aim).counts from is_jump).0)
 
-  mod _ (log : List Change) (start : ℕ) (rewound new : Builder) (is_only_way : Bool)
+  mod _ (log : List Change) (start : ℕ) (rewound new : Builder) (is_only_way : Bol)
       (only : is_only_way ≡ true → (aim.jumps ≡ 1) × (old.is_reached ≡ false))
       (renews : RenewsFrom old (record old { changes = log }) start)
       (rewinds : Rewinds (record old { changes = log }) rewound aim.first is_only_way)
@@ -391,10 +391,10 @@ mod _ (old dropped : Builder) (label end : ℕ) (last : Op) (is_end : suc end �
     symbols = λ _ _ found. rw drops found;
   }
 
-  looks_back : (whole : Program) → IsEnd dropped whole → IsEnd old whole
-  looks_back = ends_earlier old dropped drop_follows
+  loks_back : (whole : Program) → IsEnd dropped whole → IsEnd old whole
+  loks_back = ends_earlier old dropped drop_follows
 
-  still_open : {is_checked : Bool} (whole : Program)
+  still_open : {is_checked : Bol} (whole : Program)
       → IsOpenAs old whole is_checked
       → IsOpenAs dropped whole is_checked
   still_open whole was =
@@ -460,9 +460,9 @@ mod _ (old dropped : Builder) (label end : ℕ) (last : Op) (is_end : suc end �
                   λ never. absurd (elim never [ inl it ↦ cc only it | inr it ↦ cc only it ]),
                   λ whole ends.
                     rw is_jump.0 at
-                      (rw (← is_last_op) at (fine.may_read whole (looks_back whole ends) end)))))
+                      (rw (← is_last_op) at (fine.may_read whole (loks_back whole ends) end)))))
             λ differs. inl (rw same_count at inside, elsewhere position differs))
-        (same_sides_known grows (rw drops (refl, refl)) fine.sides, rw drops fine.rooms)
+        (same_sides_known grows (rw drops (refl, refl)) fine.sides, rw drops fine.roms)
         (λ whole _. still_open whole,
           λ whole _ ends (_, sent).
             (λ _.
@@ -495,7 +495,7 @@ mod _ (old dropped : Builder) (label end : ℕ) (last : Op) (is_end : suc end �
     builds = record {
       follows = drop_follows;
       values = drop_values;
-      back = looks_back;
+      back = loks_back;
       on = λ whole ends was _. (still_open whole was, (inl same_count,
           λ from is_from.
             let counts =
@@ -538,7 +538,7 @@ mod _ (old dropped : Builder) (label end : ℕ) (last : Op) (is_end : suc end �
         builds = record {
           follows = follows_then drop_follows binds.builds.follows;
           values = λ values. binds.builds.values (drop_values values);
-          back = λ whole ends. looks_back whole (binds.builds.back whole ends);
+          back = λ whole ends. loks_back whole (binds.builds.back whole ends);
           on = λ whole ends was _.
               let (now, (falls, lands)) = binds.builds.on whole ends (still_open whole was) tt in
               (now, (rw same_count at falls,

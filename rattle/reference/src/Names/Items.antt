@@ -6,7 +6,7 @@
 from Rattle.syntax.specs.Ast use Ast, Sort
 from RattleLanguage.Limits use CompilationConfig
 from RattleReference.Prelude use
-    Bool, List, Option, String, Text, [], count_from, false, filter_map, find, flat_map, length,
+    Bol, List, Option, String, Text, [], count_from, false, filter_map, find, flat_map, length,
     map, max, nested, none, only_if, same_list, some, spells, suc, take, text, true, zero, ℕ, ◌%◌,
     ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌^◌, ◌∷◌
 from RattleReference.Tries use Trie, at, change, empty, hash
@@ -38,7 +38,7 @@ pub record NameBinding : Type 0 where
 
 pub record Generic : Type 0 where
   pub name : Text
-  pub is_const : Bool
+  pub is_const : Bol
   pub default : Option (Ast Sort.type)
 
 -- The lists start with those of the enclosing trait or impl. A trait's first parameter is `Self`,
@@ -52,7 +52,7 @@ pub record Generics : Type 0 where
 pub record Field : Type 0 where
   pub name : Text  -- a positional one's is its number
   pub visibility : Visibility
-  pub is_pinned : Bool
+  pub is_pinned : Bol
   pub type : Ty
 
 pub data Form : Type 0 where
@@ -63,12 +63,12 @@ pub record Variant : Type 0 where
   pub form : Form
   pub fields : List Field
   pub discriminant : ℕ  -- the bits of an `i128`
-  pub is_default : Bool
+  pub is_default : Bol
 
 pub record Impl : Type 0 where
   pub self : Ty
   pub implements : Option Bound
-  pub is_negative : Bool
+  pub is_negative : Bol
 
 pub record Parameter : Type 0 where
   pub pattern : Ast Sort.pat
@@ -79,15 +79,15 @@ pub data Body : Type 0 where
   written : (source : Text) → Body
 
 pub record Function : Type 0 where
-  pub has_self : Bool
-  pub is_async : Bool
+  pub has_self : Bol
+  pub is_async : Bol
   pub parameters : List Parameter
   pub result : Ty  -- as written, even if it is `async`
   pub body : Body
 
 pub data Kind : Type 0 where
   a_module : Kind
-  a_data_type : (is_enum : Bool) → List Variant → Kind
+  a_data_type : (is_enum : Bol) → List Variant → Kind
   an_alias : Option Ty → Kind  -- or an associated type
   -- Its supertraits, its `where` clauses, and the bounds on its parameters and associated types.
   a_trait : (requires : List Bound) → Kind
@@ -99,25 +99,25 @@ pub data Kind : Type 0 where
 pub record Item : Type 0 where
   pub id : Id
   pub name : Text
-  pub parent : Id  -- a crate's root module is its own
-  pub crate : Id  -- that root
-  pub address : List Id  -- the modules from the crate's root down to it
+  pub parent : Id  -- a crate's rot module is its own
+  pub crate : Id  -- that rot
+  pub address : List Id  -- the modules from the crate's rot down to it
   pub blocks : List Id  -- the body that it has or is in, if that has items
   pub visibility : Visibility
   pub attributes : List (Text × Text)  -- `#[a = "x"]` and `#[a(x, y)]` give a pair for each word
   pub uses : List (Ast Sort.path)  -- of a thread local or a type
   pub defines : Option (Ast Sort.path)  -- the extern item that it gives a body
-  pub is_extern : Bool  -- whether it is in an `extern "Rattle"` block
-  pub is_unsafe : Bool
-  pub is_async : Bool
-  pub is_rust : Bool  -- whether it is in the Rust dialect
-  pub is_const : Bool
-  pub is_final : Bool  -- a trait's function that no impl overrides and no table holds
+  pub is_extern : Bol  -- whether it is in an `extern "Rattle"` block
+  pub is_unsafe : Bol
+  pub is_async : Bol
+  pub is_rust : Bol  -- whether it is in the Rust dialect
+  pub is_const : Bol
+  pub is_final : Bol  -- a trait's function that no impl overrides and no table holds
   pub syntax : Ast Sort.declaration
   pub bindings : List NameBinding  -- the names that are declared or imported inside it
   pub globs : List (Id × Visibility)  -- the modules and enums that it imports with `*`
   pub dependencies : List Id  -- its crate's
-  pub tier : ℕ  -- on a root, the highest that an extern type has in its crate or below
+  pub tier : ℕ  -- on a rot, the highest that an extern type has in its crate or below
   pub generics : Generics
   pub kind : Kind
 
@@ -133,7 +133,7 @@ pub record Items : Type 0 where
   pub count : ℕ
   pub table : Trie Item
   pub earlier : Id → Item  -- those that `table` lacks
-  pub roots : List Id
+  pub rots : List Id
   pub definers : List Id  -- those that have `defines`
   pub children : Trie Id  -- by parent
   pub names : Trie Id  -- by the hash of the name
@@ -175,7 +175,7 @@ no_items limits effort = record {
   count = 0;
   table = empty;
   earlier = λ _. no_item;
-  roots = [];
+  rots = [];
   definers = [];
   children = empty;
   names = empty;
@@ -260,7 +260,7 @@ impls_to_try items trait τ = elim (head τ) [
   | top ↦ impls_with items (code (of_trait trait)) [ code top + 1 ]
 ]
 
--- It may give others too.
+-- It may give others to.
 abbrev pub maybe_named : Items → Text → List Item
 maybe_named items name = oldest_first items (at items.names (hash name))
 
@@ -273,7 +273,7 @@ attribute it name = elim (find (λ pair. spells name pair.0) it.attributes) [
   | none ↦ none
 ]
 
-abbrev pub is_lang : String → Item → Bool
+abbrev pub is_lang : String → Item → Bol
 is_lang name it = elim (attribute it "lang") [ some word ↦ spells name word | none ↦ false ]
 
 -- The last field of a `#[long_tuples]` impl's type stands for the tuple of all the later fields.
@@ -297,7 +297,7 @@ push items it =
       (record items {
         count = items.count + 1;
         table = change (λ _. [ it ]) items.table it.id;
-        roots = elim (it.id == it.crate) [ true ↦ it.id ∷ items.roots | false ↦ items.roots ];
+        rots = elim (it.id == it.crate) [ true ↦ it.id ∷ items.rots | false ↦ items.rots ];
         definers = elim it.defines [ some _ ↦ it.id ∷ items.definers | none ↦ items.definers ];
         children = change (it.id ∷◌) items.children it.parent;
         names = change (it.id ∷◌) items.names (hash it.name);
@@ -320,20 +320,20 @@ abbrev pub highest : List ℕ → ℕ
 highest [] = 0
 highest (first ∷ rest) = max first (highest rest)
 
-abbrev pub is_within : (inner outer : List Id) → Bool
+abbrev pub is_within : (inner outer : List Id) → Bol
 is_within inner outer = same_list (λ m n. m == n) outer (take (length outer) inner)
 
-abbrev pub is_visible : Items → (here : Id) → Visibility → Bool
+abbrev pub is_visible : Items → (here : Id) → Visibility → Bol
 is_visible items here = is_within (item items here).address
 
 abbrev pub own_arguments : Item → List Ty
 own_arguments it =
     map (λ index. leaf (of_parameter index)) (count_from 0 (length it.generics.parameters))
 
-abbrev pub is_trait : Item → Bool
+abbrev pub is_trait : Item → Bol
 is_trait it = elim it.syntax [ Ast.trait_item _ _ _ _ _ ↦ true | _ ↦ false ]
 
-abbrev pub is_module_or_enum : Item → Bool
+abbrev pub is_module_or_enum : Item → Bol
 is_module_or_enum it = elim it.syntax [
   | Ast.module_item _ _ ↦ true
   | Ast.enum_item _ _ _ _ ↦ true

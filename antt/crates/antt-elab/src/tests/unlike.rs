@@ -224,7 +224,7 @@ fn one_pair_at_two_places_is_one_pair() {
     assert_eq!(pair_added(&e), Some((halves, 2)));
 }
 
-/// Two sides that look unlike in two ways have no one pair: either might be the harmless one. Nothing is pointed at, in words or in data.
+/// Two sides that lok unlike in two ways have no one pair: either might be the harmless one. Nothing is pointed at, in words or in data.
 #[test]
 fn two_different_pairs_are_not_told() {
     let e = refusal(
@@ -236,7 +236,7 @@ fn two_different_pairs_are_not_told() {
 }
 
 /// antt holds a function equal to its η-expansion, and the walk does not know that. With a real difference after it, such a place makes two ways
-/// of looking unlike, so nothing is pointed at. The tuple of a pair's projections is printed as the pair if the other side has the pair there, so the real difference is told.
+/// of loking unlike, so nothing is pointed at. The tuple of a pair's projections is printed as the pair if the other side has the pair there, so the real difference is told.
 #[test]
 fn a_harmless_difference_is_never_pointed_at() {
     let ef = "ef : (g : ℕ → ℕ) (n : ℕ) → WQ g n → WQ (λ x. g x) (plus n zero)\nef g n x = x\n";
@@ -554,9 +554,9 @@ fn the_report_has_the_pair() {
 }
 
 /// A half that is the stuck call of a function of a `mutual` block is shown as the call, as it is in the two sides. The pair was
-/// looked for in the normal forms as they are, in which a stuck eliminator's cases are computed too. antt makes definitions of the cases of such a
+/// loked for in the normal forms as they are, in which a stuck eliminator's cases are computed to. antt makes definitions of the cases of such a
 /// block's functions, so there no call was known again, and over `mutual` data types the half was printed in the kernel's form:
-/// "the other has `elim Ty {0} (λ x. Ty) (λ x. Tys) (λ w. tyInt w) … τ`", beside lines that said `raw τ`. It is now looked for in the two as they
+/// "the other has `elim Ty {0} (λ x. Ty) (λ x. Tys) (λ w. tyInt w) … τ`", beside lines that said `raw τ`. It is now loked for in the two as they
 /// are shown.
 #[test]
 fn a_half_that_is_a_call_of_a_mutual_blocks_function_is_shown_as_the_call() {

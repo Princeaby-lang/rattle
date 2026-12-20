@@ -15,7 +15,7 @@ ghost {
 };
 ghost {
   from Rattle.flat.specs.Internal.Mir use
-    Assigns, HasShape, IsRoomOf, Lists, MayOwn, ReadsAmong, ReadsBody, ReadsOperand, ReadsStatement,
+    Assigns, HasShape, IsRomOf, Lists, MayOwn, ReadsAmong, ReadsBody, ReadsOperand, ReadsStatement,
     ReadsType, ReadsWord
 };
 ghost {
@@ -51,7 +51,7 @@ mod roads;
 mod rvalues;
 mod vectors;
 
-use crate::calls::{lookups, passing};
+use crate::calls::{lokups, passing};
 use crate::data::{Datum, EMPTY, Form, Lowerer, Type, parts};
 use crate::reached::Reached;
 use crate::scalars::intrinsics;
@@ -71,13 +71,13 @@ pub struct Home {
     /// That of its values.
     ty: Type,
     /// The builder has been promised that it won't be assigned again.
-    is_final: bool,
+    is_final: bol,
     /// The type of the enclosing storage that it points to. Nothing may assign it meanwhile.
     storage: Option<Ty>,
     /// The variable holds two words as one vector.
-    is_vector: bool,
+    is_vector: bol,
     /// Its values are likely to be used whole.
-    is_whole: bool,
+    is_whole: bol,
 }
 
 #[derive(Drop)]
@@ -91,8 +91,8 @@ struct Reader<'r, 'a> {
     slots: Slots,
     /// The function's id, once its slots are filled.
     started: Option<ItemId>,
-    wants_table: bool,
-    loops: u32,
+    wants_table: bol,
+    lops: u32,
 }
 
 /// A statement that is waiting for one of its bodies to be read.
@@ -108,7 +108,7 @@ enum Scope<'a> {
     /// The last body of a `Cond` or a `Switch`.
     LastBranch { done: Label },
     Block { done: Label },
-    Loop { start: Label, outer: u32 },
+    Lop { start: Label, outer: u32 },
 }
 
 /// What is left of a `Switch`.
@@ -129,7 +129,7 @@ pub fn read<level l>(
     function: &Function<'_>,
     layouts: &Layouts<'_>,
     signatures: &Signatures<'_>,
-    expects_table: bool,
+    expects_table: bol,
     l: &mut Lowerer,
     homes: &mut Table<Home>,
     reached: &mut Reached,
@@ -167,7 +167,7 @@ where
         slots: Slots::new(),
         started: None,
         wants_table: expects_table,
-        loops: 0,
+        lops: 0,
     };
 
     // The tables come first, so the first use of one that wasn't expected starts the function over.
@@ -196,7 +196,7 @@ impl Reader<'_, '_> {
     where
         l >= 1,
         logic l
-        requires { (self.old.targets ≡ []) × (self.old.started ≡ None) × (self.old.loops ≡ 0) }
+        requires { (self.old.targets ≡ []) × (self.old.started ≡ None) × (self.old.lops ≡ 0) }
         ensures meaning { ReadsWhole self.old self.new id }
         ensures exists {
             IsBacked self.new.l
@@ -230,7 +230,7 @@ impl Reader<'_, '_> {
     {
         if self.wants_table {
             self.slots.reserve_ready();
-            lookups::fill_slots(&mut self.l, id);
+            lokups::fill_slots(&mut self.l, id);
             self.started = Some(id);
         }
     }
@@ -284,7 +284,7 @@ impl Reader<'_, '_> {
         self.l.arguments.clear();
     }
 
-    fn declare(&mut self, types: List<'_, Ty>, has_lanes: bool)
+    fn declare(&mut self, types: List<'_, Ty>, has_lanes: bol)
         requires { IsBacked self.old.l × HomesExist self.old }
         ensures declares { Declares self.old self.new types }
         ensures arguments { self.new.l.arguments ≡ self.old.l.arguments }
@@ -403,7 +403,7 @@ impl Reader<'_, '_> {
         ensures flows { KeepsFlow self.old.l.b self.new.l.b }
     {
         let home = self.home(local);
-        self.l.is_supported &= home.storage.is_none() && (!home.is_final || self.loops == 0);
+        self.l.is_supported &= home.storage.is_none() && (!home.is_final || self.lops == 0);
         if !self.l.is_supported {
             return;
         }
@@ -416,10 +416,10 @@ impl Reader<'_, '_> {
         }
     }
 
-    fn room(&self, local: Local) -> Value
+    fn rom(&self, local: Local) -> Value
         requires given { local < length self.now.homes }
         requires exist { HoldsExisting self.now }
-        ensures meaning { IsRoomOf self.now local result }
+        ensures meaning { IsRomOf self.now local result }
         ensures exists { ValueExists self.now.l.b result }
     {
         let home = self.home(local);
@@ -443,7 +443,7 @@ impl Reader<'_, '_> {
         ensures flows { Passes self.old.l.b self.new.l.b self.old.targets }
     {
         let mut walk = Walk::new(body);
-        'statements: loop {
+        'statements: lop {
             let inner = match self.reachable(&mut walk) {
                 Some(statement) => {
                     *reached = Reached::at(&statement);
@@ -492,7 +492,7 @@ impl Reader<'_, '_> {
             ),
             Statement::Switch(value, arms, otherwise) => self.switch(value, arms, otherwise),
             Statement::Block(body) => self.block(body),
-            Statement::Loop(body) => self.forever(body),
+            Statement::Lop(body) => self.forever(body),
             other => {
                 self.leaf(other);
                 None
@@ -517,7 +517,7 @@ impl Reader<'_, '_> {
             Scope::Arm { next, rest } => self.after_arm(next, rest),
             Scope::LastBranch { done } => self.after_last_branch(done),
             Scope::Block { done } => self.after_block(done),
-            Scope::Loop { start, outer } => self.after_loop(start, outer),
+            Scope::Lop { start, outer } => self.after_lop(start, outer),
         }
     }
 
@@ -728,26 +728,26 @@ impl Reader<'_, '_> {
         logic l
         requires exist { HoldsExisting self.old }
         requires shaped { IsLaidOut self.old }
-        ensures { Goes (HasRead self.old (Mir.loop (body_of body))) self.new result }
+        ensures { Goes (HasRead self.old (Mir.lop (body_of body))) self.new result }
     {
-        let (start, outer) = (self.l.b.label(), self.loops);
-        self.l.b.start_loop(start);
-        self.loops = outer + 1;
+        let (start, outer) = (self.l.b.label(), self.lops);
+        self.l.b.start_lop(start);
+        self.lops = outer + 1;
         self.targets.push(start);
-        Some((Scope::Loop { start, outer }, body))
+        Some((Scope::Lop { start, outer }, body))
     }
 
-    fn after_loop<'c, level l>(&mut self, start: Label, outer: u32) -> Inner<'c>
+    fn after_lop<'c, level l>(&mut self, start: Label, outer: u32) -> Inner<'c>
     where
         l >= 1,
         logic l
-        requires { Resumes (Scope.Loop start outer) self.old }
-        ensures { Goes (Finishes (Scope.Loop start outer) self.old) self.new result }
+        requires { Resumes (Scope.Lop start outer) self.old }
+        ensures { Goes (Finishes (Scope.Lop start outer) self.old) self.new result }
     {
         self.targets.pop();
-        self.loops = outer;
+        self.lops = outer;
         self.l.b.jump(start);
-        self.l.b.end_loop(start);
+        self.l.b.end_lop(start);
         None
     }
 
@@ -844,7 +844,7 @@ impl Reader<'_, '_> {
         if fold::storage::may_align(size, align)
             && home.variable.ty.is_word()
             && home.storage.is_none()
-            && (!home.is_final || self.loops == 0)
+            && (!home.is_final || self.lops == 0)
             && self.l.b.objects.len() < LASTING
         {
             Some(low(align))

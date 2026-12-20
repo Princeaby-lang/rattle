@@ -27,7 +27,7 @@ from Rattle.runtime.specs.Routines use Hole
 from Rattle.runtime_theory.specs.Lemmas.Memory.Lists use IsIn, holds_of_one
 from RattleBehavior.Budget use RuntimeConfig
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Quantifiers use
     All-Contains, All-cons, All-nil, All_of_all, Any_of_Contains, Contains-append_left
 from RattleLemmas.Quantifiers use All, Any, Contains
 from RattleMini.Item use Item, routine_item
@@ -36,21 +36,21 @@ from RattleMini.Linker.Directory use
     Entry, Hints, end_of_image, is_defined, is_listed, offset_of, places
 from RattleMini.Linker.Slots use has_targets, is_from_runtime, item_named, named
 from RattleMini.Symbols use symbol_at
-from RattleMiniProof.Link.Claim use
+from RattleMiniProf.Link.Claim use
     ArePieces, IsItem, IsLinked, IsOwn, definition_for, file_from, whole
-from RattleMiniProof.Link.Directory use listed_has_entry, placed_is_listed
-from RattleMiniProof.Link.Entries use all_entries
-from RattleMiniProof.Link.Items use
-    IsLaid, are_laid, ascend, footprints_fit, is_below_end, names_fit
-from RattleMiniProof.Link.Origins use
+from RattleMiniProf.Link.Directory use listed_has_entry, placed_is_listed
+from RattleMiniProf.Link.Entries use all_entries
+from RattleMiniProf.Link.Items use
+    IsLaid, are_laid, ascend, fotprints_fit, is_below_end, names_fit
+from RattleMiniProf.Link.Origins use
     Contains-map, contains, has_symbol, is_first, is_in, names_item, origin, taken_is_listed
-from RattleMiniProof.Link.Pieces use file_has_bytes, pieces_yield
-from RattleMiniProof.Link.Program use
+from RattleMiniProf.Link.Pieces use file_has_bytes, pieces_yield
+from RattleMiniProf.Link.Program use
     are_in_order, each, is_inside, is_static_pie, loads, one_object
-from RattleMiniProof.Link.Sections use HasSections, has_sections
-from native.Bool use leb, ltb
+from RattleMiniProf.Link.Sections use HasSections, has_sections
+from native.Bol use leb, ltb
 from native.List use get_or, get_or_irrel
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -96,7 +96,7 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
   is_usable :
       (symbol : Symbol)
       → is_listed hints symbol ≡ true
-      → (test : Bool)
+      → (test : Bol)
       → elim test as (λ _. Type 0) [
         | true ↦ Defines [ the_object ] symbol
         | false ↦ Contains (declared_symbols the_object) symbol
@@ -117,7 +117,7 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
   may_use (Symbol.Marker _) _ = tt
   may_use symbol defined = is_usable symbol defined (needs_no_import symbol)
 
-  abbrev is_pointer : (size : ℕ) → Pointer → Bool
+  abbrev is_pointer : (size : ℕ) → Pointer → Bol
   is_pointer size own =
       leb (own.offset + 8) size && (ltb own.addend (2 ^ 32) && is_defined hints own.target)
 
@@ -151,8 +151,8 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
 
   can_link : CanLink [ the_object ]
   can_link =
-      let footprints =
-        rw (← one_object hints runtime define it) at (footprints_fit hints runtime define it) in
+      let fotprints =
+        rw (← one_object hints runtime define it) at (fotprints_fit hints runtime define it) in
       let every = each hints runtime define it in
       record {
         can_lay_out = record {
@@ -163,7 +163,7 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
                   grind_qf only
                     ((targets (made at).contents laid.is_fine.has_its_targets).1 k d inside)),
               (laid.is_fine.is_aligned.0, laid.is_fine.is_aligned.1));
-          fits = omega only (footprints, it.is_small);
+          fits = omega only (fotprints, it.is_small);
           can_align = λ k d inside. omega only (
               every (λ own. align_of own.contents ≤ 4096) (λ _ laid. laid.is_fine.is_aligned.2) k d
                 inside);
@@ -193,7 +193,7 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
                       may_use (get_or (pointers_of (made at).contents) k d).target
                         (grind_qf only (pointers k d inside)))))
               (All-nil Uses);
-        reaches = λ _. omega only (footprints, it.is_small);
+        reaches = λ _. omega only (fotprints, it.is_small);
       }
 
   places_differ : (a b : Item) (offset : ℕ)
@@ -240,7 +240,7 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
   placed_item own = by_name (item_named (symbol_of own))
     where
       by_name : (name : Option Item)
-          → (elim name as (λ _. Bool) [
+          → (elim name as (λ _. Bol) [
             | some item ↦ is_from_runtime item && is_some (places hints item)
             | none ↦ false
           ])
@@ -313,7 +313,7 @@ pieces_are_linked hints runtime define pieces are =
 
 -- An object that has all of the runtime's definitions serves as the runtime.
 pub still_runtime :
-    {ids : List ℕ} {holes : List Hole} {wanted : ℕ → Bool} {main : Symbol}
+    {ids : List ℕ} {holes : List Hole} {wanted : ℕ → Bol} {main : Symbol}
     {defaults : RuntimeConfig} {reserve : ℕ} (small large : Object)
     → ((it : Definition) → IsIn small.definitions it → IsIn large.definitions it)
     → IsRuntimeWith ids holes wanted main defaults reserve small

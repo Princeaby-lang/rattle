@@ -21,7 +21,7 @@ impl<'b> Formatter<'b> {
     }
 
     /// For a tuple with no name, which may go on from one that was left `unfinished`.
-    pub(super) fn debug_fields<'a>(&'a mut self, is_start: bool) -> DebugTuple<'a, 'b> {
+    pub(super) fn debug_fields<'a>(&'a mut self, is_start: bol) -> DebugTuple<'a, 'b> {
         let entries = Entries { formatter: self, result: Ok(()), is_empty: is_start };
         DebugTuple { entries, needs_comma: is_start }
     }
@@ -102,11 +102,11 @@ impl DebugStruct<'_, '_> {
 pub struct DebugTuple<'a, 'b> {
     entries: Entries<'a, 'b>,
     /// Whether it is like `(1,)` so far.
-    needs_comma: bool,
+    needs_comma: bol,
 }
 
 impl<'a, 'b> Model for DebugTuple<'a, 'b> {
-    ghost Value = { specs.debug.Entries × Bool };
+    ghost Value = { specs.debug.Entries × Bol };
     ghost DebugTuple = { λ entries needs_comma. (entries, needs_comma) };
 }
 
@@ -289,7 +289,7 @@ impl DebugMap<'_, '_> {
 struct Entries<'a, 'b> {
     formatter: &'a mut Formatter<'b>,
     result: Result,
-    is_empty: bool,
+    is_empty: bol,
 }
 
 impl<'a, 'b> Model for Entries<'a, 'b> {
@@ -315,7 +315,7 @@ impl<'a, 'b> Entries<'a, 'b> {
         Entries { formatter, result: Ok(()), is_empty: true }
     }
 
-    fn is_pretty(&self) -> bool
+    fn is_pretty(&self) -> bol
         ensures { self.now.formatter.old.is_plain ≡ true → result ≡ false }
     {
         self.formatter.alternate()

@@ -21,16 +21,16 @@ from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Operators use ordering
 from RattleLanguage.Options use bind, only_if, repeat, traverse
-from RattleLanguage.Proofs.Bytes use same_number
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl
+from RattleLanguage.Profs.Bytes use same_number
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eqb_IntTy_refl
 from RattleLanguage.Syntax use
     BulkOp, Intrinsic, Operand, Place, Ty, address_of, assign, bulk, i8, intrinsic, u8
 from RattleLanguage.Target use big_endian, signed_word, unsigned_word
 from RattleLanguage.Types use Concrete, Declarations, array_of
 from RattleLanguage.Value use
     Pointer, Value, aggregate, byte, fits, next_value, no_provenance, ptr, to_values
-from RattleOwnership.Place {𝓁} use points, raw_bytes, room
+from RattleOwnership.Place {𝓁} use points, raw_bytes, rom
 from RattleOwnership.Values use
     FieldValues, HasType, IsPlace, Represents, a_usize, int_type, layout_for, raw_pointer_type,
     type_size, unit_type
@@ -39,8 +39,8 @@ from RattleSep.Operations.Provenance {𝓁} use addresses_differ
 from RattleSep.Places.Runs {𝓁} use one_below, same_bytes
 from RattleSep.Places.Typing use
     aggregate_typed, array_variants, int_typed, layout_found, the_variant, unit_typed
-from RattleSep.Proofs.OneStep use IsOneStep
-from RattleSep.Proofs.Operators use fits-wrap
+from RattleSep.Profs.OneStep use IsOneStep
+from RattleSep.Profs.Operators use fits-wrap
 from RattleSep.Quantifiers use learned
 from RattleSep.State.Accessing {𝓁} use trimmed, trimmed_at
 from RattleSep.Statements.Control {𝓁} use
@@ -58,20 +58,20 @@ from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, local_type, operand_in, place_in, shown_values, type_in
 from RattleSep.Triple {𝓁} use bind_rule, frame
 from RattleSep.Typing use HaveTypes, field_values
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     assoc, assoc', comm, first, forget, itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, Plain, held, hypothesis, others, remove, taken, taking
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, trigger-bind
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, trigger-bind
 from RattleTrees.Tree use op, ◌>>=◌, ◌⊕◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, bytes_at
 from RattleTriples.Rule {𝓁} use Code, Logic
 from RattleTriples.Triple {𝓁} use Triple
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -113,7 +113,7 @@ repeated c count v =
 abbrev pub order_of : (m n : ℕ) → Value
 order_of m n = Value.int i8 (ordering (pos m) (pos n))
 
-sign_fits : (below above : Bool) → fits i8 (cond below (negsuc 0) (pos (cond above 1 0))) ≡ true
+sign_fits : (below above : Bol) → fits i8 (cond below (negsuc 0) (pos (cond above 1 0))) ≡ true
 sign_fits true _ = refl
 sign_fits false true = refl
 sign_fits false false = refl
@@ -333,8 +333,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (points c whole to v ∗ points c q from v ∗ H)
           ((x, (unit_type, Value.unit)) ∷ A)
           (settled to_go_on s)
-      → Executes X ((room c to ∗ points c q from v) ∗ H) A (about (to_run (bulk x kind sources)) s)
-  unfolding points room raw_bytes
+      → Executes X ((rom c to ∗ points c q from v) ∗ H) A (about (to_run (bulk x kind sources)) s)
+  unfolding points rom raw_bytes
   place_rule {x} {sources} kind c to from q v H e copies_bytes rest =
       let size = type_size c in
       let weakened = (executing X).laws.weaken in
@@ -346,7 +346,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             rotate _ _ _
             ⨾ for_each_beside _ _ λ new.
               for_each_beside _ _
-                λ h. choosing _ (old, new, place, h) (rotate _ _ _ ⨾ assoc' _ _ _))
+                λ h. chosing _ (old, new, place, h) (rotate _ _ _ ⨾ assoc' _ _ _))
         (record {
           it = λ begun l knows settles. from_each λ (z : Found).
               strengthen
@@ -359,14 +359,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                       (weakened _ _ ((x, (unit_type, Value.unit)) ∷ A, settled to_go_on s)
                         (assoc _ _ _
                           ⨾ mono
-                              (choosing _ z.1 (
+                              (chosing _ z.1 (
                                 give (record {
                                   place = z.2;
                                   typed = z.3.typed;
                                   decodes = z.3.decodes;
                                   are_bytes = z.3.are_bytes;
                                 })))
-                              (mono (choosing _ z.1 (give z.3)) itself))
+                              (mono (chosing _ z.1 (give z.3)) itself))
                         rest)).it
                     begun l knows settles);
         })
@@ -521,7 +521,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → Takes X.frame A x sources unit_type [ ptr to, ptr from, a_usize size ]
       → type_size c ≡ size
       → Copies kind
-      → taken [ target, source ] Γ ⊢ room c to ∗ points c q from v
+      → taken [ target, source ] Γ ⊢ rom c to ∗ points c q from v
       → Plain
           (After X
             ((target, points c whole to v)

@@ -14,11 +14,11 @@ namespace SegmentFields
 variable (s : SegmentFields)
 
 /-- Present, with no reserved bit and a limit that fits the granularity. -/
-def wellFormed : Bool :=
+def wellFormed : Bol :=
   s.present && Bits.subsetOf s.rights Vmcs.definedRights &&
     if s.granular then s.limit.field 0 12 == 0xFFF else s.limit.field 20 12 == 0
 
-def like8086 : Bool := s.base == s.selector <<< 4 && s.limit == 0xFFFF#64 && s.rights == 0xF3#64
+def like8086 : Bol := s.base == s.selector <<< 4 && s.limit == 0xFFFF#64 && s.rights == 0xF3#64
 
 end SegmentFields
 
@@ -26,7 +26,7 @@ namespace Vmcs
 variable (v : Vmcs) (c : CpuModel)
 
 /-- The bits above the widest address are equal, which is less than canonical. -/
-def evenAbove (field : Nat) : Bool := c.canonical ((v.get field).sshiftRight 1)
+def evenAbove (field : Nat) : Bol := c.canonical ((v.get field).sshiftRight 1)
 
 def registerRules : EntryRules :=
   let long := v.has .guest64
@@ -96,7 +96,7 @@ def activityRules : EntryRules :=
    (v.inState .shutdown && injecting, [urgent]),
    (v.inState .waitForSipi, [!injecting])]
 
-def blockingRules (hidden : Bool) : EntryRules :=
+def blockingRules (hidden : Bol) : EntryRules :=
   [(true, [v.fits 5 interruptibility, !v.blockedBySmi]),
    (v.blockedBySti, [!v.blockedByMovSs, v.flags.ie, !v.injects [.external]]),
    (v.blockedByMovSs, [!v.injects [.external, .nmi], !v.leftEnclave]),
@@ -104,7 +104,7 @@ def blockingRules (hidden : Bool) : EntryRules :=
    (v.leftEnclave, [c.reports .sgxPresent || hidden])]
 
 /-- The DEBUGCTL that counts is the `host`'s, unless the entry loads the field. -/
-def pendingDebugRules (host : DebugCtl) (hidden : Bool) : EntryRules :=
+def pendingDebugRules (host : DebugCtl) (hidden : Bol) : EntryRules :=
   let x := v.get pendingDebug
   let always := hits ||| bitsAt [enabled, singleStep, transaction]
   let control := if v.has .loadDebug then DebugCtl.ofBits (v.get guestDebugCtl) else host
@@ -114,47 +114,47 @@ def pendingDebugRules (host : DebugCtl) (hidden : Bool) : EntryRules :=
    (v.pends transaction,
     [x == bitsAt [enabled, transaction], c.reports .rtm || hidden, !v.blockedByMovSs])]
 
-def eventRules (host : DebugCtl) (hidden : Bool) : EntryRules :=
+def eventRules (host : DebugCtl) (hidden : Bol) : EntryRules :=
   v.activityRules c ++ v.blockingRules c hidden ++ v.pendingDebugRules c host hidden
 
 def segmentNumbers : List Nat :=
   Slot.all.flatMap fun k => [guestSelector k, guestBase k, guestLimit k, guestRights k]
 
 /-- Rules that already failed at the exit may be skipped while their `fields` are unchanged. -/
-def accepts (left : Option Vmcs) (fields : List Nat) (rules : Vmcs → EntryRules) : Sem Bool :=
+def accepts (left : Option Vmcs) (fields : List Nat) (rules : Vmcs → EntryRules) : Sem Bol :=
   if (rules v).hold then pure true
-  else anyBoolIf (left.any fun w => v.agrees fields w && (rules v).noWorseThan (rules w))
+  else anyBolIf (left.any fun w => v.agrees fields w && (rules v).noWorseThan (rules w))
 
-def segmentsAccepted (left : Option Vmcs) : Sem Bool :=
+def segmentsAccepted (left : Option Vmcs) : Sem Bol :=
   v.accepts left segmentNumbers (·.segmentRules c)
 
 /-- A hypervisor may hide enclaves and transactions. -/
-def eventsAccepted (left : Option Vmcs) : Sem Bool := do
+def eventsAccepted (left : Option Vmcs) : Sem Bol := do
   let host := (← regs).debug.debugCtl
-  let hidden ← anyBoolIf (c.has .hypervisor && (v.leftEnclave || v.pends transaction))
+  let hidden ← anyBolIf (c.has .hypervisor && (v.leftEnclave || v.pends transaction))
   v.accepts left [activityState, interruptibility, pendingDebug] (·.eventRules c host hidden)
 
-def eferAccepted (left : Option Vmcs) : Sem Bool :=
+def eferAccepted (left : Option Vmcs) : Sem Bol :=
   v.accepts left [entryControls, guestEfer, guestCr0, guestCr3] (·.eferRules)
 
-def ripFitsPaging : Sem Bool := do
+def ripFitsPaging : Sem Bol := do
   let guest := { (← regs) with cr4 := v.cr4 }
   let fits := Segmentation.canonical guest ((v.get guestRip).sshiftRight 1)
   pure (fits || (← showsIf .guestRipWide !fits))
 
-def linkValid (current : PAddr) : Sem Bool := do
+def linkValid (current : PAddr) : Sem Bol := do
   let link := v.get linkPointer
   if link == everyBit then pure true
   else if !c.aligned 12 link || link.toNat == current then pure false
-  else pure ((← loadPhysical 32 link.toNat) == Bits.ofBool 1 (v.has .shadowing) ++ c.vmx.revision)
+  else pure ((← loadPhysical 32 link.toNat) == Bits.ofBol 1 (v.has .shadowing) ++ c.vmx.revision)
 
 /-- Entries that the host already uses need not be checked. -/
-def pdptesValid : Sem Bool := do
+def pdptesValid : Sem Bol := do
   let r := (← regs).paging
   let guest :=
     { r with cr0 := v.cr0, cr3 := .ofBits (v.get guestCr3), cr4 := v.cr4
              efer.lma := v.has .guest64 }
-  let skipped ← anyBoolIf (r.usesPae && r.cr3.toBits == v.get guestCr3)
+  let skipped ← anyBolIf (r.usesPae && r.cr3.toBits == v.get guestCr3)
   let top ←
     if !guest.usesPae then pure []
     else if v.has .ept then pure (guestPdptes.map v.get)
@@ -170,7 +170,7 @@ skipped, and a failure is misuse. -/
 def VmxGuest.guestFailure (g : VmxGuest) : Sem (Option Nat) := do
   let v := g.vmcs
   let c ← cpu
-  let last := g.root.left.lookup g.address
+  let last := g.rot.left.lokup g.address
   let left := last.filter (!·.lostGuest)
   let failure ← EntryCheck.anyFailure
     [⟨EntryFailure.general, pure (v.registerRules c).hold⟩,

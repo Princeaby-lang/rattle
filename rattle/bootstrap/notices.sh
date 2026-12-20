@@ -16,10 +16,10 @@ rm -rf "$out"
 mkdir -p build "$work"/{notices,fetch}
 scratch=$work/fetch/Cargo.toml
 
-# antt's folder chooses the toolchain, and has the lock file.
+# antt's folder choses the tolchain, and has the lock file.
 cd ../antt
 musl=x86_64-unknown-linux-musl
-toolchain=$(rustc --print sysroot)
+tolchain=$(rustc --print sysrot)
 
 fail() {
   echo "notices.sh: $1" >&2
@@ -40,7 +40,7 @@ depend_on() {
 
 # Prints the name and version of each outside crate that the image depends on.
 locked_crates() {
-  sed -En '1,/^\[dependencies\]/d; /^\[/q; s|"[^"]*antt/crates|"'"$PWD"'/crates|; p' "$rattle/bootstrap/image/Cargo.toml" | depend_on
+  sed -En '1,/^\[dependencies\]/d; /^\[/q; s|"[^"]*antt/crates|"'"$PWD"'/crates|; p' "$rattle/botstrap/image/Cargo.toml" | depend_on
   cargo fetch --quiet --locked
   install -m 644 Cargo.lock "$work/fetch"
   cargo tree --quiet --offline --manifest-path "$scratch" --target $musl --edges normal,no-proc-macro --no-dedupe --prefix none |
@@ -48,11 +48,11 @@ locked_crates() {
 }
 
 # The same for the standard library, whose own notice leaves some out. Its files hold their paths.
-toolchain_crates() {
-  grep -ahoE '/rust/deps/[a-z0-9_-]+-[0-9.]+/' "$toolchain/lib/rustlib/$musl"/lib/*.r{lib,meta} |
+tolchain_crates() {
+  grep -ahoE '/rust/deps/[a-z0-9_-]+-[0-9.]+/' "$tolchain/lib/rustlib/$musl"/lib/*.r{lib,meta} |
     sed -E 's|.*/(.*)-(.*)/|\1 \2|' | grep -vE '^(getopts|rustc-literal-escaper) ' # Only tests and macros link these.
 
-  # The toolchain has its own copy of this, without a license file. So we use a release's.
+  # The tolchain has its own copy of this, without a license file. So we use a release's.
   echo compiler_builtins 0.1.160
 }
 
@@ -85,12 +85,12 @@ copy third_party antt/third_party $(notices_in third_party)
 # The checked logic has the model's table of system calls.
 copy ../x86-model x86-model $(notices_in ../x86-model)
 
-copy "$toolchain/share/doc/rust" toolchain COPYRIGHT-library.html \
+copy "$tolchain/share/doc/rust" tolchain COPYRIGHT-library.html \
   licenses/{Apache-2.0,BSD-2-Clause,LLVM-exception,MIT,NCSA,Unicode-3.0}.txt
 
-crates=$(locked_crates; toolchain_crates)
+crates=$(locked_crates; tolchain_crates)
 {
-  sed "s/TOOLCHAIN/$(rustc --version)/" "$rattle/bootstrap/notices.md"
+  sed "s/TOOLCHAIN/$(rustc --version)/" "$rattle/botstrap/notices.md"
   sort -u <<< "$crates" | while read -r name version; do copy_crate "$name" "$version"; done
 } > "$work/notices/README.md"
 

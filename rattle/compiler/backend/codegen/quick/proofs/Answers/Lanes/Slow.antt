@@ -13,7 +13,7 @@ use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Internal.Operating use datum
 from Rattle.flat.specs.Lemmas.Existing.Arguments use has_argument
 from Rattle.flat.specs.Lemmas.Existing.Filling use scalar_exists
-from Rattle.flat.specs.Lemmas.Readers.Values.Cooking use
+from Rattle.flat.specs.Lemmas.Readers.Values.Coking use
     casts, computes, copies, counts, fills, follows, on_one, on_two, selects, sets, tests
 from Rattle.flat.specs.Lemmas.Readers.Values.Tasks use
     folds_all, folds_next, folds_none, scalar_on_two, signs_of_one, vector_on_two
@@ -21,8 +21,8 @@ from Rattle.flat.specs.Lemmas.Tables.Numbering use got
 from Rattle.flat.types use lanes-tasks-Recipe as Recipe
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
-from RattleLemmas.Proofs.Rules use bounds as rules
+use Rattle.goal_lemmas.specs.LargeLops as lops
+from RattleLemmas.Profs.Rules use bounds as rules
 from native.List use set
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -228,8 +228,8 @@ lanes-slow-fold-returns-then-fits-clause-exists known = known.at_once.ensures.ex
 pub lanes-slow-fold-own_lane-total-requires : goal.lanes-slow-fold-own_lane-total-requires-goal
 lanes-slow-fold-own_lane-total-requires known = grind (usual, known.requires)
 
-pub lanes-slow-fold-loop-index-init : goal.lanes-slow-fold-loop-index-init-goal
-lanes-slow-fold-loop-index-init known = record {
+pub lanes-slow-fold-lop-index-init : goal.lanes-slow-fold-lop-index-init-goal
+lanes-slow-fold-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record {
@@ -242,26 +242,26 @@ lanes-slow-fold-loop-index-init known = record {
 
 pub lanes-slow-fold-own_lane-next-requires : goal.lanes-slow-fold-own_lane-next-requires-goal
 lanes-slow-fold-own_lane-next-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    grind_qf only (known.requires, index-holds.exists, known.loop-index-test.is)
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    grind_qf only (known.requires, index-holds.exists, known.lop-index-test.is)
 
 pub lanes-slow-fold-binary-total-requires : goal.lanes-slow-fold-binary-total-requires-goal
 lanes-slow-fold-binary-total-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     grind_qf only (index-holds.exists, known.own_lane-next.ensures.exists)
 
-pub lanes-slow-fold-loop-index-preserved : goal.lanes-slow-fold-loop-index-preserved-goal
-lanes-slow-fold-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub lanes-slow-fold-lop-index-preserved : goal.lanes-slow-fold-lop-index-preserved-goal
+lanes-slow-fold-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         meaning =
-            folds_next _ _ _ _ _ _ _ _ _ _ _ known.loop-index-test.is index-holds.meaning
+            folds_next _ _ _ _ _ _ _ _ _ _ _ known.lop-index-test.is index-holds.meaning
               known.own_lane-next.ensures.meaning known.binary-total.ensures.meaning;
         flows = search rules;
         exists = grind_qf only (index-holds.exists, known.own_lane-next.ensures.exists,
@@ -271,23 +271,23 @@ lanes-slow-fold-loop-index-preserved known =
 
 pub lanes-slow-fold-returns-clause-meaning : goal.lanes-slow-fold-returns-clause-meaning-goal
 lanes-slow-fold-returns-clause-meaning known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
-    let all : known.loop-index.index ≡ known.args.b.count =
-      omega only (known.loop-index-test.is, index-stays) in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
+    let all : known.lop-index.index ≡ known.args.b.count =
+      omega only (known.lop-index-test.is, index-stays) in
     bridge.but known.args.l.new (
       simp known.end-l
-        (folds_all known.args.l.old known.args.operator known.args.a known.args.b known.loop-index.l
-            known.loop-index.total
+        (folds_all known.args.l.old known.args.operator known.args.a known.args.b known.lop-index.l
+            known.lop-index.total
             (rw all at
               ((simp known.end-l at (bridge.beside known.args.l.new index-holds)).0).meaning),
           refl))
 
 pub lanes-slow-fold-returns-clause-exists : goal.lanes-slow-fold-returns-clause-exists-goal
 lanes-slow-fold-returns-clause-exists known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.args.l.new (
       simp known.end-l
         (((simp known.end-l at (bridge.beside known.args.l.new index-holds)).0).exists, refl))

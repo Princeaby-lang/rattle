@@ -21,7 +21,7 @@ from Rattle.o3_tracking.specs.Arriving use IsInCallers
 from Rattle.o3_tracking.specs.Tracks use Halts
 from Rattle.o3_tracking.specs.Words use
     AreArguments, Every, Has, IsAboveCallee, IsArgument, IsResult, Passes, Received, Sent,
-    many_bytes, place_for_slot, room_at, the_signature, word_in
+    many_bytes, place_for_slot, rom_at, the_signature, word_in
 from Rattle.object.types use symbol-Symbol as Symbol
 from Rattle.wide_run.specs.Run use AreWords, Bytes, ret
 from Rattle.x64_refinement.specs.Convention use
@@ -42,8 +42,8 @@ from RattleFunction.Cache use no_updates
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use resumed
 use RattleFunction.Processor as Processors
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use
     Start, frame_at_exit, frame_at_start, grows_reflexive, is_spill as is_below_top, no_slots
 from RattleFunction.Simulation use IsValid, Reaches, State, the_cache
 from RattleLanguage.Bytes use Range, in_range
@@ -53,10 +53,10 @@ from RattleLanguage.Value use Value
 from RattleMachine.Machine use runs_out
 from RattleMachine.Thread use at_node
 use RattleTrees.Node
-from RattleTrees.Proofs.Tree use root-node
-from native.Bool use ltb
+from RattleTrees.Profs.Tree use rot-node
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, map-append, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none-ne-some, some
@@ -135,7 +135,7 @@ may_open scene f site start starts valid has_function is_direct is_entry counted
                       (Invocation.call site.callee site.arguments site.result_type))
                     site.callers)
                 has_function
-            ∙ ap (λ n. at_node n site.callers) (root-node _) in
+            ∙ ap (λ n. at_node n site.callers) (rot-node _) in
           Reaches.aborts
             (scene.host.is_linked.entry Processors.overflow ∙ ap some (sym overflows.is_at))
             (inr (inl (ap runs_out at_reserve)));
@@ -240,7 +240,7 @@ mod _ (this : Activation) (is_direct : this.frame.start ≡ this.start.cpu) wher
         let address = slot_word (setting this) signature here (next_word taken) in
         received_in (next_word taken)
           (λ at.
-            IsAboveCallee this first cpu.bytes (room_at this first cpu.bytes (type_of value) at)
+            IsAboveCallee this first cpu.bytes (rom_at this first cpu.bytes (type_of value) at)
             × Has this first cpu.bytes value (bytes_from at cpu.bytes))
           (is_above _ in_caller,
             holds_moves (bytes_from address cpu.bytes) holds λ i _.
@@ -300,7 +300,7 @@ mod _ (this : Activation) (is_direct : this.frame.start ≡ this.start.cpu) wher
         let address = slot_word (setting this) signature here (next_word taken) in
         subst
           (λ at.
-            IsInCallers this first (room_at this first cpu.bytes (type_of value) at)
+            IsInCallers this first (rom_at this first cpu.bytes (type_of value) at)
             × Has this first cpu.bytes value (bytes_from at cpu.bytes))
           (slot_is_at (next_word taken))
           (record {
@@ -344,12 +344,12 @@ mod _ (this : Activation) (is_direct : this.frame.start ≡ this.start.cpu) wher
         → passing ≡ by_address
         → Got (in_register R11) λ address.
           (address ≡ result_address)
-          × IsAboveCallee this first cpu.bytes (room_at this first cpu.bytes ty address)
+          × IsAboveCallee this first cpu.bytes (rom_at this first cpu.bytes ty address)
   has_result_place cpu _ by_address ty same_top it _ =
       received (in_register R11)
         (λ address.
           (address ≡ result_address)
-          × IsAboveCallee this first cpu.bytes (room_at this first cpu.bytes ty address))
+          × IsAboveCallee this first cpu.bytes (rom_at this first cpu.bytes ty address))
         (refl, record { is_above = inr (omega only (it.is_above, same_top)); each = it.each })
   has_result_place _ _ _ _ _ _ never = absurd (cc only never)
 
@@ -545,7 +545,7 @@ mod _ (this : Activation) where
 
   pub by_returning :
       this.frame.start ≡ this.start.cpu
-      → {points : Points this.mid} {mir : Bool} {now : MirState} {bytes : Bytes} {words : List ℕ}
+      → {points : Points this.mid} {mir : Bol} {now : MirState} {bytes : Bytes} {words : List ℕ}
         (result : Value)
       → now.thread ≡ at_node (Node.ret result) this.site.callers
       → now.frames ≡ this.start.frames

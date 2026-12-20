@@ -24,7 +24,7 @@ use crate::namesakes::check_dyn_names;
 use crate::outlives::is_relied_on;
 use crate::positions::{check_positions, constructors_in};
 use crate::terms::{
-    boolean, call, generated, is_main, is_of_closure, lambdas, name_of, signature_of, variable,
+    bolean, call, generated, is_main, is_of_closure, lambdas, name_of, signature_of, variable,
     word,
 };
 use crate::traits::plain::add_plain_traits;
@@ -40,7 +40,7 @@ use crate::witnesses::DEFAULTS_BELOW;
 use crate::{Error, Written};
 use antt::{Location, Signature, Term};
 use base::{ItemId, Name};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{BTreeMap, BTreeSet};
 use types::{
     DataRef, FunctionRef, Group, Head, ImplRef, IntTy, ItemRef, KindRef, LangItem, OpaqueRef,
@@ -75,7 +75,7 @@ pub struct Pick<'a> {
     pub opaque: OpaqueRef<'a>,
     pub parts: Vec<Definition>,
     /// Whether a real type shows it. The other parts' bodies then bind `the-future` to the first.
-    pub is_shown: bool,
+    pub is_shown: bol,
 }
 
 /// That one of an item's statements is what its description means.
@@ -114,14 +114,14 @@ impl<'a> Kind<'a> {
     }
 }
 
-/// `all` has each of the crate's items, but not the closures whose contracts only its own proofs see.
+/// `all` has each of the crate's items, but not the closures whose contracts only its own profs see.
 /// `plain_traits` has those of every crate below, since an interface has no clauses. This adds the crate's own.
 pub fn describe_crate<'a>(
     all: &BTreeMap<ItemId, Written<'a>>,
     plain_traits: &mut BTreeSet<ItemId>,
     of_specs: BTreeSet<Name>,
     imports: &[antt::Import],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Described<'a>
     panics_only_if { AnttMayPanic }
 {
@@ -158,7 +158,7 @@ pub fn describe_crate<'a>(
     }
 
     add_plain_traits(all, plain_traits);
-    let parts = Task::run_each(&*all, &models, &*plain_traits, pool);
+    let parts = Task::run_each(&*all, &models, &*plain_traits, pol);
     for (written, (part, outcome)) in all.values().copied().zip(parts) {
         described.append(part);
         if let Err(error) = outcome.and(described.add_shown(written)) {
@@ -184,7 +184,7 @@ impl<'t, 'a> Task<'t, 'a> {
         all: &'t BTreeMap<ItemId, Written<'a>>,
         models: &'t BTreeMap<ItemId, (Written<'a>, ImplRef<'a>)>,
         plain_traits: &'t BTreeSet<ItemId>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Vec<(Described<'a>, Result<(), Error>)>
         panics_only_if { AnttMayPanic }
     {
@@ -197,7 +197,7 @@ impl<'t, 'a> Task<'t, 'a> {
                 plain_traits,
             });
         }
-        pool.map_aside(
+        pol.map_aside(
             &tasks,
             |task|
                 panics_only_if { AnttMayPanic }
@@ -496,7 +496,7 @@ impl<'a> Described<'a> {
                 word(what),
                 vec![
                     id_of(written),
-                    boolean(is_confined),
+                    bolean(is_confined),
                     describe_function(written, function)?,
                 ],
             );
@@ -619,8 +619,8 @@ impl<'a> Described<'a> {
         let mut parts = match clauses.spec() {
             Some(spec) => claim_of_main(written, spec)?,
             None => vec![
-                with_reading_checked(clauses, is_total, never_panics, boolean(is_total)),
-                boolean(never_panics),
+                with_reading_checked(clauses, is_total, never_panics, bolean(is_total)),
+                bolean(never_panics),
                 Term::lambda("this-call", always),
                 Term::lambda("this-call", at_the_end),
             ],
@@ -735,7 +735,7 @@ fn shown_pick<'a>(written: Written<'a>, opaque: OpaqueRef<'a>) -> Result<Pick<'a
 pub fn has_contract<'a>(written: Written<'a>, function: FunctionRef<'a>) -> Result<Term, Error>
     panics_only_if { AnttMayPanic }
 {
-    let is_confined = boolean(!Clauses::new(written, function)?.is_unconfined());
+    let is_confined = bolean(!Clauses::new(written, function)?.is_unconfined());
     Ok(call(
         word("IsContractOf"),
         vec![
@@ -757,7 +757,7 @@ fn modeled_type(implementation: ImplRef<'_>) -> Option<ItemId> {
 }
 
 /// Whether it is a family, or a hidden impl of one.
-fn is_of_family(item: ItemRef<'_>) -> bool {
+fn is_of_family(item: ItemRef<'_>) -> bol {
     match item.kind() {
         KindRef::Trait(it) => it.as_family().is_some(),
         KindRef::Impl(it) => it.trait_of().is_some_and(|of| of.as_family().is_some()),

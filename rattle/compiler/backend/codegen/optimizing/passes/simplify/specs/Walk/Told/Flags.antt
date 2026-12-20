@@ -14,41 +14,41 @@ from Rattle.simplify.specs.Walk.Told use Both, Has, Holding, Live, Valued, WalkO
 from Rattle.simplify.specs.Walk.Told.Tops use Ran, and_op, no_state, or_op
 from Rattle.simplify.specs.Walk.Told.Units use Anywhere, Defined, Under_scope
 from Rattle.simplify.types use
-    walk-lanes-Line as Line, walk-lanes-choosing-tops-any-Masks as Masks,
-    walk-lanes-choosing-tops-any-Tested as Tested, walk-lanes-choosing-tops-any-Waiting as Waiting,
-    walk-lanes-choosing-tops-any-Words as Words, walk-state-Dest as Dest, walk-state-Walk as Walk
+    walk-lanes-Line as Line, walk-lanes-chosing-tops-any-Masks as Masks,
+    walk-lanes-chosing-tops-any-Tested as Tested, walk-lanes-chosing-tops-any-Waiting as Waiting,
+    walk-lanes-chosing-tops-any-Words as Words, walk-state-Dest as Dest, walk-state-Walk as Walk
 from Rattle.stack.specs.Machine use Contract
 from Rattle.walk_rules.specs.Lemmas.Arms.Kit use Zx
 from Rattle.walk_theory.specs.Facts use Fact
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use bytes, w32, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option
 from std.Path use ◌≡◌
 
 -- the flag of a lane that is set if t: 1 where it is set if h, and else where it is clear
-abbrev pub flag_of : Bool → Bool → ℕ
+abbrev pub flag_of : Bol → Bol → ℕ
 flag_of true true = 1
 flag_of true false = 0
 flag_of false true = 0
 flag_of false false = 1
 
 -- each lane of m is all ones or 0, and the lane of x is its flag
-abbrev pub Flags : Width → Bool → ℕ → ℕ → Type 0
+abbrev pub Flags : Width → Bol → ℕ → ℕ → Type 0
 Flags u h m x =
     (i : ℕ)
     → i < per u
-    → (t : Bool) × (lane u m i ≡ ones_if (width u) t) × (lane u x i ≡ flag_of h t)
+    → (t : Bol) × (lane u m i ≡ ones_if (width u) t) × (lane u x i ≡ flag_of h t)
 
 -- the operand holds 1 in each lane
 abbrev pub UnitsIn : Walk → Operand → Width → Type 0
 UnitsIn w a u = Anywhere w (Holding a) λ area ρ m. operand ρ a ≡ units u
 
 -- the line with units on the right makes flags of the word on its left, read this way
-abbrev pub Reading : LaneOp → Option Bool → Type 0
+abbrev pub Reading : LaneOp → Option Bol → Type 0
 Reading op Option.none = Unit {0}
 Reading op (Option.some true) = op ≡ and_op
 Reading op (Option.some false) = op ≡ LaneOp.Vector VectorOp.AndNot
@@ -56,11 +56,11 @@ Reading op (Option.some false) = op ≡ LaneOp.Vector VectorOp.AndNot
 abbrev pub MasksLive : Func → Masks → Type 0
 MasksLive f s = Live f s.low × Live f s.high
 
-abbrev pub MasksHeld : Masks → Masks → List Fact → (ℕ → Bool) → Type 0
+abbrev pub MasksHeld : Masks → Masks → List Fact → (ℕ → Bol) → Type 0
 MasksHeld x y fs sc = Has sc x.low × Has sc x.high × Has sc y.low × Has sc y.high
 
 -- the line that joins two masks so that a flag of the result is 1 where either is
-abbrev pub join_op : Bool → LaneOp
+abbrev pub join_op : Bol → LaneOp
 join_op true = or_op
 join_op false = and_op
 
@@ -176,7 +176,7 @@ abbrev pub top_count : Width → ℕ
 top_count u = 16 / bytes (width u)
 
 -- what the top bits of masks hold where no flag is 1
-abbrev pub NoneIs : Width → Bool → ℕ → Type 0
+abbrev pub NoneIs : Width → Bol → ℕ → Type 0
 NoneIs u true n = n ≡ 0
 NoneIs u false n = n ≡ 2 ^ top_count u - 1
 

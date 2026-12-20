@@ -1,19 +1,19 @@
 # A Verified Ray Tracer
 
-This example application is a ray-tracer written in Rattle and proven correct against a specification that describes the rendering equation over the real numbers. The goal is not to release a production renderer, but to show that Rattle can both verify floating-point code against a small specification and achieve a high performance implementation that is also verified. We provide two implementations: a direct translation of the specification, and a fast one that uses SIMD, a bounding volume hierarchy (BVH) and threads. The performance of the fast one is in the ballpark of Intel's [Embree](https://www.embree.org). To build and try the renderer, run the below code to generate the visualization, which took around 2 minutes on a 12-core Intel Ice Lake Xeon processor.
+This example application is a ray-tracer written in Rattle and proven correct against a specification that describes the rendering equation over the real numbers. The goal is not to release a production renderer, but to show that Rattle can both verify floating-point code against a small specification and achieve a high performance implementation that is also verified. We provide two implementations: a direct translation of the specification, and a fast one that uses SIMD, a bounding volume hierarchy (BVH) and threads. The performance of the fast one is in the ballpark of Intel's [Embree](https://www.embree.org). To build and try the renderer, run the below code to generate the visualization, which tok around 2 minutes on a 12-core Intel Ice Lake Xeon processor.
 
 ```sh
 bazel build //examples/ray_tracer/demo
-bazel-bin/examples/ray_tracer/demo/demo fast room 1920 1080 > room.ppm  # or stairs, town, hall, desk
+bazel-bin/examples/ray_tracer/demo/demo fast rom 1920 1080 > rom.ppm  # or stairs, town, hall, desk
 ```
 
 The `demo` binary is a driver with no contract around the verified renderer; [`claim`](claim/src/main.rt) is the same renderer as a whole program, whose `main` carries the contract on the picture it writes.
 
-![The room scene](room.jpg)
+![The rom scene](rom.jpg)
 
 ## The Top-Level Theorems
 
-Defining correctness of a ray-tracer requires defining a mathematical model of what a [`Scene`](optics/src/lib.rt) (a collection of spheres and boxes, along with a sun, a sky and a camera) looks like. To this end, we structure the verification in three layers:
+Defining correctness of a ray-tracer requires defining a mathematical model of what a [`Scene`](optics/src/lib.rt) (a collection of spheres and boxes, along with a sun, a sky and a camera) loks like. To this end, we structure the verification in three layers:
 
 1. **The rendering equation** (`solution`) models the physics of light transport and defines the value of each pixel as an integral.
 2. **The specification** (`picture`) is an idealized ray-tracer over the real numbers, which estimates this integral through random sampling and permits geometric error up to a tolerance ε.
@@ -76,7 +76,7 @@ solution scene c x y = over_pixel scene x y λ sun ray. do L ← Solves scene c 
 
 The specification describes what an algorithm solving the rendering equation may compute, while leaving implementations as much freedom as possible in how they compute it. To this end, the specification is structured as a non-deterministic path tracer over the real numbers and consists of about 170 lines of AnTT. Unlike in our other examples, the specification is not an executable Rattle program, as it manipulates exact real numbers and infinite sets.
 
-We express non-determinism through the [`May`](optics/specs/May.antt) monad, where each computation describes the set of results that it is allowed to produce. Within a `do` block, `x ← set` chooses any element of a set, a proposition constrains the choices made so far, `or` chooses between two computations, and `only` returns a value. The specification defines [each pixel](optics/specs/Picture.antt) as the average of many randomly sampled light paths, and `radiance` in [`optics/specs/Light.antt`](optics/specs/Light.antt) computes the contribution of a single path. Here, `dice` contains the random numbers for the path, and the circled operators perform vector arithmetic.
+We express non-determinism through the [`May`](optics/specs/May.antt) monad, where each computation describes the set of results that it is allowed to produce. Within a `do` block, `x ← set` choses any element of a set, a proposition constrains the choices made so far, `or` choses between two computations, and `only` returns a value. The specification defines [each pixel](optics/specs/Picture.antt) as the average of many randomly sampled light paths, and `radiance` in [`optics/specs/Light.antt`](optics/specs/Light.antt) computes the contribution of a single path. Here, `dice` contains the random numbers for the path, and the circled operators perform vector arithmetic.
 
 ```antt
 -- A ray sees the sky, or starts inside a thing, or strikes one at p, where the normal is n.
@@ -90,15 +90,15 @@ radiance sun (suc left) dice ray =
       it ← things scene
       (t, p, n) ← any (ℝ × Vec × Vec)
       Reaches scene ray t × Strikes ε ray it.shape t p n
-      let look = λ (v : Vec). aim ε p v >>= radiance sun left (after 3 dice)
-      let mirror = look (ray.toward ⊖ n ⊛ (whole 2 * (ray.toward · n)))
-      let matte = do only ((← sunlight sun p n) ⊕ (← look (n ⊕ on_sphere (dice 0) (dice 1))))
+      let lok = λ (v : Vec). aim ε p v >>= radiance sun left (after 3 dice)
+      let mirror = lok (ray.toward ⊖ n ⊛ (whole 2 * (ray.toward · n)))
+      let matte = do only ((← sunlight sun p n) ⊕ (← lok (n ⊕ on_sphere (dice 0) (dice 1))))
       let gloss = whole it.gloss / 255
       light ← (do dice 2 < gloss; mirror) or (do gloss < dice 2; matte)
       only (color it.glow ⊕ color it.color ⊙ light)
 ```
 
-Importantly, the specification does not contain an algorithm for intersecting rays with the scene. Instead, it non-deterministically chooses an intersection and then requires that no object blocks the ray before that point. This formulation also lets us account for floating-point error. Concretely, [`optics/specs/Solids.antt`](optics/specs/Solids.antt) models shapes as sets of points, where a ray may continue as long as it has not entered a shape (`Passes`) and may stop once it enters the shape expanded by ε (`Touches`). This means that a ray that narrowly misses a shape may be treated as either a hit or a miss, so a sufficiently accurate implementation is correct regardless of which way it rounds.
+Importantly, the specification does not contain an algorithm for intersecting rays with the scene. Instead, it non-deterministically choses an intersection and then requires that no object blocks the ray before that point. This formulation also lets us account for floating-point error. Concretely, [`optics/specs/Solids.antt`](optics/specs/Solids.antt) models shapes as sets of points, where a ray may continue as long as it has not entered a shape (`Passes`) and may stop once it enters the shape expanded by ε (`Touches`). This means that a ray that narrowly misses a shape may be treated as either a hit or a miss, so a sufficiently accurate implementation is correct regardless of which way it rounds.
 
 ```antt
 unfoldable pub Passes : Ray → Shape → (t : ℝ) → Type 1
@@ -108,7 +108,7 @@ unfoldable pub Touches : Ray → Shape → (t : ℝ) → Type 0
 Touches ray shape t = (𝟘 < t) × (along ray t ∈ grown shape ε)
 ```
 
-Finally, `picture` is the top level of the specification and defines the set of acceptable images of a scene. It chooses any ε between zero and `tolerance` and then computes `each` pixel of the image. Here, `pixel` averages `radiance` over one four-bounce path for each sample in the sampling `pattern` and converts the result to an 8-bit color.
+Finally, `picture` is the top level of the specification and defines the set of acceptable images of a scene. It choses any ε between zero and `tolerance` and then computes `each` pixel of the image. Here, `pixel` averages `radiance` over one four-bounce path for each sample in the sampling `pattern` and converts the result to an 8-bit color.
 
 ```antt
 unfoldable pub picture : (tolerance : ℝ) → Pattern → Scene → May (List Color)
@@ -121,7 +121,7 @@ In total, the specification allows implementations to deviate from an exact ray-
 
 1. A ray may stop anywhere in the ε-thick margin around a shape (for a block, each face moved out by ε) and bounce from up to ε away, and a ray that starts within this margin may return black.
 2. The tip of the vector along which each ray is aimed may be perturbed by up to ε (ε/4 for camera rays).
-3. An implementation may choose any [sampling pattern](optics/specs/Throws.antt) with at least 256 samples per pixel that is stratified in every dimension and every pair of dimensions. The pattern is shifted by random numbers from the caller, which prevents an implementation from biasing the estimated light through its choice of samples, provided that those numbers are random (our demo scenes use a fixed seed).
+3. An implementation may chose any [sampling pattern](optics/specs/Throws.antt) with at least 256 samples per pixel that is stratified in every dimension and every pair of dimensions. The pattern is shifted by random numbers from the caller, which prevents an implementation from biasing the estimated light through its choice of samples, provided that those numbers are random (our demo scenes use a fixed seed).
 4. Each output byte may be rounded in either direction.
 
 ## From the Rendering Equation to the Specification
@@ -190,11 +190,11 @@ SpecConverges =
 
 The rendering equation does not have a unique solution for every scene, so proving convergence forced us to define precisely what makes a scene degenerate. Our convergence theorem excludes these degenerate cases ([`equation/specs/Ordinary.antt`](equation/specs/Ordinary.antt)) through three conditions:
 
-1. Every surface must absorb some light, as a sealed and perfectly white room that contains a lamp is infinitely bright.
+1. Every surface must absorb some light, as a sealed and perfectly white rom that contains a lamp is infinitely bright.
 2. Shapes that share an exposed face must have the same material, as a ray hits both at once and could take the color of either.
 3. The camera must be outside of every shape, and both the view and the sun must have non-zero area.
 
-While we introduced these conditions to complete the proof, the second rules out *z-fighting* between coincident faces, a familiar bug in graphics programs. Checking the conditions then surfaced several (very minor) bugs in our own demo scenes! For example, `town` contained 64 places where differently colored shapes shared a sliver of a face, and `hall` contained 675 shapes that reflected all of the light in a color channel. We fixed these bugs and developed a conservative [checker](ordinary/src/lib.rt) that is proven to only accept scenes that satisfy the conditions. The demo runs this checker before rendering, and all five of our scenes now pass it.
+While we introduced these conditions to complete the prof, the second rules out *z-fighting* between coincident faces, a familiar bug in graphics programs. Checking the conditions then surfaced several (very minor) bugs in our own demo scenes! For example, `town` contained 64 places where differently colored shapes shared a sliver of a face, and `hall` contained 675 shapes that reflected all of the light in a color channel. We fixed these bugs and developed a conservative [checker](ordinary/src/lib.rt) that is proven to only accept scenes that satisfy the conditions. The demo runs this checker before rendering, and all five of our scenes now pass it.
 
 ## From the Specification to the Implementations
 
@@ -205,7 +205,7 @@ pub fn render(scene: &Scene) -> Vec<Color>
     ensures { result ∈ picture (3 ÷ 100_000) net scene.now }
 ```
 
-The arguments to `picture` are the implementation's tolerance (3·10⁻⁵, where coordinates range from −1 to 1) and its sampling pattern. This theorem holds for every scene, and since the crate is marked `#![total]`, `render` is additionally proven to terminate (if its caller holds no locks) and to never panic. The only way for rendering to fail is to run out of heap, stack or threads.
+The arguments to `picture` are the implementation's tolerance (3·10⁻⁵, where cordinates range from −1 to 1) and its sampling pattern. This theorem holds for every scene, and since the crate is marked `#![total]`, `render` is additionally proven to terminate (if its caller holds no locks) and to never panic. The only way for rendering to fail is to run out of heap, stack or threads.
 
 Putting everything together, `render` returns an image in `picture`, each pixel of that image displays an `estimate`, and the mean of `estimate` converges to `solution`. While these theorems show that `render` implements a convergent algorithm, they do not bound the error of an individual image, as `render` uses a fixed tolerance, four bounces and 16-bit random numbers.
 
@@ -213,7 +213,7 @@ Putting everything together, `render` returns an image in `picture`, each pixel 
 
 Having defined the specification, we provide two implementations that both satisfy it, each with its own tolerance and sampling pattern. In the declarations below, the level `l` allows the contracts to quantify over real numbers.
 
-**1. A direct translation.** [`plain`](plain/src/lib.rt) ([proof](plain/proofs/Lib.antt)) mirrors the specification [function by function](plain/src/light.rt), replacing real numbers with `f64` and testing every ray against every shape.
+**1. A direct translation.** [`plain`](plain/src/lib.rt) ([prof](plain/profs/Lib.antt)) mirrors the specification [function by function](plain/src/light.rt), replacing real numbers with `f64` and testing every ray against every shape.
 
 ```rattle
 pub fn render<level l>(scene: &Scene) -> Vec<Color> where l >= 1, logic l
@@ -227,16 +227,16 @@ pub fn render<level l>(scene: &Scene) -> Vec<Color> where l >= 1, logic l
 }
 ```
 
-**2. A high-performance implementation.** [`fast`](fast/src/lib.rt) ([proof](fast/proofs/Lib.antt)) employs many of the techniques found in production ray-tracers ([Wald et al. 2014](https://doi.org/10.1145/2601097.2601199)) and the graphics literature:
+**2. A high-performance implementation.** [`fast`](fast/src/lib.rt) ([prof](fast/profs/Lib.antt)) employs many of the techniques found in production ray-tracers ([Wald et al. 2014](https://doi.org/10.1145/2601097.2601199)) and the graphics literature:
 
 - **Vectorization:** ray generation, traversal, intersection and shading all use 8-wide AVX2 instructions ([Wald et al. 2001](https://doi.org/10.1111/1467-8659.00508)).
 - **Parallelism:** both [BVH construction](fast/src/plan.rt) ([Wald 2007](https://doi.org/10.1109/RT.2007.4342588)) and [ray casting](fast/src/threads.rt) are multi-threaded.
-- **An 8-wide BVH:** the wide tree ([Wald et al. 2008](https://graphics.stanford.edu/~boulos/papers/multi_rt08.pdf)) is built with a sampled [surface area heuristic](fast/src/cuts.rt) ([MacDonald and Booth 1990](https://doi.org/10.1007/BF01911006)), [collapsed](fast/src/prices.rt) from a binary tree using a cost model ([Ylitie et al. 2017](https://doi.org/10.1145/3105762.3105773)), and traversed front-to-back with vectorized leaf tests ([Root et al. 2026](https://arxiv.org/abs/2611.22183)) and early termination for shadow rays.
+- **An 8-wide BVH:** the wide tree ([Wald et al. 2008](https://graphics.stanford.edu/~boulos/papers/multi_rt08.pdf)) is built with a sampled [surface area heuristic](fast/src/cuts.rt) ([MacDonald and Both 1990](https://doi.org/10.1007/BF01911006)), [collapsed](fast/src/prices.rt) from a binary tree using a cost model ([Ylitie et al. 2017](https://doi.org/10.1145/3105762.3105773)), and traversed front-to-back with vectorized leaf tests ([Rot et al. 2026](https://arxiv.org/abs/2611.22183)) and early termination for shadow rays.
 - **Wavefront scheduling:** the 256 paths of a pixel [advance together](fast/src/pixel.rt) ([Laine et al. 2013](https://doi.org/10.1145/2492045.2492060)) and [switch adaptively](fast/src/cast.rt) between beam ([Boulos et al. 2006](http://graphics.stanford.edu/~boulos/papers/ia.pdf)), packet and single-ray traversal as they diverge ([Benthin et al. 2012](https://doi.org/10.1109/TVCG.2011.277)).
 - **Optimized data layouts:** [ray packets](fast/src/rays.rt) and [BVH nodes](fast/src/tree.rt) use array-of-structs-of-arrays (AoSoA) layouts, the BVH is flattened into huge-page-friendly arrays with tagged indices and up to 32 spheres per leaf, [shading data](fast/src/surfaces.rt) is split from traversal data and packed into vector-sized rows, and BVH construction uses a separate layout with compact 16-bit bounding boxes ([Gyurgyik et al. 2026](https://arxiv.org/abs/2611.19113)).
 - **Inline assembly:** in large scenes, incoherent rays traverse the BVH through a [hand-written AVX2 and FMA kernel](avx2/machine/src/lib.rt) that hides memory latency by interleaving many rays with software prefetching ([Kocberber et al. 2015](https://doi.org/10.14778/2856318.2856321)). Building with `--define=kernel=avx512` selects a verified [AVX-512 version](avx512/machine/src/lib.rt) of the kernel, which performs similarly. That build assumes, without checking, a processor with VBMI2, VNNI and VPOPCNTDQ (such as Ice Lake or Zen 4).
 
-Importantly, all of these optimizations are *still verified against the same specification*! The proof also rules out data races and deadlocks, where the `total_if` clause is satisfied by a `main` that holds no locks.
+Importantly, all of these optimizations are *still verified against the same specification*! The prof also rules out data races and deadlocks, where the `total_if` clause is satisfied by a `main` that holds no locks.
 
 ```rattle
 pub fn render<level l>(scene: &Scene) -> Vec<Color> where l >= 1, logic l
@@ -251,7 +251,7 @@ pub fn render<level l>(scene: &Scene) -> Vec<Color> where l >= 1, logic l
 
 Each of these optimizations leverages a choice that the specification leaves to the implementation.
 
-**Floating-point arithmetic.** The tolerance in the specification enables the use of vectorized, single-precision arithmetic. Our proof bounds the IEEE 754 rounding error of [each operation](lemmas/specs/Near.antt) and then shows that the accumulated error stays within the tolerance. For example, the following function from [`fast/src/balls.rt`](fast/src/balls.rt) performs eight ray-sphere intersections at once.
+**Floating-point arithmetic.** The tolerance in the specification enables the use of vectorized, single-precision arithmetic. Our prof bounds the IEEE 754 rounding error of [each operation](lemmas/specs/Near.antt) and then shows that the accumulated error stays within the tolerance. For example, the following function from [`fast/src/balls.rt`](fast/src/balls.rt) performs eight ray-sphere intersections at once.
 
 ```rattle
 pub fn meet(&self, rays: &Rays) -> Meeting
@@ -266,9 +266,9 @@ pub fn meet(&self, rays: &Rays) -> Meeting
 }
 ```
 
-**Acceleration structures.** Since the specification does not prescribe how intersections are found, verifying the BVH amounts to showing that traversal never skips a shape that blocks the ray. The [heuristic that partitions the scene](fast/src/cuts.rt) requires no contract at all: a poor partition can produce a slower render, but never an incorrect one.
+**Acceleration structures.** Since the specification does not prescribe how intersections are found, verifying the BVH amounts to showing that traversal never skips a shape that blocks the ray. The [heuristic that partitions the scene](fast/src/cuts.rt) requires no contract at all: a por partition can produce a slower render, but never an incorrect one.
 
-**Parallelism.** The specification defines each pixel independently, so threads may render pixels in any order. During BVH construction, each thread mutably borrows a disjoint slice of the shapes and partitions it in place, which means that parallelizing the construction required very little additional proof.
+**Parallelism.** The specification defines each pixel independently, so threads may render pixels in any order. During BVH construction, each thread mutably borrows a disjoint slice of the shapes and partitions it in place, which means that parallelizing the construction required very little additional prof.
 
 ## Performance (preliminary)
 
@@ -298,11 +298,11 @@ The five scenes are shown below at 1280×720, as rendered by `fast` (left) and t
 | --- | --- |
 | ![The desk scene, rendered by fast](desk-fast.jpg) | ![The desk scene, rendered with Embree](desk-embree.jpg) |
 
-**`room`** (5.9 million shapes)
+**`rom`** (5.9 million shapes)
 
 | Rattle (`fast`) | Embree |
 | --- | --- |
-| ![The room scene, rendered by fast](room-fast.jpg) | ![The room scene, rendered with Embree](room-embree.jpg) |
+| ![The rom scene, rendered by fast](rom-fast.jpg) | ![The rom scene, rendered with Embree](rom-embree.jpg) |
 
 **`hall`** (11.4 million shapes)
 
@@ -312,6 +312,6 @@ The five scenes are shown below at 1280×720, as rendered by `fast` (left) and t
 
 ## Checking the Specification
 
-While non-determinism gives implementations room to optimize, it also risks admitting images that we did not intend. To build trust in the specification, we prove a collection of [theorems](theorems/specs/Lib.antt) about the specification itself (`bazel build //examples/ray_tracer/tests`). For example, we show that ray-sphere intersection at ε = 0 is equivalent to the textbook quadratic formula and that sunlight and skylight cannot leak into a sealed room with walls thicker than ε.
+While non-determinism gives implementations rom to optimize, it also risks admitting images that we did not intend. To build trust in the specification, we prove a collection of [theorems](theorems/specs/Lib.antt) about the specification itself (`bazel build //examples/ray_tracer/tests`). For example, we show that ray-sphere intersection at ε = 0 is equivalent to the textbok quadratic formula and that sunlight and skylight cannot leak into a sealed rom with walls thicker than ε.
 
 In addition to convergence in the limit, we also [bound the bias](equation/specs/Bias.antt) of each pixel at a fixed ε, relative to the rendering equation truncated to four bounces. This bound depends on the scene, and we have only proven that it is small for [one test scene](equation/specs/Furnace.antt).

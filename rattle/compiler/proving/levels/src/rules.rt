@@ -92,7 +92,7 @@ impl<'s, 'a> Walk<'s, 'a> {
 
     /// Their hidden types and witnesses are the body's last parameters.
     fn open_objects(&mut self) {
-        loop {
+        lop {
             let next = self.it.own.values.len();
             let Some(object) = self.object_opened_as(next) else {
                 return;
@@ -182,8 +182,8 @@ impl<'s, 'a> Walk<'s, 'a> {
         let body = self.it.body;
         for place in &body.places {
             let Some((parent, step)) = place.from else {
-                self.places.push(self.variable(place.root));
-                let tree = self.it.solution.variable(place.root);
+                self.places.push(self.variable(place.rot));
+                let tree = self.it.solution.variable(place.rot);
                 self.it.solution.places.push(tree);
                 continue;
             };
@@ -407,7 +407,7 @@ impl<'s, 'a> Walk<'s, 'a> {
         &mut self,
         id: CalleeId,
         receiver: Option<Value<'a>>,
-        is_wanted: bool,
+        is_wanted: bol,
     ) -> Vec<Option<Value<'a>>> {
         let body = self.it.body;
         let Some(callee) = body.callees.get(id.index() as usize) else {
@@ -529,7 +529,7 @@ impl<'s, 'a> Walk<'s, 'a> {
     }
 }
 
-fn opens(item: ItemRef<'_>) -> bool {
+fn opens(item: ItemRef<'_>) -> bol {
     matches!(
         item.lang(),
         Some(LangItem::OpenRef | LangItem::OpenMut | LangItem::OpenBox)
@@ -561,14 +561,14 @@ fn part<'a>(whole: &Option<Value<'a>>, index: usize) -> Option<Value<'a>> {
     Some((*whole.as_ref()?.children().as_slice().get(index)?).clone())
 }
 
-fn is_pointer(value: &Option<Value<'_>>) -> bool {
+fn is_pointer(value: &Option<Value<'_>>) -> bol {
     matches!(
         value.as_ref().map(|it| it.shape()),
         Some(Shape::Built(Head::Pointer { .. } | Head::Reference(_)))
     )
 }
 
-fn has_levels(value: &Value<'_>) -> bool {
+fn has_levels(value: &Value<'_>) -> bol {
     let mut walk = value.within();
     while let Some(part) = walk.next() {
         if !part.levels().is_empty() {

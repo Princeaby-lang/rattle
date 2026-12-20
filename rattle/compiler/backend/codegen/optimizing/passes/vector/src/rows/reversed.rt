@@ -17,7 +17,7 @@ ghost {
 ghost { from Rattle.vector.specs.Turns.Ranged use range_of };
 ghost {
   from Rattle.vector.specs.Lanes.Reversed use
-    LookedUp, Opposite, Reverses, high_of, pair_of, pick_of, place_of, sources_of, table_of
+    LokedUp, Opposite, Reverses, high_of, pair_of, pick_of, place_of, sources_of, table_of
 };
 ghost { from Rattle.vector.specs.View use len_of, row_at };
 ghost { from Rattle.vector_theory.specs.Carries use Carries };
@@ -103,15 +103,15 @@ fn by_picks(e: &mut Emitter, a: Group) -> Group
     made
 }
 
-/// Whether word `q` looks in the high word of its pair. An even word's bytes lie there.
-fn in_high(q: u32, other: bool) -> bool
+/// Whether word `q` loks in the high word of its pair. An even word's bytes lie there.
+fn in_high(q: u32, other: bol) -> bol
     ensures { result ≡ high_of other q }
 {
     (q % 2 == 0) != other
 }
 
-/// The word of `a` that word `q` of `n` looks in.
-fn table(n: u32, q: u32, other: bool) -> u32
+/// The word of `a` that word `q` of `n` loks in.
+fn table(n: u32, q: u32, other: bol) -> u32
     requires { (q < n) × (n ≤ 1024) × (n % 2 ≡ 0) }
     ensures { result ≡ table_of other n q }
 {
@@ -125,10 +125,10 @@ fn place(q: u32, below: Operand, above: Operand) -> Operand
     if q % 2 == 0 { below } else { above }
 }
 
-/// One look-up for each word, at the places `below` for an even word and `above` for an odd one. A
-/// word's bytes lie in one word of its pair. With `other` it looks in the other word and finds
-/// nothing, which is how selection wants the four look-ups of a pair, to join them.
-fn looked_up(e: &mut Emitter, a: Group, below: Operand, above: Operand, other: bool) -> Group
+/// One lok-up for each word, at the places `below` for an even word and `above` for an odd one. A
+/// word's bytes lie in one word of its pair. With `other` it loks in the other word and finds
+/// nothing, which is how selection wants the four lok-ups of a pair, to join them.
+fn loked_up(e: &mut Emitter, a: Group, below: Operand, above: Operand, other: bol) -> Group
     requires {
         IsReady e.old
         × Held e.old a
@@ -140,13 +140,13 @@ fn looked_up(e: &mut Emitter, a: Group, below: Operand, above: Operand, other: b
         Shaped e.new result a.w
         × (result.step ≡ 1)
         × (e.new.turns ≡ e.old.turns)
-        × Wrote e.old e.new (LookedUp (words_of e.old.turns a.w) below above other result a)
+        × Wrote e.old e.new (LokedUp (words_of e.old.turns a.w) below above other result a)
     }
 {
     let n = e.words(a.w);
     let made = e.fresh(a.w, 1);
     for q in 0..n {
-        let op = LaneOp::Lookup {
+        let op = LaneOp::Lokup {
             high: in_high(q, other),
         };
         let at = place(q, below, above);
@@ -155,8 +155,8 @@ fn looked_up(e: &mut Emitter, a: Group, below: Operand, above: Operand, other: b
     made
 }
 
-/// Lanes of 8 or 16 bits in the opposite order. The pair of words is the table of each look-up.
-fn by_lookups(e: &mut Emitter, a: Group) -> Group
+/// Lanes of 8 or 16 bits in the opposite order. The pair of words is the table of each lok-up.
+fn by_lokups(e: &mut Emitter, a: Group) -> Group
     requires {
         IsReady e.old
         × Held e.old a
@@ -174,8 +174,8 @@ fn by_lookups(e: &mut Emitter, a: Group) -> Group
     let below = e
         .splat(imm(from + 0x0808_0808_0808_0808), Width::W64)
         .word(0);
-    let first = looked_up(e, a, below, above, true);
-    let second = looked_up(e, a, below, above, false);
+    let first = loked_up(e, a, below, above, true);
+    let second = loked_up(e, a, below, above, false);
     e.wordwise(each(BinOp::Or), first, second)
 }
 
@@ -194,7 +194,7 @@ pub fn reversed(e: &mut Emitter, a: Group) -> Group
     if a.w == Width::W32 || a.w == Width::W64 {
         return by_picks(e, a);
     }
-    by_lookups(e, a)
+    by_lokups(e, a)
 }
 
 /// A row of a range that runs against the counter: the loads take the range's lowest words, and the

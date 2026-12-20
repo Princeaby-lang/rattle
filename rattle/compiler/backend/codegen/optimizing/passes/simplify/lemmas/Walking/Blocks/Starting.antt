@@ -31,7 +31,7 @@ from Rattle.simplify.specs.Walk.Between use
     open_lines, opens_at, order_in, source_of
 from Rattle.simplify.specs.Walk.Known use k_of
 from Rattle.simplify.specs.Walk.Told use
-    Defined, Pushed, ToldAt, WalkOk, dom_of, looked, out_of, table_of, values_of, widen, written_by
+    Defined, Pushed, ToldAt, WalkOk, dom_of, loked, out_of, table_of, values_of, widen, written_by
 from Rattle.simplify.specs.Walk.Values use Wrote
 from Rattle.simplify.types use values-known-Known as Known, walk-state-Walk as Walker
 from Rattle.simplify_theory.specs.Uses use All
@@ -49,10 +49,10 @@ from Rattle.walk_theory.specs.Lemmas.Whole use lines_Code
 from Rattle.walk_theory.specs.Walked use now as visible_now, ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Tests use Passes
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl
@@ -69,7 +69,7 @@ pub Move-Load : {d : Reg} {o : Operand} {w₁ : Width} {d₁ : Reg} {a : Addr}
     → ⊥
 Move-Load e = true≢false (ap is_move e)
   where
-    is_move : Inst → Bool
+    is_move : Inst → Bol
     is_move (Inst.Move x y) = true
     is_move Inst.Nop = false
     is_move (Inst.Bin a b c d e) = false
@@ -121,13 +121,13 @@ Rule-moved d r k extra bound =
         (here ∙ same_v, (rw here (bound area ρ ρ' ε m under), tt))
 
 pub here :
-    (sc : ℕ → Bool) (d : Reg) (v : Operand) → Passes (widen sc [ plain (Inst.Move d v) ] d.id)
+    (sc : ℕ → Bol) (d : Reg) (v : Operand) → Passes (widen sc [ plain (Inst.Move d v) ] d.id)
 here sc d v =
     cond_r (sc d.id) (written_by [ plain (Inst.Move d v) ] d.id)
       (line_writes sc (Inst.Move d v) d.id refl)
 
 -- ---- a move that goes to the output
-mod _ (fs : List Fact) (sc : ℕ → Bool) (w w₁ : Walker) (d : Reg) (v : Operand) (kn : Known)
+mod _ (fs : List Fact) (sc : ℕ → Bol) (w w₁ : Walker) (d : Reg) (v : Operand) (kn : Known)
     (told : ToldAt fs sc w) (P : Pushed w w₁ (Inst.Move d v) d kn)
     (whole : (out_of w₁).full ≡ false) (clear : ¬ Passes (sc d.id)) (low : d.id < (out_of w).nregs)
     (ok₀ : WalkOk w) where
@@ -137,7 +137,7 @@ mod _ (fs : List Fact) (sc : ℕ → Bool) (w w₁ : Walker) (d : Reg) (v : Oper
   abbrev ys₁ : List Line
   ys₁ = [ plain j ]
 
-  abbrev sc' : ℕ → Bool
+  abbrev sc' : ℕ → Bol
   sc' = widen sc ys₁
 
   abbrev wr : Wrote (values_of w) (values_of w₁) d (out_of w).ninsts kn w.block
@@ -146,18 +146,18 @@ mod _ (fs : List Fact) (sc : ℕ → Bool) (w w₁ : Walker) (d : Reg) (v : Oper
   abbrev row₀ : (out_of w₁ ≡ push_row (out_of w) j) × ((out_of w).ninsts < INSTS)
   row₀ = P.row whole
 
-  pub told_move : ¬ Passes (looked j) → ToldAt (within (Operand.Reg d) (k_of kn) ∷ fs) sc' w₁
-  told_move not_looked =
-      let room : (out_of w).ninsts < length (out_of w).insts =
+  pub told_move : ¬ Passes (loked j) → ToldAt (within (Operand.Reg d) (k_of kn) ∷ fs) sc' w₁
+  told_move not_loked =
+      let rom : (out_of w).ninsts < length (out_of w).insts =
         omega (ok₀.readable.sized.insts, row₀.1) in
       let defined : Defined (within (Operand.Reg d) (k_of kn) ∷ fs) sc' d.id j = record {
-        shown = λ l. absurd (not_looked l);
+        shown = λ l. absurd (not_loked l);
         fits = λ a b c q. absurd (Move-Load q);
       } in
       let wrote =
         Told-Wrote fs [ within (Operand.Reg d) (k_of kn) ] sc sc' (out_of w) (values_of w)
           (values_of w₁) (table_of w) (dom_of w) w.block j d kn w.block told wr
-          (line_Joins sc j d.id refl) clear low room
+          (line_Joins sc j d.id refl) clear low rom
           (Has-speaks sc' (Operand.Reg d) (here sc d v), tt) (tt, tt)
           (λ area ρ ρ' ε m under. under.1.0) defined in
       told_at (within (Operand.Reg d) (k_of kn) ∷ fs) sc' w₁ (push_row (out_of w) j) (values_of w₁)
@@ -215,17 +215,17 @@ pub Opens-before : (S : Setting) (ready : Ready S) (i k : ℕ) (y : Line)
     → Opens S (block_at S i) j
 Opens-before S ready i k y small row starts₀ j l =
     let b = block_at S i in
-    let near₀ : b < S.f.nblocks = ready.ssa.1.tree.rooted.inside i small in
+    let near₀ : b < S.f.nblocks = ready.ssa.1.tree.roted.inside i small in
     let inside₀ : b ∈ order_in S =
       has-mem (order_in S) b (Listed-has S ready (block_Listed S ready i small)) in
     let code₀ = lines_Code (source_of S) b k y row in
-    let code = has_code S.f S.roles ready.good b near₀ in
+    let code = has_code S.f S.roles ready.god b near₀ in
     let run = (block_row S.f b).insts in
     let short : length (block_lines (source_of S) b) ≤ run.len =
       rw (lines_at (source_of S) b _ code, length-map (rows S.f.insts run) (line_of S.f))
         (rows_short S.f.insts run) in
     let row_len = row_in (block_lines (source_of S) b) k y row in
-    let lj = line_at_lem S.f S.roles ready.good b j near₀ (omega (l, row_len, short)) in
+    let lj = line_at_lem S.f S.roles ready.god b j near₀ (omega (l, row_len, short)) in
     ready.ssa.0.starts_first b j k _ y inside₀ l lj (code₀.0, code₀.1, code₀.2) starts₀
 
 -- ---- a start that stays as a line
@@ -265,7 +265,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (w w₁ w₂ : Walker) (ok : W
   code₀ = lines_Code (source_of S) b k (plain x) row
 
   near₀ : b < S.f.nblocks
-  near₀ = ready.ssa.1.tree.rooted.inside i small
+  near₀ = ready.ssa.1.tree.roted.inside i small
 
   starts₀ : Starts (source_of S) (join_of S) b (plain x)
   starts₀ = (r.id, (d, r, refl, refl, join_r))

@@ -20,11 +20,11 @@ from Rattle.std_lemmas.specs.Maps use get
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLanguage.Options use without
 from RattleLemmas.Results use IsErr
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some as Some
@@ -60,7 +60,7 @@ mod _ {A : Type 0} where
   taken_and_left (suc _) [] = refl
   taken_and_left (suc count) (first ∷ rest) = ap (λ it. first ∷ it) (taken_and_left count rest)
 
-  -- A list, around the element that a loop is at.
+  -- A list, around the element that a lop is at.
   pub around : (list : List A) (i : ℕ) (it : A)
       → i < length list
       → it ≡ get_or list i it
@@ -69,19 +69,19 @@ mod _ {A : Type 0} where
       ap (λ seen. seen ++ drop (i + 1) list) (sym (seen_next list i it inside is))
       ∙ taken_and_left (i + 1) list
 
-  pub without-append : (test : A → Bool) (left right : List A)
+  pub without-append : (test : A → Bol) (left right : List A)
       → without test (left ++ right) ≡ without test left ++ without test right
   without-append _ [] _ = refl
   without-append test (first ∷ rest) right = by_test (test first) (without-append test rest right)
     where
-      by_test : (goes : Bool)
+      by_test : (goes : Bol)
           → without test (rest ++ right) ≡ without test rest ++ without test right
           → cond goes (without test (rest ++ right)) (first ∷ without test (rest ++ right))
             ≡ cond goes (without test rest) (first ∷ without test rest) ++ without test right
       by_test true later = later
       by_test false later = ap (λ it. first ∷ it) later
 
-  pub keeps_next : (test : A → Bool) (list : List A) (i : ℕ) (it : A)
+  pub keeps_next : (test : A → Bol) (list : List A) (i : ℕ) (it : A)
       → i < length list
       → it ≡ get_or list i it
       → test it ≡ false
@@ -91,7 +91,7 @@ mod _ {A : Type 0} where
       ∙ without-append test (take i list) [ it ]
       ∙ ap (λ goes. without test (take i list) ++ cond goes [] [ it ]) stays)
 
-  pub drops_next : (test : A → Bool) (list : List A) (i : ℕ) (it : A)
+  pub drops_next : (test : A → Bol) (list : List A) (i : ℕ) (it : A)
       → i < length list
       → it ≡ get_or list i it
       → test it ≡ true
@@ -137,7 +137,7 @@ all_ids (first ∷ rest) =
         (ids_of-append (function_entries first.functions) (declaration_entries first.declarations))
     ∙ λ i. function_ids first.functions i ++ declaration_ids first.declarations i ++ all_ids rest i
 
-goes_unless_it_stays : (keeps : ℕ → Bool) (it : Named Declaration)
+goes_unless_it_stays : (keeps : ℕ → Bol) (it : Named Declaration)
     → goes keeps it ≡ (not (keeps it.id) && not (always_stays_lem it.item))
 goes_unless_it_stays keeps record { id = id; name = _; item = Kinds.«Type» _ } = grind_qf
 goes_unless_it_stays keeps record { id = id; name = _; item = Kinds.Impl _ } = grind_qf
@@ -151,7 +151,7 @@ still_repeated early rest refused distinct = refused (
     distinct_start (ids_of early) (ids_of rest)
       (subst AreDistinct (ids_of-append early rest) distinct))
 
-mod _ (keeps : ℕ → Bool) (it : Named Declaration) where
+mod _ (keeps : ℕ → Bol) (it : Named Declaration) where
   pub stays_if_kept : keeps it.id ≡ true → goes keeps it ≡ false
   stays_if_kept kept = goes_unless_it_stays keeps it ∙ rw kept
 
@@ -184,7 +184,7 @@ indexes_one old new id item missing updates = record {
   where
     listed : (before : List (ℕ × Entry))
         → Indexes old before
-        → (other : ℕ) (found : Item) (test : Bool) → eqb id other ≡ test
+        → (other : ℕ) (found : Item) (test : Bol) → eqb id other ≡ test
         → get eqb new other ≡ Some found
         → IsIn (other, entry_of found) (before ++ [ (id, entry_of item) ])
     listed before _ other found true is has =

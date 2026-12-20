@@ -15,7 +15,7 @@ fn plain(c: Name) -> String {
     let s = show(c).split("._@.").next().unwrap();
     match s.strip_prefix("_private.").and_then(|r| r.split_once(".0.")) { Some((_, n)) => format!("_private.{n}"), None => s.into() }
 }
-fn written(c: Name) -> bool { decl(c).range.is_some() && !incidental(c) && !matches!(decl(c).kind, Kind::Ctor { .. } | Kind::Rec(_)) }
+fn written(c: Name) -> bol { decl(c).range.is_some() && !incidental(c) && !matches!(decl(c).kind, Kind::Ctor { .. } | Kind::Rec(_)) }
 /// A generated definition counts by what it is, since its number moves.
 fn stands(c: Name, seen: &mut Map<Name, Option<u64>>) -> Option<u64> {
     if let Some(&r) = seen.get(&c) { return r }
@@ -35,7 +35,7 @@ fn rows() -> Vec<(Name, Row)> {
     let mute: Vec<u64> = env().decls.iter().map(|d| d.as_ref().map_or(0, |d| env().binders(d.ty).iter().take(64).enumerate().fold(0, |m, (k, b)| m | ((b.1 == Bi::Inst) as u64) << k))).collect();
     env().modules.iter().flat_map(|m| m.decls.iter().map(move |&c| (m, c))).filter(|x| written(x.1)).map(|(m, c)| {
         let d = decl(c);
-        let mut mark = |e: Raw, named: bool| env().mark(e, &d.levels, &[], &mut |k| if named && k == c { Some(7) } else { stands(k, &mut seen) });
+        let mut mark = |e: Raw, named: bol| env().mark(e, &d.levels, &[], &mut |k| if named && k == c { Some(7) } else { stands(k, &mut seen) });
         let (kind, value) = match &d.kind {
             Kind::Thm(v) => ("theorem", env().mark(*v, &d.levels, &[], &mut |k| Some(text(&plain(k))))),
             Kind::Def(v, _) | Kind::Opaque(v) => (if d.instance { "instance" } else { "definition" }, mark(*v, true)),

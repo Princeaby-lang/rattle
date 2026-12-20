@@ -11,12 +11,12 @@ from Rattle.mid.specs.Tags.BinOp use the_tag as BinOp_tag
 from Rattle.mid.types use BinOp, Operand
 from Rattle.support.specs.Support use width_of
 from Rattle.vector.specs.Turns.Bounds use BinMost, OnesOver
-from RattleIntegers.Integer use floor_div
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Bits.Packing use deposit-lt, extract-lt
-from RattleLemmas.Proofs.Integers use extent-floor_div
-from RattleLemmas.Proofs.Numbers use le-two-pow-sub-one_iff
-from RattleLemmas.Proofs.Widths use Fits-of_ℤ, FitsSigned-le, FitsSigned-to_ℤ
+from RattleIntegers.Integer use flor_div
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Bits.Packing use deposit-lt, extract-lt
+from RattleLemmas.Profs.Integers use extent-flor_div
+from RattleLemmas.Profs.Numbers use le-two-pow-sub-one_iff
+from RattleLemmas.Profs.Widths use Fits-of_ℤ, FitsSigned-le, FitsSigned-to_ℤ
 from RattleLemmas.Widths use bits, to_ℤ, w64
 from RattleLemmas.Words use truncate
 from native.Bits use
@@ -67,9 +67,9 @@ width_low Width.W16 x = omega
 width_low Width.W32 x = omega
 width_low Width.W64 x = omega
 
-pub word_room : (s : Size) → 2 ^ bits (size s) - 1 ≤ 2 ^ 64 - 1
-word_room Size.S32 = omega
-word_room Size.S64 = omega
+pub word_rom : (s : Size) → 2 ^ bits (size s) - 1 ≤ 2 ^ 64 - 1
+word_rom Size.S32 = omega
+word_rom Size.S64 = omega
 
 pub width-size : (s : Size) → width (width_of s) ≡ size s
 width-size Size.S32 = refl
@@ -113,8 +113,8 @@ bin_full BinOp.Sar s x y a b =
     let w = size s in
     let fit = FitsSigned-to_ℤ w x in
     (le-two-pow-sub-one_iff (bits w)).1
-      (Fits-of_ℤ w (floor_div (to_ℤ w x) (2 ^ (y % bits w)))
-        (FitsSigned-le (extent-floor_div (to_ℤ w x) (2 ^ (y % bits w))) fit)).fits
+      (Fits-of_ℤ w (flor_div (to_ℤ w x) (2 ^ (y % bits w)))
+        (FitsSigned-le (extent-flor_div (to_ℤ w x) (2 ^ (y % bits w))) fit)).fits
 bin_full BinOp.Rol s x y a b =
     let w = size s in
     (le-two-pow-sub-one_iff (bits w)).1
@@ -149,7 +149,7 @@ add_most s a b rhs x ρ p q =
     let first = size_low s x in
     let second = size_low s y in
     let sum = mod-le (truncate w x + truncate w y) (2 ^ bits w) in
-    let room = word_room s in
+    let rom = word_rom s in
     let small =
       (le-two-pow-sub-one_iff (bits w)).1
         (mod-lt (truncate w x + truncate w y) (two-pow-pos (bits w))) in
@@ -165,7 +165,7 @@ mul_most s a b rhs x ρ p q =
     let second : truncate w y ≤ b = omega (size_low s y) in
     let product = mod-le (truncate w x * truncate w y) (2 ^ bits w) in
     let up : truncate w x * truncate w y ≤ a * b = mul-le-mul first second in
-    let room = word_room s in
+    let rom = word_rom s in
     let small =
       (le-two-pow-sub-one_iff (bits w)).1
         (mod-lt (truncate w x * truncate w y) (two-pow-pos (bits w))) in
@@ -237,7 +237,7 @@ shl_most s a b c few x ρ p q =
     let first : truncate w x ≤ a = omega (size_low s x) in
     let up : truncate w x * 2 ^ c ≤ a * 2 ^ c = mul-le-mul_right (2 ^ c) first in
     let shifted = mod-le (truncate w x * 2 ^ c) (2 ^ bits w) in
-    let room = word_room s in
+    let rom = word_rom s in
     let small =
       (le-two-pow-sub-one_iff (bits w)).1 (mod-lt (truncate w x * 2 ^ c) (two-pow-pos (bits w))) in
     rw (count_is s c few) omega
@@ -252,7 +252,7 @@ Shr-under s a b c few x ρ p q =
     let first : truncate w x ≤ a = omega (size_low s x) in
     let down = div-le_self (truncate w x) (2 ^ c) in
     let up : a * 1 ≤ a * 2 ^ c = mul-le-mul_left a (two-pow-pos c) in
-    let room = word_room s in
+    let rom = word_rom s in
     let small = all_most BinOp.Shr s a b (Operand.Imm c) x ρ p q in
     let fit = rw (count_is s c few) at small in rw (count_is s c few) omega
 

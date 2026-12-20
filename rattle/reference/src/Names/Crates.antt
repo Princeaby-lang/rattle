@@ -20,9 +20,9 @@ from RattleReference.Names.Items use
     no_item, oldest_first, own_arguments, push, put, since, types, values, written
 from RattleReference.Names.Macros use macro_named
 from RattleReference.Names.Queries use declaration_of, has_written_body, impls_for, trait_of
-from RattleReference.Names.Scopes use item_of, lookup_here
+from RattleReference.Names.Scopes use item_of, lokup_here
 from RattleReference.Prelude use
-    Action, Bool, List, Option, Result, String, Text, [], all, any, count_from, distinct, done,
+    Action, Bol, List, Option, Result, String, Text, [], all, any, count_from, distinct, done,
     expect, false, filter, filter_map, find, flat_map, for_each, get, get_or, invalid, is_empty,
     is_some, last_or, length, lift, list_of, map, modify, no_fuel, none, not, only_if, pure, repeat,
     require, same_text, skip, some, spells, starting_from, suc, text, true, try_flat_map, try_map,
@@ -34,17 +34,17 @@ from RattleReference.Types use
 pub record Crate : Type 0 where
   pub name : Text
   pub dependencies : List Text  -- besides `core`, which is the first crate
-  pub files : List (List Text × Text)  -- each module's path from the root, and its source
+  pub files : List (List Text × Text)  -- each module's path from the rot, and its source
 
-abbrev pub root_of : (earlier : Items) → Crate → Result Item
-root_of earlier crate = do
+abbrev pub rot_of : (earlier : Items) → Crate → Result Item
+rot_of earlier crate = do
   let id = earlier.count
   let names = if id == 0 then [] else text "core" ∷ crate.dependencies
   dependencies ← try_map (distinct same_text names) λ name. do
     pure
         (← the_one (
           filter (λ it. it.id == it.crate && same_text it.name name)
-            (oldest_first earlier earlier.roots))).id
+            (oldest_first earlier earlier.rots))).id
   pure (record no_item {
     id = id;
     name = crate.name;
@@ -89,7 +89,7 @@ abbrev derivable : List String
 derivable = [ "Clone", "Copy", "Default", "Drop", "Eq", "Hash", "Ord", "PartialEq", "PartialOrd" ]
 
 -- A derive is an impl that bounds each type parameter, but for `derive_where` and an enum's `Default`.
-abbrev derive : (has_bounds : Bool) (type : Item) (trait : Text) → Action Items Unit
+abbrev derive : (has_bounds : Bol) (type : Item) (trait : Text) → Action Items Unit
 derive has_bounds type name = do
   items ← get
   require (any (λ it. spells it name) derivable) "an unknown derive"
@@ -126,12 +126,12 @@ fill_in impl = elim impl.kind [
 ]
 
 -- A bound may spell its arguments another way, as by an associated type's value.
-abbrev are_alike : Bound → Bound → Bool
+abbrev are_alike : Bound → Bound → Bol
 are_alike a b = has_head (head a) b && same (part a 0) (part b 0)
 
-abbrev are_reordered : (own declared : List Bound) → Bool
+abbrev are_reordered : (own declared : List Bound) → Bol
 are_reordered own declared =
-    let is_in_place : Bound × Bound → Bool =
+    let is_in_place : Bound × Bound → Bol =
       λ (a, b). same a b || (are_alike a b && not (any (same a) declared)) in
     all (λ a. any (are_alike a) declared) own && not (all is_in_place (zip own declared))
 
@@ -171,15 +171,15 @@ derive_all type = do
             (derive true type (text "Drop"))
 
 -- A crate with `main` and no `#[global_allocator]` calls this.
-abbrev default_allocator : Items → (root : Item) → List Pending
-default_allocator items root =
-    let is_main : Item → Bool = λ it. elim it.syntax [
+abbrev default_allocator : Items → (rot : Item) → List Pending
+default_allocator items rot =
+    let is_main : Item → Bol = λ it. elim it.syntax [
       | Ast.function_item _ _ _ _ _ _ _ _ ↦ spells "main" it.name
       | _ ↦ false
     ] in
-    if any is_main (members items root.id)
-      && not (any (λ it. is_some (attribute it "global_allocator")) (since root.id items))
-    then [ call_to "std" root "default_allocator" [] ]
+    if any is_main (members items rot.id)
+      && not (any (λ it. is_some (attribute it "global_allocator")) (since rot.id items))
+    then [ call_to "std" rot "default_allocator" [] ]
     else []
 
 -- An import may name what a macro writes, and a call may need an import. So they take turns.
@@ -189,7 +189,7 @@ resolve_from _ _ zero _ = no_fuel
 resolve_from files known (suc fuel) (pending, declared) = do
   let imports = filter_map (elim [ an_import it ↦ some it | _ ↦ none ]) pending
   (resolved, brought, checks) ← resolve_imports declared imports known
-  let is_ready : Pending → Bool = elim [
+  let is_ready : Pending → Bol = elim [
     | a_call parent path _ ↦ is_some (macro_named resolved true parent path)
     | _ ↦ false
   ]
@@ -199,11 +199,11 @@ resolve_from files known (suc fuel) (pending, declared) = do
       | none ↦ pure [ a_call parent path call ]
     ]
     | an_import _ ↦ pure []
-    | an_allocator root ↦ pure [ an_allocator root ]
+    | an_allocator rot ↦ pure [ an_allocator rot ]
   ])
   let last =
       filter is_ready
-        (flat_map (elim [ an_allocator root ↦ default_allocator resolved root | _ ↦ [] ]) pending)
+        (flat_map (elim [ an_allocator rot ↦ default_allocator resolved rot | _ ↦ [] ]) pending)
   if any is_ready pending
       then (starting_from declared expand_all >>= λ (later, items).
           resolve_from files brought fuel (map an_import imports ++ later, items))
@@ -214,36 +214,36 @@ resolve_from files known (suc fuel) (pending, declared) = do
 -- An extern type is a tier above the crates that its own depends on.
 abbrev with_tier : List Item → List Item
 with_tier [] = []
-with_tier (root ∷ rest) =
-    let is_extern_type : Item → Bool =
+with_tier (rot ∷ rest) =
+    let is_extern_type : Item → Bol =
       λ it. elim it.kind [ a_data_type _ _ ↦ it.is_extern | _ ↦ false ] in
-    (if any is_extern_type rest then record root { tier = root.tier + 1 } else root) ∷ rest
+    (if any is_extern_type rest then record rot { tier = rot.tier + 1 } else rot) ∷ rest
 
 abbrev pub resolve_all : Files → (fuel : ℕ) → List Pending × Items → Result Items
 resolve_all files = resolve_from files []
 
 abbrev pub add_headers :
-    (read : Items → Item → Result Item) (earlier : Items) (root : Id) (resolved : Items)
+    (read : Items → Item → Result Item) (earlier : Items) (rot : Id) (resolved : Items)
     → Result Items
-add_headers read earlier root resolved = do
-  own ← try_map (since root resolved) (read resolved)
+add_headers read earlier rot resolved = do
+  own ← try_map (since rot resolved) (read resolved)
   pure
       (← starting_from (each push (with_tier own) earlier)
         (for_each own λ it. derive_all it >> with_declared_bounds it)).1
 
 abbrev add_scope :
-    Items → Files → (root : Item) (declare : Action Items (List Pending)) → Result Items
-add_scope earlier files root declare = do
+    Items → Files → (rot : Item) (declare : Action Items (List Pending)) → Result Items
+add_scope earlier files rot declare = do
   resolved ←
       starting_from earlier declare >>= resolve_all files (suc earlier.effort.max_macro_depth)
-  for_each (since root.id resolved) (check_names resolved)
-  add_headers with_header earlier root.id resolved
+  for_each (since rot.id resolved) (check_names resolved)
+  add_headers with_header earlier rot.id resolved
 
 abbrev pub add_crate : Items → Crate → Result Items
 add_crate earlier crate = do
-  root ← root_of earlier crate
+  rot ← rot_of earlier crate
   let files = parsed crate.files
-  add_scope earlier files root (declare_crate files root)
+  add_scope earlier files rot (declare_crate files rot)
 
 abbrev items_in : Item → List Text
 items_in it = elim it.kind [
@@ -258,7 +258,7 @@ abbrev pub add_body : Items → (function : Item) → Result (Items × List Item
 add_body items function = if is_empty (items_in function) then pure (items, []) else do
   let id = block_of function.id
   let inside : Item = record function { blocks = [ id ] }
-  let root : Item = record inside {
+  let rot : Item = record inside {
     id = id;
     name = [];
     parent = last_or function.crate function.address;
@@ -267,11 +267,11 @@ add_body items function = if is_empty (items_in function) then pure (items, []) 
     generics = no_item.generics;
   }
   extended ←
-      add_scope (record (put items inside) { count = id }) [] root
-        (modify (λ old. push old root) >> try_flat_map (items_in function) (declare_text [] root))
+      add_scope (record (put items inside) { count = id }) [] rot
+        (modify (λ old. push old rot) >> try_flat_map (items_in function) (declare_text [] rot))
   pure (extended, since id extended)
 
 abbrev pub main_of : Items → Result Item
 main_of items = do
-  let root = item items (get_or items.roots 0 0)
-  pure (item_of items (← the_one (lookup_here items root values (text "main"))))
+  let rot = item items (get_or items.rots 0 0)
+  pure (item_of items (← the_one (lokup_here items rot values (text "main"))))

@@ -14,12 +14,12 @@ from Rattle.x64.specs.State use Core, State
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu, plain
 from RattleLemmas.Processor use IsWellFormed
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
 
-mod _ {scene : Scene} {readable writable : ℕ → Bool} where
+mod _ {scene : Scene} {readable writable : ℕ → Bol} where
   pub runs_then : {First Goal : ℕ → CpuOf scene → Type 0} {count : ℕ} {cpu : CpuOf scene}
       → Runs scene readable writable First count cpu
       → ((more : ℕ) (later : CpuOf scene)
@@ -84,7 +84,7 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun)
 
   abbrev Before : (rank other : ℕ) → CpuOf scene → Act f.S → Type 0
   Before rank other cpu action =
-      (readable writable : ℕ → Bool)
+      (readable writable : ℕ → Bol)
       → GrantsSpills frame readable writable
       → Runs scene readable writable
           (λ count later.
@@ -129,7 +129,7 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun)
 
     -- After an instruction, the rank doesn't matter.
     pub performs_after :
-        ((readable writable : ℕ → Bool)
+        ((readable writable : ℕ → Bol)
           → GrantsSpills frame readable writable
           → Runs scene readable writable
               (λ count later. 0 < count × Performs frame f Holds other held bytes later action)
@@ -141,7 +141,7 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun)
 
   -- Under the same rank, any number of instructions may come first.
   pub performs_then : (action : Act f.S) (rank : ℕ) (cpu : CpuOf scene)
-      → ((readable writable : ℕ → Bool)
+      → ((readable writable : ℕ → Bol)
           → GrantsSpills frame readable writable
           → Runs scene readable writable
               (λ _ later. Performs frame f Holds rank held bytes later action)
@@ -153,11 +153,11 @@ mod _ {scene : Scene} (frame : Frame scene) (f : Fun)
           λ _ _ _ performs. Runs.arrives (inr omega, performs)
 
 -- The core with the permissions that an ordinary instruction has.
-abbrev pub granted : Setup → (readable writable : ℕ → Bool) → Core → Core
+abbrev pub granted : Setup → (readable writable : ℕ → Bol) → Core → Core
 granted it readable writable = under it.x86.machine it.x86.setting.image (plain readable writable)
 
 pub run_from :
-    (it : Setup) {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0}
+    (it : Setup) {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0}
     {address count : ℕ} (effect : Core → Option State) (core : Core) (cpu : Cpu Registers)
     (after : State)
     → From it.x86.machine it.x86.setting.image address effect

@@ -7,8 +7,8 @@ from Prim.Native.Nat use ℕ
 from Rattle.linux.specs.Executable use Subscription
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Folds, Stay, Wp
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsGroup, KeepsHeld, Mood, all_let_through, calm, cornered, has_mask, heard_out, hurried,
-    listing, looked, masked, spawning, trapped, warned
+    Feels, IsGroup, KeepsHeld, Mod, all_let_through, calm, cornered, has_mask, heard_out, hurried,
+    listing, loked, masked, spawning, trapped, warned
 from Rattle.linux.specs.Lemmas.Follows.Mapping.Windows use opens_alike
 from Rattle.linux.specs.Lemmas.Follows.Rules use asks_weaken
 from Rattle.linux.specs.Lemmas.Follows.Scene use Knows, Local, Moves, Scene, Setup, plain_with
@@ -22,7 +22,7 @@ from Rattle.linux.specs.Lemmas.Follows.Table use KeepsTable, then_keeping
 from Rattle.linux.specs.Observe use LinuxEvent
 from RattleLanguage.Options use is_some
 from X86.Init use if◌then◌else◌
-from X86.Proofs.Basics use by_option
+from X86.Profs.Basics use by_option
 use X86.Std.Option
 from X86User.Abi.Sysno use Sysno
 from X86User.Linux.Attr use Attrs
@@ -41,7 +41,7 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use admitIf, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, ask
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -60,9 +60,9 @@ abbrev pub task_like : (old new : KernelTask) → KernelTask
 task_like old new = record old { attrs = new.attrs; restartBlock = new.restartBlock }
 
 mod _ (old new : State) where
-  still_feels : {world : Subscription} (slot : ℕ) (mood : Mood)
-      → Feels world slot mood old.current
-      → Feels world slot mood (like old new).current
+  still_feels : {world : Subscription} (slot : ℕ) (mod : Mod)
+      → Feels world slot mod old.current
+      → Feels world slot mod (like old new).current
   unfolding Feels
   still_feels _ calm h = h
   still_feels _ _ h = h
@@ -103,9 +103,9 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask) (old : ProcessState) (who : �
         | inr differ ↦ (it, updated_other slot g (λ _. refl) who differ old.tasks ∙ found)
       ]
 
-  feels_alike : {world : Subscription} (mood : Mood)
-      → Feels world who mood old
-      → Feels world who mood (record old { tasks = noted })
+  feels_alike : {world : Subscription} (mod : Mod)
+      → Feels world who mod old
+      → Feels world who mod (record old { tasks = noted })
   unfolding Feels
   feels_alike calm h = (_, (entry_is_like h.0 h.1).1, h.2, h.3, h.4)
   feels_alike warned h = (_, (entry_is_like h.0 h.1).1, h.2, h.3, h.4)
@@ -115,7 +115,7 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask) (old : ProcessState) (who : �
   feels_alike (has_mask _) h = (_, (entry_is_like h.0 h.1).1, h.2, h.3, h.4)
   feels_alike (masked _) h = (_, (entry_is_like h.0 h.1).1, h.2, h.3, h.4)
   feels_alike heard_out h = (_, (entry_is_like h.0 h.1).1, h.2, h.3, h.4)
-  feels_alike looked h = (_, (entry_is_like h.0 h.1).1, h.2, h.3)
+  feels_alike loked h = (_, (entry_is_like h.0 h.1).1, h.2, h.3)
   feels_alike cornered h = (_, (entry_is_like h.0 h.1).1, h.2, h.3)
   feels_alike (trapped _) h = (_, (entry_is_like h.0 h.1).1, h.2, h.3, h.4, h.5)
   feels_alike _ h = h
@@ -132,9 +132,9 @@ mod _ (setup : Setup) (slot : ℕ) where
     pub same_pages : new.pages ≡ old.pages
 
   mod _ (old new : State) (tasks : List KernelTask)
-      (feels : (world : Subscription) (who : ℕ) (mood : Mood)
-        → Feels world who mood old.current
-        → Feels world who mood (record old.current { tasks = tasks })) where
+      (feels : (world : Subscription) (who : ℕ) (mod : Mod)
+        → Feels world who mod old.current
+        → Feels world who mod (record old.current { tasks = tasks })) where
     abbrev listed : State
     listed = record old { tasks = tasks }
 
@@ -144,7 +144,7 @@ mod _ (setup : Setup) (slot : ℕ) where
     still_knows who local _ it = record {
       seat = it.seat;
       task = it.task;
-      mood = still_feels listed new who local.mood (feels _ who local.mood it.mood);
+      mod = still_feels listed new who local.mod (feels _ who local.mod it.mod);
       reserved = it.reserved;
       drained = it.drained;
       seen = it.seen;
@@ -200,7 +200,7 @@ mod _ (setup : Setup) (slot : ℕ) where
   pub itself : (kernel : State) → IsUnseen kernel kernel
   itself _ = record { moves = λ _ it. it; knows = λ _ it. it; same_pages = refl }
 
-  -- The table of descriptors stays too.
+  -- The table of descriptors stays to.
   pub record IsHarmless (old new : State) : Type 0 where
     pub unseen : IsUnseen old new
     pub table : KeepsTable old.current new.current
@@ -286,7 +286,7 @@ mod _ {setup : Setup} {slot : ℕ} where
         {new : State} → AtMostHarmless setup slot old (some new) → IsHarmless setup slot old new
     was_harmless (harmless it) = it
 
-    pub if_fits : {A : Type 0} (fits : A → Bool) (it : A) {new : State}
+    pub if_fits : {A : Type 0} (fits : A → Bol) (it : A) {new : State}
         → IsHarmless setup slot old new
         → AtMostHarmless setup slot old (admitIf fits it new)
     unfolding admitIf
@@ -377,10 +377,10 @@ mod _ {setup : Setup} {slot : ℕ} where
 
 pub may_read_signals :
     {setup : Setup} (slot : ℕ) (Returns : SyscallReply → Stay setup → Type 0)
-    (Fails : ℕ → Stay setup → Type 0) (number : ℕ) (first : State) (room : Option ℕ)
+    (Fails : ℕ → Stay setup → Type 0) (number : ℕ) (first : State) (rom : Option ℕ)
     (call : M SyscallReply) (stay : Stay setup)
     → Folds slot Returns Fails call stay
-    → Folds slot Returns Fails (readingSignals slot number first room call) stay
+    → Folds slot Returns Fails (readingSignals slot number first rom call) stay
 unfolding readingSignals setReading
 may_read_signals slot Returns Fails _ _ _ call stay h =
     at_request {slot = slot} Returns Fails _ (λ _. alike refl refl) _ stay
@@ -393,7 +393,7 @@ pub follows_no_file :
     → first.lowestFds ≡ false
     → (call : M SyscallReply) → Signature-onFiles row slot first words args call ≡ call
 unfolding Signature-onFiles
-follows_no_file _ _ _ _ _ is_loose _ = rw is_loose
+follows_no_file _ _ _ _ _ is_lose _ = rw is_lose
 
 -- It still holds if a reply gains an effect that `AtMostHarmless` allows.
 pub record IsSturdy (setup : Setup) (slot : ℕ) (Holds : M SyscallReply → Type 0) : Type 0 where
@@ -412,18 +412,18 @@ mod _ {setup : Setup} {slot : ℕ} {Holds : M SyscallReply → Type 0}
     (sturdy : IsSturdy setup slot Holds) (first : State) (call : M SyscallReply)
     (h : Holds call) where
   or_else :
-      (test : Bool) (other : M SyscallReply) → Holds other → Holds (if test then call else other)
+      (test : Bol) (other : M SyscallReply) → Holds other → Holds (if test then call else other)
   or_else true _ _ = h
   or_else false _ it = it
 
   pub with_promises :
-      (promises : State → List (SyscallReply → Bool)) → Holds (keepingPromises first promises call)
+      (promises : State → List (SyscallReply → Bol)) → Holds (keepingPromises first promises call)
   unfolding keepingPromises
   with_promises _ = or_else _ _ (sturdy.at_reply _ call (λ _ _. if_fits _ _ no_harm) h)
 
   mod _ (words : List U64) (args : List Marshalled) where
     pub with_rule :
-        (rule : Option (Answered → Bool)) → Holds (keepingRule first words args call rule)
+        (rule : Option (Answered → Bol)) → Holds (keepingRule first words args call rule)
     unfolding keepingRule
     with_rule none = h
     with_rule (some _) = sturdy.at_reply _ call (λ _ _. if_fits _ _ no_harm) h

@@ -10,14 +10,14 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
     has_sub as Nat-has_sub
 from mathlib.Base.Codes.Inductive use
     first_of, ind_nil, ind_pair, ind_tag, leaf, leaf_inj, rest_of, tags_apart, untag
-from mathlib.Base.Data use Bool-coded, ℕ_coded
+from mathlib.Base.Data use Bol-coded, ℕ_coded
 from mathlib.Base.Exact.Short use eq_out
 from mathlib.Base.Notation use HasSSubset, HasSubset, Unwrap, Wrap, ◌⊂ₗᵖ◌, ◌⊂ₗ◌, ◌⊆ₗᵖ◌, ◌⊆ₗ◌
 from mathlib.Base.Std.Lifts use PLift, ULift
 from mathlib.Base.Steps use in_all₂
 use mathlib.Core as Up
 from mathlib.Prelude.Base use
-    Add, Append, Bool, Coded, Div, El, El-cast, El-coded, El-encodes, El-mere, El-reads, Empty, Enc,
+    Add, Append, Bol, Coded, Div, El, El-cast, El-coded, El-encodes, El-mere, El-reads, Empty, Enc,
     Eqᵖ, Fin, HEqᵖ, Le, List, Lt, Max, Mere, Min, Mod, Mul, Nonempty, Nonemptyᵖ, Option, PEmpty,
     PUnit, Pow, Prf, Quot, SMul, Sub, Subtype, U, U-coded, V⁰, absurd⁰, ap, ap₂, back, by_fields,
     by_law, by_prf, codes, dec, enc, eq-true, eq_of_discrete, eq_of_heq, false, fin_coded, fin_law,
@@ -28,7 +28,7 @@ from mathlib.Prelude.Base use
     ∥∥₁_mere, ∨_encodes, ∨_reads, ≡_encodes, ⊤ᵖ, ⊥_encodes, ⊥ᵖ, -◌, ¬ᵖ◌, ◌%◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌,
     ◌/◌, ◌<ᵖ◌, ◌<◌, ◌^ₙ◌, ◌^◌, ◌•◌, ◌→ᵖ◌, ◌∙◌, ◌∧ᵖ◌, ◌∨ᵖ◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀,
     ◌⬝₁, ◌⬝◌, ⟨◌⟩, ⟪◌⟫
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 pub mod Classical where
@@ -62,7 +62,7 @@ mod Prf where
 pub mod Quot where
   pub from mathlib.Base.Quot.Quot use lift
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Lt, Le
 
   pub mod And where
@@ -71,48 +71,48 @@ mod Root where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong, cong₂
 
-pub mod Bool where
+pub mod Bol where
   abbrev pub cases_on {ℓ} :
-      {motive : Bool → Type ℓ} (t : Bool) (false' : motive false) (true' : motive true) → motive t
+      {motive : Bol → Type ℓ} (t : Bol) (false' : motive false) (true' : motive true) → motive t
   cases_on {motive} t false' true' = elim t as motive [ false ↦ false' | true ↦ true' ]
 
-  abbrev pub Reflectsᵖ : Bool → Ω → Ω
+  abbrev pub Reflectsᵖ : Bol → Ω → Ω
   Reflectsᵖ a p = elim a [ false ↦ ¬ᵖ p | true ↦ p ]
 
-  -- Equivalence between a boolean and a proposition.
+  -- Equivalence between a bolean and a proposition.
   --
   -- `Reflects b p` is equivalent to `b ≡ true ↔ El p`.
-  abbrev pub Reflects : Bool → Ω → Type 0
+  abbrev pub Reflects : Bol → Ω → Type 0
   Reflects a p = El (Reflectsᵖ a p)
 
--- A `Bool` (that is, `decide p`) paired with a proof of `p` if `decide p` is `true` or a proof of
--- `¬ p` if `decide p` is `false`. The easiest way to extract these proofs is to use
+-- A `Bol` (that is, `decide p`) paired with a prof of `p` if `decide p` is `true` or a prof of
+-- `¬ p` if `decide p` is `false`. The easiest way to extract these profs is to use
 -- `of_decide-eq-true` or `of_decide-eq-false`.
 --
 -- In conditional expressions, the `Decidable` structure for the proposition is used to select a
 -- branch.
 pub record Decidable (p : Ω) : Type 0 where
-  -- Converts a decidable proposition into a `Bool`.
+  -- Converts a decidable proposition into a `Bol`.
   --
-  -- If `p : Ω` is decidable, then `decide p : Bool` is the Boolean value
+  -- If `p : Ω` is decidable, then `decide p : Bol` is the Bolean value
   -- that is `true` if `p` is true and `false` if `p` is false.
-  pub decide : Bool
-  -- `decide p` reflects `p`, i.e. `decide p` is equivalent to `p`. Reduces to a proof of `p` or
+  pub decide : Bol
+  -- `decide p` reflects `p`, i.e. `decide p` is equivalent to `p`. Reduces to a prof of `p` or
   -- `¬ p` depending on the value of `decide p`.
-  pub reflects_decide' : Bool.Reflects decide p
+  pub reflects_decide' : Bol.Reflects decide p
 
-abbrev pub decide : (p : Ω) ⦃i : Decidable p⦄ → Bool
+abbrev pub decide : (p : Ω) ⦃i : Decidable p⦄ → Bol
 decide p ⦃i⦄ = i.decide
 
 mod _ {ℓ} {α : Type ℓ} (c : Ω) ⦃h : Decidable c⦄ where
   -- "Dependent" if-then-else, `dite c (λ h. t h) (λ h. e h)`, is the same as `if c then t else e`
-  -- except that `t` is allowed to depend on a proof `h : El c`, and `e` can depend on
+  -- except that `t` is allowed to depend on a prof `h : El c`, and `e` can depend on
   -- `h : El (¬ᵖ c)`.
   --
   -- We use this to be able to communicate the if-then-else condition to the branches.
   abbrev pub dite : (t : El c → α) (e : El (¬ᵖ c) → α) → α
   dite t e =
-      (elim (decide c) as (λ x. Bool.Reflects x c → α) [ false ↦ e | true ↦ t ]) h.reflects_decide'
+      (elim (decide c) as (λ x. Bol.Reflects x c → α) [ false ↦ e | true ↦ t ]) h.reflects_decide'
 
   -- # if-then-else
 
@@ -125,7 +125,7 @@ mod _ {ℓ} {α : Type ℓ} (c : Ω) ⦃h : Decidable c⦄ where
 
 pub mod Decidable where
   abbrev pub intro :
-      {p : Ω} (decide : Bool) (reflects_decide : Bool.Reflects decide p) → Decidable p
+      {p : Ω} (decide : Bol) (reflects_decide : Bol.Reflects decide p) → Decidable p
   intro decide reflects_decide = record { decide = decide; reflects_decide' = reflects_decide }
 
 pub mod PUnit where
@@ -202,44 +202,44 @@ pub record HAdd {ℓ κ μ} (α : Type ℓ) (β : Type κ) (γ : Type μ) : Type
 instance abbrev pub has_hadd {ℓ} : {α : Type ℓ} ⦃addα : Add α⦄ → HAdd α α α
 has_hadd = record { hadd = ◌+◌ }
 
-pub mod Bool where
-  unfoldable pub ctor_idx : (x : Bool) → ℕ
+pub mod Bol where
+  unfoldable pub ctor_idx : (x : Bol) → ℕ
   ctor_idx x = elim x [ false ↦ 0 | true ↦ 1 ]
 
-  abbrev pub NoConfusionType⁰ᵖ : (P : Ω) (t t' : Bool) → Ω
+  abbrev pub NoConfusionType⁰ᵖ : (P : Ω) (t t' : Bol) → Ω
   NoConfusionType⁰ᵖ P t t' = elim t [
     | false ↦ elim t' [ false ↦ P →ᵖ P | true ↦ P ]
     | true ↦ elim t' [ false ↦ P | true ↦ P →ᵖ P ]
   ]
 
-  pub record NoConfusionType⁰ (P : Ω) (t t' : Bool) : Type 0 where
+  pub record NoConfusionType⁰ (P : Ω) (t t' : Bol) : Type 0 where
     pub out : El (NoConfusionType⁰ᵖ P t t')
 
   instance abbrev pub NoConfusionType⁰-encodes :
-      {P : Ω} {t t' : Bool} → Enc (NoConfusionType⁰ P t t')
+      {P : Ω} {t t' : Bol} → Enc (NoConfusionType⁰ P t t')
   NoConfusionType⁰-encodes {P} {t} {t'} = record {
     code = NoConfusionType⁰ᵖ P t t';
     enc = λ h. h.out;
     dec = λ h. record { out = h };
   }
 
-  instance pub NoConfusionType⁰-mere : {P : Ω} {t t' : Bool} → Mere (NoConfusionType⁰ P t t')
+  instance pub NoConfusionType⁰-mere : {P : Ω} {t t' : Bol} → Mere (NoConfusionType⁰ P t t')
   NoConfusionType⁰-mere = mere λ x _ _. x
 
-  pub no_confusion⁰ : {P : Ω} {t t' : Bool} (eq : t ≡ t') → NoConfusionType⁰ P t t'
+  pub no_confusion⁰ : {P : Ω} {t t' : Bol} (eq : t ≡ t') → NoConfusionType⁰ P t t'
   no_confusion⁰ {P} {t} eq = rw (← eq) (elim t as (λ t. NoConfusionType⁰ P t t) [
     | false ↦ dec (in_all λ k. k)
     | true ↦ dec (in_all λ k. k)
   ])
 
-pub from Bool use
-    NoConfusionType⁰-encodes as Bool-NoConfusionType⁰-encodes,
-    NoConfusionType⁰-mere as Bool-NoConfusionType⁰-mere
+pub from Bol use
+    NoConfusionType⁰-encodes as Bol-NoConfusionType⁰-encodes,
+    NoConfusionType⁰-mere as Bol-NoConfusionType⁰-mere
 
 pub mod Nat where
-  pub dec_le-reflects_decide : (n m : ℕ) → Bool.Reflects (ble n m) (n ≤ᵖ m)
+  pub dec_le-reflects_decide : (n m : ℕ) → Bol.Reflects (ble n m) (n ≤ᵖ m)
   dec_le-reflects_decide n m =
-      (elim (ble n m) as (λ x. ble n m ≡ x → Bool.Reflects x (n ≤ᵖ m)) [
+      (elim (ble n m) as (λ x. ble n m ≡ x → Bol.Reflects x (n ≤ᵖ m)) [
         | false ↦ λ h.
             in_not
               (not-le_of_not-ble-eq-true λ h'. cc only let a : ◌≡◌ true false = rw (← h') h in a)
@@ -297,8 +297,8 @@ pub mod Function where
   -- arguments `b : β`, `const β a b ≡ a`. It is often written directly as `λ _. a`.
   --
   -- Examples:
-  --  * `const Bool 10 true ≡ 10`
-  --  * `const Bool 10 false ≡ 10`
+  --  * `const Bol 10 true ≡ 10`
+  --  * `const Bol 10 false ≡ 10`
   unfoldable pub const {ℓ κ} : {α : Type ℓ} (β : Type κ) → α → β → α
   const β a b = a
 
@@ -382,7 +382,7 @@ pub mod Quot where
   -- respects the quotient's relation.
   --
   -- Given a relation `r : α → α → Ω` and a quotient's value `q : Quot r`, applying a `f : α → β`
-  -- requires a proof `c` that `f` respects `r`. In this case, `lift_on q f h : β` evaluates
+  -- requires a prof `c` that `f` respects `r`. In this case, `lift_on q f h : β` evaluates
   -- to the result of applying `f` to the underlying value in `α` from `q`.
   --
   -- `lift_on` is a version of `Quot.lift` with its parameters re-ordered.
@@ -431,7 +431,7 @@ pub mod Or where
   pub intro_right {ℓ κ} : {b : Type ℓ} (a : Type κ) (h : b) → a ∨₁ b
   intro_right a h = grind
 
-  -- Proof by cases on an `Or`. If `a ∨₁ b`, and both `a` and `b` imply
+  -- Prof by cases on an `Or`. If `a ∨₁ b`, and both `a` and `b` imply
   -- proposition `c`, then `c` is true.
   pub «elim» {ℓ κ μ} :
       {a : Type ℓ} {b : Type κ} {c : Type μ} ⦃mc : Mere c⦄ (h : a ∨₁ b) (left : a → c)
@@ -455,7 +455,7 @@ pub mod Subtype where
   -- All the elements of a type that satisfy a predicate.
   --
   -- `Subtype p` contains all elements `x : α` for which `p x` is true. Its constructor is a pair of
-  -- the value and the proof that it satisfies the predicate.
+  -- the value and the prof that it satisfies the predicate.
   --
   -- Examples:
   --  * `Subtype λ (n : ℕ). n % 2 ≡ᵖ 0` is the type of even numbers.
@@ -572,20 +572,20 @@ pub mod SemiOutParam where
 abbrev pub named_pattern {ℓ} : {α : Type ℓ} (x a : α) (h : x ≐ a) → α
 named_pattern x a h = a
 
-pub mod Bool where
-  pub eq-false_of_ne-true : {b : Bool} → b ≢ true → b ≡ false
+pub mod Bol where
+  pub eq-false_of_ne-true : {b : Bol} → b ≢ true → b ≡ false
   eq-false_of_ne-true {b = true} h = absurd (h refl)
   eq-false_of_ne-true {b = false} h = refl
 
-  pub eq-true_of_ne-false : {b : Bool} → b ≢ false → b ≡ true
+  pub eq-true_of_ne-false : {b : Bol} → b ≢ false → b ≡ true
   eq-true_of_ne-false {b = false} h' = absurd (h' refl)
   eq-true_of_ne-false {b = true} _ = refl
 
-  pub ne-false_of_eq-true : {b : Bool} → b ≡ true → b ≢ false
-  ne-false_of_eq-true h e = subst (λ (x : Bool). elim x [ false ↦ ⊥ | true ↦ Unit ]) (sym h ∙ e) tt
+  pub ne-false_of_eq-true : {b : Bol} → b ≡ true → b ≢ false
+  ne-false_of_eq-true h e = subst (λ (x : Bol). elim x [ false ↦ ⊥ | true ↦ Unit ]) (sym h ∙ e) tt
 
-  pub ne-true_of_eq-false : {b : Bool} → b ≡ false → b ≢ true
-  ne-true_of_eq-false h e = subst (λ (x : Bool). elim x [ false ↦ Unit | true ↦ ⊥ ]) (sym h ∙ e) tt
+  pub ne-true_of_eq-false : {b : Bol} → b ≡ false → b ≢ true
+  ne-true_of_eq-false h e = subst (λ (x : Bol). elim x [ false ↦ Unit | true ↦ ⊥ ]) (sym h ∙ e) tt
 
 -- `Inhabited α` is a class that says that `α` has a designated element, called `default`. This is
 -- sometimes referred to as a "pointed type".
@@ -614,7 +614,7 @@ instance pub nonempty_of_inhabited {ℓ} : {α : Type ℓ} ⦃inhα : Inhabited 
 nonempty_of_inhabited = search Nonempty.intro
 
 pub mod Classical where
-  -- A variation on `Classical.choice` that takes the proof of `Nonempty α` as an instance argument.
+  -- A variation on `Classical.choice` that takes the prof of `Nonempty α` as an instance argument.
   unfoldable pub of_nonempty {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃neα : Nonempty α⦄ → α
   of_nonempty ⦃neα⦄ = choice neα
 
@@ -649,16 +649,16 @@ pub mod Pi where
 
 pub from Pi use inhabited as Pi-inhabited
 
-pub mod Bool where
-  instance abbrev pub inhabited : Inhabited Bool
+pub mod Bol where
+  instance abbrev pub inhabited : Inhabited Bol
   inhabited = record { default = false }
 
-pub from Bool use inhabited as Bool-inhabited
+pub from Bol use inhabited as Bol-inhabited
 
 pub mod PLift where
   -- Lifts a proposition or type to a higher universe level.
   --
-  -- `PLift α` wraps a proof or value of type `α`. The resulting type is in the next largest
+  -- `PLift α` wraps a prof or value of type `α`. The resulting type is in the next largest
   -- universe after that of `α`.
   --
   -- The related type `ULift` can be used to lift a non-proposition type by any number of levels.
@@ -818,59 +818,59 @@ pub mod PULift where
 
 pub from PULift use coded as PULift-coded
 
--- # Boolean operators
+-- # Bolean operators
 
 -- The conditional function.
 --
--- `cond c x y` is the same as if c then x else y, but for a Boolean condition rather than a
+-- `cond c x y` is the same as if c then x else y, but for a Bolean condition rather than a
 -- decidable proposition.
-abbrev pub cond {ℓ} : {α : Type ℓ} (c : Bool) (x y : α) → α
+abbrev pub cond {ℓ} : {α : Type ℓ} (c : Bol) (x y : α) → α
 cond c x y = elim c [ false ↦ y | true ↦ x ]
 
-pub mod Bool where
+pub mod Bol where
   -- The dependent conditional function, in which each branch is provided with a local assumption
-  -- about the condition's value. This allows the value to be used in proofs as well as for control
+  -- about the condition's value. This allows the value to be used in profs as well as for control
   -- flow.
   --
   -- `dcond c (λ h. x) (λ h. y)` is the same as the dependent conditional on `c` with branches
-  -- `x` and `y`, but for a Boolean condition rather than a decidable proposition. Unlike the
+  -- `x` and `y`, but for a Bolean condition rather than a decidable proposition. Unlike the
   -- non-dependent version `cond`, there is no special notation for `dcond`.
-  unfoldable pub dcond {ℓ} : {α : Type ℓ} (c : Bool) (x : c ≐ true → α) (y : c ≐ false → α) → α
+  unfoldable pub dcond {ℓ} : {α : Type ℓ} (c : Bol) (x : c ≐ true → α) (y : c ≐ false → α) → α
   dcond {α} c = elim c as (λ x. (x ≐ true → α) → (x ≐ false → α) → α) [
     | false ↦ λ _ y. y in_refl
     | true ↦ λ x _. x in_refl
   ]
 
-  -- Boolean “or”, also known as disjunction. `or x y` can be written `x || y`.
+  -- Bolean “or”, also known as disjunction. `or x y` can be written `x || y`.
   --
   -- The corresponding propositional connective is `Or : Ω → Ω → Ω`, written with the `∨ᵖ` operator.
-  abbrev pub or : (x y : Bool) → Bool
-  or x y = std.Bool.◌||◌ x y
+  abbrev pub or : (x y : Bol) → Bol
+  or x y = std.Bol.◌||◌ x y
 
   pub mod Internal where
-    unfoldable pub or : (x y : Bool) → Bool
+    unfoldable pub or : (x y : Bol) → Bol
     or x y = elim x [ false ↦ y | true ↦ true ]
 
-  -- Boolean “and”, also known as conjunction. `and x y` can be written `x && y`.
+  -- Bolean “and”, also known as conjunction. `and x y` can be written `x && y`.
   --
   -- The corresponding propositional connective is `And : Ω → Ω → Ω`, written with the `∧ᵖ`
   -- operator.
-  abbrev pub and : (x y : Bool) → Bool
-  and x y = std.Bool.◌&&◌ x y
+  abbrev pub and : (x y : Bol) → Bol
+  and x y = std.Bol.◌&&◌ x y
 
   pub mod Internal where
-    unfoldable pub and : (x y : Bool) → Bool
+    unfoldable pub and : (x y : Bol) → Bol
     and x y = elim x [ false ↦ false | true ↦ y ]
 
-  -- Boolean negation, also known as Boolean complement.
+  -- Bolean negation, also known as Bolean complement.
   --
   -- This is a function that maps the value `true` to `false` and the value `false` to `true`. The
   -- propositional connective is `Not : Ω → Ω`.
-  abbrev pub not : (x : Bool) → Bool
-  not x = std.Bool.not x
+  abbrev pub not : (x : Bol) → Bol
+  not x = std.Bol.not x
 
   pub mod Internal where
-    unfoldable pub not : Bool → Bool
+    unfoldable pub not : Bol → Bol
     not a = elim a [ false ↦ true | true ↦ false ]
 
   pub and-eq-internal_and : ◌&&◌ ≡ Internal.and
@@ -885,13 +885,13 @@ pub mod Bool where
   unfolding Internal.not
   not-eq-internal_not = refl
 
-  -- Boolean equality. This should usually be used via the `a == b` notation.
+  -- Bolean equality. This should usually be used via the `a == b` notation.
   --
-  -- This function returns `true` if the booleans are equal or `false` otherwise. The propositional
+  -- This function returns `true` if the boleans are equal or `false` otherwise. The propositional
   -- connective is `Iff : Ω → Ω → Ω`, written with the `↔ᵖ` operator.
   --
   -- This function satisfies two equations: `(a == true) ≡ a` and `(a == false) ≡ not a`.
-  abbrev pub beq : Bool → (b : Bool) → Bool
+  abbrev pub beq : Bol → (b : Bol) → Bol
   beq a b = elim b [ false ↦ not a | true ↦ a ]
 
 pub mod Decidable where
@@ -900,14 +900,14 @@ pub mod Decidable where
       by_fields (_ × _) (λ s. (s.decide, s.reflects_decide'))
         (λ t. record { decide = t.0; reflects_decide' = t.1 }) λ _. Id.refl
 
-  pub reflects_decide : (p : Ω) ⦃i : Decidable p⦄ → Bool.Reflects (decide p) p
+  pub reflects_decide : (p : Ω) ⦃i : Decidable p⦄ → Bol.Reflects (decide p) p
   reflects_decide p ⦃i⦄ = i.reflects_decide'
 
-  -- Proves that `p` is decidable by supplying a proof of `¬ p`
+  -- Proves that `p` is decidable by supplying a prof of `¬ p`
   abbrev pub is_false : {p : Ω} (h : ¬ El p) → Decidable p
   is_false h = record { decide = false; reflects_decide' = in_not h }
 
-  -- Proves that `p` is decidable by supplying a proof of `p`
+  -- Proves that `p` is decidable by supplying a prof of `p`
   abbrev pub is_true : {p : Ω} (h : El p) → Decidable p
   is_true h = record { decide = true; reflects_decide' = h }
 
@@ -920,7 +920,7 @@ pub mod Decidable where
   false_true_cases {p} {motive} is_false is_true t =
       elim (decide p ⦃i = t⦄)
           as (λ x.
-            (reflects_decide : Bool.Reflects x p)
+            (reflects_decide : Bol.Reflects x p)
             → motive (record { decide = x; reflects_decide' = reflects_decide })) [
               | false ↦ is_false
               | true ↦ is_true
@@ -982,36 +982,36 @@ mod _ {p : Ω} ⦃dp : Decidable p⦄ where
   pub decide-eq-true : El p → decide p ≡ true
   decide-eq-true h = go dp.decide dp.reflects_decide'
     where
-      go : (b : Bool) → Bool.Reflects b p → b ≡ true
+      go : (b : Bol) → Bol.Reflects b p → b ≡ true
       go true r = refl
       go false r = absurd (out_not r h)
 
   pub decide-eq-false : ¬ El p → decide p ≡ false
   decide-eq-false h = go dp.decide dp.reflects_decide'
     where
-      go : (b : Bool) → Bool.Reflects b p → b ≡ false
+      go : (b : Bol) → Bol.Reflects b p → b ≡ false
       go false r = refl
       go true r = absurd (h r)
 
   pub of_decide-eq-true : decide p ≡ true → El p
   of_decide-eq-true h = go dp.decide dp.reflects_decide' h
     where
-      go : (b : Bool) → Bool.Reflects b p → b ≡ true → El p
+      go : (b : Bol) → Bol.Reflects b p → b ≡ true → El p
       go true r e = r
-      go false r e = absurd (Bool.ne-false_of_eq-true e refl)
+      go false r e = absurd (Bol.ne-false_of_eq-true e refl)
 
   pub of_decide-eq-false : decide p ≡ false → ¬ El p
   of_decide-eq-false h = go dp.decide dp.reflects_decide' h
     where
-      go : (b : Bool) → Bool.Reflects b p → b ≡ false → ¬ El p
+      go : (b : Bol) → Bol.Reflects b p → b ≡ false → ¬ El p
       go false r e = out_not r
-      go true r e = absurd (Bool.ne-false_of_eq-true refl e)
+      go true r e = absurd (Bol.ne-false_of_eq-true refl e)
 
 pub of_decide-eq_self_eq-true {ℓ} :
     {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (a : α) → decide (a ≡ᵖ a) ≡ true
 of_decide-eq_self_eq-true ⦃dα⦄ a = helper (dα a a).decide (dα a a).reflects_decide'
   where
-    helper : (b : Bool) → Bool.Reflects b (a ≡ᵖ a) → b ≡ true
+    helper : (b : Bol) → Bol.Reflects b (a ≡ᵖ a) → b ≡ true
     helper true r = refl
     helper false r = absurd (out_false (r ⬝ in_refl))
 
@@ -1034,13 +1034,13 @@ pub mod And where
   decidable-cases_pair {p} {q} motive dp dq h₁ h₂ h₃ =
       (elim (decide p ⦃i = dp⦄)
           as (λ x.
-            (reflects_decide : Bool.Reflects x p)
+            (reflects_decide : Bol.Reflects x p)
             → El (motive (record { decide = x; reflects_decide' = reflects_decide }) dq)) [
               | false ↦ λ reflects_decide. h₃ (out_not reflects_decide) dq
               | true ↦ λ reflects_decide.
                   (elim (decide q ⦃i = dq⦄)
                       as (λ x.
-                        (reflects_decide' : Bool.Reflects x q)
+                        (reflects_decide' : Bol.Reflects x q)
                         → El (
                             motive (record { decide = true; reflects_decide' = reflects_decide })
                               (record { decide = x; reflects_decide' = reflects_decide' }))) [
@@ -1053,11 +1053,11 @@ pub mod And where
         dp.reflects_decide'
 
   mod _ {p q : Ω} ⦃dp : Decidable p⦄ ⦃dq : Decidable q⦄ where
-    pub decidable-reflects_decide : Bool.Reflects (decide p && decide q) (p ∧ᵖ q)
+    pub decidable-reflects_decide : Bol.Reflects (decide p && decide q) (p ∧ᵖ q)
     decidable-reflects_decide =
         decidable-cases_pair
-          (λ dp dq. Bool.Reflectsᵖ (decide p ⦃i = dp⦄ && decide q ⦃i = dq⦄) (p ∧ᵖ q)) dp dq
-          (λ hp hq. in_and (Root.And.intro hp hq).0 (Root.And.intro hp hq).1)
+          (λ dp dq. Bol.Reflectsᵖ (decide p ⦃i = dp⦄ && decide q ⦃i = dq⦄) (p ∧ᵖ q)) dp dq
+          (λ hp hq. in_and (Rot.And.intro hp hq).0 (Rot.And.intro hp hq).1)
           (λ _ hq. in_all λ h. in_false (hq (h ⬝₁))) λ hp _. in_all λ h. in_false (hp (h ⬝₀))
 
     instance abbrev pub decidable : Decidable (p ∧ᵖ q)
@@ -1070,10 +1070,10 @@ pub from And use decidable as And-decidable
 
 pub mod Or where
   mod _ {p q : Ω} ⦃dp : Decidable p⦄ ⦃dq : Decidable q⦄ where
-    pub decidable-reflects_decide : Bool.Reflects (decide p || decide q) (p ∨ᵖ q)
+    pub decidable-reflects_decide : Bol.Reflects (decide p || decide q) (p ∨ᵖ q)
     decidable-reflects_decide = go _ _ (Decidable.reflects_decide p) (Decidable.reflects_decide q)
       where
-        go : (a b : Bool) → Bool.Reflects a p → Bool.Reflects b q → Bool.Reflects (a || b) (p ∨ᵖ q)
+        go : (a b : Bol) → Bol.Reflects a p → Bol.Reflects b q → Bol.Reflects (a || b) (p ∨ᵖ q)
         go true b hp hq = dec (in_left hp)
         go false true hp hq = dec (in_right hq)
         go false false hp hq = dec (in_all λ x. or_elim (out_or x) (hp ⬝◌) (hq ⬝◌))
@@ -1095,7 +1095,7 @@ pub mod Not where
   decidable-cases {p} motive dp h₁ h₂ =
       (elim (decide p ⦃i = dp⦄)
           as (λ x.
-            (reflects_decide : Bool.Reflects x p)
+            (reflects_decide : Bol.Reflects x p)
             → El (motive (record { decide = x; reflects_decide' = reflects_decide }))) [
               | false ↦ λ reflects_decide. h₂ (out_not reflects_decide)
               | true ↦ h₁
@@ -1103,40 +1103,40 @@ pub mod Not where
         dp.reflects_decide'
 
   pub decidable-reflects_decide :
-      {p : Ω} ⦃dp : Decidable p⦄ → Bool.Reflects (Bool.not (decide p)) (¬ᵖ p)
+      {p : Ω} ⦃dp : Decidable p⦄ → Bol.Reflects (Bol.not (decide p)) (¬ᵖ p)
   decidable-reflects_decide {p} ⦃dp⦄ =
-      decidable-cases (λ dp. Bool.Reflectsᵖ (Bool.not (decide p ⦃i = dp⦄)) (¬ᵖ p)) dp
+      decidable-cases (λ dp. Bol.Reflectsᵖ (Bol.not (decide p ⦃i = dp⦄)) (¬ᵖ p)) dp
         (λ hp. in_all λ h₂. absurd⁰ hp (out_not h₂)) in_not
 
   instance abbrev pub decidable : {p : Ω} ⦃dp : Decidable p⦄ → Decidable (¬ᵖ p)
   decidable {p} = record {
-    decide = Bool.not (decide p);
+    decide = Bol.not (decide p);
     reflects_decide' = decidable-reflects_decide {p = p};
   }
 
 pub from Not use decidable as Not-decidable
 
-pub mod Bool where
-  pub dec_eq-reflects_decide : (a b : Bool) → Reflects (beq a b) (a ≡ᵖ b)
+pub mod Bol where
+  pub dec_eq-reflects_decide : (a b : Bol) → Reflects (beq a b) (a ≡ᵖ b)
   dec_eq-reflects_decide false false = in_refl
   dec_eq-reflects_decide false true = enc (no_confusion⁰ {P = ⊥ᵖ} {t = false} {t' = true})
   dec_eq-reflects_decide true false = enc (no_confusion⁰ {P = ⊥ᵖ} {t = true} {t' = false})
   dec_eq-reflects_decide true true = in_refl
 
-  -- Decides whether two Booleans are equal.
+  -- Decides whether two Boleans are equal.
   --
-  -- This function exists to provide decidable equality on `Bool`.
-  abbrev pub dec_eq : (a b : Bool) → Decidable (a ≡ᵖ b)
+  -- This function exists to provide decidable equality on `Bol`.
+  abbrev pub dec_eq : (a b : Bol) → Decidable (a ≡ᵖ b)
   dec_eq a b = record { decide = beq a b; reflects_decide' = dec_eq-reflects_decide a b }
 
-  instance abbrev pub decidable_eq : DecidableEq Bool
+  instance abbrev pub decidable_eq : DecidableEq Bol
   decidable_eq = dec_eq
 
-pub from Bool use decidable_eq as Bool-decidable_eq
+pub from Bol use decidable_eq as Bol-decidable_eq
 
--- `BEq α` is a class for supplying a boolean-valued equality relation on
+-- `BEq α` is a class for supplying a bolean-valued equality relation on
 -- `α`, notated as `a == b`. Unlike `DecidableEq α` (which uses `a ≡ b`), this
--- is `Bool` valued instead of `Ω` valued, and it also does not have any
+-- is `Bol` valued instead of `Ω` valued, and it also does not have any
 -- axioms like being reflexive or agreeing with `≡`. It is mainly intended for
 -- programming applications. See `LawfulBEq` for a version that requires that
 -- `==` and `≡` coincide.
@@ -1144,8 +1144,8 @@ pub from Bool use decidable_eq as Bool-decidable_eq
 -- Typically we prefer to put the "more variable" term on the left,
 -- and the "more constant" term on the right.
 pub record BEq {ℓ} (α : Type ℓ) : Type ℓ where
-  -- Boolean equality, notated as `a == b`.
-  pub beq : α → α → Bool
+  -- Bolean equality, notated as `a == b`.
+  pub beq : α → α → Bol
 
 pub mod BEq where
   instance pub coded {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → Coded (BEq α)
@@ -1153,11 +1153,11 @@ pub mod BEq where
 
 pub from BEq use coded as BEq-coded
 
-abbrev pub BEq-beq {ℓ} : {α : Type ℓ} ⦃i : BEq α⦄ → α → α → Bool
+abbrev pub BEq-beq {ℓ} : {α : Type ℓ} ⦃i : BEq α⦄ → α → α → Bol
 BEq-beq ⦃i⦄ a b = i.beq a b
 
 infix 50 ◌==◌
-abbrev pub ◌==◌ {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → α → (b : α) → Bool
+abbrev pub ◌==◌ {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → α → (b : α) → Bol
 ◌==◌ a b = BEq-beq a b
 
 instance abbrev pub beq_of_decidable_eq {ℓ} : {α : Type ℓ} ⦃dα : DecidableEq α⦄ → BEq α
@@ -1194,13 +1194,13 @@ mod _ {ℓ} {α : Type ℓ} ⦃leα : Le α⦄ ⦃inst : DecidableRel (◌≤ᵖ
   abbrev pub min_of_le : Min α
   min_of_le = record { min = λ x y. if x ≤ᵖ y then x else y }
 
--- Transitive chaining of proofs.
+-- Transitive chaining of profs.
 --
 -- It takes two relations `r` and `s` as "input", and produces an "output" relation `t`, with the
 -- property that `r a b` and `s b c` implies `t a c`.
 pub record Trans {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆} {α : Type ℓ₁} {β : Type ℓ₂} {γ : Type ℓ₃} (r : α → β → Type ℓ₄)
     (s : β → γ → Type ℓ₅) (t : α → γ → Type ℓ₆) : Type (ℓ₄ ⊔ ℓ₁ ⊔ ℓ₂ ⊔ ℓ₃ ⊔ ℓ₅ ⊔ ℓ₆) where
-  -- Compose two proofs by transitivity, generalized over the relations involved.
+  -- Compose two profs by transitivity, generalized over the relations involved.
   pub trans : (a : α) (b : β) (c : γ) → r a b → s b c → t a c
 
 pub mod Trans where
@@ -1296,7 +1296,7 @@ pub record HDiv {ℓ κ μ} (α : Type ℓ) (β : Type κ) (γ : Type μ) : Type
   -- * For `ℤ`, `a / b` rounds downward if `b` is positive or upward if `b` is negative. It is
   --   implemented as `Int.ediv`, the unique function satisfying `a % b + b * (a / b) ≡ a` and 0 ≤ a
   --   % b < |b| for `b ≢ 0`. Other rounding conventions are available using the functions
-  --   `Int.fdiv` (floor rounding) and `Int.tdiv` (truncation rounding).
+  --   `Int.fdiv` (flor rounding) and `Int.tdiv` (truncation rounding).
   pub hdiv : α → β → γ
 
 pub mod HDiv where
@@ -1695,7 +1695,7 @@ hand_of_and_op = record { hand = λ a b. AndOp-and a b }
 instance abbrev pub hxor_of_xor_op {ℓ} : {α : Type ℓ} ⦃xoα : XorOp α⦄ → HXor α α α
 hxor_of_xor_op = record { hxor = λ a b. XorOp-xor a b }
 
-instance abbrev pub hor_of_or_op {ℓ} : {α : Type ℓ} ⦃ooα : OrOp α⦄ → HOr α α α
+instance abbrev pub hor_of_or_op {ℓ} : {α : Type ℓ} ⦃oα : OrOp α⦄ → HOr α α α
 hor_of_or_op = record { hor = λ a b. OrOp-or a b }
 
 instance abbrev pub hshift_left_of_shift_left {ℓ} :
@@ -1717,9 +1717,9 @@ no_confusion_of_Nat-aux zero = in_true
 no_confusion_of_Nat-aux (suc n) = no_confusion_of_Nat-aux n
 
 pub mod Nat where
-  pub dec_eq-reflects_decide : (n m : ℕ) → Bool.Reflects (beq n m) (n ≡ᵖ m)
+  pub dec_eq-reflects_decide : (n m : ℕ) → Bol.Reflects (beq n m) (n ≡ᵖ m)
   dec_eq-reflects_decide n m =
-      (elim (beq n m) as (λ x. beq n m ≡ x → Bool.Reflects x (n ≡ᵖ m)) [
+      (elim (beq n m) as (λ x. beq n m ≡ x → Bol.Reflects x (n ≡ᵖ m)) [
         | false ↦ λ h. enc (ne_of_beq-eq-false {m = m} h)
         | true ↦ λ h. in_eq (eq_of_beq-eq-true h)
       ])
@@ -1793,8 +1793,8 @@ pub mod Nat where
           → dite c t e < y
       dl {c} ⦃d⦄ {t} {e} pt pe = go (decide c) d.reflects_decide'
         where
-          go : (b : Bool) (r : El (Bool.Reflectsᵖ b c))
-              → (elim b as (λ z. El (Bool.Reflectsᵖ z c) → ℕ) [ false ↦ e | true ↦ t ]) r < y
+          go : (b : Bol) (r : El (Bol.Reflectsᵖ b c))
+              → (elim b as (λ z. El (Bol.Reflectsᵖ z c) → ℕ) [ false ↦ e | true ↦ t ]) r < y
           go false r = pe r
           go true r = pt r
 
@@ -1822,7 +1822,7 @@ pub mod Nat where
   mod-lt (suc n) {y} hy =
       (elim (decide (y ≤ᵖ suc n))
           as (λ x.
-            (r : Bool.Reflects x (y ≤ᵖ suc n))
+            (r : Bol.Reflects x (y ≤ᵖ suc n))
             → if◌then◌else◌ (y ≤ᵖ suc n) ⦃dc = record { decide = x; reflects_decide' = r }⦄
                 (mod_core (suc n) y) (suc n)
               < y) [ false ↦ λ h. lt_of_not-le (dec h) | true ↦ λ _. mod_core-lt hy ])
@@ -1886,10 +1886,10 @@ pub mod Fin where
   val-eq_of_eq h = search
 
   pub decidable_eq-reflects_decide :
-      (n : ℕ) (i j : Fin n) → Bool.Reflects (decide (i.val ≡ᵖ j.val)) (i ≡ᵖ j)
+      (n : ℕ) (i j : Fin n) → Bol.Reflects (decide (i.val ≡ᵖ j.val)) (i ≡ᵖ j)
   decidable_eq-reflects_decide n i j =
       elim (decide (i.val ≡ᵖ j.val))
-          as (λ x. Bool.Reflects x (i.val ≡ᵖ j.val) → Bool.Reflects x (i ≡ᵖ j)) [
+          as (λ x. Bol.Reflects x (i.val ≡ᵖ j.val) → Bol.Reflects x (i ≡ᵖ j)) [
             | false ↦ λ h. in_all λ h'. absurd (out_false (h ⬝ in_eq (val-eq_of_eq (out_eq h'))))
             | true ↦ λ reflects_decide. in_eq (eq_of_val-eq (dec reflects_decide))
           ]
@@ -1920,11 +1920,11 @@ pub mod BitVec where
   of_fin to_fin = record { to_fin = to_fin }
 
   pub dec_eq-reflects_decide :
-      {w : ℕ} (x y : BitVec w) → Bool.Reflects (decide (x.to_fin ≡ᵖ y.to_fin)) (x ≡ᵖ y)
+      {w : ℕ} (x y : BitVec w) → Bol.Reflects (decide (x.to_fin ≡ᵖ y.to_fin)) (x ≡ᵖ y)
   dec_eq-reflects_decide {w} x y =
       go _ (Fin.decidable_eq (2 ^ w) x.to_fin y.to_fin).reflects_decide'
     where
-      go : (b : Bool) → Bool.Reflects b (x.to_fin ≡ᵖ y.to_fin) → Bool.Reflects b (x ≡ᵖ y)
+      go : (b : Bol) → Bol.Reflects b (x.to_fin ≡ᵖ y.to_fin) → Bol.Reflects b (x ≡ᵖ y)
       go false h = in_all λ e. h ⬝ in_eq (ap (λ (z : BitVec w). z.to_fin) (out_eq e))
       go true h = in_eq (ap of_fin (out_eq h))
 
@@ -1938,7 +1938,7 @@ pub mod BitVec where
   instance abbrev pub decidable_eq : {w : ℕ} → DecidableEq (BitVec w)
   decidable_eq = dec_eq
 
-  -- The `BitVec` with value `i`, given a proof that `i < 2 ^ w`.
+  -- The `BitVec` with value `i`, given a prof that `i < 2 ^ w`.
   abbrev pub of_nat_lt : {w : ℕ} (i : ℕ) (p : i < 2 ^ w) → BitVec w
   of_nat_lt i p = record { to_fin = Fin.mk i p }
 
@@ -1967,10 +1967,10 @@ pub mod Lt where
         (elim (Nat.ble (suc (BitVec.to_nat x)) (BitVec.to_nat y))
             as (λ x'.
               Nat.ble (suc (BitVec.to_nat x)) (BitVec.to_nat y) ≡ x'
-              → Bool.Reflects x' (suc (BitVec.to_nat x) ≤ᵖ BitVec.to_nat y)) [
+              → Bol.Reflects x' (suc (BitVec.to_nat x) ≤ᵖ BitVec.to_nat y)) [
                 | false ↦ λ h. in_not (
                     Nat.not-le_of_not-ble-eq-true
-                      λ h'. cc only let a : Path Bool true false = rw (← h') h in a)
+                      λ h'. cc only let a : Path Bol true false = rw (← h') h in a)
                 | true ↦ Nat.le_of_ble-eq-true
               ])
           refl;
@@ -1993,10 +1993,10 @@ pub mod Le where
         (elim (Nat.ble (BitVec.to_nat x) (BitVec.to_nat y))
             as (λ x'.
               Nat.ble (BitVec.to_nat x) (BitVec.to_nat y) ≡ x'
-              → Bool.Reflects x' (BitVec.to_nat x ≤ᵖ BitVec.to_nat y)) [
+              → Bol.Reflects x' (BitVec.to_nat x ≤ᵖ BitVec.to_nat y)) [
                 | false ↦ λ h. in_not (
                     Nat.not-le_of_not-ble-eq-true
-                      λ h'. cc only let a : Path Bool true false = rw (← h') h in a)
+                      λ h'. cc only let a : Path Bol true false = rw (← h') h in a)
                 | true ↦ Nat.le_of_ble-eq-true
               ])
           refl;
@@ -2042,7 +2042,7 @@ pub mod UInt8 where
   pub no_confusion⁰ : {P : Ω} {t t' : UInt8} (eq : t ≡ t') → NoConfusionType⁰ P t t'
   no_confusion⁰ eq = rw (← eq) (dec (in_all (◌⬝ in_refl)))
 
-  -- Converts a natural number to an 8-bit unsigned integer. Requires a proof that the number is
+  -- Converts a natural number to an 8-bit unsigned integer. Requires a prof that the number is
   -- small enough to be representable without overflow; it must be smaller than `2 ^ₙ 8`.
   abbrev pub of_nat_lt : (n : ℕ) (h : n < size) → UInt8
   of_nat_lt n h = record { to_bit_vec = BitVec.of_nat_lt n h }
@@ -2068,14 +2068,14 @@ pub mod Nat where
     decide = ble-nat n m;
     reflects_decide' =
         unfold law in
-        El-cast (Bool.Reflectsᵖ (ble n m) (n ≤ᵖ m)) (Bool.Reflectsᵖ (ble-nat n m) (n ≤ᵖ m))
+        El-cast (Bol.Reflectsᵖ (ble n m) (n ≤ᵖ m)) (Bol.Reflectsᵖ (ble-nat n m) (n ≤ᵖ m))
           (λ i.
-            let x : Bool =
+            let x : Bol =
               (let a : ble n m ≡ ble-nat n m =
-                    λ i. let x' : ℕ → ℕ → Bool = ble-nat-eq i in x' n m in
+                    λ i. let x' : ℕ → ℕ → Bol = ble-nat-eq i in x' n m in
                   a)
                 i in
-            Bool.Reflectsᵖ x (n ≤ᵖ m))
+            Bol.Reflectsᵖ x (n ≤ᵖ m))
           (dec_le-reflects_decide n m);
   }
 
@@ -2087,10 +2087,10 @@ pub mod Nat where
 
 pub mod UInt8 where
   pub dec_eq-reflects_decide :
-      (a b : UInt8) → Bool.Reflects (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec)) (a ≡ᵖ b)
+      (a b : UInt8) → Bol.Reflects (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec)) (a ≡ᵖ b)
   dec_eq-reflects_decide a b =
       elim (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec))
-          as (λ x. Bool.Reflects x (a.to_bit_vec ≡ᵖ b.to_bit_vec) → Bool.Reflects x (a ≡ᵖ b)) [
+          as (λ x. Bol.Reflects x (a.to_bit_vec ≡ᵖ b.to_bit_vec) → Bol.Reflects x (a ≡ᵖ b)) [
             | false ↦ λ h. in_all λ h'. (no_confusion⁰ (out_eq h')).out ⬝ h
             | true ↦ λ reflects_decide. in_eq (ap of_bit_vec (out_eq reflects_decide))
           ]
@@ -2149,10 +2149,10 @@ pub mod UInt8 where
       unfolding Leᵖ
       «unfold» h = h
 
-  instance abbrev pub has_lt : Root.Lt UInt8
+  instance abbrev pub has_lt : Rot.Lt UInt8
   has_lt = record { lt = Ltᵖ }
 
-  instance abbrev pub has_le : Root.Le UInt8
+  instance abbrev pub has_le : Rot.Le UInt8
   has_le = record { le = Leᵖ }
 
   -- Decides whether one 8-bit unsigned integer is strictly less than another.
@@ -2164,10 +2164,10 @@ pub mod UInt8 where
         (elim (Nat.ble (suc (BitVec.to_nat a.to_bit_vec)) (BitVec.to_nat b.to_bit_vec))
             as (λ x.
               Nat.ble (suc (BitVec.to_nat a.to_bit_vec)) (BitVec.to_nat b.to_bit_vec) ≡ x
-              → Bool.Reflects x (suc (BitVec.to_nat a.to_bit_vec) ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
+              → Bol.Reflects x (suc (BitVec.to_nat a.to_bit_vec) ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
                 | false ↦ λ h. in_not (
                     Nat.not-le_of_not-ble-eq-true
-                      λ h'. cc only let a' : Path Bool true false = rw (← h') h in a')
+                      λ h'. cc only let a' : Path Bol true false = rw (← h') h in a')
                 | true ↦ Nat.le_of_ble-eq-true
               ])
           refl;
@@ -2182,10 +2182,10 @@ pub mod UInt8 where
         (elim (Nat.ble (BitVec.to_nat a.to_bit_vec) (BitVec.to_nat b.to_bit_vec))
             as (λ x.
               Nat.ble (BitVec.to_nat a.to_bit_vec) (BitVec.to_nat b.to_bit_vec) ≡ x
-              → Bool.Reflects x (BitVec.to_nat a.to_bit_vec ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
+              → Bol.Reflects x (BitVec.to_nat a.to_bit_vec ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
                 | false ↦ λ h. in_not (
                     Nat.not-le_of_not-ble-eq-true
-                      λ h'. cc only let a' : Path Bool true false = rw (← h') h in a')
+                      λ h'. cc only let a' : Path Bol true false = rw (← h') h in a')
                 | true ↦ Nat.le_of_ble-eq-true
               ])
           refl;
@@ -2213,7 +2213,7 @@ pub mod UInt16 where
   abbrev pub of_bit_vec : (to_bit_vec : BitVec 16) → UInt16
   of_bit_vec to_bit_vec = record { to_bit_vec = to_bit_vec }
 
-  -- Converts a natural number to a 16-bit unsigned integer. Requires a proof that the number is
+  -- Converts a natural number to a 16-bit unsigned integer. Requires a prof that the number is
   -- small enough to be representable without overflow; it must be smaller than `2 ^ₙ 16`.
   abbrev pub of_nat_lt : (n : ℕ) (h : n < size) → UInt16
   of_nat_lt n h = record { to_bit_vec = BitVec.of_nat_lt n h }
@@ -2261,7 +2261,7 @@ pub mod UInt32 where
   abbrev pub of_bit_vec : (to_bit_vec : BitVec 32) → UInt32
   of_bit_vec to_bit_vec = record { to_bit_vec = to_bit_vec }
 
-  -- Converts a natural number to a 32-bit unsigned integer. Requires a proof that the number is
+  -- Converts a natural number to a 32-bit unsigned integer. Requires a prof that the number is
   -- small enough to be representable without overflow; it must be smaller than `2 ^ₙ 32`.
   abbrev pub of_nat_lt : (n : ℕ) (h : n < size) → UInt32
   of_nat_lt n h = record { to_bit_vec = BitVec.of_nat_lt n h }
@@ -2271,7 +2271,7 @@ pub mod UInt32 where
   to_nat n = BitVec.to_nat n.to_bit_vec
 
   pub dec_eq-reflects_decide :
-      (a b : UInt32) → Bool.Reflects (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec)) (a ≡ᵖ b)
+      (a b : UInt32) → Bol.Reflects (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec)) (a ≡ᵖ b)
   dec_eq-reflects_decide a b =
       rw
         (propext
@@ -2310,10 +2310,10 @@ pub mod UInt32 where
         (elim (Nat.ble (suc (BitVec.to_nat a.to_bit_vec)) (BitVec.to_nat b.to_bit_vec))
             as (λ x.
               Nat.ble (suc (BitVec.to_nat a.to_bit_vec)) (BitVec.to_nat b.to_bit_vec) ≡ x
-              → Bool.Reflects x (suc (BitVec.to_nat a.to_bit_vec) ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
+              → Bol.Reflects x (suc (BitVec.to_nat a.to_bit_vec) ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
                 | false ↦ λ h. in_not (
                     Nat.not-le_of_not-ble-eq-true
-                      λ h'. cc only let a' : Path Bool true false = rw (← h') h in a')
+                      λ h'. cc only let a' : Path Bol true false = rw (← h') h in a')
                 | true ↦ Nat.le_of_ble-eq-true
               ])
           refl;
@@ -2328,10 +2328,10 @@ pub mod UInt32 where
         (elim (Nat.ble (BitVec.to_nat a.to_bit_vec) (BitVec.to_nat b.to_bit_vec))
             as (λ x.
               Nat.ble (BitVec.to_nat a.to_bit_vec) (BitVec.to_nat b.to_bit_vec) ≡ x
-              → Bool.Reflects x (BitVec.to_nat a.to_bit_vec ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
+              → Bol.Reflects x (BitVec.to_nat a.to_bit_vec ≤ᵖ BitVec.to_nat b.to_bit_vec)) [
                 | false ↦ λ h. in_not (
                     Nat.not-le_of_not-ble-eq-true
-                      λ h'. cc only let a' : Path Bool true false = rw (← h') h in a')
+                      λ h'. cc only let a' : Path Bol true false = rw (← h') h in a')
                 | true ↦ Nat.le_of_ble-eq-true
               ])
           refl;
@@ -2367,7 +2367,7 @@ pub mod UInt64 where
   abbrev pub of_bit_vec : (to_bit_vec : BitVec 64) → UInt64
   of_bit_vec to_bit_vec = record { to_bit_vec = to_bit_vec }
 
-  -- Converts a natural number to a 64-bit unsigned integer. Requires a proof that the number is
+  -- Converts a natural number to a 64-bit unsigned integer. Requires a prof that the number is
   -- small enough to be representable without overflow; it must be smaller than `2 ^ₙ 64`.
   abbrev pub of_nat_lt : (n : ℕ) (h : n < size) → UInt64
   of_nat_lt n h = record { to_bit_vec = BitVec.of_nat_lt n h }
@@ -2428,16 +2428,16 @@ pub mod USize where
   abbrev pub of_bit_vec : (to_bit_vec : BitVec System.Platform.num_bits) → USize
   of_bit_vec to_bit_vec = record { to_bit_vec = to_bit_vec }
 
-  -- Converts a natural number to a `USize`. Requires a proof that the number is small enough to be
+  -- Converts a natural number to a `USize`. Requires a prof that the number is small enough to be
   -- representable without overflow.
   unfoldable pub of_nat_lt : (n : ℕ) (h : n < size) → USize
   of_nat_lt n h = record { to_bit_vec = BitVec.of_nat_lt n h }
 
   pub dec_eq-reflects_decide :
-      (a b : USize) → Bool.Reflects (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec)) (a ≡ᵖ b)
+      (a b : USize) → Bol.Reflects (decide (a.to_bit_vec ≡ᵖ b.to_bit_vec)) (a ≡ᵖ b)
   dec_eq-reflects_decide a b = go _ (BitVec.decidable_eq a.to_bit_vec b.to_bit_vec).reflects_decide'
     where
-      go : (x : Bool) → Bool.Reflects x (a.to_bit_vec ≡ᵖ b.to_bit_vec) → Bool.Reflects x (a ≡ᵖ b)
+      go : (x : Bol) → Bol.Reflects x (a.to_bit_vec ≡ᵖ b.to_bit_vec) → Bol.Reflects x (a ≡ᵖ b)
       go false h = in_all λ h'. h ⬝ in_eq (ap (λ (u : USize). u.to_bit_vec) (out_eq h'))
       go true h = in_eq (ap of_bit_vec (out_eq h))
 
@@ -2553,16 +2553,16 @@ pub mod Char where
   decidable_eq-cases_decidable c d motive x h₁ h₂ =
       (elim (decide (c.val ≡ᵖ d.val) ⦃i = x⦄)
           as (λ x.
-            (reflects_decide : Bool.Reflects x (c.val ≡ᵖ d.val))
+            (reflects_decide : Bol.Reflects x (c.val ≡ᵖ d.val))
             → El (motive (record { decide = x; reflects_decide' = reflects_decide }))) [
               | false ↦ λ reflects_decide. h₂ (dec reflects_decide)
               | true ↦ λ reflects_decide. h₁ (dec reflects_decide)
             ])
         x.reflects_decide'
 
-  pub decidable_eq-reflects_decide : (c d : Char) → Bool.Reflects (decide (c.val ≡ᵖ d.val)) (c ≡ᵖ d)
+  pub decidable_eq-reflects_decide : (c d : Char) → Bol.Reflects (decide (c.val ≡ᵖ d.val)) (c ≡ᵖ d)
   decidable_eq-reflects_decide c d =
-      decidable_eq-cases_decidable c d (λ x. Bool.Reflectsᵖ x.decide (Eqᵖ Char c d))
+      decidable_eq-cases_decidable c d (λ x. Bol.Reflectsᵖ x.decide (Eqᵖ Char c d))
         (UInt32.decidable_eq c.val d.val) (λ h. in_eq (ext h))
         λ h. in_not λ x. ne_of_val-ne h (eq_out x coded)
 
@@ -2603,7 +2603,7 @@ pub mod Option where
 
     abbrev pub code_inj : (x y : Option α) → Prf (code x ≡ code y) → Id {ℓ} (Option α) x y
     code_inj none none _ = Id.refl
-    code_inj (some _) (some _) p = Root.Id.cong some (leaf_inj (untag p))
+    code_inj (some _) (some _) p = Rot.Id.cong some (leaf_inj (untag p))
     code_inj _ _ p = tags_apart p tt
 
     -- Optional values, which are either `some` around a value from the underlying type or `none`.
@@ -2717,7 +2717,7 @@ pub mod List where
     abbrev pub code_inj : (x y : List α) → Prf (code x ≡ code y) → Id {ℓ} (List α) x y
     code_inj nil nil _ = Id.refl
     code_inj (cons _ tail) (cons _ tail') p =
-        Root.Id.cong₂ cons (leaf_inj (first_of (untag p))) (code_inj tail tail' (rest_of (untag p)))
+        Rot.Id.cong₂ cons (leaf_inj (first_of (untag p))) (code_inj tail tail' (rest_of (untag p)))
     code_inj _ _ p = tags_apart p tt
 
     -- Linked lists: ordered lists, in which each element has a reference to the next element.
@@ -2795,7 +2795,7 @@ pub mod List where
 
   -- Checks whether two lists have the same length and their elements are pairwise `BEq`. Normally
   -- used via the `==` operator.
-  abbrev pub beq {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → List α → (b : List α) → Bool
+  abbrev pub beq {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → List α → (b : List α) → Bol
   beq [] [] = true
   beq [] (_ ∷ _) = false
   beq (_ ∷ _) [] = false
@@ -2846,7 +2846,7 @@ pub mod List where
       x t' eq₂
 
   pub has_dec_eq-go {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃d : DecidableEq α⦄ (a b : List α)
-      → Bool.Reflects (beq a b) (a ≡ᵖ b)
+      → Bol.Reflects (beq a b) (a ≡ᵖ b)
   has_dec_eq-go [] [] = in_refl
   has_dec_eq-go [] (y ∷ ys) =
       in_not λ e. subst (λ l. elim l [ [] ↦ Unit | _ ∷ _ ↦ ⊥ ]) (out_eq e) tt
@@ -2855,8 +2855,8 @@ pub mod List where
   has_dec_eq-go (x ∷ xs) (y ∷ ys) =
       c _ (Decidable.reflects_decide (x ≡ᵖ y)) (beq xs ys) (has_dec_eq-go xs ys)
     where
-      c : (p : Bool) (hp : Bool.Reflects p (x ≡ᵖ y)) (q : Bool) (hq : Bool.Reflects q (xs ≡ᵖ ys))
-          → Bool.Reflects (p && q) ((x ∷ xs) ≡ᵖ (y ∷ ys))
+      c : (p : Bol) (hp : Bol.Reflects p (x ≡ᵖ y)) (q : Bol) (hq : Bol.Reflects q (xs ≡ᵖ ys))
+          → Bol.Reflects (p && q) ((x ∷ xs) ≡ᵖ (y ∷ ys))
       c true hp true hq = in_eq (ap₂ ◌∷◌ (out_eq hp) (out_eq hq))
       c true hp false hq =
           in_not λ e. out_not hq (in_eq (ap (λ l. elim l [ [] ↦ xs | _ ∷ t ↦ t ]) (out_eq e)))
@@ -3047,7 +3047,7 @@ pub mod Array where
 
   -- Use the indexing notation `a ⟬ i ⟭ᵃ' h` instead.
   --
-  -- Access an element from an array, using a `ℕ` index and a proof that it is in bounds.
+  -- Access an element from an array, using a `ℕ` index and a prof that it is in bounds.
   abbrev pub get_internal {ℓ} : {α : Type ℓ} (a : Array α) (i : ℕ) (h : i < size a) → α
   get_internal a i h = List.get a.to_list (Fin.mk i h)
 
@@ -3110,17 +3110,17 @@ pub mod Array where
             a₇)
           a₈
 
-  abbrev pub append_core-loop-cases_zero_succ {ℓ} :
+  abbrev pub append_core-lop-cases_zero_succ {ℓ} :
       (motive : ℕ → Type ℓ) (i : ℕ) (h₁ : Unit {0} → motive 0) (h₂ : (i' : ℕ) → motive (suc i'))
       → motive i
-  append_core-loop-cases_zero_succ motive i h₁ h₂ = elim i as motive [ zero ↦ h₁ tt | suc n ↦ h₂ n ]
+  append_core-lop-cases_zero_succ motive i h₁ h₂ = elim i as motive [ zero ↦ h₁ tt | suc n ↦ h₂ n ]
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    abbrev pub append_core-loop-f :
+    abbrev pub append_core-lop-f :
         (bs : Array α) (i : ℕ) (f : Nat.Below {motive = λ _. ℕ → Array α → Array α} i) (j : ℕ)
         (as' : Array α)
         → Array α
-    append_core-loop-f bs i f j as' =
+    append_core-lop-f bs i f j as' =
         dite (j <ᵖ size bs)
           (λ hlt.
             (elim i as (λ i. Nat.Below {motive = λ _. ℕ → Array α → Array α} i → Array α) [
@@ -3130,17 +3130,17 @@ pub mod Array where
               f)
           λ _. as'
 
-    unfoldable pub append_core-loop : (bs : Array α) (i j : ℕ) (as' : Array α) → Array α
-    append_core-loop bs i j as' = Nat.brec_on i (append_core-loop-f bs) j as'
+    unfoldable pub append_core-lop : (bs : Array α) (i j : ℕ) (as' : Array α) → Array α
+    append_core-lop bs i j as' = Nat.brec_on i (append_core-lop-f bs) j as'
 
     mod _ (as' : Array α) where
       unfoldable pub append_core : (bs : Array α) → Array α
-      append_core bs = append_core-loop bs (size bs) 0 as'
+      append_core bs = append_core-lop bs (size bs) 0 as'
 
-      abbrev pub extract-loop-f :
+      abbrev pub extract-lop-f :
           (i : ℕ) (f : Nat.Below {motive = λ _. ℕ → Array α → Array α} i) (j : ℕ) (bs : Array α)
           → Array α
-      extract-loop-f i f j bs =
+      extract-lop-f i f j bs =
           dite (j <ᵖ size as')
             (λ hlt.
               (elim i as (λ i. Nat.Below {motive = λ _. ℕ → Array α → Array α} i → Array α) [
@@ -3150,8 +3150,8 @@ pub mod Array where
                 f)
             λ _. bs
 
-      unfoldable pub extract-loop : (i j : ℕ) (bs : Array α) → Array α
-      extract-loop i j bs = Nat.brec_on i extract-loop-f j bs
+      unfoldable pub extract-lop : (i j : ℕ) (bs : Array α) → Array α
+      extract-lop i j bs = Nat.brec_on i extract-lop-f j bs
 
       -- Returns the slice of `as'` from indices `start` to `stop` (exclusive). The resulting array
       -- has size `min stop (size as') - start`.
@@ -3161,7 +3161,7 @@ pub mod Array where
       unfoldable pub extract : (start stop : ℕ) → Array α
       extract start stop =
           let sz' : ℕ = Nat.sub (min stop (size as')) start in
-          extract-loop sz' start (empty_with_capacity sz')
+          extract-lop sz' start (empty_with_capacity sz')
 
 -- `ByteArray` is like `Array UInt8`.
 pub record ByteArray : Type 0 where
@@ -3191,13 +3191,13 @@ pub mod ByteArray where
 pub from ByteArray use coded as ByteArray-coded
 
 pub mod List where
-  abbrev pub to_byte_array-loop : (x : List UInt8) (y : ByteArray) → ByteArray
-  to_byte_array-loop [] r = r
-  to_byte_array-loop (b ∷ bs) r = to_byte_array-loop bs (ByteArray.push r b)
+  abbrev pub to_byte_array-lop : (x : List UInt8) (y : ByteArray) → ByteArray
+  to_byte_array-lop [] r = r
+  to_byte_array-lop (b ∷ bs) r = to_byte_array-lop bs (ByteArray.push r b)
 
   -- Converts a list of bytes into a `ByteArray`.
   abbrev pub to_byte_array : (bs : List UInt8) → ByteArray
-  to_byte_array bs = to_byte_array-loop bs ByteArray.empty
+  to_byte_array bs = to_byte_array-lop bs ByteArray.empty
 
 pub mod ByteArray where
   -- Returns the number of bytes in the byte array.
@@ -3568,7 +3568,7 @@ pub mod Lean where
   --  * For all functions `h : β → γ` and `g : α → β`, `(h ∘ g) <$> v ≡ h <$> g <$> v`
   --
   -- While all `Functor` instances should live up to these requirements, they are not required to
-  -- _prove_ that they do. Proofs may be required or provided via the `LawfulFunctor` class.
+  -- _prove_ that they do. Profs may be required or provided via the `LawfulFunctor` class.
   --
   -- Assuming that instances are lawful, this definition corresponds to the category-theoretic
   -- notion of [functor](https://en.wikipedia.org/wiki/Functor) in the special case where the
@@ -4081,8 +4081,8 @@ pub mod Except where
     code (Except.ok a) = ind_tag 1 (leaf a)
 
     abbrev pub code_inj : (x y : Except ε α) → Prf (code x ≡ code y) → Id {ℓ ⊔ κ} (Except ε α) x y
-    code_inj (Except.error _) (Except.error _) p = Root.Id.cong Except.error (leaf_inj (untag p))
-    code_inj (Except.ok _) (Except.ok _) p = Root.Id.cong Except.ok (leaf_inj (untag p))
+    code_inj (Except.error _) (Except.error _) p = Rot.Id.cong Except.error (leaf_inj (untag p))
+    code_inj (Except.ok _) (Except.ok _) p = Rot.Id.cong Except.ok (leaf_inj (untag p))
     code_inj _ _ p = tags_apart p tt
 
     instance abbrev pub coded : Coded (Except ε α)
@@ -4665,9 +4665,9 @@ pub mod EStateM where
 
       abbrev pub code_inj : (x y : Result ε σ α) → Prf (code x ≡ code y) → Id {ℓ} (Result ε σ α) x y
       code_inj (Result.ok _ _) (Result.ok _ _) p =
-          Root.Id.cong₂ Result.ok (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
+          Rot.Id.cong₂ Result.ok (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
       code_inj (Result.error _ _) (Result.error _ _) p =
-          Root.Id.cong₂ Result.error (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
+          Rot.Id.cong₂ Result.error (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
       code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub coded : Coded (Result ε σ α)
@@ -5050,12 +5050,12 @@ abbrev pub ◌>>=◌ {ℓ κ} :
 ◌>>=◌ {m} x f = bind {m = m} x f
 
 infixl 55 ◌|||◌
-abbrev pub ◌|||◌ {ℓ} : {α : Type ℓ} ⦃ooα : OrOp α⦄ → α → (b : α) → α
+abbrev pub ◌|||◌ {ℓ} : {α : Type ℓ} ⦃oα : OrOp α⦄ → α → (b : α) → α
 ◌|||◌ a b = HOr-hor a b
 
-pub mod Bool where
+pub mod Bol where
   abbrev pub rec_on {ℓ} :
-      {motive : Bool → Type ℓ} (t : Bool) (false' : motive false) (true' : motive true) → motive t
+      {motive : Bol → Type ℓ} (t : Bol) (false' : motive false) (true' : motive true) → motive t
   rec_on {motive} t false' true' = elim t as motive [ false ↦ false' | true ↦ true' ]
 
 infixl 58 ◌^^^◌

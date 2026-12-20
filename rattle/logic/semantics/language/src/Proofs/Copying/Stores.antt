@@ -17,22 +17,22 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, encode_fields, encode_variant, field_range, is_number,
     tag_of_variant, with_tag
 from RattleLanguage.Options use all, bind, only_if
-from RattleLanguage.Proofs.Copying.Bytes use overwrite_below
-from RattleLanguage.Proofs.EveryLayout use Closed
-from RattleLanguage.Proofs.Information use AreBytes, IgnoresNans
-from RattleLanguage.Proofs.Layout use OfFields, shape_is_good
-from RattleLanguage.Proofs.Options use All, all_at
-from RattleLanguage.Proofs.Usable.Layouts use is_proper_within
+from RattleLanguage.Profs.Copying.Bytes use overwrite_below
+from RattleLanguage.Profs.EveryLayout use Closed
+from RattleLanguage.Profs.Information use AreBytes, IgnoresNans
+from RattleLanguage.Profs.Layout use OfFields, shape_is_god
+from RattleLanguage.Profs.Options use All, all_at
+from RattleLanguage.Profs.Usable.Layouts use is_proper_within
 from RattleLanguage.Syntax use Ty, non_null, raw_pointer
 from RattleLanguage.Target use Endianness, Target, big_endian, little_endian, word_bytes
 from RattleLanguage.Types use Concrete, Declarations, same_type
 from RattleLanguage.Value use
-    Byte, Provenance, Value, Values, aggregate, any_bytes, bool, eqb_Format, eqb_IntTy, fits, float,
+    Byte, Provenance, Value, Values, aggregate, any_bytes, bol, eqb_Format, eqb_IntTy, fits, float,
     have_nan, int, maybe_nan, next_value, no_provenance, no_values, ptr, to_bits, uninit, unit,
     width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use refl, subst, sym, ◌≡◌
@@ -52,11 +52,11 @@ just bytes valid = record {
   valid = λ own found. subst AreBytes (some-injective bytes own found) valid;
 }
 
-either : (b : Bool) (x y : Option Bytes) → (b ≡ true → Writes x) → Writes y → Writes (cond b x y)
+either : (b : Bol) (x y : Option Bytes) → (b ≡ true → Writes x) → Writes y → Writes (cond b x y)
 either true _ _ first _ = first refl
 either false _ _ _ second = second
 
-guarded : (b : Bool) (bytes : Bytes) → (b ≡ true → AreBytes bytes) → Writes (only_if b bytes)
+guarded : (b : Bol) (bytes : Bytes) → (b ≡ true → AreBytes bytes) → Writes (only_if b bytes)
 guarded true bytes valid = just bytes (valid refl)
 guarded false _ _ = nothing
 
@@ -115,7 +115,7 @@ fields_ignore _ _ [] _ no_values _ = refl
 fields_ignore _ _ _ _ _ _ = refl
 
 mod _ (target : Target) where
-  a_number : (b : Bool) (size n : ℕ) (p : Provenance)
+  a_number : (b : Bol) (size n : ℕ) (p : Provenance)
       → Writes (only_if b (number_bytes target.endianness size n p))
   a_number b size n p =
       guarded b (number_bytes target.endianness size n p)
@@ -143,9 +143,9 @@ mod _ (target : Target) where
     ignores = λ _ _ _ _. refl;
     writes = λ _. elim [ unit ↦ just (λ _. uninit) λ _. refl | _ ↦ nothing ];
   }
-  scalar_stores Ty.bool = record {
+  scalar_stores Ty.bol = record {
     ignores = λ _ _ _ _. refl;
-    writes = λ _. elim [ bool b ↦ a_number true 1 (cond b 1 0) no_provenance | _ ↦ nothing ];
+    writes = λ _. elim [ bol b ↦ a_number true 1 (cond b 1 0) no_provenance | _ ↦ nothing ];
   }
   scalar_stores (Ty.int ty) = record {
     ignores = λ _ _ _ _. refl;
@@ -270,7 +270,7 @@ stores_closed declarations =
       of_maybe_uninit = λ ty inner _. maybe_uninit_stores target ty inner;
       of_shape = λ depth ty shape each found _.
           shape_stores target ty shape
-            (shape_is_good Storing declarations (layout_within declarations depth) each
+            (shape_is_god Storing declarations (layout_within declarations depth) each
               (is_proper_within declarations depth) ty shape found).1;
       of_restricted = λ _ _ bounds plain _ _. restricted_stores target bounds plain;
       with_niche = λ _ _ it. record { ignores = it.ignores; writes = it.writes };

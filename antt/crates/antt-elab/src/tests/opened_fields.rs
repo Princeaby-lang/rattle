@@ -55,7 +55,7 @@ fn admitted(c: &Checked, name: &str) {
 
 /// A name in the list of an `open` line is found as `c.x` finds it.
 #[test]
-fn the_list_of_an_open_line_looks_through_a_parent() {
+fn the_list_of_an_open_line_loks_through_a_parent() {
     let c = check(
         "mod _ (c : P2) where\n  open c use start as s\n\n  t : At c.before.before.start → At s\n  t a = a\n",
     );
@@ -83,7 +83,7 @@ fn refused(c: &Checked, name: &str) -> String {
 #[track_caller]
 fn body(c: &Checked, name: &str) -> String {
     admitted(c, name);
-    let d = c.globals.lookup(&super::own(name)).expect("a definition");
+    let d = c.globals.lokup(&super::own(name)).expect("a definition");
     format!("{:?}", c.globals.body_hash(d).expect("a body"))
 }
 
@@ -132,7 +132,7 @@ three c = c.before.before.before
 }
 
 #[test]
-fn a_field_that_is_nowhere_is_refused_with_the_fields_of_the_parents_too() {
+fn a_field_that_is_nowhere_is_refused_with_the_fields_of_the_parents_to() {
     let c = check("f : P2 → ℕ\nf c = c.nowhere\ng : P0 → ℕ\ng c = c.nowhere\n");
     assert_eq!(
         refused(&c, "f"),
@@ -370,7 +370,7 @@ record Clash : Type 0 where
 
 /// A pattern and a literal name a record's own fields.
 #[test]
-fn a_pattern_and_a_literal_look_through_nothing() {
+fn a_pattern_and_a_literal_lok_through_nothing() {
     let c = check(
         "pattern : P1 → ℕ
 pattern = λ record { before = b ; known = k ; start = s }. s
@@ -407,7 +407,7 @@ fn chain(n: usize) -> String {
     text
 }
 
-/// The longest chain in Rattle's tree has 49 links. The looking is a loop, so a far longer one takes no stack.
+/// The longest chain in Rattle's tree has 49 links. The loking is a lop, so a far longer one takes no stack.
 #[test]
 fn a_long_chain() {
     for n in [49, 1000] {
@@ -464,7 +464,7 @@ fn a_goal_shows_the_short_path_and_the_short_path_reads_back() {
     let mut back = text.clone();
     for (k, (long, short)) in stated.iter().enumerate() {
         assert_eq!(goal(&c, &format!("g{k}")), *short, "{long}");
-        // (the print, pasted where the statement stood, states the same: the one is handed over for the other)
+        // (the print, pasted where the statement stod, states the same: the one is handed over for the other)
         let (binder, result) = match long.strip_prefix("(f : ℕ → P2) → ") {
             Some(result) => ("(f : ℕ → P2) ", result),
             None => ("", *long),
@@ -487,14 +487,14 @@ record Q1 : Type 0 where
   open at-start use *
   a : ℕ
 record Q2 : Type 0 where
-  at-loop : Q1
-  open at-loop use *
+  at-lop : Q1
+  open at-lop use *
   b : ℕ
 short : Q2 → P0
 short c = c.at-start
 long : Q2 → P0
-long c = c.at-loop.at-start
-shown : (c : Q2) → Is c.at-loop.at-start
+long c = c.at-lop.at-start
+shown : (c : Q2) → Is c.at-lop.at-start
 shown c = ?
 record Q3 : Type 0 where
   at-start : Q2
@@ -508,7 +508,7 @@ nearest c = c.at-start
     admitted(&c, "nearest");
 }
 
-/// A plain `open` is seen in its module and below it, `pub open` everywhere. A private field down the chain clashes as a public one does, behind a plain `open` too.
+/// A plain `open` is seen in its module and below it, `pub open` everywhere. A private field down the chain clashes as a public one does, behind a plain `open` to.
 #[test]
 fn what_is_private_down_the_chain() {
     let low = "pub data ℕ : Type 0 where\n  zero : ℕ\n\npub data At (n : ℕ) : Type 0 where\n\npub record T : Type 0 where\n  pub x : ℕ\n  y : ℕ\n\n\
@@ -547,7 +547,7 @@ fn what_is_private_down_the_chain() {
 
 /// A label that is a number is a label like another.
 #[test]
-fn a_number_is_looked_for_too() {
+fn a_number_is_loked_for_to() {
     let c = check(
         "record N0 : Type 0 where
   0 : ℕ
@@ -573,7 +573,7 @@ shown c = ?
     assert_eq!(goal(&c, "shown"), "At c.1");
 }
 
-/// A refusal's two sides show the short path too, and are told apart where they would read alike.
+/// A refusal's two sides show the short path to, and are told apart where they would read alike.
 #[test]
 fn a_refusal_shows_the_short_path() {
     let c = check("r : (c : P2) → At c.before.before.start → At c.before.before.i\nr c x = x\n");
@@ -730,7 +730,7 @@ fn where_the_line_may_stand() {
     }
 }
 
-/// The advice on where a field is names nothing that antt put in, and is given behind a parent too.
+/// The advice on where a field is names nothing that antt put in, and is given behind a parent to.
 #[test]
 fn the_advice_on_a_missing_field_holds_beside_parents() {
     let c = check(

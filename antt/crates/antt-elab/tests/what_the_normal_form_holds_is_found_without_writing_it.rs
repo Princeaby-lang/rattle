@@ -303,7 +303,7 @@ goal need lam two u g K2 K m =
     }
 }
 
-/// Each pair prunes a blank of `y`, which wakes the next pair, and then asks conversion whether its own term depends on `y`. The type of `y` is too
+/// Each pair prunes a blank of `y`, which wakes the next pair, and then asks conversion whether its own term depends on `y`. The type of `y` is to
 /// large to write as a tree. The last pair names `y` where it is read, and is refused for that.
 #[test]
 fn a_test_of_scope_does_not_write_out_the_type_of_its_variable() {
@@ -565,7 +565,7 @@ goal need lam p =
 
 /// `W …` names `z` and is unfolded. Its argument `idn zero` then stands twice: as a field of `mk`, where it is left out, and as the cap of
 /// a composition. Whether the match on that composition waits for the blank `p` hangs on the cap's being a constructor. So there
-/// it is read, though the same value was left out a moment before; `z` then stands under a match that waits, and the pair waits too.
+/// it is read, though the same value was left out a moment before; `z` then stands under a match that waits, and the pair waits to.
 #[test]
 fn a_part_of_a_composition_is_read_though_the_same_value_was_left_out_beside_it() {
     let (status, _) = goal(
@@ -781,7 +781,7 @@ goal u need lam1 lam2 two =
     }
 }
 
-/// `drops z big` names `z`, which `k` may not, and computes to `big`. Only that call is opened: the nest stays folded (cut from a proof where a type had to be found from under the binder of its lifetimes).
+/// `drops z big` names `z`, which `k` may not, and computes to `big`. Only that call is opened: the nest stays folded (cut from a prof where a type had to be found from under the binder of its lifetimes).
 #[test]
 fn a_nest_beside_a_variable_that_is_computed_away_stays_folded() {
     for depth in [8, 16, 32, 64] {
@@ -942,9 +942,9 @@ even (suc n) = flip (even n)
 }
 
 /// Opening `op` leaves a call of `g2` that may stay folded. Its second argument is a chain of the function `w`, bound by `where`, which costs the square of its
-/// length to read call by call. Those steps take room, so the normal form, which drops the chain, ends first.
+/// length to read call by call. Those steps take rom, so the normal form, which drops the chain, ends first.
 #[test]
-fn a_chain_beneath_a_folded_call_takes_room() {
+fn a_chain_beneath_a_folded_call_takes_rom() {
     for n in [1_000, 2_000, 4_000] {
         let (pad, chain) = (nest("suc _", 1_100, "y"), nest("w _", n, "zero"));
         let (status, steps, said) = goal_within(
@@ -1071,7 +1071,7 @@ Both X Y = X × Y
             let checked = check_file_with(&text, CheckOptions::under(Limits::on(stack)));
             ["goal", "wanted"].map(|name| {
                 let name = format!("{}.{name}", antt_elab::session::TEXT_MODULE);
-                let d = checked.globals.lookup(&name).expect("admitted");
+                let d = checked.globals.lokup(&name).expect("admitted");
                 checked.globals.body_hash(d).expect("a definition")
             })
         });

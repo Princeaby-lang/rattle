@@ -16,12 +16,12 @@ from Rattle.vector.specs.Lemmas.Gathering.Summing use Summed-kept
 from Rattle.vector.specs.Lemmas.Source.Rows use none-some, some_same
 from Rattle.vector.specs.Lemmas.Source.Viewing use
     Unwritten-at, new_Unwritten, writer_only, written_below, written_out
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use Tied-Below, roles_more
+from Rattle.vector.specs.Lemmas.WideLop.Counting use Tied-Below, roles_more
 from Rattle.vector.specs.Readers use Inner
 from Rattle.vector.specs.Sums use
     FoldsIn, LastTurn, Summed, SumsOk, TipFits, Tipped, row_of, sum_at, tip_of, whole_of
 from Rattle.vector.specs.Turns.Bounds use Most, Small
-from Rattle.vector.specs.Turns.Moment use Scene, Set, loop, scene_of
+from Rattle.vector.specs.Turns.Moment use Scene, Set, lop, scene_of
 from Rattle.vector.specs.Turns.Roles use SumsFew, role_at
 from Rattle.vector.specs.Turns.Tied use Tied
 from Rattle.vector.specs.View use Alike, Found, len_of, row_at, rows_of, written_by
@@ -35,7 +35,7 @@ from Rattle.vector_theory.specs.Turns use Unwritten
 from RattleLemmas.Widths use bits
 from native.Decide use dec_lt
 from native.List use length, set
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option
@@ -80,7 +80,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (s : Final) (found : Found f t) (few : S
       λ nth l. ((ok.2 nth l).0, omega ((ok.2 nth l).1)), ok.3)
 
   -- the rows so far, after the line that computed last
-  abbrev pub Restoring : Func → Func → Reg → ℕ → Bool → Type 0
+  abbrev pub Restoring : Func → Func → Reg → ℕ → Bol → Type 0
   Restoring o o' last row ok =
       GivesFrom 0 o o' λ area ρ ρ'. RestoresTo f t r s o.nregs row ok (ρ last.id) ρ ρ'
 
@@ -88,7 +88,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (s : Final) (found : Found f t) (few : S
   Restoring-none o last =
       Gives-none 0 o o _ (lines_none o) λ whole area ρ. (λ x l un. refl, λ so u d l. absurd omega)
 
-  pub Restoring-skip : (o o' : Func) (last : Reg) (row : ℕ) (ok : Bool)
+  pub Restoring-skip : (o o' : Func) (last : Reg) (row : ℕ) (ok : Bol)
       → row < len_of f t
       → ((d : Reg) → written_by (row_at f t row) ≡ Option.some d → Inner f t d.id)
       → Restoring o o' last row ok
@@ -105,7 +105,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (s : Final) (found : Found f t) (few : S
                     (written_out f t row d (rw is at out)))
           ])
 
-  pub Restoring-None_here : (o o' : Func) (last : Reg) (row : ℕ) (ok : Bool)
+  pub Restoring-None_here : (o o' : Func) (last : Reg) (row : ℕ) (ok : Bol)
       → row < len_of f t
       → written_by (row_at f t row) ≡ Option.none
       → Restoring o o' last row ok
@@ -113,7 +113,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (s : Final) (found : Found f t) (few : S
   Restoring-None_here o o' last row ok near none_here =
       Restoring-skip o o' last row ok near λ d out. absurd (none-some d (sym none_here ∙ out))
 
-  pub Restoring-row : (o o₁ o₂ : Func) (last dst : Reg) (row : ℕ) (ok got ok' : Bool)
+  pub Restoring-row : (o o₁ o₂ : Func) (last dst : Reg) (row : ℕ) (ok got ok' : Bol)
       → (Whole o → Restorable f t r s o.nregs × (f.nregs ≤ last.id) × (last.id < o.nregs))
       → row < len_of f t
       → written_by (row_at f t row) ≡ Option.some dst
@@ -150,7 +150,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (s : Final) (found : Found f t) (few : S
                       (q.1 (both so).1))
             ])
 
-  pub Restoring-all : (o o₁ o₂ : Func) (last turns : Reg) (row : ℕ) (ok : Bool)
+  pub Restoring-all : (o o₁ o₂ : Func) (last turns : Reg) (row : ℕ) (ok : Bol)
       → (Whole o → Restorable f t r s o.nregs)
       → len_of f t ≤ row
       → Gives o o₁ (λ area ρ ρ'. ρ' last.id ≡ word BinOp.Add (ρ turns.id) (2 ^ 64 - 1))
@@ -182,7 +182,7 @@ TippedAt h σ tips =
     (nth : ℕ)
     → nth < σ.p.roles.nsums
     → Alike σ.f σ.t (Operand.Reg (record { id = tip_of tips nth })) (Operand.Reg (sum_at σ nth).phi)
-      × Most (loop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip)
+      × Most (lop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip)
           (2 ^ bits (size (whole_of h nth)) - 1)
       × (tip_of tips nth ≡ (sum_at σ nth).tip.id)
       × FoldsIn (sum_at σ nth).fold (whole_of h nth) (row_of h.lanes nth).w
@@ -220,7 +220,7 @@ pub Totaled-more : (b b₁ b₂ : Body) (h : Held) (n : ℕ) (xs : List Reg) (v 
         → LastTurn σ area ρ₁
         → ρ' v.id ≡ ρ₁ (sum_at σ n).phi.id)
     → Totaled b b₂ h (n + 1) (tip_of (set xs n v))
-Totaled-more b b₁ b₂ h n xs v start ok room (set₁, scene₁, tips₁, ok₁, new₁, wrote₁) set₂ scene₂
+Totaled-more b b₁ b₂ h n xs v start ok rom (set₁, scene₁, tips₁, ok₁, new₁, wrote₁) set₂ scene₂
       tips₂ ok₂ new₂ wrote₂ =
     (set₂, scene₂ ∙ scene₁, tips₂ ∙ tips₁, ok₂,
       λ whole nth l.
@@ -233,7 +233,7 @@ Totaled-more b b₁ b₂ h n xs v start ok room (set₁, scene₁, tips₁, ok�
                 ((new₁ back nth earlier).0, omega ((new₁ back nth earlier).1))
           | no last ↦
               let is : nth ≡ n = omega in
-              rw (is, tip_same xs n v room) (omega ((new₂ whole).0), (new₂ whole).1)
+              rw (is, tip_same xs n v rom) (omega ((new₂ whole).0), (new₂ whole).1)
         ],
       Wrote-then b.e b₁.e b₂.e _ _ _ wrote₁ wrote₂
         λ fine₁ fine₂ φ ρ ρ' ρ'' below₁ below₂ p q σ is area ρ₀ ρ₁ tipped tied summed last nth l.
@@ -247,7 +247,7 @@ Totaled-more b b₁ b₂ h n xs v start ok room (set₁, scene₁, tips₁, ok�
                 let still : Tied σ.f σ.t ρ₀ ρ' = rw is (
                   Tied-Below b.f.now b.t.now b.p.now.roles (regs_of b.e) ρ₀ ρ ρ' start.found
                     (start.source back).0 below₁ (rw is at tied)) in
-                rw (here, tip_same xs n v room)
+                rw (here, tip_same xs n v rom)
                   (q σ (is ∙ sym scene₁) area ρ₀ ρ₁ (Tipped-on b b₁ h scene₁ tips₁ tipped) still
                     (Summed-kept b h ok back σ is ρ₀ ρ₁ ρ ρ' (λ x above low. below₁ x low) summed)
                     last)

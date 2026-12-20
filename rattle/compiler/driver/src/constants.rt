@@ -34,7 +34,7 @@ use limits::{
     MAX_SHORT_CONSTANT_ROUNDS,
 };
 use lower::Lowered;
-use pool::Pool;
+use pol::Pol;
 use resolve::Location;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -89,7 +89,7 @@ pub struct Computing {
 pub struct Site {
     module: ItemId,
     pub(crate) member: Member,
-    pub(crate) is_computable: bool,
+    pub(crate) is_computable: bol,
 }
 
 #[derive(Drop)]
@@ -101,7 +101,7 @@ pub enum Found {
 /// What kind of computable item something is.
 #[derive(Clone, Copy)]
 pub enum Role {
-    Written { is_generic: bool, is_scalar: bool },
+    Written { is_generic: bol, is_scalar: bol },
     OtherConstant,
     NonConstant,
 }
@@ -216,8 +216,8 @@ impl Computing {
         }
     }
 
-    /// Whether there is room for a constant's bodies, which this then takes.
-    fn has_room_for(&self, id: ItemId) -> bool {
+    /// Whether there is rom for a constant's bodies, which this then takes.
+    fn has_rom_for(&self, id: ItemId) -> bol {
         let written = self.sites.get(&id).map_or(0, |it| it.member.span.len());
         let bytes = written.max(LEAST_CONSTANT_BYTES);
         let mut kept = self.bytes_kept.lock();
@@ -228,7 +228,7 @@ impl Computing {
         total <= CONSTANT_BYTES_KEPT_TO_LOWER
     }
 
-    fn add_site(&mut self, member: &Member, is_computable: bool) {
+    fn add_site(&mut self, member: &Member, is_computable: bol) {
         let site = Site {
             module: member.source,
             member: member.clone(),
@@ -238,7 +238,7 @@ impl Computing {
     }
 
     /// Whether computing a value may run one of them.
-    pub(crate) fn may_run(&self, members: &[Member]) -> bool {
+    pub(crate) fn may_run(&self, members: &[Member]) -> bol {
         members.iter().any(|it| self.sites.contains_key(&it.id))
     }
 
@@ -259,11 +259,11 @@ impl Computing {
 
     /// A step with no codegen interfaces can leave a constant to one that has them. It can't leave a
     /// scalar, as that step would put the value at each use, and so have other MIR.
-    pub fn can_leave(&self, id: ItemId) -> bool {
+    pub fn can_leave(&self, id: ItemId) -> bol {
         self.imported.interfaces.is_empty() && !self.scalars.contains(&id)
     }
 
-    pub fn has_stand_ins(&self) -> bool {
+    pub fn has_stand_ins(&self) -> bol {
         !self.stand_ins.is_empty()
     }
 
@@ -303,14 +303,14 @@ pub fn awaited(scope: &Scope, id: ItemId, reads: &Option<Vec<ItemId>>) -> Option
 
 pub fn resolve_and_compute(
     session: &Session,
-    for_headers: &Pool,
-    for_constants: &Pool,
+    for_headers: &Pol,
+    for_constants: &Pol,
 ) -> Result<(Scope, Members), Vec<Diagnostic>> {
     let (mut computed, mut wanted) = (HashMap::new(), Vec::new());
     let (mut guessing, mut written) = (Guessing::Allowed, None);
     let (mut fresh, mut last, mut short_rounds) = (None, None, 0);
     let mut bounded = resolve::Bounded::new();
-    loop {
+    lop {
         let bounded_before = bounded.count();
         let again = numbered(&fresh, last.take(), &computed);
         let is_fresh = again.is_none();
@@ -445,7 +445,7 @@ enum Guessing {
 #[derive(Drop)]
 struct Round<'a> {
     scratches: &'a Scratches,
-    pool: &'a Pool,
+    pol: &'a Pol,
     scratch: Box<Scratch>,
     /// Each with its item's file and start.
     errors: Vec<(ItemId, u32, Failure)>,
@@ -455,14 +455,14 @@ struct Round<'a> {
     /// Those that failed in their own turn.
     failed: HashSet<ItemId>,
     /// Whether a number that was known has failed, or come out as another.
-    has_lost_number: bool,
+    has_lost_number: bol,
 }
 
 impl<'a> Round<'a> {
-    fn new(scratches: &'a Scratches, pool: &'a Pool) -> Self {
+    fn new(scratches: &'a Scratches, pol: &'a Pol) -> Self {
         Round {
             scratches,
-            pool,
+            pol,
             scratch: Scratch::new(),
             errors: Vec::new(),
             waiting: HashSet::new(),
@@ -526,25 +526,25 @@ impl<'a> Round<'a> {
     }
 
     /// Visits each of these waiting constants after those that it reads.
-    fn visit_all(&mut self, scope: &mut Scope, roots: &[ItemId], runs: bool) {
-        self.visit_layers(scope, roots, runs);
-        for &root in roots {
-            self.visit_leftover(scope, root, runs);
+    fn visit_all(&mut self, scope: &mut Scope, rots: &[ItemId], runs: bol) {
+        self.visit_layers(scope, rots, runs);
+        for &rot in rots {
+            self.visit_leftover(scope, rot, runs);
         }
     }
 
     /// Unlike a layer, this goes on into a cycle. The stack is explicit, since chains can be long.
-    fn visit_leftover(&mut self, scope: &mut Scope, root: ItemId, runs: bool) {
-        // Those that fail on the way to the root, which may be what they needed.
+    fn visit_leftover(&mut self, scope: &mut Scope, rot: ItemId, runs: bol) {
+        // Those that fail on the way to the rot, which may be what they needed.
         let mut put_off = Vec::new();
-        let mut stack = vec![(root, false)];
+        let mut stack = vec![(rot, false)];
         while let Some((id, has_started)) = stack.pop() {
             if !self.waiting.remove(&id) && !has_started {
                 continue;
             }
             match self.visit(scope, id, runs, &mut stack) {
                 Ok(()) => {}
-                Err(failure) if id == root => {
+                Err(failure) if id == rot => {
                     self.failed.insert(id);
                     self.report(scope, failure);
                 }
@@ -559,8 +559,8 @@ impl<'a> Round<'a> {
         &mut self,
         scope: &mut Scope,
         id: ItemId,
-        runs: bool,
-        stack: &mut Vec<(ItemId, bool)>,
+        runs: bol,
+        stack: &mut Vec<(ItemId, bol)>,
     ) -> Result<(), Failure> {
         let first_read = self.scratch.evaluation_reads.len();
         if let Some(it) = self.try_alone(scope, id, runs, stack)? {
@@ -573,8 +573,8 @@ impl<'a> Round<'a> {
         &mut self,
         scope: &Scope,
         id: ItemId,
-        runs: bool,
-        stack: &mut Vec<(ItemId, bool)>,
+        runs: bol,
+        stack: &mut Vec<(ItemId, bol)>,
     ) -> Result<Option<Settled>, Failure> {
         let first_read = self.scratch.evaluation_reads.len();
         let tested = &mut Tested::new(scope.definitions.items());
@@ -598,7 +598,7 @@ impl<'a> Round<'a> {
         scope: &mut Scope,
         wanted: &[Head],
         found: &mut HashMap<Head, u64>,
-    ) -> bool {
+    ) -> bol {
         let (earlier, mut left) = (found.len(), wanted.to_vec());
         left.retain(|it| !found.contains_key(it));
         for _ in 0..MAX_CONSTANT_TRIES {
@@ -676,11 +676,11 @@ impl<'a> Round<'a> {
         }
     }
 
-    /// Another crate's constant has no site, so its error goes at the top of the root.
+    /// Another crate's constant has no site, so its error goes at the top of the rot.
     fn report(&mut self, scope: &Scope, failure: Failure) {
         let (module, start) = match scope.computing.sites.get(&failure.item) {
             Some(site) => (site.module, site.start()),
-            None => (ItemId::root(scope.definitions.krate()), 0),
+            None => (ItemId::rot(scope.definitions.krate()), 0),
         };
         self.add_errors(module, start, &failure.counted_from(start));
     }
@@ -792,12 +792,12 @@ fn update_item(
     }
 }
 
-fn is_scalar(constant: &Item) -> bool {
+fn is_scalar(constant: &Item) -> bol {
     let Some(ty) = constant.constant_ty() else {
         return false;
     };
     matches!(
         constant.own_table().head_at(ty),
-        Head::Scalar(Scalar::Bool | Scalar::Char | Scalar::Int(_) | Scalar::Float(_))
+        Head::Scalar(Scalar::Bol | Scalar::Char | Scalar::Int(_) | Scalar::Float(_))
     )
 }

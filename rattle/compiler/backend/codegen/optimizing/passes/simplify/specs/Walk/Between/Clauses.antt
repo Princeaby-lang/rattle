@@ -12,7 +12,7 @@ from Rattle.mid.specs.Shape use TestWords, end_regs
 from Rattle.mid.specs.TheConstants use BLOCKS, INSTS, LISTS, REGS
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg, Term
 from Rattle.simplify.specs.Checks.Forming use count_to, nth
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.TheConstants use walk-threading-COPIES as COPIES
 from Rattle.simplify.specs.Walk.Between.Block use
     NthOf, Point, Ready, Setting, Works, block_at, entered_at, input_at, order_in, source_of
@@ -34,7 +34,7 @@ from Rattle.walk_theory.specs.Facts use Fact, never
 from Rattle.walk_theory.specs.Walked use Walked, Wordy, ◌∈◌
 from RattleLemmas.Tests use Passes
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
@@ -62,7 +62,7 @@ pub record Started (S : Setting) (w : Walker) : Type 0 where
         × ((entered_at w l).version.nth ≡ 0)
         × ((entered_at w l).version.home.id ≡ 0)
         × ((entered_at w l).from.id ≡ 0)
-  pub root : Placed S.a (record { id = 0 })
+  pub rot : Placed S.a (record { id = 0 })
   pub some : 0 < S.f.nblocks
   pub inputs : (r n : ℕ) → NthOf S r n → input_at w n ≡ Inputs.None
 
@@ -91,7 +91,7 @@ Rewinds w w' =
     → Rewound S i w'
 
 -- edges::enter: the block is entered, or it is settled as cut off
-abbrev pub EntersBlock : Walker → Walker → Bool → Type 0
+abbrev pub EntersBlock : Walker → Walker → Bol → Type 0
 EntersBlock w w' r =
     (S : Setting) (i : ℕ)
     → Ready S
@@ -186,7 +186,7 @@ abbrev pub Finishes : Walker → Type 0
 Finishes w =
     (S : Setting)
     → Ready S
-    → Good (out_of w)
+    → God (out_of w)
     → ((b : ℕ) (c' : Code) → get_elem? (graph (out_of w)).blocks b ≡ some c' → All Wordy c'.0)
     → Gone S S.a.graph.norder w
     → Walked (source_of S) (graph (out_of w))
@@ -225,7 +225,7 @@ Binds w w' dst value =
 
 -- the instructions that computed answers for, each writing dst, and each read by the walk's rules
 -- as a word but for a havoc
-abbrev pub InScope : Inst → List Fact → (ℕ → Bool) → Type 0
+abbrev pub InScope : Inst → List Fact → (ℕ → Bol) → Type 0
 InScope x fs sc = All (Has sc) (inputs x)
 
 -- computed: the word of the instruction, with its reads renamed, stands in the operand
@@ -245,7 +245,7 @@ Havocks w w' dst x r =
     → x ≡ Inst.Havoc d
     → (r ≡ Operand.Reg dst)
       × ((out_of w').full ≡ false
-          → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+          → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
           → Open sc (out_of w) (Dest.Reg dst)
           → (G : Gave fs sc w w' (Dest.Reg dst) (inst_word x) (Operand.Reg dst)) × (G.lines ≡ plain
                   x
@@ -286,17 +286,17 @@ Answered (Inst.Havoc d) = Unit {0}
 abbrev pub Rewrote : Walker → Walker → Inst → Type 0
 Rewrote w w' x = WalkOk w' × Framed w w' × Rewrites w w' x
 
--- the counts of a row have room for the edges of one more block
-abbrev pub Roomy : Walker → Type 0
-Roomy w =
+-- the counts of a row have rom for the edges of one more block
+abbrev pub Romy : Walker → Type 0
+Romy w =
     (l : ℕ)
     → l < w.f.now.nblocks
     → ((entered_at w l).passed + (LISTS + 1) < 2 ^ 64)
       × ((entered_at w l).kept + (LISTS + 1) < 2 ^ 64)
 
 -- what edges::pass asks of the rows
-abbrev pub PassRoomy : Walker → Type 0
-PassRoomy w = (l : ℕ) → l < w.f.now.nblocks → (entered_at w l).passed + (LISTS + 1) < 2 ^ 64
+abbrev pub PassRomy : Walker → Type 0
+PassRomy w = (l : ℕ) → l < w.f.now.nblocks → (entered_at w l).passed + (LISTS + 1) < 2 ^ 64
 
 -- what enter reads of the rows and of the table
 pub record EnterReady (w : Walker) : Type 0 where
@@ -310,8 +310,8 @@ pub record BlockReady (w : Walker) : Type 0 where
   pub copies : length (tables_of w).threading.list ≡ COPIES
   pub enters : EnterReady w
   pub whole : Whole w
-  pub good : Good w.f.now
-  pub room : Roomy w
+  pub god : God w.f.now
+  pub rom : Romy w
   pub depth : get_or (dom_of w).depth w.block.id 0 < BLOCKS
   pub mark :
       0 < get_or (dom_of w).depth w.block.id 0
@@ -462,7 +462,7 @@ EndWords stuck = Unit {0}
 -- what the tables learn on the way from an end to the block l
 abbrev pub Towards : Walker → Walker → End → ℕ → Type 0
 Towards w w' e l =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → ((r : ℕ) → r ∈ end_regs e → Passes (sc r))
     → EndWords e
@@ -473,7 +473,7 @@ abbrev pub EdgesRead : Term → Type 0
 EdgesRead t = EdgesFit t × ((k : ℕ) → k < edge_count t → EdgeIn t k)
 
 -- whether one of the term's edges goes to the block
-abbrev pub GoesTo : Func → Term → Label → Bool → Type 0
+abbrev pub GoesTo : Func → Term → Label → Bol → Type 0
 GoesTo f t to r =
     (r ≡ true → (k : ℕ) × (k < edge_count t) × (edge_at f t k ≡ to.id))
     × (r ≡ false → (k : ℕ) → k < edge_count t → ¬ (edge_at f t k ≡ to.id))

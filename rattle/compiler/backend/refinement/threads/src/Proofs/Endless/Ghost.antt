@@ -18,32 +18,32 @@ from RattleLanguage.Syntax use user_abort
 from RattleMachine.Fairness use in_calls, is_runnable
 from RattleMachine.History use Message
 from RattleMachine.Machine use State
-from RattleMachine.Proofs.Progress use progress
+from RattleMachine.Profs.Progress use progress
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use assigned
 from RattleThreads.Machine use Host, Label, Process, advancing
-from RattleThreads.Proofs.Endless.Dues use
+from RattleThreads.Profs.Endless.Dues use
     HasDues, by_assigned, next_dues, no_dues, not_yet_due, old_or_last, paused_dues
-from RattleThreads.Proofs.Endless.Flatten use Route
-from RattleThreads.Proofs.Endless.Growth use HasHistory
-from RattleThreads.Proofs.Endless.Retries use HasRetries, next_retries, paused_retries, some_retries
-from RattleThreads.Proofs.Endless.Timeline use Advances, Move, Timeline, is_marked, summary_of
-from RattleThreads.Proofs.Foresight use
+from RattleThreads.Profs.Endless.Flatten use Route
+from RattleThreads.Profs.Endless.Growth use HasHistory
+from RattleThreads.Profs.Endless.Retries use HasRetries, next_retries, paused_retries, some_retries
+from RattleThreads.Profs.Endless.Timeline use Advances, Move, Timeline, is_marked, summary_of
+from RattleThreads.Profs.Foresight use
     Foresight, Retags, Tag, Tags, adds_tag, drops_tag, keeps_tags
-from RattleThreads.Proofs.Forward use
+from RattleThreads.Profs.Forward use
     Forward, IsRecent, Stretch, history_length, no_stretch, starts_with
-from RattleThreads.Proofs.Past use HasPast, no_past, past_after
+from RattleThreads.Profs.Past use HasPast, no_past, past_after
 from RattleThreads.Runs use is_advance_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_move_of : ThreadId → Option (ThreadId × Thread) → Bool
+abbrev pub is_move_of : ThreadId → Option (ThreadId × Thread) → Bol
 is_move_of id (some it) = eqb id it.0
 is_move_of _ none = false
 
@@ -75,7 +75,7 @@ mod _ (source : Source) where
   }
 
   same_movers :
-      (id : ThreadId) (who : Option (ThreadId × Thread)) (movers : List ThreadId) (later : Bool)
+      (id : ThreadId) (who : Option (ThreadId × Thread)) (movers : List ThreadId) (later : Bol)
       → any (eqb id) movers ≡ later
       → any (eqb id) (elim who as (λ _. List ThreadId) [ some it ↦ it.0 ∷ movers | none ↦ movers ])
         ≡ is_move_of id who || later
@@ -260,7 +260,7 @@ mod _ {processor : Processor} {host : Host processor} {source : Source} {first :
         stretch_route source (IsRecent now.foresight.tags) (MayMissAt time now) may_miss stretch in
       let seen : Snapshot = record { status = running; trace = here.trace; ledger = here.ledger } in
       let shown =
-        forward.looks_alike here now.foresight now.state now.used now.measures now.related seen
+        forward.loks_alike here now.foresight now.state now.used now.measures now.related seen
           (record {
             status = goes_on;
             trace = refl;

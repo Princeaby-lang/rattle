@@ -8,8 +8,8 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, emp, exists₁, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
 from RattleContracts.Objects {𝓁} use with_tag
-from RattleContracts.Proofs.Dyn {𝓁} use
-    IsDynPointer, close_object, look_mut_dyn, open_object, table_of, table_twice
+from RattleContracts.Profs.Dyn {𝓁} use
+    IsDynPointer, close_object, lok_mut_dyn, open_object, table_of, table_twice
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, Mut, Ref
@@ -29,11 +29,11 @@ from RattleSep.Statements.Control {𝓁} use Position
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Objects {𝓁} use DynPointer, Words, by_mut, by_ref, ftable, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    along, choosing₁, comm, first, for_each₁, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    along, chosing₁, comm, first, for_each₁, forget, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, finish, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use Tagged
 from RattleTypes.Builtin.Owned {𝓁} use interchange
@@ -63,14 +63,14 @@ from RattleTyping.Holders.Part {𝓁} use part_form
 from RattleTyping.Holders.Reference {𝓁} use mut_borrows, release_reference
 from RattleTyping.Loans {𝓁} use IsPresent, Loans, moved_out
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Holder {𝓁} use holding_as, holding_in, passing_tools
+from RattleTyping.Profs.Holder {𝓁} use holding_as, holding_in, passing_tols
 from RattleTyping.Rules.Accesses {𝓁} use push
-from RattleTyping.Rules.Shared {𝓁} use Looking, Sight, in_sight
+from RattleTyping.Rules.Shared {𝓁} use Loking, Sight, in_sight
 from RattleTyping.Rules.Slices {𝓁} use HasWords, LoadsWords, as_words, loading_words
 from RattleTyping.Skeleton {𝓁} use
     LocalShape, Shape, Skeleton, by_part, local_cell, local_mut, undivided, whole_shape
 from RattleTyping.Values {𝓁} use Later, ends_as_pair, ends_as_under, valued
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -96,20 +96,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     others = ("table", valued (λ m. ftable T K m table) tag) ∷ Γ.others;
   }
 
-  unique_releases : {α κ : Lifetime} {A : Type 0} (is_pinned : Bool)
+  unique_releases : {α κ : Lifetime} {A : Type 0} (is_pinned : Bol)
       → (is_pinned ≡ true → HasPin)
       → (T : Name) (decode : Decoder A) → α ⊑ κ
       → Releases κ (Unique is_pinned α T) (decode_mut decode) HasEnded
   unique_releases true pins T decode = pin_mut_releases (pins refl) T decode
   unique_releases false _ T decode = mut_releases T decode
 
-  from_thin : (is_mut is_pinned : Bool) (κ : Lifetime) (T : Name) (m : Model) (p : Pointer)
+  from_thin : (is_mut is_pinned : Bol) (κ : Lifetime) (T : Name) (m : Model) (p : Pointer)
       → own (cond is_mut (Unique is_pinned κ T) (Ref κ T)) m (ptr p)
         ⊢ mean ((cond is_mut (by_unique is_pinned) by_ref).owned κ T m p)
   from_thin true _ _ _ _ _ = itself
   from_thin false _ κ T m p = ref_out κ T m (ptr p)
 
-  mod _ {X : Typing} {Γ : Context} {g : Assigned × Position} (is_mut : Bool) (d : DynReference)
+  mod _ {X : Typing} {Γ : Context} {g : Assigned × Position} (is_mut : Bol) (d : DynReference)
       (owns : IsDynPointer d.id (cond is_mut (by_unique d.is_pinned) by_ref)) where
     pub as_object : (T : Name) (p : Pointer) (table : Value) (tag v : Later)
         → Derivation X
@@ -207,8 +207,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             let E = atoms_of Γ ended
             let scope = scope_at spot
             have [ "place" ] [ "place", "foreseen" ] itself
-            update [ "tools", "place" ] [ "tools", "place" ] (
-                passing_tools E spot.token
+            update [ "tols", "place" ] [ "tols", "place" ] (
+                passing_tols E spot.token
                   (enter_object d owns outlives r E spot.token scope L v present))
             z ← obtain "place" itself
             T ← obtain₁ "place" itself
@@ -226,7 +226,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                     (observed_mono {Q = λ π. left_of (v π) ≡ tag} (λ _ e. ap left_of e)
                       ⨾ observed_twice _))
             have [ "table", "tag" ] [ "table" ] (
-                choosing _ tag itself
+                chosing _ tag itself
                 ⨾ same (valued (λ m. ftable T d.object m w.table) λ π. left_of (v π)))
             have [ "table", "others" ] [ "others" ] itself
             update [ "foreseen" ] [ "foreseen", "part" ] (foreseen_part scope right_of v)
@@ -238,7 +238,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   (table_of T d.object tag w.table ∗ observed λ π. left_of (v π) ≡ tag) scope scope
                   (λ _. entailed itself)
                   λ K u _. by do
-                    begin [ "rest", "tools", "place", "_" ]
+                    begin [ "rest", "tols", "place", "_" ]
                     have [ "rest" ] [ "table", "tag" ] itself
                     have [ "table", "place" ] [ "place" ]
                         (leave_object d owns outlives r E scope K T w tag u)
@@ -249,7 +249,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                             λ π e i. pair (e i) (u π))
                         ⨾ holding_as (hiding d owns outlives r) E scope K
                             (λ π. pair (left_of (v π)) (u π)) λ π. pair tag (u π))
-                    finish [ "tools", "place" ] itself)
+                    finish [ "tols", "place" ] itself)
             staying (next w T) ended spot itself;
         }
 
@@ -266,14 +266,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             let E = atoms_of Γ ended
             let scope = scope_at spot
             have [ "place" ] [ "place", "foreseen" ] itself
-            update [ "tools", "place" ] [ "tools", "place" ] (
-                passing_tools E spot.token
+            update [ "tols", "place" ] [ "tols", "place" ] (
+                passing_tols E spot.token
                   (enter_object d owns outlives r E spot.token scope L v present))
             z ← obtain "place" itself
             T ← obtain₁ "place" itself
             have [ "place" ] [ "place" ] (second _ ⨾ first _)
-            update [ "tools", "place" ] [ "tools", "last" ] (
-                passing_tools E spot.token (
+            update [ "tols", "place" ] [ "tols", "last" ] (
+                passing_tols E spot.token (
                   release_reference (unique_borrows d.is_pinned owns.pins d.lifetime T z.0.address)
                     (whole_referent d.is_pinned T z.0.address) outlives E spot.token scope L
                     (λ π. right_of (v π)) present))
@@ -301,7 +301,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   (λ π. shared_dyn (it.value π))
                   Γ)
                 (Loaded r, end))
-        → Looking X Γ (dyn_name d) it (A, start)
+        → Loking X Γ (dyn_name d) it (A, start)
     shared_mut_object {X} {Γ} {it} {A} {start} {end} {Loaded} {id} e is_plain shares inner words
           code next =
         record {
@@ -316,9 +316,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               have [] [ "included" ] (included_statically (meet_left it.lifetime d.lifetime))
               have [ "included", "value" ] [ "value" ]
                   (shared_included (dyn_name d) κ it.lifetime m it.pointer)
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               update [ "value", "alive" ] [ "value", "alive" ] (
-                  look_mut_dyn c d.lifetime d.object m κ σ it.pointer lasts
+                  lok_mut_dyn c d.lifetime d.object m κ σ it.pointer lasts
                     (subst (λ b. IsDynPointer d.id (by_unique b)) is_plain owns.pointer)
                     (meet_right it.lifetime d.lifetime))
               w ← obtain "value" itself
@@ -348,7 +348,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   do
                     update [ "opened", "bytes" ] [ "alive" ]
                         (read_close emp κ σ (fpoints c q it.pointer r))
-                    have [ "alive", "dead" ] [ "tools" ] itself
+                    have [ "alive", "dead" ] [ "tols" ] itself
                     going_on (next r) ended itself;
           };
         }
@@ -362,8 +362,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             ∗ own (Unique d.is_pinned d.lifetime T) (right_of m) (ptr w.address)
     open_mut_dyn m v =
         open_object owns.pointer d.concrete d.lifetime d.object m v
-        ⨾ for_each λ w. choosing _ w (
-            for_each₁ λ z. choosing₁ _ z.0 (
+        ⨾ for_each λ w. chosing _ w (
+            for_each₁ λ z. chosing₁ _ z.0 (
               mono itself (for_each λ _. itself)
               ⨾ along
                   (λ n.
@@ -398,5 +398,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 close_object owns.pointer d.concrete d.lifetime d.object new T
                   (with_tag (left_of m) n) w.address w.table
                 ⨾ along (own (dyn_name d) new) w.are)
-            finish [ "object", "facts" ] (choosing _ new itself);
+            finish [ "object", "facts" ] (chosing _ new itself);
         }

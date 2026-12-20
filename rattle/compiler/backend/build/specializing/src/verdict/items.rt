@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The checks that look items up by their ids.
+//! The checks that lok items up by their ids.
 
 ghost { from Rattle.specialized.specs.Internal.Verdict use IsPlain, always_stays };
 ghost { from Rattle.specializing.specs.Internal.Kinds use is_impl, is_type };
@@ -30,7 +30,7 @@ pub(crate) struct Items<'a, 'c> {
 }
 
 impl<'a, 'c> Items<'a, 'c> {
-    ghost { from Rattle.apply.specs.Internal.Lookup use lookup };
+    ghost { from Rattle.apply.specs.Internal.Lokup use lokup };
     ghost {
       from Rattle.codegen.specs.Internal.Index use
         Every, ReturnsStatus, declarations_of, functions_of
@@ -55,7 +55,7 @@ impl<'a, 'c> Items<'a, 'c> {
         ensures {
             IfOk result λ _.
               (keeps self.now main ≡ true)
-              × (it : _) × (lookup self.now.functions main ≡ some it)
+              × (it : _) × (lokup self.now.functions main ≡ some it)
               × ReturnsStatus it
         }
     {
@@ -146,7 +146,7 @@ impl<'a, 'c> Items<'a, 'c> {
     fn check_kept_version(
         &self,
         shown: &Named<PackedFunction>,
-        is_direct: bool,
+        is_direct: bol,
     ) -> Result<(), BuildError>
         ensures {
             IfOk result
@@ -215,13 +215,13 @@ impl<'a, 'c> Items<'a, 'c> {
         let id = it.id();
         let all = scopes::mentions(&it.item().get());
         for index in 0..all.len() {
-            self.check_room(id, index)?;
+            self.check_rom(id, index)?;
             self.check_mention(all[index])?;
         }
         Ok(())
     }
 
-    fn check_room(&self, id: ItemId, index: usize) -> Result<(), BuildError>
+    fn check_rom(&self, id: ItemId, index: usize) -> Result<(), BuildError>
         ensures { IfOk result λ _. IsUnused self.now (id + 1 + index) }
     {
         let Some(next) = scopes::after(id, index) else {
@@ -294,7 +294,7 @@ impl<'a, 'c> Items<'a, 'c> {
         id: ItemId,
         description: &Option<PackedFunction>,
     ) -> Result<(), BuildError>
-        ensures { IfOk result λ _. IfSome description.now λ _. lookup self.now.functions id ≡ none }
+        ensures { IfOk result λ _. IfSome description.now λ _. lokup self.now.functions id ≡ none }
     {
         let Some(_) = description else {
             return Ok(());
@@ -491,7 +491,7 @@ impl<'a, 'c> Items<'a, 'c> {
         Ok(())
     }
 
-    /// A function with the declaration's id is looked into in its place.
+    /// A function with the declaration's id is loked into in its place.
     fn check_named_by(&self, declaration: ItemId, ids: &[ItemId]) -> Result<(), BuildError>
         ensures { IfOk result λ _. AreKept self.now ids.now }
     {
@@ -531,7 +531,7 @@ impl<'a, 'c> Items<'a, 'c> {
         Ok(())
     }
 
-    fn keeps(&self, id: ItemId) -> bool
+    fn keeps(&self, id: ItemId) -> bol
         ensures { result ≡ keeps self.now id }
     {
         self.kept.contains(&id.to_bits())
@@ -551,19 +551,19 @@ fn check_plain(main: &PackedFunction) -> Result<(), BuildError>
     Ok(())
 }
 
-fn is_type(declaration: &PackedDeclaration) -> bool
+fn is_type(declaration: &PackedDeclaration) -> bol
     ensures { result ≡ is_type declaration.now }
 {
     matches!(declaration.get(), Declaration::Type(_))
 }
 
-fn is_impl(declaration: &PackedDeclaration) -> bool
+fn is_impl(declaration: &PackedDeclaration) -> bol
     ensures { result ≡ is_impl declaration.now }
 {
     matches!(declaration.get(), Declaration::Impl(_))
 }
 
-pub(crate) fn always_stays(declaration: &PackedDeclaration) -> bool
+pub(crate) fn always_stays(declaration: &PackedDeclaration) -> bol
     ensures { result ≡ always_stays declaration.now }
 {
     !is_type(declaration) && !is_impl(declaration)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Tests for overflow of a sum of 128 bits: gone where the terms are too small to overflow.
+//! Tests for overflow of a sum of 128 bits: gone where the terms are to small to overflow.
 
 use crate::Run;
 use crate::lines::{at, bin, branch, branches, done, load, local, open, store, words};
@@ -37,7 +37,7 @@ fn complement(f: &mut Func, src: Reg) -> Reg {
 }
 
 /// Asks whether a product is above the complement of a sum of two words, or with `more` of three.
-fn product_and_sum(f: &mut Func, more: bool) {
+fn product_and_sum(f: &mut Func, more: bol) {
     let entry = open(f, 1);
     let (a, b, x, y) = (loaded(f, 0), loaded(f, 8), loaded(f, 16), loaded(f, 24));
     let mut low = made(f, BinOp::Add, a, b);
@@ -49,10 +49,10 @@ fn product_and_sum(f: &mut Func, more: bool) {
         high = made(f, BinOp::Add, high, carry);
     }
     let (lower, upper) = (made(f, BinOp::Mul, x, y), made(f, BinOp::MulHigh, x, y));
-    let (room_low, room_high) = (complement(f, low), complement(f, high));
-    let tied = flag(f, Cond::Ugt, lower, room_low);
-    let apart = flag(f, Cond::Ugt, upper, room_high);
-    let (dst, test) = (local(f), words(Cond::Eq, upper, reg(room_high)));
+    let (rom_low, rom_high) = (complement(f, low), complement(f, high));
+    let tied = flag(f, Cond::Ugt, lower, rom_low);
+    let apart = flag(f, Cond::Ugt, upper, rom_high);
+    let (dst, test) = (local(f), words(Cond::Eq, upper, reg(rom_high)));
     let (yes, no) = (reg(tied), reg(apart));
     build::push(f, Inst::Select { test, dst, yes, no });
     let (fails, rest) = (build::label(f), build::label(f));

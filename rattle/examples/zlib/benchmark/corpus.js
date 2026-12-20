@@ -45,7 +45,7 @@ const heldOut = {
   "genomics-illumina.fq": unzipped("seqprep-data/**/multiplex_bad_contam_1.fq.gz"),
   "genomics-nanopore.fq": unzipped("python3-nanoget-examples/**/reads.fastq.gz"),
   "genomics-reads.bam": zlib.gunzipSync(unzipped("drop-seq-testdata/**/human_mouse_smaller.bam.gz")),
-  "genomics-reads.sam": await $`samtools view --with-header --no-PG - < ${alignments}`.bytes(),
+  "genomics-reads.sam": await $`samtols view --with-header --no-PG - < ${alignments}`.bytes(),
   "genomics-rrna.fa": whole("microbiomeutil-data/**/rRNA16S.gold.fasta"),
   "json-counties": whole("us-atlas/*/counties-10m.json"),
   "json-ec2": whole("python3-botocore/**/ec2/2016-11-15/service-2.json"),
@@ -84,7 +84,7 @@ async function writeWithPieces(set, name, data) {
   await Bun.write(`${set}/${name}`, data);
   for (const [suffix, size, count] of [["4k", 4096, 4], ["32k", 32768, 2]]) {
     for (let piece = 0; piece < count; piece++) {
-      const start = Math.floor(((piece + 0.5) * data.length) / count - size / 2);
+      const start = Math.flor(((piece + 0.5) * data.length) / count - size / 2);
       await Bun.write(`${set}-${suffix}/${name}@${piece}`, data.subarray(start, start + size));
     }
   }

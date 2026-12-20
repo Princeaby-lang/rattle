@@ -11,12 +11,12 @@ from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Lemmas.Reading.Keeping use
     AreUntouched, IsLike, Stays, found_again, held_again, word_stays
 from Rattle.flat_rules.specs.Lemmas.Reading.Lasting use
-    IsLentFrom, aside_is_own, has_if_spared, in_block, in_caller, in_room, in_shadow, in_temporary,
-    lasting_is_own, lent_from, room_has
+    IsLentFrom, aside_is_own, has_if_spared, in_block, in_caller, in_rom, in_shadow, in_temporary,
+    lasting_is_own, lent_from, rom_has
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use IsReady
 from Rattle.flat_rules.specs.Lemmas.Reading.Objects use
     Has, clear_is_own, has_byte_of, is_named, kept_is_aside, kept_later, new_is_apart, new_is_clear,
-    reached_has, real_is_shown, room_address, share_nothing, shown_is_low
+    reached_has, real_is_shown, rom_address, share_nothing, shown_is_low
 from Rattle.flat_rules.specs.Lemmas.Shadow use hidden_is_high
 pub from Rattle.flat_rules.specs.Reading.Avoiding use Avoids, IsSpared, IsUnhidden
 from Rattle.flat_rules.specs.Reading.Data use
@@ -35,17 +35,17 @@ from Rattle.o3_tracking.specs.Shared.Loans use Loan
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_outside_mir
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use Slots, grows_reflexive
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use Slots, grows_reflexive
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Value use BlockId
 from RattleMemory.Memory use Block
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -240,7 +240,7 @@ mod _ (it : Run) where
   avoids_all _ _ (variables, spared) = record {
     are_known = λ _ _ found. found;
     variables = λ _ _ at _ _. variables at;
-    rooms = λ _ _ _ address _ _. spared address;
+    roms = λ _ _ _ address _ _. spared address;
     lent = λ _ _ _ _ _. spared _;
     slots = λ _ _ address _ _. (spared address).1;
   }
@@ -252,7 +252,7 @@ mod _ (it : Run) where
         by_test (eqb local lost) (λ same. absurd (cc only (rw same at found)))
           λ other. rw other at found;
     variables = λ _ _ _ _ _ never. never;
-    rooms = λ _ _ _ _ _ _. (λ _ never. never, λ _ _ never. absurd never);
+    roms = λ _ _ _ _ _ _. (λ _ never. never, λ _ _ never. absurd never);
     lent = λ _ _ _ _ _. (λ _ never. never, λ _ _ never. absurd never);
     slots = λ _ _ _ _ _ _ _ never. absurd never;
   }
@@ -312,11 +312,11 @@ mod _ (it : Run) where
             (aside_is_own it ready.well_formed ready.is_settled object address
               (kept_is_aside it object kept) has (omega only low)).is_seen,
           kept_is_old bound object address (kept_later it object before kept) has)
-    lent_is_old _ bound address _ (in_room object lender (_, owned, lasts) has) =
+    lent_is_old _ bound address _ (in_rom object lender (_, owned, lasts) has) =
         (λ low.
             (lasting_is_own it ready.well_formed ready.is_settled object address lasts has
               (omega only low)).is_seen,
-          lasting_is_old bound object address (lasts, ready.is_within.rooms object lender owned)
+          lasting_is_old bound object address (lasts, ready.is_within.roms object lender owned)
             has)
 
     mod _ {allowed : Allowed} {old new : Regs} {bytes after : Bytes}
@@ -355,25 +355,25 @@ mod _ (it : Run) where
                     | inl same ↦ same
                     | inr may ↦ absurd (avoids.variables local value at found is_used may)
                   ];
-              rooms = λ local value pointer is_room.
-                  let room = settled.rest.is_placed.rooms local pointer is_room.1 in
+              roms = λ local value pointer is_rom.
+                  let rom = settled.rest.is_placed.roms local pointer is_rom.1 in
                   let object = (op_at it.program pointer).c in
                   (λ own.
-                      frame_stays old.state new.state pointer own room.is_frame.0 changes.same.0,
+                      frame_stays old.state new.state pointer own rom.is_frame.0 changes.same.0,
                     λ mark address points.
                       let same =
-                        room_address it valid local pointer now old bytes mark address room
+                        rom_address it valid local pointer now old bytes mark address rom
                           has.has_base points in
                       let inside : (i : ℕ) → i < size_of it local → Has it object (address + i) =
                         λ i early.
-                          rw same (room_has it valid settled local pointer i is_room.1 early) in
+                          rw same (rom_has it valid settled local pointer i is_rom.1 early) in
                       untouched changes now address _ mark
-                        (λ i early. (avoids.rooms local value pointer _ is_room (inside i early),
+                        (λ i early. (avoids.roms local value pointer _ is_rom (inside i early),
                           lasting_is_old _ object _
-                            (room.lasts, ready.is_within.rooms object local room.is_owned)
+                            (rom.lasts, ready.is_within.roms object local rom.is_owned)
                             (inside i early)))
                         λ low i early.
-                          (lasting_is_own it valid settled object _ room.lasts (inside i early)
+                          (lasting_is_own it valid settled object _ rom.lasts (inside i early)
                             (omega only (low, early))).is_seen);
               values = λ loan place at (is_in, is_home) used. early_stays changes now at (
                   is_early place _ at _ used

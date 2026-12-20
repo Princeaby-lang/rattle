@@ -39,7 +39,7 @@ const FAR: Span = Span {
 };
 
 /// A host with one module that it fills, `Host.M`, from a text of its own, line by line. `x` is a name, which the line declares.
-/// - `good x`: `x : Type 1`, `x = Type 0`.
+/// - `god x`: `x : Type 1`, `x = Type 0`.
 /// - `refuse x`, `refuse-begun x`: the host refuses the group itself. `passes-on x TERM`: it has antt read the term, and hands antt's refusal on. `not-checked x`: a refusal of
 ///   the kind of which antt makes a note. `plain x`: the host refuses the group and gives no handle. `refuse-far x`: it refuses the group at a place outside its text.
 /// - `reads TERM`: it has antt read the term, under a `use` leaf for `Host.Dep` that stands at the word `reads`, and drops the node.
@@ -64,7 +64,7 @@ impl Host {
 }
 
 impl Plugin for Host {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Host"
     }
     fn describe(&self) -> String {
@@ -98,14 +98,14 @@ impl Plugin for Host {
         let first = Span::new(at.from, at.from + 1);
         match first.text(cx.text()) {
             "!" => Err(Refusal::new(first, "the host cannot say where this ends").with(ENDS)),
-            "<" => Err(Refusal::new(Span::new(0, 1), "the host looks back").with(BEFORE)),
+            "<" => Err(Refusal::new(Span::new(0, 1), "the host loks back").with(BEFORE)),
             _ => cx.pair(),
         }
     }
     fn build(&self, at: &Bracket<'_>, cx: &mut Scope<'_, '_, '_>) -> Result<Node, Refusal> {
         match at.text() {
             "no" => Err(Refusal::new(at.body, "the host refuses `no`").with(BUILDS)),
-            "outside" => Err(Refusal::new(Span::new(0, 1), "the host looks about").with(OUTSIDE)),
+            "outside" => Err(Refusal::new(Span::new(0, 1), "the host loks about").with(OUTSIDE)),
             _ => cx.term(at.body),
         }
     }
@@ -150,7 +150,7 @@ impl Plugin for Host {
             let f = names.name(&nm(name), name_at)?;
             let mut g = m.builder().group(&[], &[]);
             let refusal = match word {
-                "good" => {
+                "god" => {
                     let ty = g.universe(Level::num(1), name_at);
                     let body = g.universe(Level::num(0), name_at);
                     g.clause(Lhs::Alias, body, Vec::new(), name_at);
@@ -179,7 +179,7 @@ impl Plugin for Host {
                 "refuse-far" => Refusal::new(FAR, "the host refuses this").with(REFUSES),
                 "not-checked" => Refusal {
                     kind: ScopeErrorKind::NotChecked,
-                    ..Refusal::new(name_at, "the host has not looked at this")
+                    ..Refusal::new(name_at, "the host has not loked at this")
                 }
                 .with(NOT_CHECKED),
                 "passes-on" => {
@@ -218,16 +218,16 @@ fn resolver(host: Host, lib: &str) -> WithPlugins<'static> {
         Box::new(MemoryModules(files.into_iter().collect())),
         plugins,
     )
-    .expect("each root is a library")
+    .expect("each rot is a library")
 }
 
 /// `Host.M`, filled from `text`, and `Lib`, whose text is `lib`, checked with no cache.
 fn checked(text: &str, lib: &str) -> LibraryChecked {
     let (text, lib) = (text.to_string(), lib.to_string());
     antt_terms::with_large_stack(move |stack| {
-        let roots = ["Host.M", "Lib"].map(str::to_string);
+        let rots = ["Host.M", "Lib"].map(str::to_string);
         let mut resolve = resolver(Host::of(&text), &lib);
-        check_modules(&roots, &mut resolve, CheckOptions::on(stack)).expect("it opens")
+        check_modules(&rots, &mut resolve, CheckOptions::on(stack)).expect("it opens")
     })
 }
 
@@ -239,8 +239,8 @@ fn a_promised_item_is_shown_by_the_name_under_which_it_is_lent() {
             HELPERS.set(helpers);
             let text = "ahead p Type 0\nahead a let y : u = Type 0 in Type 0\n";
             let mut resolve = resolver(Host::of(text), "");
-            let roots = ["Host.M".to_string()];
-            let c = check_modules(&roots, &mut resolve, CheckOptions::on(stack)).expect("it opens");
+            let rots = ["Host.M".to_string()];
+            let c = check_modules(&rots, &mut resolve, CheckOptions::on(stack)).expect("it opens");
             let said = declared(&c, "Host.M", "a").errors[0].words();
             (said.into_owned(), TAKEN.get())
         });
@@ -274,20 +274,20 @@ fn stopped<'c>(c: &'c LibraryChecked, module: &str) -> &'c ElabError {
 /// The refusal that [`Plugin::fill`] returns stops the module, and what stopped it has the handle.
 #[test]
 fn what_stops_a_fill_comes_back_with_the_hosts_handle() {
-    let c = checked("good a\nstop\ngood b\n", "");
+    let c = checked("god a\nstop\ngod b\n", "");
     let e = stopped(&c, "Host.M");
     assert_eq!(
         (e.hosts(), &*e.words()),
         (Some(STOPS), "the host stops here")
     );
-    assert_eq!(e.span.text("good a\nstop\n"), "stop");
+    assert_eq!(e.span.text("god a\nstop\n"), "stop");
 }
 
 /// A group that the host refuses itself is reported with the host's refusal, by either call. So is one for which it hands on a refusal of antt's own, under a handle of its own. A
 /// refusal that was given no handle has none.
 #[test]
 fn a_group_that_the_host_refuses_is_reported_with_the_hosts_handle() {
-    let text = "refuse a\nrefuse-begun b\npasses-on c (Type 0\nplain d\ngood e\n";
+    let text = "refuse a\nrefuse-begun b\npasses-on c (Type 0\nplain d\ngod e\n";
     let c = checked(text, "");
     let told = |name: &str| {
         let e = refusal_of(&c, "Host.M", name);
@@ -312,10 +312,10 @@ fn a_group_that_the_host_refuses_is_reported_with_the_hosts_handle() {
 /// A refusal at a place outside the text is moved to the text's start. The place is then antt's, and the refusal is still the host's.
 #[test]
 fn a_refusal_whose_place_is_moved_keeps_its_handle() {
-    let c = checked("refuse-far a\ngood b\n", "");
+    let c = checked("refuse-far a\ngod b\n", "");
     let e = refusal_of(&c, "Host.M", "a");
     assert_eq!((e.hosts(), e.span.start), (Some(REFUSES), 0));
-    let c = checked("good a\nstop-far\n", "");
+    let c = checked("god a\nstop-far\n", "");
     let e = stopped(&c, "Host.M");
     assert_eq!(
         (e.hosts(), &*e.words(), e.span.start),
@@ -327,7 +327,7 @@ fn a_refusal_whose_place_is_moved_keeps_its_handle() {
 #[test]
 fn the_refusal_of_an_importer_is_not_the_hosts() {
     let c = checked(
-        "good a\nstop\n",
+        "god a\nstop\n",
         "from Host.M use a\n\nabbrev y : Type 1\ny = a\n",
     );
     assert_eq!(stopped(&c, "Host.M").hosts(), Some(STOPS));
@@ -396,7 +396,7 @@ fn what_antt_says_in_the_hosts_place_has_no_handle() {
     let e = refusal_of(&c, "Lib", "y");
     let words = e.words();
     assert!(
-        words.contains("which lie outside this use of its syntax, saying \"the host looks about\"")
+        words.contains("which lie outside this use of its syntax, saying \"the host loks about\"")
             && words.contains("a host that names its refusals"),
         "{words}"
     );
@@ -405,7 +405,7 @@ fn what_antt_says_in_the_hosts_place_has_no_handle() {
     let e = stopped(&c, "Lib");
     let words = e.words();
     assert!(
-        words.contains("saying \"the host looks back\"") && words.contains("a bug in the plug-in"),
+        words.contains("saying \"the host loks back\"") && words.contains("a bug in the plug-in"),
         "{words}"
     );
     assert_eq!(e.hosts(), None);
@@ -423,7 +423,7 @@ fn what_antt_says_in_the_hosts_place_has_no_handle() {
     let c = checked("", &lib);
     let e = refusal_of(&c, "Lib", "y");
     assert_eq!((e.span.text(&lib), e.hosts()), ("no", Some(BUILDS)));
-    // of a refusal that says only that a group was not looked at, antt makes a note, which is a string
+    // of a refusal that says only that a group was not loked at, antt makes a note, which is a string
     let c = checked("not-checked a\n", "");
     let d = declared(&c, "Host.M", "a");
     let notes: Vec<&str> = d.notes.iter().map(|(_, note)| note.as_str()).collect();
@@ -432,7 +432,7 @@ fn what_antt_says_in_the_hosts_place_has_no_handle() {
         (
             Status::Rejected,
             &[][..],
-            &["the host has not looked at this"][..]
+            &["the host has not loked at this"][..]
         )
     );
 }
@@ -449,8 +449,8 @@ fn a_stated_import_of_a_filled_module_is_listed_among_what_names_led_to() {
                 states: Some(0..4),
                 ..Host::of(text)
             };
-            let roots = ["Host.M".to_string()];
-            let c = check_modules(&roots, &mut resolver(host, ""), CheckOptions::on(stack));
+            let rots = ["Host.M".to_string()];
+            let c = check_modules(&rots, &mut resolver(host, ""), CheckOptions::on(stack));
             let c = c.expect("it opens");
             let m = c.module("Host.M").expect("reported");
             assert_eq!(m.stopped, None);
@@ -462,16 +462,16 @@ fn a_stated_import_of_a_filled_module_is_listed_among_what_names_led_to() {
         at: Span::new(0, 4),
         by: Led::ByName,
     }];
-    assert_eq!(walked("good a\n"), listed);
-    assert_eq!(walked("good a\nreads Type 0\n"), listed);
-    assert_eq!(walked("good a\nreads Host.Dep.d\n"), listed);
+    assert_eq!(walked("god a\n"), listed);
+    assert_eq!(walked("god a\nreads Type 0\n"), listed);
+    assert_eq!(walked("god a\nreads Host.Dep.d\n"), listed);
 }
 
 /// Of a module that a front end opens itself, a `use` leaf that is given with a term is listed, at its own place, whether or not the term names anything of the module. The
 /// lines that the entry was opened with are not listed for their own sake.
 #[test]
 fn a_leaf_given_with_a_term_is_listed_among_what_names_led_to() {
-    let walked = |lent: bool| {
+    let walked = |lent: bol| {
         antt_terms::with_large_stack(move |stack| {
             let src = "import here : Type 0";
             let place = |what: &str| {
@@ -516,7 +516,7 @@ fn why_a_use_line_names_no_module_is_told_as_data() {
     /// The library `Shelf`: its modules `A`, `B` and `C`, and `C.Hid`, which is private to `Shelf.C`.
     struct Shelf;
     impl Plugin for Shelf {
-        fn root(&self) -> &str {
+        fn rot(&self) -> &str {
             "Shelf"
         }
         fn describe(&self) -> String {
@@ -557,7 +557,7 @@ fn why_a_use_line_names_no_module_is_told_as_data() {
     };
     let plugins = Plugins::new(vec![Arc::new(Shelf) as Arc<dyn Plugin>]).expect("one");
     let inner = Box::new(crate::session::ProjectModules::new(project, 0));
-    let mut resolve = WithPlugins::new(inner, plugins).expect("the root is a library");
+    let mut resolve = WithPlugins::new(inner, plugins).expect("the rot is a library");
     // (the text of `Shelf.B`)
     let src = "from Shelf.A use x\nfrom A use w\nfrom Elsewhere use z\nfrom Shelf.C.Hid use y\nfrom Shelf.A use v\n";
     let stack = antt_terms::StackBudget::UNLIMITED;
@@ -578,7 +578,7 @@ fn why_a_use_line_names_no_module_is_told_as_data() {
         told,
         [
             ("Shelf.A", Some("Shelf.A"), None),
-            // (a module at the top of the library is not in scope below the root)
+            // (a module at the top of the library is not in scope below the rot)
             (
                 "A",
                 None,

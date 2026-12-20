@@ -9,7 +9,7 @@ namespace X86.User.Runner
 open Decode Insn
 
 /-- The last two say that string instructions are fast, which they are not here. -/
-def hiddenFeatures (amx : Bool) : List Feature :=
+def hiddenFeatures (amx : Bol) : List Feature :=
   retiredFeatures ++ Feature.unknown ++ (if amx then [] else .amxTile :: Feature.amxProducts) ++
     [.rtm, .rtmAlwaysAborts, .cetSs, .pku, ⟨7, 0, .ebx, 9⟩, ⟨7, 0, .edx, 4⟩]
 
@@ -33,7 +33,7 @@ def readLeaves (hidden : List Feature) (first : Nat) : BaseIO (Array CpuidResult
 
 abbrev Leaves := (leaf subleaf : Nat) → CpuidResult
 
-def processor (amx : Bool) : BaseIO Leaves := do
+def processor (amx : Bol) : BaseIO Leaves := do
   let hidden := hiddenFeatures (amx && (← readLeaf [] 7 0).edx.bit Feature.amxTile.bit)
   let basic ← readLeaves hidden 0
   let extended ← readLeaves hidden 0x80000000
@@ -58,7 +58,7 @@ def cpuOf (leaves : Leaves) : CpuModel :=
     features f := cpu.reports f || (unlisted cpu).contains f
     result f n xs := (cpu.evidence.knownResult f n xs).getD 0 }
 
-def hasTiles (cpu : CpuModel) : Bool :=
+def hasTiles (cpu : CpuModel) : Bol :=
   [.xfd, .amxTile].all cpu.has && cpu.disableable.bit 18 && cpu.userComponents.field 17 2 == 3
 
 def hostOf (cpu : CpuModel) : UserConfig where
@@ -79,7 +79,7 @@ def hostOf (cpu : CpuModel) : UserConfig where
       pkru := false, tilecfg := hasTiles cpu, tiledata := hasTiles cpu, apx := cpu.has .apx }
   fixedMsr _ := none
 
-def supported (cpu : CpuModel) : Bool :=
+def supported (cpu : CpuModel) : Bol :=
   let x := (hostOf cpu).xcr0
   cpu.covered && cpu.physBits ≤ 52 && requiredFeatures.all cpu.has && cpu.saveAreaFits
     && (!cpu.has .xsave || (x.consistent && x.sse && Bits.subsetOf x.toBits cpu.userComponents))
@@ -87,15 +87,15 @@ def supported (cpu : CpuModel) : Bool :=
 
 theorem hostOf_valid {leaves} (ok : supported (cpuOf leaves) = true) :
     (hostOf (cpuOf leaves)).Valid .manual := by
-  have ⟨ok, short⟩ := Bool.and_eq_true_iff.1 ok
-  have ⟨ok, enabled⟩ := Bool.and_eq_true_iff.1 ok
-  have ⟨ok, fits⟩ := Bool.and_eq_true_iff.1 ok
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
+  have ⟨ok, short⟩ := Bol.and_eq_true_iff.1 ok
+  have ⟨ok, enabled⟩ := Bol.and_eq_true_iff.1 ok
+  have ⟨ok, fits⟩ := Bol.and_eq_true_iff.1 ok
+  simp only [Bol.and_eq_true, decide_eq_true_eq] at ok
   refine ⟨⟨fun _ _ _ => id, nofun, fun _ => rfl,
-    fun _ => ok.1.1, fun _ _ on => Bool.or_eq_true_iff.2 (.inl on), fun _ _ _ _ => rfl,
+    fun _ => ok.1.1, fun _ _ on => Bol.or_eq_true_iff.2 (.inl on), fun _ _ _ _ => rfl,
     fun _ _ => rfl, ?_, fun _ _ => fits, fun _ _ _ => Subsingleton.elim (α := Fin 1) ..,
     fun _ => ok.1.2, ?_⟩, fun _ => ok.2, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl,
-    fun on => ?_, fun _ => rfl, fun on _ => (Bool.and_true _).trans on, nofun, nofun, nofun,
+    fun on => ?_, fun _ => rfl, fun on _ => (Bol.and_true _).trans on, nofun, nofun, nofun,
     fun on => ?_, fun _ _ => leb_iff.1 short⟩
   · intro _ leaf subleaf reg beyond
     simp only [hostOf, cpuOf, CpuModel.lastLeaf, Nat.mul_div_cancel _ (Nat.two_pow_pos 30)] at *
@@ -105,8 +105,8 @@ theorem hostOf_valid {leaves} (ok : supported (cpuOf leaves) = true) :
     have : a / 4096 < 2 ^ 20 := of_decide_eq_true ram
     exact Nat.lt_of_lt_of_le (by omega) (Nat.pow_le_pow_right (by decide) (Nat.le_max_left 32 _))
   · rw [show (cpuOf leaves).has .xsave = true from on] at enabled
-    exact ⟨fun _ => (Bool.and_true _).trans on, fun _ => enabled⟩
-  · simp only [hostOf, hasTiles, List.all_cons, Bool.and_eq_true] at on
-    exact ⟨fun _ => (Bool.and_true _).trans on.1.1.1, fun _ => on.1.2⟩
+    exact ⟨fun _ => (Bol.and_true _).trans on, fun _ => enabled⟩
+  · simp only [hostOf, hasTiles, List.all_cons, Bol.and_eq_true] at on
+    exact ⟨fun _ => (Bol.and_true _).trans on.1.1.1, fun _ => on.1.2⟩
 
 end X86.User.Runner

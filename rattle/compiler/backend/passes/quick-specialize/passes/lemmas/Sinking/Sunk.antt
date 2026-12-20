@@ -10,7 +10,7 @@ from Rattle.specializer_passes.specs.Lemmas.Sinking.Respelling use Sinking, new
 from Rattle.specializer_rules.specs.Following use Follows, run
 from Rattle.specializer_rules.specs.Lemmas.Alike.Rows use operand_is_known
 from Rattle.specializer_rules.specs.Lemmas.Control use
-    by_append, by_loop, by_new_block, by_new_cond, by_new_switch, by_old_block, by_old_cond,
+    by_append, by_lop, by_new_block, by_new_cond, by_new_switch, by_old_block, by_old_cond,
     by_old_switch, by_weakening
 from Rattle.specializer_rules.specs.Lemmas.Memory use by_storage
 from Rattle.specializer_rules.specs.Lemmas.Sharing use both_run
@@ -26,17 +26,17 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Local, Operand, Statement, Ty, skip, ◌⨾◌
 from RattleLanguage.Value use Value, ptr
 from RattleMirOptimizer.Operands use arm_for
-from RattleMirOptimizer.Proofs.Copying.Agreement use update-same
-from RattleMirOptimizer.Proofs.Hiding.Confined use KnowsFlow, KnowsLocals, statement_is_confined
-from RattleMirOptimizer.Proofs.Hiding.Known use value_within
-from RattleMirOptimizer.Proofs.Hiding.Laws use Either, acting, hides_at, hides_pure
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets, knowing
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Copying.Agreement use update-same
+from RattleMirOptimizer.Profs.Hiding.Confined use KnowsFlow, KnowsLocals, statement_is_confined
+from RattleMirOptimizer.Profs.Hiding.Known use value_within
+from RattleMirOptimizer.Profs.Hiding.Laws use Either, acting, hides_at, hides_pure
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets, knowing
+from RattleMirOptimizer.Profs.Locals.Simulation use run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleSpecializer.Meaning use Ready, Target, variable
-from RattleTrees.Proofs.Tree use bind-pure, pure-bind
+from RattleTrees.Profs.Tree use bind-pure, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -88,7 +88,7 @@ mod _ (s : Sinking) (setting : Setting) where
             both_run (statement_is_confined s.old.context s.old.types it m now.known knows) pure
               pure λ _ x _ h. hides_pure x x (both h))
 
-      asked : (needed : Bool) (now : Secrets) (m : Locals)
+      asked : (needed : Bol) (now : Secrets) (m : Locals)
           → KnowsLocals now.known m
           → let t = reserving needed for_tables (run_statement s.old.context s.old.types it m) in
             Hides setting (After around to) now t t
@@ -188,13 +188,13 @@ mod _ (s : Sinking) (setting : Setting) where
       left _ _ _ (ahead number value m is h (leaves_for (suc depth) position ready found p)) =
           ahead number value m (ap after_block is) h (leaves_for depth position ready found p)
 
-  pub in_loop : {around : List Target} {here end : ℕ} {head : Ready} {a b : Body}
+  pub in_lop : {around : List Target} {here end : ℕ} {head : Ready} {a b : Body}
       → ((number : ℕ) → ¬ (s.sinks.tails.from end ≡ some number))
       → s.sinks.tails.after here ≡ none
       → Keeps ((here, head) ∷ around) end a b
-      → Keeps around (suc end) (Mir.loop a ⨾ skip) (Mir.loop b ⨾ skip)
-  in_loop {around} {here} {end} {head} stops repeats inner =
-      by_loop setting _ _ _ _ (by_weakening setting _ _ _ _ (λ _ _ _ h. h) left inner)
+      → Keeps around (suc end) (Mir.lop a ⨾ skip) (Mir.lop b ⨾ skip)
+  in_lop {around} {here} {end} {head} stops repeats inner =
+      by_lop setting _ _ _ _ (by_weakening setting _ _ _ _ (λ _ _ _ h. h) left inner)
     where
       left : (now : Secrets) (x y : Flow)
           → After ((here, head) ∷ around) end now x y
@@ -219,7 +219,7 @@ mod _ (s : Sinking) (setting : Setting) where
         by_new_cond setting _ _ _ _ test holds (λ _ _ _ (level, found). rw level.0 found)
           (by_weakening setting _ _ _ _ (λ _ _ _ h. h.0) (λ _ _ _ h. h) (taken holds))
     where
-      taken : (holds : Bool) → Keeps around to (cond holds a b) (cond holds c d)
+      taken : (holds : Bol) → Keeps around to (cond holds a b) (cond holds c d)
       taken true = first
       taken false = second
 

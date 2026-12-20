@@ -16,7 +16,7 @@ from Rattle.body.specs.Tags.FunctionHome use the_tag
 from Rattle.body.specs.Types.Function use Function
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.Internal.Emitting use Writes, location_of
 from Rattle.lower.specs.Internal.Placing use has_odd_elements, words_into
@@ -27,14 +27,14 @@ from Rattle.lower.specs.Lemmas.Emitting.Locations use project_more
 from Rattle.lower.specs.Lemmas.Emitting.Places use
     by_home, copies_found, element_local_is, finds_after, finds_as, finds_at_once, finds_projected,
     follows_by_loading, is_no_element, is_no_scalar, is_same_id, leads_to, locates_variable,
-    memory_is_found, odd_by_step, place_is_among_uses, projected, root_of_place, same_location,
+    memory_is_found, odd_by_step, place_is_among_uses, projected, rot_of_place, same_location,
     same_places, scalar_is, slice_by_words, slice_is, subtract, switches_on_local, switches_on_tag,
     type_of_place, unless_raw, uses_found, without_last, words_in_turn
 from Rattle.lower.specs.Lemmas.Emitting.Scenes use
     count_is, cursor_is, element_is, local_is, other_element_is, raw_is, table_is, tag_is, type_is
-from Rattle.lower.specs.Lemmas.Lookups.OnPlaces.Forms use
+from Rattle.lower.specs.Lemmas.Lokups.OnPlaces.Forms use
     form_was_so, is_in_local, local_has_no_address, names_either, parent_is_readable
-from Rattle.lower.specs.Lemmas.Lookups.OnPlaces.Known use stored_is_sound
+from Rattle.lower.specs.Lemmas.Lokups.OnPlaces.Known use stored_is_sound
 from Rattle.lower.specs.Lemmas.Sequences use
     append_skip, at_place, followed_by, keeps_itself, keeps_work, kept_fits, pushes, writes_all,
     writes_as, writes_both, writes_later, writes_next, writes_nothing, writes_two
@@ -44,10 +44,10 @@ from Rattle.mir.types use rvalue-Operand as Operand, rvalue-Projection as Projec
 from Rattle.types.specs.Items use lang_id
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Rules use elements
-from native.Bool use eqb
+from RattleLemmas.Profs.Rules use elements
+from native.Bol use eqb
 from native.List use set
-from std.Bool use cond
+from std.Bol use cond
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -118,14 +118,14 @@ emitter-places-follow-returns-clause-finds known =
             Lower.behind (lang s) (typed s) s.convention to (number s known.args.pointee)))
         known.load.ensures.writes known.through-2.ensures.finds)
 
-pub emitter-places-has_odd_elements-loop-places-preserved :
-    goal.emitter-places-has_odd_elements-loop-places-preserved-goal
-emitter-places-has_odd_elements-loop-places-preserved known = bridge.but known.is_odd.result (
+pub emitter-places-has_odd_elements-lop-places-preserved :
+    goal.emitter-places-has_odd_elements-lop-places-preserved-goal
+emitter-places-has_odd_elements-lop-places-preserved known = bridge.but known.is_odd.result (
     simp known.is_odd.is (((rw known.in-Some.is at known.split.ensures.has).0,
         λ number it body built same.
           let (entry, found, from) = is_some_and _ _ (rw (← same) at known.split.ensures.value) in
           let step =
-            (of_step number it body built known.loop-places.current known.in-Some.field-0.0
+            (of_step number it body built known.lop-places.current known.in-Some.field-0.0
               known.in-Some.field-0.1 entry found (sym from ∙ known.in-Some.is)).1 in
           let odd =
             ap has_odd_elements step
@@ -135,52 +135,52 @@ emitter-places-has_odd_elements-loop-places-preserved known = bridge.but known.i
                   | inr v11 ↦ v11.value-is ∙ is_no_element known.in-Some.field-0.1 grind_qf
                 ]) in
           grind_qf only
-            (known.loop-places.invariant.1 number it body built same, odd, known.is_odd.is)),
+            (known.lop-places.invariant.1 number it body built same, odd, known.is_odd.is)),
       refl))
 
 pub emitter-places-has_odd_elements-returns : goal.emitter-places-has_odd_elements-returns-goal
 emitter-places-has_odd_elements-returns known = λ number it body built same.
     let (entry, found, from) = is_some_and _ _ (rw (← same) at known.split.ensures.value) in
-    let root =
-      (of_variable number it body built known.loop-places.current entry found
+    let rot =
+      (of_variable number it body built known.lop-places.current entry found
         (sym from ∙ known.in-None.is)).0 in
-    grind_qf only (rw root at (known.loop-places.invariant.1 number it body built same))
+    grind_qf only (rw rot at (known.lop-places.invariant.1 number it body built same))
 
-pub emitter-places-in_slice-loop-amount-init : goal.emitter-places-in_slice-loop-amount-init-goal
-emitter-places-in_slice-loop-amount-init known = record {
+pub emitter-places-in_slice-lop-amount-init : goal.emitter-places-in_slice-lop-amount-init-goal
+emitter-places-in_slice-lop-amount-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
   holds = writes_nothing known.borrow-load_words.new;
 }
 
-pub emitter-places-in_slice-loop-amount-preserved :
-    goal.emitter-places-in_slice-loop-amount-preserved-goal
-emitter-places-in_slice-loop-amount-preserved known =
+pub emitter-places-in_slice-lop-amount-preserved :
+    goal.emitter-places-in_slice-lop-amount-preserved-goal
+emitter-places-in_slice-lop-amount-preserved known =
     let amount-same : known.into_iter.result ≡ known.into_iter.result = grind_qf in
-    let amount-loop = known.loop-amount.invariant in
-    let amount-steps : known.loop-amount.amount-iterator ≡ known.in-Some.field-0
+    let amount-lop = known.lop-amount.invariant in
+    let amount-steps : known.lop-amount.amount-iterator ≡ known.in-Some.field-0
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let amount-test = loops.counted_inside amount-loop amount-same amount-steps in
-    loops.counted_step amount-loop amount-steps (
+    let amount-test = lops.counted_inside amount-lop amount-same amount-steps in
+    lops.counted_step amount-lop amount-steps (
       rw amount-same
         let count = known.args.emitter.old.temporaries.count in
           let each = λ (s : Scene) (it : Operand). some (subtract s count (operand_of it)) in
-          let item = loops.counted_item amount-loop amount-same amount-steps (Operand.Copy 0) in
-          writes_next each known.into_iter.result amount-loop.index (Operand.Copy 0) amount-test
-            amount-loop.holds
-            (subst (λ it. Writes known.loop-amount.emitter known.borrow-set.new λ s. each s it) item
+          let item = lops.counted_item amount-lop amount-same amount-steps (Operand.Copy 0) in
+          writes_next each known.into_iter.result amount-lop.index (Operand.Copy 0) amount-test
+            amount-lop.holds
+            (subst (λ it. Writes known.lop-amount.emitter known.borrow-set.new λ s. each s it) item
               known.set.ensures.writes))
 
 pub emitter-places-in_slice-returns-clause-finds :
     goal.emitter-places-in_slice-returns-clause-finds-goal
 emitter-places-in_slice-returns-clause-finds known =
     let amount-same : known.into_iter.result ≡ known.into_iter.result = grind_qf in
-    let amount-loop = known.loop-amount.invariant in
-    let amount-steps : known.loop-amount.amount-iterator ≡ [] =
+    let amount-lop = known.lop-amount.invariant in
+    let amount-steps : known.lop-amount.amount-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let amount-test = loops.counted_ended amount-loop amount-same amount-steps in
+    let amount-test = lops.counted_ended amount-lop amount-same amount-steps in
     λ x is_local.
       let old = known.args.emitter.old in
       let count = old.temporaries.count in
@@ -190,15 +190,15 @@ emitter-places-in_slice-returns-clause-finds known =
       let listed : known.into_iter.result ≡ amounts = grind_qf only known.into_iter.ensures.value in
       let each = λ (s : Scene) (it : Operand). some (subtract s count (operand_of it)) in
       let words = λ (s : Scene). words_into s count (location_of old known.args.slice) in
-      let all : Writes known.borrow-load_words.new known.loop-amount.emitter
+      let all : Writes known.borrow-load_words.new known.lop-amount.emitter
           λ s. in_order (map (each s) amounts) =
         subst
           (λ it.
-            Writes known.borrow-load_words.new known.loop-amount.emitter
+            Writes known.borrow-load_words.new known.lop-amount.emitter
               λ s. in_order (map (each s) it))
           listed
-          (writes_all each known.into_iter.result amount-loop.index amount-test
-            amount-loop.holds) in
+          (writes_all each known.into_iter.result amount-lop.index amount-test
+            amount-lop.holds) in
       let checked =
         writes_both {first = words} {rest = λ s. in_order (map (each s) amounts)}
           known.load_words.ensures.value all in
@@ -278,10 +278,10 @@ emitter-places-key_of-returns-in-Scalar known =
                           (simp known.end-emitter at
                             (bridge.beside known.args.emitter.new known.table.ensures.value)).0),
                         ← (rw known.in-Scalar.is at known.head_at.ensures).value))
-              ∙ rw (root_of_place it _ places s fits known.args.place _ known.root.ensures.value,
+              ∙ rw (rot_of_place it _ places s fits known.args.place _ known.rot.ensures.value,
                   (simp known.end-emitter at
                     (bridge.beside known.args.emitter.new known.local.ensures.value)).0,
-                  local_is fits known.root.result.field-0))),
+                  local_is fits known.rot.result.field-0))),
         refl))
 
 pub emitter-places-key_of-returns : goal.emitter-places-key_of-returns-goal
@@ -350,25 +350,25 @@ emitter-places-load_words-returns known =
             (into known.borrow-select-2.new.temporaries.cursor) known.select-start.ensures.finds
             known.load-2.ensures.writes)))
 
-pub emitter-places-locate-loop-emitter-preserved :
-    goal.emitter-places-locate-loop-emitter-preserved-goal
-emitter-places-locate-loop-emitter-preserved known =
+pub emitter-places-locate-lop-emitter-preserved :
+    goal.emitter-places-locate-lop-emitter-preserved-goal
+emitter-places-locate-lop-emitter-preserved known =
     let old = known.args.emitter.old in
-    let was = known.loop-emitter.invariant in
+    let was = known.lop-emitter.invariant in
     let splits =
       rw known.places.ensures.value at (rw known.in-Some.is at known.split.ensures).value in
     record {
       has = (rw known.places.ensures.value at (rw known.in-Some.is at known.split.ensures).has).0;
       readable =
           (parent_is_readable (world_in old) (lang_in_use old) (body_in old)
-            known.loop-emitter.current known.in-Some.field-0.0 known.in-Some.field-0.1 splits
+            known.lop-emitter.current known.in-Some.field-0.0 known.in-Some.field-0.1 splits
             was.readable).1;
       path = rw known.push.ensures.value (splits, was.readable, was.path);
     }
 
-pub emitter-places-locate-loop-path-preserved : goal.emitter-places-locate-loop-path-preserved-goal
-emitter-places-locate-loop-path-preserved known =
-    let was = known.loop-path.invariant in
+pub emitter-places-locate-lop-path-preserved : goal.emitter-places-locate-lop-path-preserved-goal
+emitter-places-locate-lop-path-preserved known =
+    let was = known.lop-path.invariant in
     let popped = rw known.in-Some-pop.is at known.pop.ensures.value in
     let found = known.locate_part-found in
     record {
@@ -384,8 +384,8 @@ emitter-places-locate_variable-returns-then-eq-clause-form known =
     let home = known.declaration.result.now.home in
     let test : known.eq.result ≡ eqb (the_tag home) 0 = grind_qf only known.eq.ensures.value in
     local_has_no_address (world_in old) (lang_in_use old) (body_in old) known.args.place
-      known.root-variable.result known.declaration.result.now known.requires.splits
-      (rw known.places-places.ensures.value at known.root-variable.ensures.value)
+      known.rot-variable.result known.declaration.result.now known.requires.splits
+      (rw known.places-places.ensures.value at known.rot-variable.ensures.value)
       known.declaration.ensures.value (is_in_local home (sym test ∙ known.if-eq.is))
 
 pub emitter-places-locate_variable-returns-then-eq-clause-finds :
@@ -398,10 +398,10 @@ emitter-places-locate_variable-returns-then-eq-clause-finds known =
       finds_at_once (Location.Variable known.local-own.result) (keeps_itself old, refl)
         λ s fits.
           locates_variable old _ (same_places known.places-places.ensures.value) s fits
-            known.args.place known.root-variable.result known.ty-ty.result
+            known.args.place known.rot-variable.result known.ty-ty.result
             known.declaration.result.now known.ty-ty.ensures.value
             (rw known.places-places.ensures.value known.requires.splits)
-            known.root-variable.ensures.value known.declaration.ensures.value
+            known.rot-variable.ensures.value known.declaration.ensures.value
           ∙ by_home home known.eq.result _ _ test
           ∙ rw (known.if-eq.is, known.local-own.ensures.value))
 
@@ -418,10 +418,10 @@ emitter-places-locate_variable-returns-clause-finds known =
     finds_as {old = old} {new = known.args.emitter.new} known.through.result
       (λ s fits.
         locates_variable old _ (same_places known.places-places.ensures.value) s fits
-          known.args.place known.root-variable.result known.ty-ty.result
+          known.args.place known.rot-variable.result known.ty-ty.result
           known.declaration.result.now known.ty-ty.ensures.value
           (rw known.places-places.ensures.value known.requires.splits)
-          known.root-variable.ensures.value known.declaration.ensures.value
+          known.rot-variable.ensures.value known.declaration.ensures.value
         ∙ by_home home known.eq.result _ _ test
         ∙ rw (known.if-eq.is, known.local-own.ensures.value))
       known.through.ensures.finds

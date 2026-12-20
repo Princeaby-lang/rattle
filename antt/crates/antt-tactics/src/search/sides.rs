@@ -3,7 +3,7 @@
 
 //! The side conditions of `simp` and `rw`: the same search, with no later means.
 
-use super::proof::Proof;
+use super::prof::Prof;
 use super::seeker::Seeker;
 use super::table::Came;
 use crate::added::*;
@@ -16,7 +16,7 @@ use antt_tree::syntax::TmId;
 use antt_values::{Cx, Entry, Tm, Val, View};
 use std::rc::Rc;
 
-/// Searches for `ty` in `cx` on the fits that `rules` has left. The givens that a proof uses go on `rules.tried`.
+/// Searches for `ty` in `cx` on the fits that `rules` has left. The givens that a prof uses go on `rules.tried`.
 /// A failure tells whether the fits ran out (`true`), or the `height` (`false`), or neither.
 pub fn condition(
     tc: &mut Tc,
@@ -24,7 +24,7 @@ pub fn condition(
     rules: &mut Rules,
     ty: Val,
     height: u32,
-) -> Res<Result<Val, Option<bool>>> {
+) -> Res<Result<Val, Option<bol>>> {
     tc.tells_what_is_open(tc.at);
     let made = rules.search.makings.len();
     let came = Seeker::new(tc, rules, cx).deepens(ty, height)?;
@@ -43,11 +43,11 @@ impl Seeker<'_, '_, '_> {
         }
         let (left, cuts) = (self.rules.left.0, self.rules.cut.len());
         self.rules.left.0 = height;
-        let proof = self.rules.by_simp(self.tc, self.cx, goal)?;
+        let prof = self.rules.by_simp(self.tc, self.cx, goal)?;
         self.rules.left.0 = left;
         let cut = self.rules.cut.drain(cuts..).any(|it| !it.0);
         Ok(Came {
-            proof: proof.map(Proof::plain),
+            prof: prof.map(Prof::plain),
             cut,
             varies: cut,
         })
@@ -81,7 +81,7 @@ pub struct Lent {
 
 impl Lent {
     /// Some condition has taken up this entry.
-    pub fn of_use(&self, text: TmId) -> bool {
+    pub fn of_use(&self, text: TmId) -> bol {
         self.used.contains(&text)
     }
 
@@ -133,7 +133,7 @@ impl Lent {
         tc: &mut Tc,
         ty: Val,
         at: antt_tree::Place,
-    ) -> Res<Result<Val, Option<bool>>> {
+    ) -> Res<Result<Val, Option<bol>>> {
         if let Some(path) = tc.refl(tc.cx, ty) {
             return Ok(Ok(tc.m.eval_in(tc.cx.env, path)));
         }

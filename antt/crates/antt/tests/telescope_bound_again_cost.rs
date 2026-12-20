@@ -11,7 +11,7 @@ use antt_elab::session::{CheckOptions, Status, check_file, check_file_with};
 /// A nest `depth` deep of a type with one constructor, matched at every level in one clause; a second clause names the pair whole.
 fn nest(depth: usize) -> String {
     format!(
-        "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Bool : Type 0 where\n  true false : Bool\n\ndata U : Type 0 where\n  u : U\n\nabbrev deep : {}U{} → Bool → ℕ\ndeep {}u{} true = zero\ndeep p false = zero\n",
+        "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Bol : Type 0 where\n  true false : Bol\n\ndata U : Type 0 where\n  u : U\n\nabbrev deep : {}U{} → Bol → ℕ\ndeep {}u{} true = zero\ndeep p false = zero\n",
         "U × (".repeat(depth),
         ")".repeat(depth),
         "(u , ".repeat(depth),
@@ -35,7 +35,7 @@ fn a_telescope_is_bound_again_over_one_environment() {
     });
 }
 
-/// `u : S¹ → L → ℕ` by clauses: `base` and `loop i`, each against lists matched `cons a0 (cons a1 …)` up to `depth` deep. Beneath `loop i` the
+/// `u : S¹ → L → ℕ` by clauses: `base` and `lop i`, each against lists matched `cons a0 (cons a1 …)` up to `depth` deep. Beneath `lop i` the
 /// induction hypothesis of each match on the list is a path in `i`, which the compiler states again as a function of its parameters:
 /// up to `depth` of them, few with a type that mentions another.
 fn lists_beneath_a_circle(depth: usize) -> String {
@@ -44,9 +44,9 @@ fn lists_beneath_a_circle(depth: usize) -> String {
         format!("{heads}{end}{}", ")".repeat(k))
     };
     let mut src = String::from(
-        "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata L : Type 0 where\n  nil : L\n  cons : ℕ → L → L\n\ndata S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nabbrev u : S¹ → L → ℕ\n",
+        "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata L : Type 0 where\n  nil : L\n  cons : ℕ → L → L\n\ndata S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nabbrev u : S¹ → L → ℕ\n",
     );
-    for circle in ["base", "(loop i)"] {
+    for circle in ["base", "(lop i)"] {
         for k in 0..depth {
             src += &format!("u {circle} {} = zero\n", list(k, "nil"));
         }
@@ -77,7 +77,7 @@ fn a_hypothesis_is_presented_at_a_point_over_one_environment() {
 /// `elims` `elim` expressions that aren't flat (a case matches two constructors deep), after `lets` `let`s that none of them mentions.
 fn elims_after_lets(elims: usize, lets: usize) -> String {
     let mut src = String::from(
-        "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Bool : Type 0 where\n  true false : Bool\n\nand : Bool → Bool → Bool\nand true b = b\nand false b = false\n\nidN : ℕ → ℕ\nidN a = a\n\nf : ℕ → Bool\nf x0 =\n",
+        "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Bol : Type 0 where\n  true false : Bol\n\nand : Bol → Bol → Bol\nand true b = b\nand false b = false\n\nidN : ℕ → ℕ\nidN a = a\n\nf : ℕ → Bol\nf x0 =\n",
     );
     for k in 1..=lets {
         src += &format!("  let x{k} = idN x{} in\n", k - 1);
@@ -107,7 +107,7 @@ fn a_leaf_of_a_match_copies_no_part_of_the_environment() {
         let (many, few) = (peak(64, 2_048), peak(8, 2_048));
         eprintln!("after 2,048 lets: 64 elims: {many} bytes; 8 elims: {few}");
         // (12.3 MB in the test profile, nearly all of it `env_with`'s copies; 20.5 MB with the entries in common copied
-        // at each leaf too. Whoever cures `env_with` lowers the bound, or it guards nothing.)
+        // at each leaf to. Whoever cures `env_with` lowers the bound, or it guards nothing.)
         assert!(
             many.saturating_sub(few) < 16_000_000,
             "56 more `elim` expressions after 2,048 `let`s hold {} bytes of the task's value store more (bound 16 MB; 12.3 MB when set; 20.5 MB with a part of the environment copied at each leaf)",

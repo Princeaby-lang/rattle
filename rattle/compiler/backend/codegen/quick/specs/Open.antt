@@ -8,7 +8,7 @@ pub from Rattle.flat.specs.Aware use
     Follows, Held, IsAimed, IsAware, IsChange, IsEnd, IsJumpAt, IsKnowledge, IsLogged, IsOpen,
     IsOpenAs, IsStart, IsTarget, KeepsFloats, count
 from Rattle.flat.specs.Internal.Fine use AreFine, Joins, Makes, MayFollow, Refines
-from Rattle.flat.specs.Internal.Shape use AreRooms
+from Rattle.flat.specs.Internal.Shape use AreRoms
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Change as Change, builder-Knowledge as Knowledge,
@@ -21,7 +21,7 @@ from Rattle.flat_rules.specs.Knowing use IsKnown, IsNeverSet
 from Rattle.flat_stages.specs.Building use Begins, HasValue, falls_through
 from Rattle.object.types use symbol-Symbol as Symbol
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -30,7 +30,7 @@ from std.Path use ◌≡◌
 abbrev pub marker : Kind → (c : ℕ) → Op
 marker kind c = record nothing { kind = kind; c = c }
 
-abbrev pub unknown : (is_float : Bool) → Knowledge
+abbrev pub unknown : (is_float : Bol) → Knowledge
 unknown is_float = record {
   value = 0;
   since = 0;
@@ -55,12 +55,12 @@ IsSmall b =
 -- ## Contracts
 
 -- The tables record nothing of these.
-abbrev pub is_plain : Kind → Bool
+abbrev pub is_plain : Kind → Bol
 is_plain Kind.Get = false
 is_plain Kind.Set = false
 is_plain Kind.Label = false
-is_plain Kind.Loop = false
-is_plain Kind.EndLoop = false
+is_plain Kind.Lop = false
+is_plain Kind.EndLop = false
 is_plain Kind.Jump = false
 is_plain Kind.Branch = false
 is_plain _ = true
@@ -109,15 +109,15 @@ mod _ (old new : Builder) where
     c = variable;
   }
 
-  -- No later loop sets the variable.
-  abbrev pub IsFinal : (variable : ℕ) (is_final : Bool) → Program → Type 0
+  -- No later lop sets the variable.
+  abbrev pub IsFinal : (variable : ℕ) (is_final : Bol) → Program → Type 0
   IsFinal variable is_final whole = is_final ≡ true → IsNeverSet whole variable (count new)
 
-  abbrev pub MayChange : (variable : ℕ) (is_final : Bool) → Program → Type 0
+  abbrev pub MayChange : (variable : ℕ) (is_final : Bol) → Program → Type 0
   MayChange variable is_final whole =
       (variable < length old.variables) × IsFinal variable is_final whole
 
-  pub record Gets (variable result : ℕ) (is_final : Bool) : Type 0 where
+  pub record Gets (variable result : ℕ) (is_final : Bol) : Type 0 where
     pub header : KeepsHeader
     pub same_reach : new.is_reached ≡ old.is_reached
     pub pushes : Pushes [] ⊎ (Pushes [ get_op variable ] × (result ≡ count old))
@@ -137,7 +137,7 @@ mod _ (old new : Builder) where
     pub fine : AreFine old → MayFollow old op → Refines old new
     pub builds : Builds old new Promise λ _. Unit
 
-  abbrev pub Sets : (variable value : ℕ) (is_final : Bool) → Type 0
+  abbrev pub Sets : (variable value : ℕ) (is_final : Bol) → Type 0
   Sets variable value is_final =
       Adds (record (marker Kind.Set variable) { a = value }) (MayChange variable is_final)
       × (new.is_reached ≡ old.is_reached)
@@ -145,11 +145,11 @@ mod _ (old new : Builder) where
   abbrev pub HasLabel : (label : ℕ) → Program → Type 0
   HasLabel label _ = label < length old.targets
 
-  abbrev pub StartsLoop : (label : ℕ) → Type 0
-  StartsLoop label = Adds (marker Kind.Loop label) (HasLabel label) × (new.is_reached ≡ true)
+  abbrev pub StartsLop : (label : ℕ) → Type 0
+  StartsLop label = Adds (marker Kind.Lop label) (HasLabel label) × (new.is_reached ≡ true)
 
-  abbrev pub EndsLoop : (label : ℕ) → Type 0
-  EndsLoop label = Adds (marker Kind.EndLoop label) (λ _. Unit) × (new.is_reached ≡ old.is_reached)
+  abbrev pub EndsLop : (label : ℕ) → Type 0
+  EndsLop label = Adds (marker Kind.EndLop label) (λ _. Unit) × (new.is_reached ≡ old.is_reached)
 
   abbrev pub Aims : Op → Type 0
   Aims op = is_jump_to op.c op ≡ true → Adds op (HasLabel op.c) × (new.is_reached ≡ old.is_reached)
@@ -166,7 +166,7 @@ mod _ (old new : Builder) where
       (falls_through op ≡ false) × ¬ (op.kind ≡ Kind.Jump)
       → Adds op (λ _. Unit) × (new.is_reached ≡ false)
 
-  pub record AddsVariable (is_float : Bool) (result : ℕ) : Type 0 where
+  pub record AddsVariable (is_float : Bol) (result : ℕ) : Type 0 where
     pub is_next : result ≡ length old.variables
     pub adds : new.variables ≡ old.variables ++ [ unknown is_float ]
     pub keeps : new ≡ record old { variables = new.variables }
@@ -196,7 +196,7 @@ pub record IsBegun (b : Builder) : Type 0 where
   pub is_reached : b.is_reached ≡ true
   pub is_open : (whole : Program) → IsOpen b whole
   pub values : AreValues b
-  pub fine : AreRooms (program_of b) → AreFine b
+  pub fine : AreRoms (program_of b) → AreFine b
 
 pub record Restarts (old new : Builder) : Type 0 where
   pub header : KeepsHeader old new

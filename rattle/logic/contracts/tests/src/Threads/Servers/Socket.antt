@@ -4,7 +4,7 @@
 -- A server on one socket, where a write may hang as well as a read. So all of it is partial, and it
 -- claims only that it never reads with a request unanswered.
 --
---     fn main() { loop { let byte = read(4); write(4, byte); } }
+--     fn main() { lop { let byte = read(4); write(4, byte); } }
 mod Socket {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌
@@ -13,7 +13,7 @@ from RattleContracts.Ambient {𝓁} use with_no_statics
 from RattleContracts.Bounds {𝓁} use meets_permitted
 from RattleContracts.Crate {𝓁} use Crate, Proved, crate, declares, no_exports
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, guarantee_for, incorrect, is_granted,
+    Executable, ExecutableProf, InExecutable, IsAdequate, guarantee_for, incorrect, is_granted,
     main_call, program_for, verified_correct
 from RattleContracts.Steps {0, 𝓁} use implementing
 from RattleContracts.Theorem {𝓁} use no_more
@@ -23,7 +23,7 @@ from RattleContractsTests.Support.Files use
     Event, events_of, events_on, file_events, has_file, input, output, read_error, same_events,
     write_error
 from RattleContractsTests.Support.Harness {𝓁} use
-    call_as_on_linux, executable, may_call_below, no_statics_load, plain_proof
+    call_as_on_linux, executable, may_call_below, no_statics_load, plain_prof
 from RattleContractsTests.Support.Hosted {𝓁} use hosted_on, is_hosted
 from RattleContractsTests.Support.Io {𝓁} use
     FileProtocol, answered_then, by_protocol, failed, file_permissions, file_trace, ftrace,
@@ -38,7 +38,7 @@ from RattleContractsTests.Threads.Servers.Idling {𝓁} use
     one_byte, one_written, or_exiting, plain_callee, reads_one, written_typed
 from RattleDenotation.Platform use calls_in
 from RattleLanguage.Syntax use
-    Body, Function, Intrinsic, Ty, constant, copy, intrinsic, isize, loop, raw_pointer, skip, u32,
+    Body, Function, Intrinsic, Ty, constant, copy, intrinsic, isize, lop, raw_pointer, skip, u32,
     u8, with_storage, ◌⨾◌ as ◌⨟◌
 from RattleLanguage.Value use Callee
 from RattleMachine.Machine use stopped
@@ -57,39 +57,39 @@ from RattleSep.Statements.Accesses {𝓁} use reserving
 from RattleSep.Statements.Effects {𝓁} use by_intrinsic, performing
 from RattleSep.Statements.Features use HasSystemCalls
 from RattleSep.Statements.Known use nothing_known
-from RattleSep.Statements.Steps {𝓁} use Invariant, looping_freely, receiving, repeating
+from RattleSep.Statements.Steps {𝓁} use Invariant, loping_freely, receiving, repeating
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use picking, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use picking, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use entailed, have, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use Fold, partial_fold
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTriples.Permissions use Permissions
 from RattleTypes.Lifetime use ⊑_refl
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- Whether no byte has gone out since the latest input.
-abbrev owes_reply : (before : Bool) → List Event → Bool
+abbrev owes_reply : (before : Bol) → List Event → Bol
 owes_reply before [] = before
 owes_reply _ (input _ _ ∷ rest) = owes_reply true rest
 owes_reply _ (output _ (_ ∷ _) ∷ rest) = owes_reply false rest
 owes_reply before (_ ∷ rest) = owes_reply before rest
 
-abbrev RepliesFirst : (owes : Bool) → List Event → Type 0
+abbrev RepliesFirst : (owes : Bol) → List Event → Type 0
 RepliesFirst _ [] = Unit {0}
 RepliesFirst owes (input _ _ ∷ rest) = (owes ≡ false) × RepliesFirst true rest
 RepliesFirst _ (output _ (_ ∷ _) ∷ rest) = RepliesFirst false rest
 RepliesFirst owes (_ ∷ rest) = RepliesFirst owes rest
 
-one_more : (owes : Bool) (events : List Event) (last : Event)
+one_more : (owes : Bol) (events : List Event) (last : Event)
     → RepliesFirst owes events
     → RepliesFirst (owes_reply owes events) [ last ]
     → RepliesFirst owes (events ++ [ last ])
@@ -98,7 +98,7 @@ one_more _ (input _ _ ∷ rest) last so_far now = (so_far.0, one_more true rest 
 one_more _ (output _ (_ ∷ _) ∷ rest) last so_far now = one_more false rest last so_far now
 one_more owes (_ ∷ rest) last so_far now = one_more owes rest last so_far now
 
-replied : (before : Bool) (events : List Event) (byte : ℕ)
+replied : (before : Bol) (events : List Event) (byte : ℕ)
     → owes_reply before (events ++ [ output 4 [ byte ] ]) ≡ false
 replied _ [] _ = refl
 replied _ (input _ _ ∷ rest) n = replied true rest n
@@ -109,7 +109,7 @@ abbrev serving_by : (respond : (slot count done : ℕ) → Body) → Function
 serving_by respond =
     generic_fn (over 0 []) [] Ty.unit [ raw_pointer, isize, Ty.unit ] λ slot count done.
       with_storage slot (Ty.int u8) (
-        loop (count ≔ one_byte "read" 4 slot ⨟ exit_unless_one count done ⨟ respond slot count done)
+        lop (count ≔ one_byte "read" 4 slot ⨟ exit_unless_one count done ⨟ respond slot count done)
         ⨟ skip)
       ⨟ skip
 
@@ -154,9 +154,9 @@ echo_proved files _ _ echo_declared =
           size = λ _. 0;
         }
         g ←
-            looping_freely (λ is_total. is_total) rounds (λ _. free_with t clear _) ([], tt, refl)
-              [ "thread", "buffer", "pre" ] "loop" refl itself
-        have [ "loop" ] [ "thread", "buffer", "trace" ] (mono itself (mono itself alone))
+            loping_freely (λ is_total. is_total) rounds (λ _. free_with t clear _) ([], tt, refl)
+              [ "thread", "buffer", "pre" ] "lop" refl itself
+        have [ "lop" ] [ "thread", "buffer", "trace" ] (mono itself (mono itself alone))
         old ← obtain "buffer" itself
         code ← performing [ "thread", "buffer", "trace" ] "after" refl (by_intrinsic refl) (
             waiting t clear _ _ _ refl (
@@ -207,11 +207,11 @@ on_socket main chip = record (executable chip [ crate_of main ] 0 unit_type echo
   protocol = on_calls socket;
 }
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
     → InExecutable (on_socket echo chip)
-    → ExecutableProof (on_socket echo chip)
-proof chip inside =
-    plain_proof inside refl
+    → ExecutableProf (on_socket echo chip)
+prof chip inside =
+    plain_prof inside refl
       (hosted_on (is_hosted inside refl) (λ _ _. UsesFiles) (with_no_statics inside.ambient)
           (call_as_on_linux inside "read" refl, call_as_on_linux inside "write" refl,
             call_as_on_linux inside "exit_group" refl)
@@ -239,7 +239,7 @@ answers_on_a_socket chip = verified_correct (on_socket echo chip) (record {
   no_clash = refl;
   loads = no_statics_load (program_for (on_socket echo chip)) refl;
   may_be_silent = record { lower = tt };
-  proof = proof chip;
+  prof = prof chip;
 })
 
 -- ---- Runs
@@ -262,7 +262,7 @@ it_runs : trace_at echo (after_requests echo 2).0 ≡ [ input 4 [ 65 ], output 4
 it_runs = refl
 
 -- An empty write is no reply.
---     fn main() { loop { read(4); write(4, &[]); } }
+--     fn main() { lop { read(4); write(4, &[]); } }
 abbrev saying_nothing : Function
 saying_nothing = serving_by λ slot count _.
     count ≔ intrinsic (Intrinsic.system_call "write")

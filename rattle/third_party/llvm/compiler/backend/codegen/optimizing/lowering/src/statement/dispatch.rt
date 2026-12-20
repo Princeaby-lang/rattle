@@ -15,7 +15,7 @@ ghost { from Rattle.std.specs.Collections.Hashed use entries as entries_of };
 ghost { from Rattle.to_mid.specs.Internal.Code use Writes };
 ghost {
   from Rattle.to_mid.specs.Internal.Control.Switches use
-    AreBelow, AreFound, ChoosesAlike, Enter, IsLonger, IsWordSized, LowersDispatch, Routes,
+    AreBelow, AreFound, ChosesAlike, Enter, IsLonger, IsWordSized, LowersDispatch, Routes,
     cases_at, choices_for, chosen, halves_for, low_case, with_high
 };
 ghost {
@@ -104,7 +104,7 @@ const MIN_TESTS: [u32; 3] = [3, 5, 6];
 
 const REACH: u32 = 63;
 
-fn leads(choices: &[Choice], key: u128, back: u128, to: Label) -> bool {
+fn leads(choices: &[Choice], key: u128, back: u128, to: Label) -> bol {
     key >= back
         && choices
             .iter()
@@ -112,7 +112,7 @@ fn leads(choices: &[Choice], key: u128, back: u128, to: Label) -> bool {
 }
 
 /// Whether the switch becomes a table or masks as it is. A few tests stay a few tests.
-fn needs_no_search(choices: &[Choice], count: u32) -> bool {
+fn needs_no_search(choices: &[Choice], count: u32) -> bol {
     let (mut spans, mut tests, mut ways) = (0u32, 0u32, 0usize);
     let (mut least, mut most) = (u128::MAX, 0);
     let mut last = None;
@@ -142,7 +142,7 @@ fn target(choices: &[Choice], key: u128, default: Label) -> Label
     default
 }
 
-fn are_below(choices: &[Choice], count: u32) -> bool
+fn are_below(choices: &[Choice], count: u32) -> bol
     ensures { IsTrue result → AreBelow choices.now count }
 {
     for &choice in choices {
@@ -156,7 +156,7 @@ fn are_below(choices: &[Choice], count: u32) -> bool
 /// The same choices, with one in order for each number below `count`. Where the value is known to
 /// be such a number, `simplify` then drops the default.
 pub(crate) fn filled(choices: Vec<Choice>, count: u32, otherwise: Otherwise) -> Vec<Choice>
-    ensures { ChoosesAlike result choices otherwise }
+    ensures { ChosesAlike result choices otherwise }
 {
     let Otherwise::Goto { to: default } = otherwise else {
         return choices;
@@ -195,7 +195,7 @@ where
     pass.out.switch(on, &short_cases(choices), otherwise);
 }
 
-fn exceeds_word(pass: &Lowering<'_>, value: Operand) -> bool
+fn exceeds_word(pass: &Lowering<'_>, value: Operand) -> bol
     requires { IsSet_ pass.now × Knows pass.now (named_by value) × IsSized pass.now value }
     ensures short { IsFalse result → IsWordSized pass.now (operand_of value) }
     ensures long { IsTrue result → IsLonger pass.now (operand_of value) }

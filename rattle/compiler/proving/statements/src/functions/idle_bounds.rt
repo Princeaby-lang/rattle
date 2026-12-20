@@ -29,7 +29,7 @@ pub fn idle_bounds<'a>(terms: &mut Terms<'a>) -> Result<Vec<(Slot, Value<'a>)>, 
             continue;
         }
 
-        // A family's table has such a slot too.
+        // A family's table has such a slot to.
         if slot.name.as_str().ends_with("-witness")
             && let Some(bound) = dangling_bound(terms.item, &slot.path)
         {
@@ -42,7 +42,7 @@ pub fn idle_bounds<'a>(terms: &mut Terms<'a>) -> Result<Vec<(Slot, Value<'a>)>, 
     Ok(idle)
 }
 
-pub(crate) fn is_idle<'a>(terms: &mut Terms<'a>, witness: &Value<'a>) -> Result<bool, Error> {
+pub(crate) fn is_idle<'a>(terms: &mut Terms<'a>, witness: &Value<'a>) -> Result<bol, Error> {
     for (_, other) in &idle_bounds(terms)? {
         if other.is(witness) {
             return Ok(true);
@@ -52,7 +52,7 @@ pub(crate) fn is_idle<'a>(terms: &mut Terms<'a>, witness: &Value<'a>) -> Result<
 }
 
 /// Whether it is the hidden lifetime of one of them, which only their methods need to last.
-pub(crate) fn is_lifetime_of(slot: &Slot, idle: &[(Slot, Value<'_>)]) -> bool {
+pub(crate) fn is_lifetime_of(slot: &Slot, idle: &[(Slot, Value<'_>)]) -> bol {
     for (witness, _) in idle {
         if slot.sort == Sort::HiddenLifetime && slot.path == witness.path {
             return true;
@@ -72,7 +72,7 @@ fn dangling_bound(item: ItemRef<'_>, path: &[u32]) -> Option<u32> {
 }
 
 /// Whether that bound holds only for the call.
-pub(crate) fn may_dangle(item: ItemRef<'_>, path: &[u32]) -> bool {
+pub(crate) fn may_dangle(item: ItemRef<'_>, path: &[u32]) -> bol {
     matches!(dangling_bound(item, path), Some(bound) if item.bound_may_dangle(bound))
 }
 
@@ -81,7 +81,7 @@ fn is_safe_to_call<'a>(
     terms: &mut Terms<'a>,
     witness: &Value<'a>,
     bound: u32,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     let (of, at) = terms.scope.bound_of(witness)?;
     let is_drop = of.item().lang() == Some(LangItem::Drop);
 

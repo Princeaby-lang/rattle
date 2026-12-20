@@ -13,11 +13,11 @@ namespace Prog
 variable {α β γ : Type}
 
 /-- Whether to reorder `xs`, asked only if it has two elements or more. -/
-def reorders (d : Choice) (xs : List α) : Prog Bool :=
+def reorders (d : Choice) (xs : List α) : Prog Bol :=
   if xs.length ≤ᵇ 1 then pure false else shows d
 
 /-- Any order in which an element moves ahead of an earlier one only if it `passes` it. -/
-def reorder (passes : (later earlier : α) → Bool) : List α → Prog (List α)
+def reorder (passes : (later earlier : α) → Bol) : List α → Prog (List α)
   | [] => pure []
   | a :: rest => do
     let later ← reorder passes rest
@@ -34,11 +34,11 @@ def shuffle (d : Choice) (xs : List α) : Prog (List α) := do
 instead end the result at once. -/
 def overtake (resume : Prog β → Prog γ) : Prog β → Prog γ
   | .ask q k => do
-    match ← anyBool with
+    match ← anyBol with
     | false => resume (.ask q k)
     | true => .ask q fun a => overtake resume (k a)
   | .ret b => resume (.ret b)
-  | .exit x => do if ← anyBool then .exit x else resume (.exit x)
+  | .exit x => do if ← anyBol then .exit x else resume (.exit x)
 
 /-- Every interleaving of two trees' requests. -/
 def interleave : Prog α → Prog β → Prog (α × β)

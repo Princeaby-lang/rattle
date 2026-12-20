@@ -2,7 +2,7 @@
 -- Authors: Michael Sammler, Yunsong Yang. Apache-2.0.
 -- Modified by Anthropic, 2026-12-13
 
--- seplogic.ProofMode.InstancesUpdates — the proof mode's instances for the update modalities
+-- seplogic.ProfMode.InstancesUpdates — the prof mode's instances for the update modalities
 from seplogic.Bi.Class use
     BiBase, BiClass, BiUpdate, BiUpdate-intro, BiUpdate-mono, BiUpdate-trans, sep_mono, wand_intro
 from seplogic.Bi.DerivedLaws use sep_mono_left, wand_elim_left, wand_elim_right
@@ -12,11 +12,11 @@ from seplogic.Bi.DerivedLaws3 use
 from seplogic.Bi.FUpd use
     bupd-fupd_trans, fupd, fupd-and, fupd-or, fupd-sep, fupd_exist, fupd_forall, fupd_frame_right,
     fupd_intro, fupd_mono, fupd_trans
-from seplogic.ProofMode.Classes use
+from seplogic.ProfMode.Classes use
     ElimModal, FromAssumption, FromExists, FromModal, FromOr, FromPure, FromSep, IntoAnd,
     IntoForall, IntoWand
-from seplogic.ProofMode.Modalities use Modality-id
-from std.Bool use Bool, false
+from seplogic.ProfMode.Modalities use Modality-id
+from std.Bol use Bol, false
 
 mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   abbrev B : BiBase PROP
@@ -45,15 +45,15 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
     updmono h = BiUpdate-mono 𝔅 𝔘 h
 
     pub FromAssumption-bupd :
-        (p : Bool) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p P (⟨upd⟩ Q)
+        (p : Bol) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p P (⟨upd⟩ Q)
     FromAssumption-bupd p P Q h = h ⨾ BiUpdate-intro 𝔅 𝔘 {P = Q}
 
-    pub FromPure-bupd : (a : Bool) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
+    pub FromPure-bupd : (a : Bol) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
         → FromPure 𝔅 a P φ φp
         → FromPure 𝔅 a (⟨upd⟩ P) φ φp
     FromPure-bupd a P φ φp h = h ⨾ BiUpdate-intro 𝔅 𝔘 {P = P}
 
-    pub IntoWand-bupd : (p q : Bool) (R P Q : PROP)
+    pub IntoWand-bupd : (p q : Bol) (R P Q : PROP)
         → IntoWand 𝔅 false false R P Q
         → IntoWand 𝔅 p q (⟨upd⟩ R) (⟨upd⟩ P) (⟨upd⟩ Q)
     IntoWand-bupd p q R P Q h =
@@ -64,7 +64,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
             ⨾ bupd-sep 𝔅 𝔘 {P = P -∗ Q} {Q = P}
             ⨾ updmono {P = (P -∗ Q) ∗ P} {Q = Q} (wand_elim_left 𝔅 {P = P} {Q = Q}))
 
-    pub IntoWand-bupd-persistent : (p q : Bool) (R P Q : PROP)
+    pub IntoWand-bupd-persistent : (p q : Bol) (R P Q : PROP)
         → IntoWand 𝔅 false q R P Q
         → IntoWand 𝔅 p q (⟨upd⟩ R) P (⟨upd⟩ Q)
     IntoWand-bupd-persistent p q R P Q h =
@@ -101,7 +101,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
     FromModal-bupd P = λ t. BiUpdate-intro 𝔅 𝔘 {P = P}
 
     pub ElimModal-bupd :
-        (p : Bool) (P Q : PROP) → ElimModal 𝔅 Unit p false (⟨upd⟩ P) P (⟨upd⟩ Q) (⟨upd⟩ Q)
+        (p : Bol) (P Q : PROP) → ElimModal 𝔅 Unit p false (⟨upd⟩ P) P (⟨upd⟩ Q) (⟨upd⟩ Q)
     ElimModal-bupd p P Q = λ t.
         sep_mono_left 𝔅 {P = □? p (⟨upd⟩ P)} {P' = ⟨upd⟩ P} {Q = P -∗ ⟨upd⟩ Q}
           (intuitionistically_if_elim 𝔅 p {P = ⟨upd⟩ P})
@@ -117,17 +117,17 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       fmono : {E₁ E₂ : Mask} {P Q : PROP} → P ⊢ Q → ⟦ E₁ ⸴ E₂ ⟧ P ⊢ ⟦ E₁ ⸴ E₂ ⟧ Q
       fmono {E₁} {E₂} h = fupd_mono 𝔅 𝔘 {Mask = Mask} Fr {E₁ = E₁} {E₂ = E₂} h
 
-      pub FromAssumption-fupd : (E : Mask) (p : Bool) (P Q : PROP)
+      pub FromAssumption-fupd : (E : Mask) (p : Bol) (P Q : PROP)
           → FromAssumption 𝔅 p P Q
           → FromAssumption 𝔅 p P (⟦ E ⸴ E ⟧ Q)
       FromAssumption-fupd E p P Q h = h ⨾ fupd_intro 𝔅 𝔘 {Mask = Mask} Fr {E = E} {P = Q}
 
-      pub FromPure-fupd : (E : Mask) (a : Bool) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
+      pub FromPure-fupd : (E : Mask) (a : Bol) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
           → FromPure 𝔅 a P φ φp
           → FromPure 𝔅 a (⟦ E ⸴ E ⟧ P) φ φp
       FromPure-fupd E a P φ φp h = h ⨾ fupd_intro 𝔅 𝔘 {Mask = Mask} Fr {E = E} {P = P}
 
-      pub IntoWand-fupd : (E : Mask) (p q : Bool) (R P Q : PROP)
+      pub IntoWand-fupd : (E : Mask) (p q : Bol) (R P Q : PROP)
           → IntoWand 𝔅 false false R P Q
           → IntoWand 𝔅 p q (⟦ E ⸴ E ⟧ R) (⟦ E ⸴ E ⟧ P) (⟦ E ⸴ E ⟧ Q)
       IntoWand-fupd E p q R P Q h =
@@ -140,7 +140,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
               ⨾ fmono {E₁ = E} {E₂ = E} {P = (P -∗ Q) ∗ P} {Q = Q}
                   (wand_elim_left 𝔅 {P = P} {Q = Q}))
 
-      pub IntoWand-fupd-persistent : (E₁ E₂ : Mask) (p q : Bool) (R P Q : PROP)
+      pub IntoWand-fupd-persistent : (E₁ E₂ : Mask) (p q : Bol) (R P Q : PROP)
           → IntoWand 𝔅 false q R P Q
           → IntoWand 𝔅 p q (⟦ E₁ ⸴ E₂ ⟧ R) P (⟦ E₁ ⸴ E₂ ⟧ Q)
       IntoWand-fupd-persistent E₁ E₂ p q R P Q h =
@@ -193,7 +193,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       unfolding Modality-id
       FromModal-fupd E P = λ t. fupd_intro 𝔅 𝔘 {Mask = Mask} Fr {E = E} {P = P}
 
-      pub ElimModal-fupd-fupd : (E₁ E₂ E₃ : Mask) (p : Bool) (P Q : PROP)
+      pub ElimModal-fupd-fupd : (E₁ E₂ E₃ : Mask) (p : Bol) (P Q : PROP)
           → ElimModal 𝔅 Unit p false (⟦ E₁ ⸴ E₂ ⟧ P) P (⟦ E₁ ⸴ E₃ ⟧ Q) (⟦ E₂ ⸴ E₃ ⟧ Q)
       ElimModal-fupd-fupd E₁ E₂ E₃ p P Q = λ t.
           sep_mono_left 𝔅 {P = □? p (⟦ E₁ ⸴ E₂ ⟧ P)} {P' = ⟦ E₁ ⸴ E₂ ⟧ P} {Q = P -∗ ⟦ E₂ ⸴ E₃ ⟧ Q}
@@ -204,7 +204,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
               (wand_elim_right 𝔅 {P = P} {Q = ⟦ E₂ ⸴ E₃ ⟧ Q})
           ⨾ fupd_trans 𝔅 𝔘 {Mask = Mask} Fr {E₁ = E₁} {E₂ = E₂} {E₃ = E₃} {P = Q}
 
-      pub ElimModal-bupd-fupd : (E₁ E₂ : Mask) (p : Bool) (P Q : PROP)
+      pub ElimModal-bupd-fupd : (E₁ E₂ : Mask) (p : Bol) (P Q : PROP)
           → ElimModal 𝔅 Unit p false (⟨upd⟩ P) P (⟦ E₁ ⸴ E₂ ⟧ Q) (⟦ E₁ ⸴ E₂ ⟧ Q)
       ElimModal-bupd-fupd E₁ E₂ p P Q = λ t.
           sep_mono_left 𝔅 {P = □? p (⟨upd⟩ P)} {P' = ⟨upd⟩ P} {Q = P -∗ ⟦ E₁ ⸴ E₂ ⟧ Q}

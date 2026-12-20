@@ -110,11 +110,11 @@ high A = (x : [ 0 = 0 ↦ A ]) → Unit {0}
 #[test]
 fn an_open_level_is_told_as_the_systems() {
     let src = "\
-loose : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ Unit | i = 1 ↦ Unit ]
-loose i = [ i = 0 ↦ tt | i = 1 ↦ tt ]
+lose : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ Unit | i = 1 ↦ Unit ]
+lose i = [ i = 0 ↦ tt | i = 1 ↦ tt ]
 ";
     with(src, |c| {
-        let d = c.decls.iter().find(|d| d.name == "loose").expect("loose");
+        let d = c.decls.iter().find(|d| d.name == "lose").expect("lose");
         let said: String = d.errors.iter().map(|e| e.message.to_string()).collect();
         assert!(
             said.contains("the universe level of this system, which stands as a type"),
@@ -332,11 +332,11 @@ apart A B i = ?
 #[test]
 fn an_open_level_is_told_as_the_compositions() {
     let src = "\
-loose : (i : 𝕀) → hcom 0 1 Unit [ i = 0 ↦ k. Unit | i = 1 ↦ k. Unit ]
-loose i = ?
+lose : (i : 𝕀) → hcom 0 1 Unit [ i = 0 ↦ k. Unit | i = 1 ↦ k. Unit ]
+lose i = ?
 ";
     with(src, |c| {
-        let d = c.decls.iter().find(|d| d.name == "loose").expect("loose");
+        let d = c.decls.iter().find(|d| d.name == "lose").expect("lose");
         let told = format!(
             "{:?} {:?}",
             d.errors

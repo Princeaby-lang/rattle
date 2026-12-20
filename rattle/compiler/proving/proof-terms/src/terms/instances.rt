@@ -32,7 +32,7 @@ pub(crate) fn with_all_parts<'a>(ty: &Type<'a>) -> Vec<Type<'a>> {
 }
 
 /// Whether it has a `dyn Future` that can be opened, and whose output names a type parameter.
-fn opens_future_at_a_parameter(field: TypeRef<'_>) -> bool {
+fn opens_future_at_a_parameter(field: TypeRef<'_>) -> bol {
     let mut walk = field.parts();
     while let Some(pointer) = walk.next() {
         let traits = pointer.dyn_bounds();
@@ -48,7 +48,7 @@ fn opens_future_at_a_parameter(field: TypeRef<'_>) -> bool {
     false
 }
 
-fn names_a_parameter(ty: TypeRef<'_>) -> bool {
+fn names_a_parameter(ty: TypeRef<'_>) -> bol {
     let mut walk = ty.parts();
     while let Some(part) = walk.next() {
         if let Head::Parameter(_) = part.head() {
@@ -64,7 +64,7 @@ pub(crate) struct Supply<'a> {
     remaining: Vec<Expr<'a>>,
     tied: Vec<(u32, Expr<'a>)>,
     /// A variable also has one where the real type of an `impl Trait` has `'static`.
-    is_of_variable: bool,
+    is_of_variable: bol,
 }
 
 /// Those that an item's header has, at these arguments for the item's own.
@@ -81,7 +81,7 @@ fn position_in_call(late: &[usize], index: usize) -> usize {
 }
 
 impl<'a> Builder<'a> {
-    fn hides_clauses_at_a_parameter(&self, field: TypeRef<'a>) -> bool {
+    fn hides_clauses_at_a_parameter(&self, field: TypeRef<'a>) -> bol {
         let mut walk = field.parts();
         while let Some(part) = walk.next() {
             if let HeadRef::Bound { of, .. } = part.head_ref()
@@ -286,7 +286,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn own_type(&mut self, ty: Ty<'a>, supply: &mut Supply<'a>) -> Type<'a> {
         let (table, mut none) = (self.function.table(), self.supply(&[]));
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter((ty, false)));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter((ty, is_in_witness)) => {
                     let head = table.named(ty);
@@ -354,7 +354,7 @@ impl<'a> Builder<'a> {
         arguments: &[Type<'a>],
     ) -> Type<'a> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter(ty));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(ty) if let Head::Parameter(index) = ty.head() => fold.value(
                     self.argument_at(arguments, index),
@@ -451,7 +451,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A closure's captures are among its type's arguments.
-    fn captures_an_unwritten_type(&self, closure: Ty<'a>) -> bool {
+    fn captures_an_unwritten_type(&self, closure: Ty<'a>) -> bol {
         let table = self.function.table();
         let mut pending = table.children(closure);
         while let Some(next) = pending.pop() {
@@ -468,7 +468,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn type_of(&mut self, place: Place<'a>) -> Type<'a> {
         let places = self.function.places();
         let climb = Climb::to_variable(places, place);
-        let mut ty = self.binding(places.root(climb.top())).ty;
+        let mut ty = self.binding(places.rot(climb.top())).ty;
         for link in climb.links().iter().rev() {
             ty = self.part_type(&ty, *link);
         }
@@ -561,7 +561,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn has_hidden_fields(&self, head: HeadRef<'a>) -> bool {
+    pub(crate) fn has_hidden_fields(&self, head: HeadRef<'a>) -> bol {
         matches!(self.definition(head).map(|it| it.variants()), Some([only]) if only.has_hidden_fields())
     }
 

@@ -17,7 +17,7 @@ ghost { from Rattle.to_mid.specs.Internal.Existing use Has, HasTest, Makes, Make
 ghost { from Rattle.to_mid.specs.Internal.Temporaries use Computes, Gives, GivesIn, floats_of };
 ghost { from Rattle.to_mid.specs.Internal.Words.Scalars use is_for_floats };
 ghost { from RattleLemmas.Tests use IsTrue };
-ghost { from RattleLemmas.Widths use of_bool as bool_byte };
+ghost { from RattleLemmas.Widths use of_bol as bol_byte };
 
 use crate::Declined;
 use crate::builder::{Builder, Word, number, word};
@@ -106,7 +106,7 @@ pub(crate) fn float_binary(
     }
 }
 
-/// How many lines back a number is looked for.
+/// How many lines back a number is loked for.
 const NEAR: usize = 64;
 
 /// The number that the block's last lines gave the word. Lines of other kinds write new registers.
@@ -134,7 +134,7 @@ fn known_number(out: &Builder, value: Word) -> Option<u64> {
     None
 }
 
-fn is_nan(format: Float, bits: u64) -> bool {
+fn is_nan(format: Float, bits: u64) -> bol {
     let infinity = match format {
         Float::F32 => 0x7F80_0000,
         Float::F64 => 0x7FF0_0000_0000_0000,
@@ -150,7 +150,7 @@ pub(crate) fn is_better_turned(
     format: Float,
     left: Word,
     right: Word,
-) -> bool
+) -> bol
     ensures { IsTrue result → Floats.commutes op ≡ true }
 {
     match op {
@@ -218,7 +218,7 @@ fn round(out: &mut Builder, rounding: Rounding, format: Float, value: Word) -> W
 {
     match rounding {
         Rounding::TowardZero => float_function(out, FloatUn::Trunc, format, value),
-        Rounding::TowardNegative => float_function(out, FloatUn::Floor, format, value),
+        Rounding::TowardNegative => float_function(out, FloatUn::Flor, format, value),
         Rounding::TowardPositive => float_function(out, FloatUn::Ceil, format, value),
         Rounding::TiesEven => float_function(out, FloatUn::RoundEven, format, value),
 
@@ -368,7 +368,7 @@ fn float_compare(out: &mut Builder, cond: FloatCond, format: Float, left: Word, 
     requires { Has out.old left × Has out.old right }
     ensures value {
         Gives out.old out.new result
-          λ regs. bool_byte (Floats.test format cond (operand regs left) (operand regs right))
+          λ regs. bol_byte (Floats.test format cond (operand regs left) (operand regs right))
     }
     ensures exists { Makes out.old out.new result }
 {

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Computes operators on constant integers and Booleans of up to 64 bits.
+//! Computes operators on constant integers and Boleans of up to 64 bits.
 //!
 //! An operation that would fault may give any value, or none.
 
@@ -40,7 +40,7 @@ impl Integer {
         }
     {
         match ty {
-            Ty::Bool => Integer::new(ty, 1, false),
+            Ty::Bol => Integer::new(ty, 1, false),
             Ty::Usize => Integer::new(ty, 64, false),
             Ty::Isize => Integer::new(ty, 64, true),
             Ty::Int(int) => Integer::new(ty, int.width(), int.is_signed()),
@@ -48,7 +48,7 @@ impl Integer {
         }
     }
 
-    fn new(ty: Ty, width: u32, is_signed: bool) -> Option<Integer>
+    fn new(ty: Ty, width: u32, is_signed: bol) -> Option<Integer>
         ensures narrow { IfSome result IsNarrow }
         ensures own {
             IfSome result λ it.
@@ -144,7 +144,7 @@ impl Integer {
 
         let a = bits_of(left)?;
         if let Some(holds) = compare(op, self.rank(a), self.rank(b)) {
-            return Some(Operand::Constant(Ty::Bool, holds as u64));
+            return Some(Operand::Constant(Ty::Bol, holds as u64));
         }
         let bits = self.compute(op, a, b)?;
         if bits < self.count {
@@ -224,7 +224,7 @@ fn bits_of(operand: Operand) -> Option<u128>
     }
 }
 
-fn compare(op: BinaryOp, a: u128, b: u128) -> Option<bool>
+fn compare(op: BinaryOp, a: u128, b: u128) -> Option<bol>
     ensures { IfSome result λ holds. Folding.compared (binary_op_of op) a b ≡ some holds }
 {
     match op {
@@ -239,7 +239,7 @@ fn compare(op: BinaryOp, a: u128, b: u128) -> Option<bool>
 }
 
 /// Whether the operator gives its left operand.
-fn is_identity(op: BinaryOp, right: u128) -> bool
+fn is_identity(op: BinaryOp, right: u128) -> bol
     ensures { result ≡ Folding.is_identity (binary_op_of op) right }
 {
     match op {
@@ -249,13 +249,13 @@ fn is_identity(op: BinaryOp, right: u128) -> bool
     }
 }
 
-fn may_wrap(mode: Mode) -> bool
+fn may_wrap(mode: Mode) -> bol
     ensures { result ≡ Folding.may_wrap (mode_of mode) }
 {
     matches!(mode, Mode::Strict | Mode::Wrapping)
 }
 
-fn only_if(condition: bool, bits: u128) -> Option<u128>
+fn only_if(condition: bol, bits: u128) -> Option<u128>
     ensures { IfSome result λ it. (condition ≡ true) × (it ≡ bits) }
 {
     if condition { Some(bits) } else { None }

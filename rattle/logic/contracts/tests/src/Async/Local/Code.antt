@@ -12,8 +12,8 @@ from RattleContractsTests.Async.Library.Code {𝓁} use
     then_type
 from RattleContractsTests.Async.Tasks.Code use context_definition, context_type, waker_type
 from RattleLanguage.Syntax use
-    Body, Function, Impl, Local, Statement, TypeDefinition, abort, add, arm, array, binary, bool,
-    call, constant, construct, copy, extract, function, generic, impl_term, int, known, load, loop,
+    Body, Function, Impl, Local, Statement, TypeDefinition, abort, add, arm, array, binary, bol,
+    call, constant, construct, copy, extract, function, generic, impl_term, int, known, load, lop,
     lt, method, named, named_term, non_null, operand, otherwise, return, skip, store, strict, sub,
     switch, type_term, u32, unit, user_abort, variant_of, with_storage, ◌⨾◌
 from RattleLanguageTests.Layouts use enum
@@ -52,7 +52,7 @@ drop_for_byte = record {
 
 --     fn drive<F: Future<Output = T> + Drop, T>(future: F, retries: u8) -> Poll<T> {
 --         let (cx, mut future, mut i) = (Context(&Waker), pin!(future), 0);
---         loop {
+--         lop {
 --             let polled = future.poll(&cx);
 --             if polled.is_ready() || i >= retries { return polled }
 --             i += 1;
@@ -63,7 +63,7 @@ drop_for_byte = record {
 abbrev pub drive : Function
 drive =
     generic_fn (over 4 [ named_term poll_type [ 3 ] ]) [ generic 0, byte ] (generic 4)
-      [ non_null, non_null, generic 4, byte, named context_type, int u32, bool, unit ]
+      [ non_null, non_null, generic 4, byte, named context_type, int u32, bol, unit ]
       λ future retries cx pinned polled i context which again nothing.
         let done =
           call nothing (method (known 2) 0 0 []) [ copy pinned ] ⨾ return (copy polled) ⨾ skip in
@@ -73,7 +73,7 @@ drive =
             ⨾ store (at cx (named context_type)) (copy context)
             ⨾ store (at pinned (generic 0)) (copy future)
             ⨾ i ≔ operand (constant byte 0)
-            ⨾ loop (
+            ⨾ lop (
                 call polled (method (known 1) future_trait 0 []) [ copy pinned, copy cx ]
                 ⨾ which ≔ variant_of (copy polled)
                 ⨾ switch (copy which) (arm [ 1 ] done (otherwise skip))
@@ -140,7 +140,7 @@ doubles =
         type_term byte, named_term poll_type [ 3 ] ])
       [ byte ] byte [ generic 4, generic 0, int u32, byte ]
       λ retries polled future which n.
-        call future (function double_id []) [ constant byte 3, constant bool 1 ]
+        call future (function double_id []) [ constant byte 3, constant bol 1 ]
         ⨾ call polled (function drive_id [ known 0, known 1, known 2, known 3 ])
             [ copy future, copy retries ]
         ⨾ or_zero polled which n (return (copy n) ⨾ skip)

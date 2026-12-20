@@ -7,15 +7,15 @@ use crate::Crate;
 use crate::headers::crate_attribute;
 use base::{ItemId, checked};
 use goals::Plan;
-use proof_terms::Unpromised;
+use prof_terms::Unpromised;
 use std::collections::BTreeMap;
 use types::{Head, ImplRef, Item, ItemRef, KindRef, LangItem, Origin, OwnerRef};
 
 #[derive(Clone, Copy)]
 struct Marks {
-    is_total: bool,
-    is_partial: bool,
-    never_panics: bool,
+    is_total: bol,
+    is_partial: bol,
+    never_panics: bol,
 }
 
 const UNMARKED: Marks = Marks {
@@ -28,7 +28,7 @@ const UNMARKED: Marks = Marks {
 #[derive(Drop)]
 pub struct WrittenMarks {
     of_crate: Marks,
-    derives_are_total: bool,
+    derives_are_total: bol,
     /// These two leave out what a macro wrote, and a function whose `spec` replaces its marks.
     of_functions: BTreeMap<ItemId, Marks>,
     of_others: BTreeMap<ItemId, Marks>,
@@ -44,8 +44,8 @@ struct Group<'a> {
 
 #[derive(Clone, Copy)]
 struct Needs {
-    ending: bool,
-    no_panic: bool,
+    ending: bol,
+    no_panic: bol,
 }
 
 impl WrittenMarks {
@@ -60,12 +60,12 @@ impl WrittenMarks {
 
     pub fn of(source: &Crate<'_>) -> Self {
         let mut written = WrittenMarks::none();
-        let Some(root) = source.file(0) else {
+        let Some(rot) = source.file(0) else {
             return written;
         };
-        let root = root.parsed().file();
-        written.of_crate.never_panics = crate_attribute(root, "never_panics").is_some();
-        if let Some(total) = crate_attribute(root, "total") {
+        let rot = rot.parsed().file();
+        written.of_crate.never_panics = crate_attribute(rot, "never_panics").is_some();
+        if let Some(total) = crate_attribute(rot, "total") {
             written.of_crate.is_total = total.arguments().is_empty();
             written.derives_are_total = true;
         }
@@ -106,7 +106,7 @@ impl WrittenMarks {
         if !is_for_lock
             && let Some(edits) = self.edits_to_allow(marked, needs)
         {
-            text.push_str(&format!("to let `{}` do that too, {edits}\n", marked.name()));
+            text.push_str(&format!("to let `{}` do that to, {edits}\n", marked.name()));
         }
         text
     }
@@ -221,7 +221,7 @@ fn grouped<'a>(goals: &[&'a Unpromised]) -> Vec<Group<'a>> {
     groups
 }
 
-fn add_to_its_group(groups: &mut [Group<'_>], goal: &Unpromised) -> bool {
+fn add_to_its_group(groups: &mut [Group<'_>], goal: &Unpromised) -> bol {
     for group in groups {
         let first = group.first;
         let is_same_macro = goal.is_callee
@@ -255,7 +255,7 @@ fn type_of<'a>(function: ItemRef<'a>) -> Option<(&'a Item, Origin)> {
 }
 
 /// A derived drop or clone is total with no mark, if its fields allow that.
-fn needs_no_mark(derived: ItemRef<'_>) -> bool {
+fn needs_no_mark(derived: ItemRef<'_>) -> bol {
     match impl_of(derived).and_then(|it| it.with_trait()) {
         Some(it) => matches!(it.bound.of.item().lang(), Some(LangItem::Drop | LangItem::Clone)),
         None => false,
@@ -282,7 +282,7 @@ fn marks_on(item: syntax::Item<'_>) -> Marks {
     marks
 }
 
-fn has_spec(function: syntax::Function<'_>) -> bool {
+fn has_spec(function: syntax::Function<'_>) -> bol {
     let clauses = function.clauses();
     for index in 0..clauses.len() {
         if matches!(clauses.get(index), Some(it) if it.keyword().as_str() == "spec") {

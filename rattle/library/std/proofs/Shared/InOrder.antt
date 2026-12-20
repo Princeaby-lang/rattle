@@ -6,8 +6,8 @@ mod InOrder {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌
 from Prim.Native.String use String
 from Rattle.core.specs.Threads.AtomicWord use only_seq_cst, written_by
-from Rattle.std.crate.proofs.Shared.Opening {𝓁} use never_empty, word_closes, word_opens, word_rest
-from Rattle.std.crate.proofs.Shared.Words {𝓁} use CountOp, atomic_usize
+from Rattle.std.crate.profs.Shared.Opening {𝓁} use never_empty, word_closes, word_opens, word_rest
+from Rattle.std.crate.profs.Shared.Words {𝓁} use CountOp, atomic_usize
 from Rattle.std.specs.Owners.Arc {𝓁} use fcount, fcount_for, in_order
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, seen, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
@@ -25,7 +25,7 @@ from RattleMachine.World use atomic_answer
 from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Tokens use Token
@@ -37,7 +37,7 @@ from RattleSep.Operations.Atomics {𝓁} use fenced_less, fenced_objective
 from RattleSep.Operations.Requests {𝓁} use requesting
 from RattleSep.Operations.SeqCst {𝓁} use
     NoneIn, SeqCstAccessor, keeping_fenced, nothing_fenced, published_by, seq_cst_rule
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Script {𝓁} use both_twice, take_out, ◌▸◌
 from RattleSep.State.Messages {𝓁} use
     AtomicStep, after_writing, messages_after, new_message, stored_by
@@ -49,20 +49,20 @@ from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, local_type, operand_in, operands_of, shown_values
 from RattleSep.Triple {𝓁} use after_shift
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_later, at_mono,
     at_objective, at_split, comm, emp_objective, first, from_view, itself, join_⊆, mono, same,
     second, to_view, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release, seen_both
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, there_is
-from RattleSpecs.Proofs.SepRule {𝓁} use no_shift, shift_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use release, seen_both
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, there_is
+from RattleSpecs.Profs.SepRule {𝓁} use no_shift, shift_beside
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, entailed, exact, finish, from, have, others, taken, taking, update,
     ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTriples.Memory {𝓁} use fenced
 from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.State.Messages use first_message
@@ -72,8 +72,8 @@ from RattleTypes.Rules.Invariants {𝓁} use atomic_twice
 from RattleTypes.Rules.Words {𝓁} use
     Handles, IsAtomic, Stores, cargo_moves, step_world, still_represents, word_ended, word_from
 from RattleTypes.Setting {𝓁} use atomic_invariant
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -82,7 +82,7 @@ abbrev published : List Message → View
 published (latest ∷ _ ∷ _) = eqb latest.access
 published _ = no_accesses
 
-not_past_itself : (n : ℕ) (rest : Bool) → ¬ ((not (eqb n n) && rest) ≡ true)
+not_past_itself : (n : ℕ) (rest : Bol) → ¬ ((not (eqb n n) && rest) ≡ true)
 not_past_itself n rest e = grind
 
 none_passed : (found : Message) (newer older : List Message)
@@ -139,20 +139,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let messages : List Message = [ first_message (type_size usize_type) z.1 ]
     have [ "start", "copy" ] [ "start" ] (seen_both _ _)
     have [ "seen", "cargo" ] [ "message" ] (
-        choosing _ (v, V, still_represents z.2, ⊆_trans (⊆_right z.0 V) (⊆_left start no_accesses))
+        chosing _ (v, V, still_represents z.2, ⊆_trans (⊆_right z.0 V) (⊆_left start no_accesses))
           itself
         ⨾ alone
         ⨾ alone
         ⨾ same (mean (in_order p C start messages)))
     exact [ "start", "word", "addresses", "message" ]
-        (choosing _ start (mono itself (choosing _ (z.0, messages, ⊆_left z.0 V, λ e. cc) itself)))
+        (chosing _ start (mono itself (chosing _ (z.0, messages, ⊆_left z.0 V, λ e. cc) itself)))
 
-  pub count_room : (p : Pointer) (C : Cargo) (start : View)
-      → mean (fcount p C start) ⊢ room usize_type p
-  count_room p C start =
-      (for_each λ z. choosing _ z (mono itself (mono itself (first _))))
+  pub count_rom : (p : Pointer) (C : Cargo) (start : View)
+      → mean (fcount p C start) ⊢ rom usize_type p
+  count_rom p C start =
+      (for_each λ z. chosing _ z (mono itself (mono itself (first _))))
       ⨾ word_ended usize_type p C start
-      ⨾ for_each λ _. first _ ⨾ points_room _ _ _
+      ⨾ for_each λ _. first _ ⨾ points_rom _ _ _
 
   mod _ {F : Frame} {r : Rvalue} {values : List Value} {p : Pointer}
       {Wrote : Value → Option Value → Type 0} (it : CountOp F r values p Wrote) (C : Cargo)
@@ -212,7 +212,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               entailed (
                 mono itself (
                   mono (first _) itself
-                  ⨾ for_each_beside _ _ λ born. choosing _ born (
+                  ⨾ for_each_beside _ _ λ born. chosing _ born (
                       assoc _ _ _
                       ⨾ mono itself (
                           assoc _ _ _
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           ⨾ assoc' _ _ _
                           ⨾ mono (comm _ _ ⨾ at_join _ _ _) (
                               for_each λ z. at_mono _ (
-                                choosing _
+                                chosing _
                                   (z.0, z.1.typed, it.answers here.found.bytes ∙ z.1.decodes)
                                   itself))));
         }
@@ -344,7 +344,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               mono itself (mono itself (to_view U (at_objective _ _)) ⨾ at_join _ _ _)
               ⨾ at_join _ _ _
               ⨾ at_mono _
-                  (choosing _ z itself ⨾ same (mean (fmessage usize_type p C start false here.found))))
+                  (chosing _ z itself ⨾ same (mean (fmessage usize_type p C start false here.found))))
           let bytes = stored_by it.op (type_size usize_type) here.found.bytes
           let (w, stored, wrote) = it.writes z.0 here.found.bytes z.2
           let unchanged = nothing_stored bytes
@@ -353,4 +353,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               at_join _ _ _
               ⨾ at_mono _ (along Cargoes (sym is_latest ∙ ap (after_writing step) unchanged))
               ⨾ at_later _ (⊆_left U step.view))
-          exact [ "messages", "got" ] (mono itself (choosing _ (z.0, z.2) itself))))
+          exact [ "messages", "got" ] (mono itself (chosing _ (z.0, z.2) itself))))

@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌-◌
 from Rattle.assembler.specs.Machine use wrap
 from Rattle.o3_interface.specs.Boundary use HasWaited, IsAfter, IsReadyFor
 from Rattle.o3_interface.specs.Frame use CpuOf, processor_of
-from Rattle.o3_interface.specs.Lowered use GoesOn, IsFrom, MirState, Points, Soon, beside, mir_of
+from Rattle.o3_interface.specs.Lowered use GoesOn, IsFrom, MirState, Points, Son, beside, mir_of
 from Rattle.o3_interface.specs.Names use Action, barrier, is_jump, thread_offset
 from Rattle.o3_refinement.specs.Lemmas.Traps use only_jumps_stop
 from Rattle.o3_rules.specs.Lemmas.Machine.Passing use agrees_when_shown, passed
@@ -20,11 +20,11 @@ from RattleFunction.Cache use no_updates
 from RattleFunction.Frames use Frame, frames_after
 from RattleFunction.Operations use Finds, finds_exposed, finds_thread_local
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Frame use Slots, grows_reflexive
+from RattleFunction.Profs.Frame use Slots, grows_reflexive
 from RattleFunction.Simulation use Reaches, State
 from RattleLanguage.Value use Pointer, Provenance
 from RattleMachine.Thread use Thread
-from std.Bool use Bool, false, false≢true, or-false, or-true, true
+from std.Bol use Bol, false, false≢true, or-false, or-true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -42,7 +42,7 @@ mod _ (this : Activation) (number : ℕ) (words results : List ℕ)
   is_no_jump : is_jump (this.scene.names.callee number).action ≡ false
   is_no_jump = elim kind [ inl it ↦ ap is_jump it.0 | inr it ↦ ap is_jump it.0 ]
 
-  is_ready : (readable : ℕ → Bool) (bytes : Bytes)
+  is_ready : (readable : ℕ → Bol) (bytes : Bytes)
       → IsReadyFor this.frame
           (this.scene.names.callee number)
           words
@@ -80,7 +80,7 @@ mod _ (this : Activation) (number : ℕ) (words results : List ℕ)
         })
       ]
 
-mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirState} {bytes : Bytes}
+mod _ (this : Activation) {points : Points this.mid} {mir : Bol} {now : MirState} {bytes : Bytes}
     {slots : Slots} {number : ℕ} {words : List ℕ} {next : List ℕ → Junk → this.mid.S} where
   -- A thread local, or a cast from an integer to a pointer.
   pub by_finding : (address : ℕ) (onward : Pointer → Thread) (results : List ℕ)
@@ -110,7 +110,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirStat
         (λ _ cpu count same at_call.
           subst⁻¹
             (λ ready.
-              Soon this.scene (GoesOn this.frame number words Back ready cpu true)
+              Son this.scene (GoesOn this.frame number words Back ready cpu true)
                 (beside this.scene ready cpu count))
             same
             (Reaches.assumes λ valid.
@@ -182,7 +182,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirStat
         (λ _ cpu count same at_call.
           subst⁻¹
             (λ ready.
-              Soon this.scene (GoesOn this.frame number words Back ready cpu false)
+              Son this.scene (GoesOn this.frame number words Back ready cpu false)
                 (beside this.scene ready cpu count))
             same
             (Reaches.assumes λ valid. Reaches.arrives (

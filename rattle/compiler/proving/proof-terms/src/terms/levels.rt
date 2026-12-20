@@ -20,7 +20,7 @@ impl Key<Noted> for Expr<'_> {
         mix(0, self.number as u64)
     }
 
-    fn is_of(&self, row: &Noted) -> bool {
+    fn is_of(&self, row: &Noted) -> bol {
         self.number == row.number
     }
 }
@@ -166,7 +166,7 @@ impl Exprs {
     }
 
     /// Whether it takes two claims, or two families of them.
-    fn joins_claims<'a>(&'a self, head: Expr<'a>) -> bool {
+    fn joins_claims<'a>(&'a self, head: Expr<'a>) -> bol {
         ["Entails", "Besides", "Both", "AtEveryEvent"]
             .iter()
             .any(|name| head == self.library(name))
@@ -179,13 +179,13 @@ impl Exprs {
         }
     }
 
-    /// Turns a proof of the claim as it is written into one of the claim, or back.
-    pub(crate) fn convert<'a>(&'a self, claim: Expr<'a>, proof: Expr<'a>, is_up: bool) -> Expr<'a> {
-        let (mut tasks, mut done) = (vec![Task::Convert(claim, proof, is_up)], Vec::new());
+    /// Turns a prof of the claim as it is written into one of the claim, or back.
+    pub(crate) fn convert<'a>(&'a self, claim: Expr<'a>, prof: Expr<'a>, is_up: bol) -> Expr<'a> {
+        let (mut tasks, mut done) = (vec![Task::Convert(claim, prof, is_up)], Vec::new());
         while let Some(task) = tasks.pop() {
             match task {
-                Task::Convert(claim, proof, is_up) => {
-                    if let Some(result) = self.begin_converting(claim, proof, is_up, &mut tasks) {
+                Task::Convert(claim, prof, is_up) => {
+                    if let Some(result) = self.begin_converting(claim, prof, is_up, &mut tasks) {
                         done.push(result);
                     }
                 }
@@ -195,13 +195,13 @@ impl Exprs {
                 }
                 Task::Pair => {
                     let (second, first) = (
-                        done.pop().unwrap_or(proof),
-                        done.pop().unwrap_or(proof),
+                        done.pop().unwrap_or(prof),
+                        done.pop().unwrap_or(prof),
                     );
                     done.push(self.pair(first, second));
                 }
                 Task::Bind(binder, substitutes) => {
-                    let body = done.pop().unwrap_or(proof);
+                    let body = done.pop().unwrap_or(prof);
                     done.push(if substitutes {
                         self.converting(binder, body)
                     } else {
@@ -210,25 +210,25 @@ impl Exprs {
                 }
             }
         }
-        done.pop().unwrap_or(proof)
+        done.pop().unwrap_or(prof)
     }
 
     /// The result, or else nothing, and what is left to do goes on `tasks` with the first of it last.
     fn begin_converting<'a>(
         &'a self,
         claim: Expr<'a>,
-        proof: Expr<'a>,
-        is_up: bool,
+        prof: Expr<'a>,
+        is_up: bol,
         tasks: &mut Vec<Task<'a>>,
     ) -> Option<Expr<'a>> {
         if self.as_written(claim) == claim {
-            return Some(proof);
+            return Some(prof);
         }
         if self.written(claim).is_some() {
             return Some(if is_up {
-                self.lifted(proof)
+                self.lifted(prof)
             } else {
-                self.lowered(proof)
+                self.lowered(prof)
             });
         }
 
@@ -237,15 +237,15 @@ impl Exprs {
             .or_else(|| self.split(claim, "Both"))
         {
             tasks.push(Task::Pair);
-            tasks.push(Task::Convert(second, self.field(proof, "1"), is_up));
-            tasks.push(Task::Convert(first, self.field(proof, "0"), is_up));
+            tasks.push(Task::Convert(second, self.field(prof, "1"), is_up));
+            tasks.push(Task::Convert(first, self.field(prof, "0"), is_up));
             return None;
         }
         if let Some((_, each)) = self.split(claim, "AtAnyLimit")
             && let Node::Lambda(limit, body) = self.node(each)
         {
             let within = self.fresh("within");
-            let at = self.apply(proof, &[self.bound(limit), self.bound(within)]);
+            let at = self.apply(prof, &[self.bound(limit), self.bound(within)]);
             tasks.push(Task::Bind(limit, true));
             tasks.push(Task::Bind(within, true));
             tasks.push(Task::Convert(body, at, is_up));
@@ -257,7 +257,7 @@ impl Exprs {
                 self.node(wanted),
             )
         {
-            let (held, at) = (self.fresh("premise"), self.apply(proof, &[self.bound(now)]));
+            let (held, at) = (self.fresh("premise"), self.apply(prof, &[self.bound(now)]));
             tasks.push(Task::Bind(now, false));
             tasks.push(Task::Bind(held, false));
             tasks.push(Task::Conclude(conclusion, at, is_up));
@@ -268,10 +268,10 @@ impl Exprs {
         let (binder, domain, codomain) = match (self.split(claim, "Entails"), self.node(claim)) {
             (Some((premise, conclusion)), _) => (self.fresh("premise"), premise, conclusion),
             (None, Node::Pi(binder, domain, codomain)) => (binder, domain, codomain),
-            _ => return Some(proof),
+            _ => return Some(prof),
         };
         tasks.push(Task::Bind(binder, true));
-        tasks.push(Task::Conclude(codomain, proof, is_up));
+        tasks.push(Task::Conclude(codomain, prof, is_up));
         tasks.push(Task::Convert(domain, self.bound(binder), !is_up));
         None
     }
@@ -280,11 +280,11 @@ impl Exprs {
 /// A step of `convert`.
 #[derive(Clone, Copy)]
 enum Task<'a> {
-    /// A claim, its proof, and which way to turn it.
-    Convert(Expr<'a>, Expr<'a>, bool),
-    /// The same, for the proof that this function gives of the latest result.
-    Conclude(Expr<'a>, Expr<'a>, bool),
+    /// A claim, its prof, and which way to turn it.
+    Convert(Expr<'a>, Expr<'a>, bol),
+    /// The same, for the prof that this function gives of the latest result.
+    Conclude(Expr<'a>, Expr<'a>, bol),
     Pair,
     /// With whether applying the λ substitutes.
-    Bind(Binder<'a>, bool),
+    Bind(Binder<'a>, bol),
 }

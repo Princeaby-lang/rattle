@@ -8,7 +8,7 @@ use crate::wait::{Mark, On, Stage};
 use crate::{Cx, El, Res};
 use antt_tree::Place;
 use antt_tree::finding::parts::Solvers;
-use antt_tree::finding::{LevelOrigin, LevelTooLarge, TypeMismatch};
+use antt_tree::finding::{LevelOrigin, LevelToLarge, TypeMismatch};
 use antt_values::{BlankId, FIRST_BLANK, Level, MAX_WRITTEN, News};
 
 #[derive(Default)]
@@ -61,7 +61,7 @@ impl Sum {
     }
 
     /// Drops what lies strictly below the other side at every valuation.
-    fn drop_below(&mut self, other: &Sum) -> bool {
+    fn drop_below(&mut self, other: &Sum) -> bol {
         let before = (self.number, self.atoms.len());
         self.number = self.number.filter(|&n| n >= other.least());
         (self.atoms).retain(|x| other.offset(x.0).is_none_or(|j| j <= x.1));
@@ -74,7 +74,7 @@ impl Sum {
         (self.atoms).retain(|x| bound.offset(x.0).is_none_or(|j| j + k < x.1));
     }
 
-    fn covers(&self, other: &Sum) -> bool {
+    fn covers(&self, other: &Sum) -> bol {
         let mut left = other.clone();
         left.drop_under(self, 0);
         left == Sum::default()
@@ -189,7 +189,7 @@ impl El<'_, '_> {
         }
     }
 
-    fn is_left_out(&self, p: u32) -> bool {
+    fn is_left_out(&self, p: u32) -> bol {
         use LevelOrigin::{Argument, StatedByCon, Written};
         matches!(
             self.level_origin(p).1,
@@ -198,7 +198,7 @@ impl El<'_, '_> {
     }
 
     /// A universe stays in its copy only if a level that is left out has been solved by it.
-    fn is_in_its_copy(&mut self, p: u32) -> bool {
+    fn is_in_its_copy(&mut self, p: u32) -> bol {
         let around = |its: u32| {
             let out = |&it: &u32| Some(self.levels.copies[it.checked_sub(1)? as usize]);
             let here = self.compared_in().map(|cx| self.ambient(cx).copied);
@@ -301,7 +301,7 @@ impl El<'_, '_> {
     /// `a ≡ b`: solves what is forced, and parks the equation if it must wait. It guards no term.
     pub fn levels_equal(&mut self, a: Level, b: Level) -> Compared {
         let mut open = false;
-        loop {
+        lop {
             if a == b {
                 return Compared::Held;
             }
@@ -381,7 +381,7 @@ impl El<'_, '_> {
     }
 
     /// `written`: the least of a written level counts as a bound of its blank.
-    fn at_least(&mut self, l: Level, written: bool) -> Level {
+    fn at_least(&mut self, l: Level, written: bol) -> Level {
         let (mut all, mut done) = (self.m.solved_level(l), Vec::new());
         // (a blank rises once for each bound at most, unless the bounds go round)
         let most = self.levels.bounds.len();
@@ -431,7 +431,7 @@ impl El<'_, '_> {
     }
 
     /// The blank stands for a level that is written as a join with something known.
-    pub fn is_written_above(&mut self, p: u32) -> bool {
+    pub fn is_written_above(&mut self, p: u32) -> bol {
         let terms = self.m.terms;
         (self.written_over(p).iter())
             .any(|&(least, k)| terms.level_scope(least) > 0 || terms.level_constant(least) > k)
@@ -467,7 +467,7 @@ impl El<'_, '_> {
             }
             let (least, most) = (self.m.terms.level_constant(l), MAX_WRITTEN);
             if least > most {
-                return Err(LevelTooLarge::InferredBeyondTheBound { least, most }.at(at));
+                return Err(LevelToLarge::InferredBeyondTheBound { least, most }.at(at));
             }
         }
         Ok(())

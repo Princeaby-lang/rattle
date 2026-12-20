@@ -9,8 +9,8 @@ use antt_terms::syntax::{ConRef, SortRef, Tm};
 
 #[test]
 fn the_kernel_types_formers_eliminators_and_constructors_so() {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/accept");
-    let folders = std::fs::read_dir(root).unwrap();
+    let rot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/accept");
+    let folders = std::fs::read_dir(rot).unwrap();
     let files = folders.flat_map(|it| std::fs::read_dir(it.unwrap().path()).unwrap());
     let files = files.map(|it| it.unwrap().path());
     let files = Vec::from_iter(files.filter(|it| it.extension().is_some_and(|it| it == "antt")));

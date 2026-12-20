@@ -20,7 +20,7 @@ from Rattle.o3_interface.specs.Names use Action, is_jump, is_trap, may_overflow
 from Rattle.x64.types use Inst, Op-Type as Op
 from Rattle.x64_asm.types use Item
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -32,7 +32,7 @@ stance_of Stance.Bare = Spec.bare
 stance_of Stance.Either = Spec.either
 stance_of (Stance.Stacking is_popping height) = Spec.stacking is_popping height
 
-abbrev pub known_of : Mark → (is_based : Bool) → Known
+abbrev pub known_of : Mark → (is_based : Bol) → Known
 known_of mark is_based = record {
   stance = stance_of mark.stance;
   is_checked = mark.is_checked;
@@ -108,7 +108,7 @@ mod _ (size : ℕ) where
       (here.stance ≡ Stance.Framed) × (here.is_checked ≡ true) × MaySwitch here.stance next.stance
 
   abbrev pub MayOperate :
-      Op → Stance → (here next : Mark) (exits : Bool) (Unmakes : Type 0) → Type 0
+      Op → Stance → (here next : Mark) (exits : Bol) (Unmakes : Type 0) → Type 0
   MayOperate it Stance.Framed here next _ Unmakes =
       Follows here next ⊎ ((distance : ℕ) × Loads it distance × MayPop distance here next Unmakes)
   MayOperate it Stance.Either here next _ _ = Spares it × Follows here next
@@ -121,11 +121,11 @@ mod _ (size : ℕ) where
       Loads it height × MayPop height here next Unmakes
   MayOperate it (Stance.Stacking false height) here next _ _ = MayPush it height here next
 
-abbrev pub is_closing : Option Item → Bool
+abbrev pub is_closing : Option Item → Bol
 is_closing (some (Item.Inst (Inst.Op _ it))) = raises_rsp it
 is_closing _ = false
 
-abbrev pub is_clearing : Option Item → Bool
+abbrev pub is_clearing : Option Item → Bol
 is_clearing (some (Item.Inst Inst.Vzeroupper)) = true
 is_clearing _ = false
 
@@ -134,7 +134,7 @@ closes_at items i =
     (is_closing (get_elem? items i) ≡ true)
     ⊎ ((is_clearing (get_elem? items i) ≡ true) × (is_closing (get_elem? items (i + 1)) ≡ true))
 
-abbrev pub is_exit : Option Item → Bool
+abbrev pub is_exit : Option Item → Bol
 is_exit (some (Item.Inst Inst.Ret)) = true
 is_exit (some (Item.Tail _)) = true
 is_exit _ = false
@@ -176,12 +176,12 @@ mod _ (graph : Graph) (items : List Item) (plan : Plan) (size i : ℕ) where
 pub record IsSound (items : List Item) (frame : Frame) : Type 0 where
   pub is_small : frame.size ≤ unchecked_size
   pub takes : TakesFrame items frame.size
-  pub has_room : 8 * frame.outgoing + frame.area + 16 ≤ frame.size
+  pub has_rom : 8 * frame.outgoing + frame.area + 16 ≤ frame.size
 
 pub record IsPlanned (graph : Graph) (items : List Item) (frame : Frame) (plan : Plan)
     : Type 0 where
   pub may_skip : plan.is_checked ≡ false → frame.size ≤ unchecked_size
-  pub fits : (bases : Bases) (is_late : Bool)
+  pub fits : (bases : Bases) (is_late : Bol)
       → AreBases graph items bases
       → ((mark_at plan 1).stance ≡ Stance.Bare → is_late ≡ false)
       → (i : ℕ) (it : Item) → get_elem? items i ≡ some it

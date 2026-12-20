@@ -21,7 +21,7 @@ from Rattle.vector.specs.Groups use
     Added, AtMost, Fills, Fine, GotAt, Held, Ready, Shaped, Wrote, group_of, out_of, regs_of,
     splat_of, twice_of, word_in, words_of
 from Rattle.vector.specs.Lanes.Totals use
-    Across, Adds, Halved, Kept, Made, Paired, Roomy, SameSum, Shifted, Takes, Within, first_of,
+    Across, Adds, Halved, Kept, Made, Paired, Romy, SameSum, Shifted, Takes, Within, first_of,
     fold_of, total_of, word_at, words_by
 from Rattle.vector.specs.Lemmas.Emitting.Counts use few_words, filled, used
 from Rattle.vector.specs.Lemmas.Emitting.Made use Running, Wrote-after
@@ -38,19 +38,19 @@ from Rattle.vector_theory.specs.Lemmas.Folding.Sums use
     Owes-same, bin-neutral, gather-lt, gather_cong, gather_ext, gather_last, gather_pairs,
     held_bytes, held_carried, held_halved, held_paired, index_below, size_fits, word_Owes
 from Rattle.vector_theory.specs.Lemmas.Folding.Totals use
-    Lanewise-and, Room, held-ones, held_halved_Room
+    Lanewise-and, Rom, held-ones, held_halved_Rom
 from Rattle.vector_theory.specs.Picks use folded, held_of
 from Rattle.vector_theory.specs.Sums use Gathers, Owes, gather, held, neutral
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Tests use Passes-ltb, false_unless_Passes, lt_of_Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-ltb, false_unless_Passes, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes, w16, w64
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.Nat use add_comm, mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -237,17 +237,17 @@ halved-SameSum φ ρ ρ₁ ρ₂ a wide r dbl count width_is pairs halves =
         → lane u (word_at ρ₁ wide m) i < 2 * 2 ^ bits (width w) =
       λ m i l h. omega (ap (λ (z : ℕ). lane u z i) (pairs m l) ∙ lane-paired w u _ i dbl h,
         lane-lt w (word_at ρ a m) (2 * i), lane-lt w (word_at ρ a m) (2 * i + 1)) in
-    let room : (q i : ℕ)
+    let rom : (q i : ℕ)
         → q < r.len
         → i < per u
-        → Room BinOp.Add Size.S64 u (lane u (word_at ρ₁ wide q) i)
+        → Rom BinOp.Add Size.S64 u (lane u (word_at ρ₁ wide q) i)
             (lane u (word_at ρ₁ wide (r.len + q)) i) =
       λ q i l h.
         (λ is. inr (omega (four_fit w u dbl, small q i omega h, small (r.len + q) i omega h)),
           λ is. absurd (omega (ap the_tag is))) in
     let second : truncate (size Size.S64) (held BinOp.Add ρ₂ R r.len)
         ≡ truncate (size Size.S64) (held BinOp.Add ρ₁ G (2 * r.len)) =
-      held_halved_Room BinOp.Add Size.S64 φ ρ₁ ρ₂ G R r.len Gathers.adds width_is room halves.1 in
+      held_halved_Rom BinOp.Add Size.S64 φ ρ₁ ρ₂ G R r.len Gathers.adds width_is rom halves.1 in
     sym (held_small BinOp.Add ρ₂ R r.len Gathers.adds)
     ∙ second
     ∙ held_small BinOp.Add ρ₁ G (2 * r.len) Gathers.adds
@@ -282,16 +282,16 @@ steps_up Width.W32 other = omega
 steps_up Width.W64 other = absurd (other refl)
 
 pub Kept-same : (ρ : Regs) (op : BinOp) (a : Words) → Kept ρ ρ op a a
-Kept-same ρ op a = (λ g s room. refl, λ is x l. refl)
+Kept-same ρ op a = (λ g s rom. refl, λ is x l. refl)
 
 pub Kept-Halved : (φ : Floats) (ρ ρ' : Regs) (op : BinOp) (d a : Words)
     → d.of.w ≡ a.of.w
     → Halved φ ρ ρ' op d a
     → Kept ρ ρ' op d a
 Kept-Halved φ ρ ρ' op d a same h =
-    (λ g s room.
+    (λ g s rom.
         let G = group_of a.of in
-        rw h.0 (held_halved op g s φ ρ ρ' G (group_of d.of) d.len same room h.1),
+        rw h.0 (held_halved op g s φ ρ ρ' G (group_of d.of) d.len same rom h.1),
       λ is x l.
         rw (same, h.0)
           (picks.held_halved bit_and a.of.w (Semi-and a.of.w) (word_at ρ a) (word_at ρ' d) d.len x l
@@ -304,7 +304,7 @@ pub Kept-then : (ρ ρ₁ ρ₂ : Regs) (op : BinOp) (a m d : Words)
     → Kept ρ₁ ρ₂ op d m
     → Kept ρ ρ₂ op d a
 Kept-then ρ ρ₁ ρ₂ op a m d same first second =
-    (λ g s room. second.0 g s (rw same room) ∙ first.0 g s room,
+    (λ g s rom. second.0 g s (rw same rom) ∙ first.0 g s rom,
       λ is x l. second.1 is x (rw same l) ∙ first.1 is x l)
 
 pub held_same : (f : ℕ → ℕ → ℕ) (w : Width) (v u : ℕ → ℕ) (n x : ℕ)
@@ -447,7 +447,7 @@ Takes-of : (φ : Floats) (ρ ρ₁ ρ₂ : Regs) (op : BinOp) (d sum part less :
 Takes-of φ ρ ρ₁ ρ₂ op d sum part less n count d_n sum_n some few d_w less_w part_w stays kept lines
       rest =
     record {
-      gathers = λ g s room.
+      gathers = λ g s rom.
           let w = sum.of.w in
           let inner =
             λ (σ : Regs) (x : Words) (q : ℕ). gather op (per w) (lane w (word_at σ x q)) in
@@ -457,7 +457,7 @@ Takes-of φ ρ ρ₁ ρ₂ op d sum part less n count d_n sum_n some few d_w les
               | yes in_part ↦
                   rw (lines q in_part,
                       true_of_Passes (ltb q less.len) (Passes-ltb q less.len in_part))
-                    (word_Owes op s φ w (word_at ρ₁ sum q) (word_at ρ₁ less q) g room)
+                    (word_Owes op s φ w (word_at ρ₁ sum q) (word_at ρ₁ less q) g rom)
               | no past ↦
                   rw (rest q omega l,
                       false_unless_Passes (ltb q less.len)
@@ -472,7 +472,7 @@ Takes-of φ ρ ρ₁ ρ₂ op d sum part less n count d_n sum_n some few d_w les
               (total_of op ρ₁ less) =
             rw (d_n, sum_n, d_w, less_w, ← padded) joined in
           Owes-same op g s (total_of op ρ₂ d) (total_of op ρ sum) (total_of op ρ₁ less)
-            (total_of op ρ part) (kept.0 g s (rw part_w room)) (rw sum_same at whole);
+            (total_of op ρ part) (kept.0 g s (rw part_w rom)) (rw sum_same at whole);
       meets = λ is.
           let two : n ≡ 2 = rw is at count in
           elim (dec_lt less.len 2) [
@@ -580,10 +580,10 @@ taken_Made e e₁ e₂ e₃ e₄ op sum part less d within same wl few kept aske
           rw (false_unless_Passes (ltb q less.len) λ t. omega (lt_of_Passes-ltb q less.len t)) at
             (at q l)
 
-pub holds : (b : Bool) → b ≡ true → Passes b
+pub holds : (b : Bol) → b ≡ true → Passes b
 holds b e = rw e tt
 
-pub holds_not : (b : Bool) → b ≡ false → Passes b → ⊥
+pub holds_not : (b : Bol) → b ≡ false → Passes b → ⊥
 holds_not b e t = rw e at t
 
 bits-bytes : (w : Width) → bits (width w) ≡ 8 * bytes (width w)
@@ -707,11 +707,11 @@ pub Within-first : (e e' : Emitter) (ls : List Line)
 Within-first e e' ls added d {n} two w =
     let on = Within-on e e' ls added d w in (on.0, omega, omega, λ whole q l. on.3 whole q omega)
 
-pub not_left : (b : Bool) → not b ≡ false → b ≡ true
+pub not_left : (b : Bol) → not b ≡ false → b ≡ true
 not_left true left = refl
 not_left false left = absurd (holds_not false refl (holds _ (sym left)))
 
-pub not-true : (b : Bool) → not b ≡ true → b ≡ false
+pub not-true : (b : Bol) → not b ≡ true → b ≡ false
 not-true true e = absurd (holds_not false refl (holds _ e))
 not-true false e = refl
 

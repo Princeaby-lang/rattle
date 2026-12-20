@@ -6,7 +6,7 @@
 -- # Unordered tuples of elements of a list
 --
 -- Defines `List.sym` and the specialized `List.sym2` for computing lists of all unordered n-tuples
--- from a given list. These are list versions of `Nat.multichoose`.
+-- from a given list. These are list versions of `Nat.multichose`.
 --
 -- ## Main declarations
 --
@@ -113,16 +113,16 @@ mod Multiset where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use lt-add_left_iff_pos
   pub from mathlib.Algebra.Arithmetic.NatPrelude use has_of_nat
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose-one_right, choose-succ-succ, multichoose, multichoose-succ-succ, multichoose-zero-succ,
-      multichoose-zero_right
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose-one_right, chose-succ-succ, multichose, multichose-succ-succ, multichose-zero-succ,
+      multichose-zero_right
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
 
 mod Set where
   pub from mathlib.Data.Set.Defs.Set use ext
   pub from mathlib.Data.Sym.Sym2.Set use mk-mem-sym2_iff, sym2
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use sym
 
 pub mod List where
@@ -138,8 +138,8 @@ pub mod List where
   unfolding sym2 Quot.map Sym2.map
   sym2-map f [] = refl
   sym2-map f (x ∷ xs) =
-      ap₂ ◌++◌ (map-map {l = x ∷ xs} ∙ Root.sym (map-map {l = x ∷ xs})) (sym2-map f xs)
-      ∙ Root.sym (map-append {l₁ = map (λ y. s⟨ x ， y ⟩) (x ∷ xs)})
+      ap₂ ◌++◌ (map-map {l = x ∷ xs} ∙ Rot.sym (map-map {l = x ∷ xs})) (sym2-map f xs)
+      ∙ Rot.sym (map-append {l₁ = map (λ y. s⟨ x ， y ⟩) (x ∷ xs)})
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub mem-sym2-cons_iff : {x : α} {xs : List α} {z : Sym2 α}
@@ -244,7 +244,7 @@ pub mod List where
     pub map-mk-Disjoint-sym2 : (h : x ∉ xs) → Disjoint (map (λ y. s⟨ x ， y ⟩) xs) (sym2 xs)
     map-mk-Disjoint-sym2 h = Disjoint.fold λ a ha hb.
         obtain (mem-map.0 ha)
-          λ y p. h (mk-mem-sym2_iff.0 (subst (λ z. z ∈ sym2 xs) (Root.sym p.1) hb)).0
+          λ y p. h (mk-mem-sym2_iff.0 (subst (λ z. z ∈ sym2 xs) (Rot.sym p.1) hb)).0
 
   pub dedup-sym2 {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (xs : List α)
       → dedup (sym2 xs) ≡ sym2 (dedup xs)
@@ -306,12 +306,12 @@ pub mod List where
         trans (Perm.subperm (Perm.sym2 (Perm.symm hx))) (Sublist.subperm (Sublist.sym2 hs))
 
   pub length-sym2 {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {xs : List α} → length (sym2 xs) ≡ Nat.choose (length xs + 1) 2
-  unfolding sym2 Nat.choose
+      {α : Type ℓ} ⦃cα : Coded α⦄ {xs : List α} → length (sym2 xs) ≡ Nat.chose (length xs + 1) 2
+  unfolding sym2 Nat.chose
   length-sym2 {xs = []} = refl
   length-sym2 ⦃cα⦄ {xs = x ∷ xs} =
       rw (length-append ⦃cα = Sym2.coded⦄, length-map ⦃cβ = Sym2.coded⦄, length-sym2 {xs = xs},
-          Nat.choose-succ-succ (length xs + 1) 1, Nat.choose-one_right)
+          Nat.chose-succ-succ (length xs + 1) 1, Nat.chose-one_right)
         refl
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -412,7 +412,7 @@ pub mod List where
           ap (sym (suc k)) (map-nil {f = f})
           ∙ WellFounded.fix-eq {α = PSigma λ (_ : ℕ). List β} {C = λ x. List (Sym β x.0)} _ _
               (suc k, [])
-          ∙ Root.sym (
+          ∙ Rot.sym (
               ap (map (Sym.map f)) (
                 WellFounded.fix-eq {α = PSigma λ (_ : ℕ). List α} {C = λ x. List (Sym α x.0)} _ _
                   (suc k, []))
@@ -422,12 +422,12 @@ pub mod List where
           ∙ WellFounded.fix-eq {α = PSigma λ (_ : ℕ). List β} {C = λ x. List (Sym β x.0)} _ _
               (suc k, f x ∷ map f l)
           ∙ ap₂ (λ a b. map (Sym.cons (f x)) a ++ b)
-              (ap (sym k) (Root.sym (map-cons {f = f} {l = l})) ∙ ih (x ∷ l)) (hs k ih l)
+              (ap (sym k) (Rot.sym (map-cons {f = f} {l = l})) ∙ ih (x ∷ l)) (hs k ih l)
           ∙ ap (λ a. a ++ map (Sym.map f) (sym (suc k) l))
               (map-map {g = Sym.cons (f x)}
-                ∙ ap (λ g. map g (sym k (x ∷ l))) (fun_ext λ s. Root.sym (Sym.map-cons f x s))
-                ∙ Root.sym (map-map {g = Sym.map f}))
-          ∙ Root.sym (
+                ∙ ap (λ g. map g (sym k (x ∷ l))) (fun_ext λ s. Rot.sym (Sym.map-cons f x s))
+                ∙ Rot.sym (map-map {g = Sym.map f}))
+          ∙ Rot.sym (
               ap (map (Sym.map f)) (
                 WellFounded.fix-eq {α = PSigma λ (_ : ℕ). List α} {C = λ x. List (Sym α x.0)} _ _
                   (suc k, x ∷ l))
@@ -437,8 +437,8 @@ pub mod List where
       go zero xs =
           WellFounded.fix-eq {α = PSigma λ (_ : ℕ). List β} {C = λ x. List (Sym β x.0)} _ _
             (0, map f xs)
-          ∙ ap (λ s. [ s ]) (Root.sym (Sym.eq-nil_of_card-zero (Sym.map f Sym.nil)))
-          ∙ Root.sym (
+          ∙ ap (λ s. [ s ]) (Rot.sym (Sym.eq-nil_of_card-zero (Sym.map f Sym.nil)))
+          ∙ Rot.sym (
               ap (map (Sym.map f)) (
                 WellFounded.fix-eq {α = PSigma λ (_ : ℕ). List α} {C = λ x. List (Sym α x.0)} _ _
                   (0, xs))
@@ -539,31 +539,31 @@ pub mod List where
               (go (suc k) l (of_cons hl))
               (Disjoint.fold λ z hz hz'. obtain (mem-map.0 hz) λ s hs. (nodup-cons.0 hl).0 (
                 first_mem_of_cons-mem-sym
-                  (subst (λ w. w ∈ List.sym (suc k) l) (Root.sym hs.1) hz'))))
+                  (subst (λ w. w ∈ List.sym (suc k) l) (Rot.sym hs.1) hz'))))
 
   pub length-sym {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {xs : List α}
-      → length (sym n xs) ≡ Nat.multichoose (length xs) n
+      → length (sym n xs) ≡ Nat.multichose (length xs) n
   length-sym {α} {n} {xs} = go n xs
     where
       h : (k : ℕ)
-          → ((ys : List α) → length (sym k ys) ≡ Nat.multichoose (length ys) k)
-          → (ys : List α) → length (sym (suc k) ys) ≡ Nat.multichoose (length ys) (suc k)
+          → ((ys : List α) → length (sym k ys) ≡ Nat.multichose (length ys) k)
+          → (ys : List α) → length (sym (suc k) ys) ≡ Nat.multichose (length ys) (suc k)
       h k ih [] =
           let e : sym (suc k) (nil-at {α = α}) ≡ [] =
             unfold sym sym-unary in rw WellFounded.fix-eq refl in
-          rw (e, Nat.multichoose-zero-succ) refl
+          rw (e, Nat.multichose-zero-succ) refl
       h k ih (y ∷ ys) =
           let e : sym (suc k) (y ∷ ys) ≡ map (Sym.cons y) (sym k (y ∷ ys)) ++ sym (suc k) ys =
             unfold sym sym-unary in rw WellFounded.fix-eq refl in
           rw (e, length-append, length-map, ih (y ∷ ys), h k ih ys, length-cons,
-              Nat.multichoose-succ-succ)
-            (add_comm (Nat.multichoose (length ys + (Nat.has_of_nat 1).of_nat) k)
-              (Nat.multichoose (length ys) (suc k)))
+              Nat.multichose-succ-succ)
+            (add_comm (Nat.multichose (length ys + (Nat.has_of_nat 1).of_nat) k)
+              (Nat.multichose (length ys) (suc k)))
 
-      go : (k : ℕ) (ys : List α) → length (sym k ys) ≡ Nat.multichoose (length ys) k
+      go : (k : ℕ) (ys : List α) → length (sym k ys) ≡ Nat.multichose (length ys) k
       go zero ys =
           let e : sym 0 ys ≡ Sym.nil ∷ [] = unfold sym sym-unary in rw WellFounded.fix-eq refl in
-          rw (e, Nat.multichoose-zero_right) refl
+          rw (e, Nat.multichose-zero_right) refl
       go (suc k) ys = h k (go k) ys
 
 -- ── rulesets

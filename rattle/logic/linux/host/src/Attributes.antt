@@ -14,27 +14,27 @@ from RattleLanguage.Target use is_report, x86_64
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleLinux.Attributes use with_attribute
 from RattleLinux.Calls use Entry, Vetted, any_arguments, tested, vetted
-from RattleLinux.Proofs use attribute_row, call_of, call_table
+from RattleLinux.Profs use attribute_row, call_of, call_table
 from RattleLinux.SystemCalls use command_of, meaning, same_name
 from RattleLinuxHost.Messages use joined, more, same_pointer
 from RattleSep.Signature use HasCall
 from RattleSpecs.SystemCalls use
-    Attribute, HasCallAs, HasForms, IsAnswer, IsAttribute, attribute_footprint, parameters_of,
+    Attribute, HasCallAs, HasForms, IsAnswer, IsAttribute, attribute_fotprint, parameters_of,
     takes_attribute
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev pub by_header_of : (fills : Bool) → SystemCall
+abbrev pub by_header_of : (fills : Bol) → SystemCall
 by_header_of fills = with_attribute (call_of (attribute_row fills))
 
 abbrev pub vetting : (name : String) → Option Vetted
 vetting name = find (λ (own : Vetted). same_name own.0 name) vetted
 
 mod _ (name : String) (plain : command_of name ≡ []) where
-  abbrev pub HasMeaning : (fills : Bool) → Type 0
+  abbrev pub HasMeaning : (fills : Bol) → Type 0
   HasMeaning fills = meaning (name, (attribute_row fills).call) ≡ some (by_header_of fills)
 
   pub when_getting : {it : Entry} → vetting name ≡ some (it.0, it.1, tested) → HasMeaning true
@@ -47,7 +47,7 @@ mod _ (name : String) (plain : command_of name ≡ []) where
   when_setting same = rw (plain, same)
 
   abbrev pub has_meaning :
-      (fills : Bool) (found : Option Vetted) → vetting name ≡ found → Option (HasMeaning fills)
+      (fills : Bol) (found : Option Vetted) → vetting name ≡ found → Option (HasMeaning fills)
   has_meaning true (some (own, call, tested)) same = some (when_getting {it = (own, call)} same)
   has_meaning false (some (own, call, any_arguments)) same =
       some (when_setting {it = (own, call)} same)
@@ -61,11 +61,11 @@ spread_out it value size flags = [ int u32 (pos it.directory), ptr it.path.start
 times_one : (n : ℕ) → n * 1 ≡ n
 times_one _ = omega
 
-by_the_row : (fills : Bool) (it : Attribute) (header list : Bytes)
+by_the_row : (fills : Bol) (it : Attribute) (header list : Bytes)
     → IsAttribute fills it
-    → (call_of (attribute_row fills)).footprint header list
+    → (call_of (attribute_row fills)).fotprint header list
         (spread_out it it.value.start it.value.size it.flags)
-      ≡ some (attribute_footprint fills it)
+      ≡ some (attribute_fotprint fills it)
 by_the_row fills it header list is =
     let has_path : ltb 0 it.path.size ≡ true = grind_qf only is.have_bytes in
     let has_name : ltb 0 it.name.size ≡ true = grind_qf only is.have_bytes in
@@ -74,9 +74,9 @@ by_the_row fills it header list is =
     (elim fills
         as (λ side.
           IsAttribute side it
-          → (call_of (attribute_row side)).footprint header list
+          → (call_of (attribute_row side)).fotprint header list
               (spread_out it it.value.start it.value.size it.flags)
-            ≡ some (attribute_footprint side it)) [
+            ≡ some (attribute_fotprint side it)) [
               | true ↦ λ own.
                   let no_flags : eqb it.flags 0 ≡ true = grind_qf only own.flags in
                   rw (times_one it.path.size, has_path, times_one it.name.size, has_name,
@@ -86,7 +86,7 @@ by_the_row fills it header list is =
             ])
       is
 
-is_answer : (fills : Bool) (call : Exchange) (result : ℤ)
+is_answer : (fills : Bol) (call : Exchange) (result : ℤ)
     → (by_header_of fills).allows [] (record call { result = result }) ≡ true
     → IsAnswer (takes_attribute fills) call result
 is_answer true _ (pos _) allowed = grind_qf only allowed
@@ -125,7 +125,7 @@ both_parts (suc digits) extra bytes low high has_low has_high =
             {y = low + 256 * shifted digits high}
             (omega only (some-injective (first + 256 * n) low found))
 
-pub has_attribute : {table : String → Option SystemCall} {name : String} (fills : Bool)
+pub has_attribute : {table : String → Option SystemCall} {name : String} (fills : Bol)
     → ((sent : List (List ℕ))
         → HasForms (parameters_of (takes_attribute fills)) sent
         → (by_header_of fills).accepts sent ≡ true)
@@ -144,16 +144,16 @@ has_attribute fills accepts listed = record {
         let word = it.value.size + shifted 4 it.flags in
         let size : word % 2 ^ 32 ≡ it.value.size = omega only is.size in
         let flags : word / 2 ^ 32 % 2 ^ 32 ≡ it.flags = grind_qf only (is.size, is.flags) in
-        let footprint = (call_of (attribute_row fills)).footprint header list in
+        let fotprint = (call_of (attribute_row fills)).fotprint header list in
         (λ i.
           bind
             (bind (start i) λ value.
               bind (has_both i)
                 λ both. some (spread_out it value (both % 2 ^ 32) (both / 2 ^ 32 % 2 ^ 32)))
-            footprint)
-        ∙ (λ i. footprint (spread_out it it.value.start (size i) (flags i)))
+            fotprint)
+        ∙ (λ i. fotprint (spread_out it it.value.start (size i) (flags i)))
         ∙ by_the_row fills it header list is);
-  has_footprint = λ _ _ _ never. absurd (cc only never);
+  has_fotprint = λ _ _ _ never. absurd (cc only never);
   accepts = accepts;
   kind = refl;
   stops = refl;

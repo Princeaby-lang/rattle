@@ -40,7 +40,7 @@ from mathlib.Instances.Parts.Order use basics, decidables, lattices
 from mathlib.Prelude.Algebra use
     HasDistribNeg-to_involutive_neg, InvolutiveNeg-to_neg, Nat-has_add, Nat-has_sub, neg-Injective
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Zero, ap, by_em, dec, enc, eq-false, false, fun_ext, iff_by, in_eq,
+    Bol, Coded, El, List, Zero, ap, by_em, dec, enc, eq-false, false, fun_ext, iff_by, in_eq,
     is_false, of_false, out_eq, out_false, refl, subst, suc, true, zero, ℕ, ⊥ᵖ, 𝟘, -◌, ◌++◌, ◌+◌,
     ◌-◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
@@ -48,11 +48,11 @@ from mathlib.Prelude.Basic use
     SemilatticeInf-to_partial_order, decide, ite-eq_left, ite-eq_right, not-not, if◌then◌else◌
 from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use and_self, not-false
-  pub from mathlib.Data.Bool.Basic.Bool use decide_congr
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use and_self, not-false
+  pub from mathlib.Data.Bol.Basic.Bol use decide_congr
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use append-nil, map-cons, replicate
   pub from mathlib.Core.Data.List.Lemmas.List use
@@ -64,7 +64,7 @@ pub mod List where
   unfoldable pub from mathlib.Data.List.Defs.List use destutter, destutter'
 mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use sub
-mod Root where
+mod Rot where
   pub from mathlib.Order.Defs.LinearOrder use LinearOrder-to_decidable_eq
 
 pub mod List where
@@ -93,20 +93,20 @@ pub mod List where
     pub sign_variations-zero-cons : (l : List α) → sign_variations (𝟘 ∷ l) ≡ sign_variations l
     unfolding sign_variations
     sign_variations-zero-cons l = rw (map-cons, sign-zero,
-        filter-cons_of_neg λ e. out_false (subst El Bool.false-eq-true (enc e)))
+        filter-cons_of_neg λ e. out_false (subst El Bol.false-eq-true (enc e)))
 
     -- Zero entries do not contribute to the sign variations.
     pub sign_variations-filter-ne-zero : (l : List α)
         → sign_variations
-            (filter (λ x. Bool.not (decide (x ≡ᵖ 𝟘) ⦃i = Root.LinearOrder-to_decidable_eq x 𝟘⦄)) l)
+            (filter (λ x. Bol.not (decide (x ≡ᵖ 𝟘) ⦃i = Rot.LinearOrder-to_decidable_eq x 𝟘⦄)) l)
           ≡ sign_variations l
     unfolding sign_variations
     sign_variations-filter-ne-zero l = simp (filter-map,
         λ (x : α).
-          Bool.decide_congr {p = SignType.sign· x ≡ᵖ 𝟘}
+          Bol.decide_congr {p = SignType.sign· x ≡ᵖ 𝟘}
             ⦃dq = mathlib.Order.Defs.LinearOrder.LinearOrder-to_decidable_eq x 𝟘⦄
             (iff_by sign-eq-zero_iffᵖ),
-        filter-filter, Bool.and_self)
+        filter-filter, Bol.and_self)
 
     -- A zero entry in second position does not change the sign variations.
     pub sign_variations-cons-zero-cons :
@@ -128,7 +128,7 @@ pub mod List where
         let hne : length tail_b ≢ 0 =
           simp (length-eq-zero_iff, destutter-eq-nil)
             (of_false (simp (
-                eq-false {p = S b ∷ filter (λ x. Bool.not (decide (x ≡ᵖ 𝟘))) (map S as') ≡ᵖ []}
+                eq-false {p = S b ∷ filter (λ x. Bol.not (decide (x ≡ᵖ 𝟘))) (map S as') ≡ᵖ []}
                   λ h. cc only (out_eq h)))) in
         simp (pos a (b ∷ as') ha, pos b as' hb)
           (by_em (S a ≡ S b)
@@ -150,12 +150,12 @@ pub mod List where
         pos x l h =
             let h' : ⟦ SignType.sign {α = α} ⟧ x ≢ 𝟘 = simp sign-eq-zero_iff h in
             simp (
-              filter-cons_of_pos {p = λ y. Bool.not (decide (y ≡ᵖ 𝟘))}
+              filter-cons_of_pos {p = λ y. Bol.not (decide (y ≡ᵖ 𝟘))}
                 {a = ⟦ SignType.sign {α = α} ⟧ x}
                 (simp
-                  (Bool.decide_congr {p = ⟦ SignType.sign {α = α} ⟧ x ≡ᵖ 𝟘} {q = ⊥ᵖ}
+                  (Bol.decide_congr {p = ⟦ SignType.sign {α = α} ⟧ x ≡ᵖ 𝟘} {q = ⊥ᵖ}
                       (iff_by (is_false h')),
-                    Bool.not-false)))
+                    Bol.not-false)))
 
   -- `sign_variations` only depends on the signs of the entries.
   pub sign_variations_congr {ℓ κ} :
@@ -215,8 +215,8 @@ pub mod List where
         let h1 : map ⟦ SignType.sign {α = β} ⟧ (map f l) ≡ map -◌ s =
           rw (map-map, map-map) (simp hf) in
         let h2 : filter (λ x. decide (x ≢ᵖ 𝟘)) (map -◌ s) ≡ map -◌ nonzero = rw filter-map (
-          ap (λ (p : SignType → Bool). map -◌ (filter p s))
-            (fun_ext λ t. simp (Bool.decide_congr
+          ap (λ (p : SignType → Bol). map -◌ (filter p s))
+            (fun_ext λ t. simp (Bol.decide_congr
                 (iff_by {P = - t ≐ 𝟘} {Q = t ≐ 𝟘} SignType.neg-eq-zero_iffᵖ)))) in
         simp (h1, h2, ← map-destutter-ne nonzero neg-Injective, length-map)
 

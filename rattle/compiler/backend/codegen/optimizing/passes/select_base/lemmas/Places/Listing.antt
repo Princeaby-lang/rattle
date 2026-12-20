@@ -14,7 +14,7 @@ from Rattle.select_base.specs.Emits use OnlyTables, or_left, row_at
 from Rattle.select_base.specs.Lemmas.Places.Placed use
     Each-index, Each-rev, Line-row, at_drop, at_take, get_or_at
 from Rattle.select_base.specs.Views use
-    Defined, Did, Emitted, Fine, Marked, NoneWrites, OnlyList, Ready, SameFrame, Stood, TablesSeen,
+    Defined, Did, Emitted, Fine, Marked, NoneWrites, OnlyList, Ready, SameFrame, Stod, TablesSeen,
     TablesSized, WritesNoMemory, code_of, lines_between, live_in, out, seen_below, seen_live,
     source, tables
 from Rattle.select_base.types use
@@ -23,12 +23,12 @@ from Rattle.selected.specs.Chip use Chip
 from Rattle.selected.specs.Lemmas.Facts use Each
 from Rattle.wide_low.specs.Graph use graph
 from Rattle.wide_low.specs.Target use Target
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     either_passes, eq_of_Passes-eqb, eq_of_eqb, eqb_of_eq, ne_of_not-eqb, not-eqb_of_ne
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], map, reverse, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -36,7 +36,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub ids_in : List Reg → List ℕ
 ids_in l = map (λ (r : Reg). r.id) l
 
-or_parts : (a b : Bool) → a || b ≡ false → (a ≡ false) × (b ≡ false)
+or_parts : (a b : Bol) → a || b ≡ false → (a ≡ false) × (b ≡ false)
 or_parts false b e = (refl, e)
 or_parts true b e = absurd (true≢false e)
 
@@ -51,7 +51,7 @@ Listed-next (x ∷ xs) (suc k) d n e u =
     let p = or_parts (eqb x.id n) (is_one_of (ids_in (take k xs)) n) e in
     rw (p.0, Listed-next xs k d n p.1 u)
 
-or_right : (a b : Bool) → b ≡ true → a || b ≡ true
+or_right : (a b : Bol) → b ≡ true → a || b ≡ true
 or_right true b e = refl
 or_right false b e = e
 
@@ -144,9 +144,9 @@ key_split (x ∷ xs) ys r t =
       (either_passes (eqb x r) (is_one_of (xs ++ ys) r) t)
 
 mod _ {S O C : Type 0} where
-  -- a register that stood at c' stood at c
-  pub Stood-on : (c c' : Cx S O C) (r from : ℕ) → SameFrame c c' → Stood c' r from → Stood c r from
-  Stood-on c c' r from s h = rw (← s.same_source, ← s.same_block, ← s.same_first, ← s.same_at) h
+  -- a register that stod at c' stod at c
+  pub Stod-on : (c c' : Cx S O C) (r from : ℕ) → SameFrame c c' → Stod c' r from → Stod c r from
+  Stod-on c c' r from s h = rw (← s.same_source, ← s.same_block, ← s.same_first, ← s.same_at) h
 
 -- the one key of a list of one
 pub key_one : (n r : ℕ) → Passes (is_one_of [ n ] r) → n ≡ r
@@ -223,7 +223,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
         noted_more = λ q h. rw (t.nreads, t.reads) h;
       }
 
-  -- the writer found at row: Defined, from what the loop knows of the rows after it
+  -- the writer found at row: Defined, from what the lop knows of the rows after it
   pub Found-def : (c cx : Cx S O C) (r point row : ℕ) (i : MidInst)
       → i ≡ get_or (source c).insts row MidInst.Nop
       → Did χ c cx []
@@ -263,7 +263,7 @@ abbrev key_of : Seen → ℕ
 key_of Seen.Never = 0
 key_of (Seen.In k live) = k.id
 
-pub Seen-Here : (row : Seen) (b₁ b₂ : Label) (l₁ l₂ : Bool) (b : ℕ) (other : Bool)
+pub Seen-Here : (row : Seen) (b₁ b₂ : Label) (l₁ l₂ : Bol) (b : ℕ) (other : Bol)
     → row ≡ Seen.In b₁ l₁
     → row ≡ Seen.In b₂ l₂
     → b₁.id ≡ b
@@ -271,14 +271,14 @@ pub Seen-Here : (row : Seen) (b₁ b₂ : Label) (l₁ l₂ : Bool) (b : ℕ) (o
 Seen-Here row b₁ b₂ l₁ l₂ b other e₁ e₂ same =
     let key : b₂.id ≡ b = ap key_of (sym e₂ ∙ e₁) ∙ same in rw (e₂, key, eqb_of_eq b b refl) refl
 
-pub Seen-apart : (row : Seen) (b₁ : Label) (l₁ : Bool) (b : ℕ) (other : Bool)
+pub Seen-apart : (row : Seen) (b₁ : Label) (l₁ : Bol) (b : ℕ) (other : Bol)
     → row ≡ Seen.In b₁ l₁
     → (b₁.id ≡ b → ⊥)
     → other ≡ seen_live row b other
 Seen-apart row b₁ l₁ b other e apart = rw (e, not-eqb_of_ne b₁.id b apart) refl
 
 pub Seen-Never :
-    (row : Seen) (b : ℕ) (other : Bool) → row ≡ Seen.Never → other ≡ seen_live row b other
+    (row : Seen) (b : ℕ) (other : Bol) → row ≡ Seen.Never → other ≡ seen_live row b other
 Seen-Never row b other e = rw e refl
 
 -- ---- kill_writes: the registers of a list marked dead, one at a time
@@ -291,23 +291,23 @@ pub record Unlive (t₀ t : Tables) (b : ℕ) (ws : List ℕ) : Type 0 where
   pub live : (q : ℕ) → live_in t b q ≡ (live_in t₀ b q && not (is_one_of ws q))
   pub seen : (n : ℕ) → TablesSeen t₀ n (b + 1) → TablesSeen t n (b + 1)
 
-and-true : (x : Bool) → (x && true) ≡ x
+and-true : (x : Bol) → (x && true) ≡ x
 and-true true = refl
 and-true false = refl
 
-and-false : (x : Bool) → (x && false) ≡ false
+and-false : (x : Bol) → (x && false) ≡ false
 and-false true = refl
 and-false false = refl
 
-or_nil : (x : Bool) → (x || false) ≡ x
+or_nil : (x : Bol) → (x || false) ≡ x
 or_nil true = refl
 or_nil false = refl
 
-pub or_yes_right : (x : Bool) → (x || true) ≡ true
+pub or_yes_right : (x : Bol) → (x || true) ≡ true
 or_yes_right true = refl
 or_yes_right false = refl
 
-or_assoc : (a b d : Bool) → (a || (b || d)) ≡ ((a || b) || d)
+or_assoc : (a b d : Bol) → (a || (b || d)) ≡ ((a || b) || d)
 or_assoc true b d = refl
 or_assoc false b d = refl
 
@@ -329,7 +329,7 @@ key_more (w ∷ ws) r q = rw (key_more ws r q) (or_assoc (eqb w q) (is_one_of ws
 eq-or : (q r : ℕ) → (q ≡ r) ⊎ (q ≢ r)
 eq-or q r = by (eqb q r) refl
   where
-    by : (v : Bool) → eqb q r ≡ v → (q ≡ r) ⊎ (q ≢ r)
+    by : (v : Bol) → eqb q r ≡ v → (q ≡ r) ⊎ (q ≢ r)
     by true e = inl (eq_of_eqb q r e)
     by false e = inr (ne_of_not-eqb q r e)
 

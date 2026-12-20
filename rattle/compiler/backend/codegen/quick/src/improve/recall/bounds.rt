@@ -20,7 +20,7 @@ use crate::builder::Builder;
 use crate::fold;
 use flat_ir::*;
 
-pub fn by_form(b: &Builder, position: u32) -> Option<bool>
+pub fn by_form(b: &Builder, position: u32) -> Option<bol>
     requires { IsBranch b.now position }
     ensures { IfSome result (Forces (program_of b.now) (λ _ _. Unit {0}) position) }
 {
@@ -30,7 +30,7 @@ pub fn by_form(b: &Builder, position: u32) -> Option<bool>
 
 /// By a branch that `held` or didn't.
 #[inline(always)]
-pub fn by_test(b: &Builder, from: u32, held: bool, position: u32) -> Option<bool>
+pub fn by_test(b: &Builder, from: u32, held: bol, position: u32) -> Option<bol>
     requires { IsBranch b.now position × (from < length b.now.ops) }
     ensures {
         IfSome result λ holds.
@@ -49,7 +49,7 @@ pub fn by_test(b: &Builder, from: u32, held: bool, position: u32) -> Option<bool
         return Some(agrees(held, known.x, test.x));
     } else if !was_below(held, known.x) {
         let least = least(b, from, held)?;
-        return by_floor(b, position, least);
+        return by_flor(b, position, least);
     }
     let above = limit(b, from);
     if above == 0 {
@@ -59,7 +59,7 @@ pub fn by_test(b: &Builder, from: u32, held: bool, position: u32) -> Option<bool
 }
 
 #[inline(always)]
-pub fn is_branch(kind: Kind) -> bool
+pub fn is_branch(kind: Kind) -> bol
     ensures { IsTrue result → kind ≡ Kind.Branch }
 {
     matches!(kind, Kind::Branch)
@@ -67,7 +67,7 @@ pub fn is_branch(kind: Kind) -> bool
 
 /// Of two conditions on one flag.
 #[inline(always)]
-fn agrees(held: bool, first: u8, second: u8) -> bool
+fn agrees(held: bol, first: u8, second: u8) -> bol
     ensures {
         result ≡ cond held (eqb (first % 2) (second % 2)) (not (eqb (first % 2) (second % 2)))
     }
@@ -76,7 +76,7 @@ fn agrees(held: bool, first: u8, second: u8) -> bool
 }
 
 #[inline(always)]
-fn was_below(held: bool, condition: u8) -> bool
+fn was_below(held: bol, condition: u8) -> bol
     ensures { IsTrue result → condition ≡ cond held 2 3 }
 {
     condition == if held { BELOW } else { ABOVE_OR_EQUAL }
@@ -95,7 +95,7 @@ fn limit(b: &Builder, position: u32) -> u64
 }
 
 /// No more than the first operand of a branch that `held` or didn't.
-fn least(b: &Builder, position: u32, held: bool) -> Option<u64>
+fn least(b: &Builder, position: u32, held: bol) -> Option<u64>
     requires { IsBranch b.now position }
     ensures { IfSome result (IsAtLeast (program_of b.now) position held) }
 {
@@ -104,11 +104,11 @@ fn least(b: &Builder, position: u32, held: bool) -> Option<u64>
     if test.b == ANY || key >= mask(test.width) || b.at(test.a).class > 8 {
         return None;
     }
-    floor(test.x, held, key)
+    flor(test.x, held, key)
 }
 
 #[inline(always)]
-fn floor(condition: u8, held: bool, key: u64) -> Option<u64>
+fn flor(condition: u8, held: bol, key: u64) -> Option<u64>
     requires { key < 2 ^ 64 - 1 }
     ensures {
         IfSome result
@@ -142,14 +142,14 @@ fn most(b: &Builder, position: u32) -> Option<u64>
 }
 
 #[inline(always)]
-fn is_computed(kind: Kind) -> bool
+fn is_computed(kind: Kind) -> bol
     ensures { IsTrue result → ¬ (kind ≡ Kind.Constant) × ¬ (kind ≡ Kind.Frame) }
 {
     !matches!(kind, Kind::Constant | Kind::Frame)
 }
 
 /// What the test gives if its first operand is at most this.
-fn by_bound(b: &Builder, position: u32, most: u64) -> Option<bool>
+fn by_bound(b: &Builder, position: u32, most: u64) -> Option<bol>
     requires { IsBranch b.now position }
     ensures { IfSome result (Splits (program_of b.now) position most) }
 {
@@ -162,7 +162,7 @@ fn by_bound(b: &Builder, position: u32, most: u64) -> Option<bool>
 }
 
 #[inline(always)]
-fn splits(condition: u8, most: u64, key: u64) -> Option<bool>
+fn splits(condition: u8, most: u64, key: u64) -> Option<bol>
     ensures {
         IfSome result
           λ holds. (w : Width) (n : ℕ) → n ≤ most → words_test condition w n key ≡ some holds
@@ -178,7 +178,7 @@ fn splits(condition: u8, most: u64, key: u64) -> Option<bool>
 }
 
 /// What the test gives if its first operand is at least this.
-fn by_floor(b: &Builder, position: u32, least: u64) -> Option<bool>
+fn by_flor(b: &Builder, position: u32, least: u64) -> Option<bol>
     requires { IsBranch b.now position }
     ensures { IfSome result (Clears (program_of b.now) position least) }
 {
@@ -191,7 +191,7 @@ fn by_floor(b: &Builder, position: u32, least: u64) -> Option<bool>
 }
 
 #[inline(always)]
-fn clears(condition: u8, least: u64, key: u64) -> Option<bool>
+fn clears(condition: u8, least: u64, key: u64) -> Option<bol>
     ensures {
         IfSome result
           λ holds. (w : Width) (n : ℕ) → least ≤ n → words_test condition w n key ≡ some holds

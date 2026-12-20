@@ -43,7 +43,7 @@ inside k = go (one , refl)
   go (x , refl) = plus k x
 
 -- a helper in a NAMED where module, which another function (and another file) can call as
--- 'Out.go': the pass does not look at it at all
+-- 'Out.go': the pass does not lok at it at all
 outside : ℕ → ℕ
 outside k = go (dbl one) (one , refl)
   module Out where
@@ -80,7 +80,7 @@ module _ (k : ℕ) where
   two-clauses : (X : ℕ) → Σ′ ℕ (λ x → X ≡ plus k x) → ℕ
   two-clauses ._ (x , refl) = plus k (dbl x)
 
-both-clauses : ℕ → Bool → ℕ
+both-clauses : ℕ → Bol → ℕ
 both-clauses k true  = two-clauses k (plus k one) (one , refl)
 both-clauses k false = two-clauses k (plus k zero) (zero , refl)
 
@@ -124,7 +124,7 @@ half : (m : ℕ) → Σ′ ℕ (λ n → n ≡ m) ⊎ ℕ → ℕ
 half m (inl (n , refl)) = n
 half m s                = zero
 
--- a sum in a sum, with a pair directly under the outer 'inr' too: new functions are made for the
+-- a sum in a sum, with a pair directly under the outer 'inr' to: new functions are made for the
 -- outer 'inl' and 'inr'; the one for 'inl' has a variable at the inner sum in one clause, so it
 -- cannot be taken in its turn, and everything is undone: 'nest' is left as Agda has it
 nest : (m : ℕ) → (Σ′ ℕ (λ n → n ≡ m) ⊎ ℕ) ⊎ Σ′ ℕ (λ n → n ≡ m) → ℕ
@@ -135,7 +135,7 @@ nest m (inr (k , refl))       = k
 -- A constructor that no clause matches must be impossible FOR ANTT, which takes the index
 -- equations in order and stops at the first it cannot solve. 'r1' clashes at 'true' against 'false'
 -- only AFTER 'dbl n' against 'suc m', which antt cannot solve: it wants a clause for 'r1'
-data R : ℕ → Bool → Set where
+data R : ℕ → Bol → Set where
   r1 : (n : ℕ) → R (dbl n) true
   r2 : (n : ℕ) → R n false
 
@@ -143,7 +143,7 @@ late : (m : ℕ) → Σ′ ℕ (λ _ → R (suc m) false) → ℕ
 late m (k , r2 n) = plus k m
 
 -- the same for an absurd pattern: every constructor must be so refuted, and 'q1' is not
-data R1 : ℕ → Bool → Set where
+data R1 : ℕ → Bol → Set where
   q1 : (n : ℕ) → R1 (dbl n) true
 
 lateA : (m : ℕ) → Σ′ ℕ (λ _ → R1 (suc m) false) → ℕ
@@ -151,7 +151,7 @@ lateA m (k , ())
 
 -- a field at two indices: 'n' takes 'a' from the first, the second is then 'a' against 'a', which
 -- antt never deletes, so the clash at the third index is never reached
-data Q : ℕ → ℕ → Bool → Set where
+data Q : ℕ → ℕ → Bol → Set where
   qa : (n : ℕ) → Q n zero true
   qb : (n : ℕ) → Q n n false
 
@@ -160,11 +160,11 @@ twiceQ a (k , qa n) = plus k n
 
 -- the type behind a one-clause name: a and b are variables in the TYPE, but the clauses have
 -- constructors at a's and b's own arguments, so antt distinguishes those first and meets the
--- component at 'R1 (suc m) false', stuck before the clash: the pass reads the type there too
-Rn : ℕ → Bool → Set
+-- component at 'R1 (suc m) false', stuck before the clash: the pass reads the type there to
+Rn : ℕ → Bol → Set
 Rn a b = R1 a b
 
-named : (a : ℕ) (b : Bool) → Σ′ ℕ (λ _ → Rn a b) → ℕ
+named : (a : ℕ) (b : Bol) → Σ′ ℕ (λ _ → Rn a b) → ℕ
 named a       true  (k , r)  = k
 named zero    false (k , r)  = suc k
 named (suc m) false (k , ())
@@ -172,12 +172,12 @@ named (suc m) false (k , ())
 -- a and b are plain variables in the TYPE, but these clauses have constructors at a's and b's own
 -- arguments: antt meets the component at 'R1 (suc m) false' (or 'R (suc m) false'), where 'dbl n'
 -- against 'suc m' is stuck before the clash. The pass reads the indices there: both are left alone.
-gapA : (a : ℕ) (b : Bool) → Σ′ ℕ (λ _ → R1 a b) → ℕ
+gapA : (a : ℕ) (b : Bol) → Σ′ ℕ (λ _ → R1 a b) → ℕ
 gapA a       true  (k , r)  = k
 gapA zero    false (k , r)  = suc k
 gapA (suc m) false (k , ())
 
-gapC : (a : ℕ) (b : Bool) → Σ′ ℕ (λ _ → R a b) → ℕ
+gapC : (a : ℕ) (b : Bol) → Σ′ ℕ (λ _ → R a b) → ℕ
 gapC a       true  (k , r)    = k
 gapC zero    false (k , r)    = suc k
 gapC (suc m) false (k , r2 n) = plus k m
@@ -185,7 +185,7 @@ gapC (suc m) false (k , r2 n) = plus k m
 -- the clause that matches 'r2' has VARIABLES at a and b; the clauses around it have constructors
 -- there and a variable at the component. antt wants every clause to match at an argument or none
 -- (an exact case split); 'r2' forces b, a dot in Agda's record, where the converter writes none out
-around : (a : ℕ) (b : Bool) → Σ′ ℕ (λ _ → R a b) → ℕ
+around : (a : ℕ) (b : Bol) → Σ′ ℕ (λ _ → R a b) → ℕ
 around zero    b    (k , x)    = zero
 around (suc m) true (k , x)    = suc zero
 around a       b    (k , r2 _) = suc (suc zero)
@@ -196,31 +196,31 @@ data ⊥ : Set where
 data ⊤ : Set where
   tt : ⊤
 
-T : Bool → Set
+T : Bol → Set
 T true  = ⊤
 T false = ⊥
 
-mixed : (b : Bool) → Σ′ ℕ (λ _ → T b) → ℕ
+mixed : (b : Bol) → Σ′ ℕ (λ _ → T b) → ℕ
 mixed true (n , tt) = suc n
 mixed b    (n , x)  = zero
 
--- two clauses that a LATER argument tells apart do not cover for each other: where the Bool is
+-- two clauses that a LATER argument tells apart do not cover for each other: where the Bol is
 -- 'false' only the second clause applies, and there 'q1' ('r1') is not refuted (as in 'lateA' and
 -- 'late'); the first clause's variable at the component takes nothing of that branch
-laterA : (a : ℕ) → Σ′ ℕ (λ _ → R1 (suc a) false) → Bool → ℕ
+laterA : (a : ℕ) → Σ′ ℕ (λ _ → R1 (suc a) false) → Bol → ℕ
 laterA a (k , x)  true  = k
 laterA a (k , ()) false
 
-laterC : (a : ℕ) → Σ′ ℕ (λ _ → R (suc a) false) → Bool → ℕ
+laterC : (a : ℕ) → Σ′ ℕ (λ _ → R (suc a) false) → Bol → ℕ
 laterC a (k , x)    true  = k
 laterC a (k , r2 _) false = suc k
 
 -- seven more that antt refuses once taken apart (MissingCases), each for a reason of its own
 
 -- the absurd clause has a VARIABLE at a and is told apart from the clauses that have constructors
--- there by the Bool to the RIGHT of a: Agda's case tree, which the emitter writes out, splits a for
+-- there by the Bol to the RIGHT of a: Agda's case tree, which the emitter writes out, splits a for
 -- every clause all the same, so antt meets 'R1 zero false' and 'R1 (suc m) false', not 'R1 a false'
-spec : (a : ℕ) → Bool → Σ′ ℕ (λ _ → R1 a false) → ℕ
+spec : (a : ℕ) → Bol → Σ′ ℕ (λ _ → R1 a false) → ℕ
 spec zero    true  (k , x)  = k
 spec (suc m) true  (k , x)  = m
 spec a       false (k , ())
@@ -232,7 +232,7 @@ data Q3 : ℕ → Set where
   q31 : Q3 (suc zero)
   q3s : (n : ℕ) → Q3 (suc (suc n))
 
-data S2 : ℕ → Bool → Set where
+data S2 : ℕ → Bol → Set where
   s2a : (n : ℕ) → S2 (suc (dbl n)) true
   s2b : (n : ℕ) → S2 n false
 
@@ -256,7 +256,7 @@ frozen (suc m) (q4s n) (k , s2b _) = n
 frozen zero    q       (k , s2b _) = zero
 
 -- a can be solved once: refuting q1 at the first component takes a ≔ dbl n, and the match at the
--- second component, 'P′ a', needs a as a variable too (antt in fact splits that one first)
+-- second component, 'P′ a', needs a as a variable to (antt in fact splits that one first)
 data P′ : ℕ → Set where
   p0 : P′ zero
   ps : (n : ℕ) → P′ (suc n)
@@ -281,15 +281,15 @@ lonely a (k , ())
 data V2 : Set where
   mk2 : ℕ → ℕ → V2
 
-data RV3 : V2 → Bool → Set where
+data RV3 : V2 → Bol → Set where
   wa1 : (n : ℕ) → RV3 (mk2 n (dbl n)) true
   wa2 : (v : V2) → RV3 v false
 
 doubled : (x : ℕ) → Σ′ ℕ (λ _ → RV3 (mk2 x x) false) → ℕ
 doubled x (k , wa2 _) = k
 
--- a clause with a variable at the component and 'true' after it covers only where the Bool is true:
--- the next clause, with a VARIABLE after the component, is met where it is false too
-partly : (a : ℕ) → Σ′ ℕ (λ _ → R (suc a) false) → Bool → ℕ
+-- a clause with a variable at the component and 'true' after it covers only where the Bol is true:
+-- the next clause, with a VARIABLE after the component, is met where it is false to
+partly : (a : ℕ) → Σ′ ℕ (λ _ → R (suc a) false) → Bol → ℕ
 partly a (k , x)    true = k
 partly a (k , r2 _) b    = suc k

@@ -126,7 +126,7 @@ cond n h = rw h refl
 abbrev s14 : (f g : ℕ → ℕ) (Pos : ℕ → Type 0) (e : (n : ℕ) → Pos n → g n ≡ n) (k : ℕ) → Pos k → f (g k) ≡ f k
 s14 f g Pos e k p = simp (e, p) refl
 
--- nothing applies; and a loop
+-- nothing applies; and a lop
 abbrev +-comm : (m n : ℕ) → m + n ≡ n + m
 +-comm zero n = rw +-zero refl
 +-comm (suc k) n = rw (+-suc, +-comm k n) refl
@@ -227,7 +227,7 @@ s29 op comm f a = simp comm refl
 abbrev s30 : (f : ℕ → ℕ) (p : Pair) (c : ℕ) → f ((p.fst + c) + p.snd) ≡ f (p.snd + (c + p.fst))
 s30 f p c = simp (+-assoc, +-comm, +-left-comm) refl
 
--- `+-suc` is applied only on the way to no proof of `e`'s side condition, so it counts as never applied
+-- `+-suc` is applied only on the way to no prof of `e`'s side condition, so it counts as never applied
 abbrev s31 : (f g : ℕ → ℕ) (e : (n : ℕ) → n + suc zero ≡ suc zero → g n ≡ n) (k : ℕ) → f (g k) ≡ f (g (k + zero))
 s31 f g e k = simp (e, +-suc, +-zero) refl
 
@@ -280,7 +280,7 @@ s39 f d x k = simp (+-zero, d, x) refl
 abbrev s40 : (F : (ℕ → ℕ) → ℕ → ℕ) (h : ℕ → ℕ) (e : (n : ℕ) → F h n ≡ F (λ x. zero) n) (k : ℕ) → F h k ≡ F (λ x. zero) k
 s40 F h e k = simp e refl
 
--- a lemma's bare name fills a side condition too, if it has no level of its own to be found
+-- a lemma's bare name fills a side condition to, if it has no level of its own to be found
 abbrev suc-inj : (a b : ℕ) → suc a ≡ suc b → a ≡ b
 suc-inj a b p = λ i. pred (p i)
   where
@@ -295,11 +295,11 @@ s41 f g e k = simp (e, suc-inj) refl
 abbrev s42 : (f g : ℕ → ℕ) (d : ℕ → ℕ → ℕ) (e : (c : ℕ → ℕ → ℕ) (p : zero ≡ suc zero) (n : ℕ) → g n ≡ n) (k : ℕ) → f (g k + zero) ≡ f (g k)
 s42 f g d e k = simp (+-zero, e, d) refl
 
--- nor has one that filled an argument only on the way to no proof of a side condition
+-- nor has one that filled an argument only on the way to no prof of a side condition
 abbrev s43 : (f h g : ℕ → ℕ) (D : Type 0) (d : D) (eg : D → g zero ≡ suc zero) (e : g zero ≡ zero → (n : ℕ) → h n ≡ n) (k : ℕ) → f (h k + zero) ≡ f (h k)
 s43 f h g D d eg e k = simp (e, eg, +-zero, d) refl
 
--- nor one that filled an argument in the proof of a side condition of an instance that is then not put
+-- nor one that filled an argument in the prof of a side condition of an instance that is then not put
 abbrev s44 : (f h g : ℕ → ℕ) (D Q0 : Type 0) (d : D) (eg : D → g zero ≡ zero) (e : g zero ≡ zero → Q0 → (n : ℕ) → h n ≡ n) (k : ℕ) → f (h k + zero) ≡ f (h k)
 s44 f h g D Q0 d eg e k = simp (e, eg, +-zero, d) refl
 
@@ -348,7 +348,7 @@ bad9 h k = simp over refl
 abbrev bad8 : (f : ℕ → ℕ) (k : ℕ) → ℕ
 bad8 f k = let x : f (k + zero) ≡ _ = simp +-zero refl in zero
 
--- an equation that looks fitting and cannot be applied: a side condition that nothing proves; a level that nothing shows
+-- an equation that loks fitting and cannot be applied: a side condition that nothing proves; a level that nothing shows
 abbrev bad6 : (f g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ zero → g n ≡ n) (a : ℕ) → f (g a) ≡ f a
 bad6 f g h e a = simp e refl
 
@@ -430,14 +430,14 @@ fn what_cannot_be_applied_is_refused() {
     });
 }
 
-/// Where an equation looks fitting and cannot be applied, the refusal says why, and does not say "no instance".
+/// Where an equation loks fitting and cannot be applied, the refusal says why, and does not say "no instance".
 #[test]
 fn an_equation_that_fits_and_cannot_be_applied_is_told_with_its_reason() {
     with(PROGRAMS, |c| {
         for (name, said) in [
             (
                 "bad6",
-                "a part looks like an instance of `e`, but the match does not settle one of its arguments",
+                "a part loks like an instance of `e`, but the match does not settle one of its arguments",
             ),
             (
                 "bad7",
@@ -459,9 +459,9 @@ fn an_equation_that_fits_and_cannot_be_applied_is_told_with_its_reason() {
 }
 
 /// The note on equations that were never applied names one that was applied only in a side condition's rounds that
-/// came to no proof.
+/// came to no prof.
 #[test]
-fn what_was_applied_on_the_way_to_no_proof_counts_as_never_applied() {
+fn what_was_applied_on_the_way_to_no_prof_counts_as_never_applied() {
     with(PROGRAMS, |c| {
         let d = (c.decls.iter().find(|d| d.name == "s31")).expect("declared");
         assert!(
@@ -546,14 +546,14 @@ fn a_step_limit_inside_the_rounds_names_the_form_and_its_list() {
     assert!(
         refusals.iter().any(|m| {
             m.contains("it stopped while deciding where the equations of `simp`'s list `(+-assoc, +-comm, +-left-comm)` apply in the goal")
-                && m.contains("take out of the list what the proof does not need")
+                && m.contains("take out of the list what the prof does not need")
         }),
         "{whole}: {refusals:?}"
     );
 }
 
 /// Rounds that are seen, or taken, not to come to rest are refused early, and the refusal names the equations; forms that only
-/// look so are left to run (spec §4.13, "What goes on for ever"). What each declaration is for stands beside it.
+/// lok so are left to run (spec §4.13, "What goes on for ever"). What each declaration is for stands beside it.
 #[test]
 fn rounds_that_are_seen_never_to_end_are_refused_at_once() {
     let prelude = (PROGRAMS.split("-- one lemma, one place").next()).expect("the prelude");
@@ -588,12 +588,12 @@ abbrev r9 : (Q : T9 → Type 0) (e0 : c0 ≡ c1) (e1 : c1 ≡ c2) (e2 : c2 ≡ c
 r9 Q e0 e1 e2 e3 e4 e5 e6 e7 e8 = simp (e0, e1, e2, e3, e4, e5, e6, e7, e8) ?
 
 -- ADMITTED, with a note: as `ever1`, in the rounds of `e`'s side condition, which is then not proved; `e` is not applied
-abbrev ever3 : (f : ℕ → ℕ → ℕ) (g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ n → g n ≡ n) (loop : (n : ℕ) → h n ≡ h (h n)) (k : ℕ) → f (g k) (k + zero) ≡ f (g k) k
-ever3 f g h e loop k = simp (e, loop, +-zero) refl
+abbrev ever3 : (f : ℕ → ℕ → ℕ) (g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ n → g n ≡ n) (lop : (n : ℕ) → h n ≡ h (h n)) (k : ℕ) → f (g k) (k + zero) ≡ f (g k) k
+ever3 f g h e lop k = simp (e, lop, +-zero) refl
 
 -- REFUSED for `outer`, and the note about `e`'s side condition is made all the same
-abbrev ever6 : (f : ℕ → ℕ → ℕ) (g h w : ℕ → ℕ) (e : (n : ℕ) → h n ≡ n → g n ≡ n) (loop : (n : ℕ) → h n ≡ h (h n)) (outer : (n : ℕ) → w n ≡ w (w n)) (k : ℕ) → f (g k) (w k) ≡ f (g k) (w k)
-ever6 f g h w e loop outer k = simp (e, loop, outer) refl
+abbrev ever6 : (f : ℕ → ℕ → ℕ) (g h w : ℕ → ℕ) (e : (n : ℕ) → h n ≡ n → g n ≡ n) (lop : (n : ℕ) → h n ≡ h (h n)) (outer : (n : ℕ) → w n ≡ w (w n)) (k : ℕ) → f (g k) (w k) ≡ f (g k) (w k)
+ever6 f g h w e lop outer k = simp (e, lop, outer) refl
 
 infixr 5 ◌∷◌
 data List (A : Type 0) : Type 0 where
@@ -662,7 +662,7 @@ shut-g (suc n) = n
 abbrev ever5 : (e : (x : ℕ) → shut-g x ≡ shut-g (shut-g x)) (a : ℕ) → shut-f (shut-g a) ≡ shut-f (shut-g a)
 ever5 e a = simp e refl
 
--- REFUSED: as `ever1`, in a list that has an equation in the other direction too
+-- REFUSED: as `ever1`, in a list that has an equation in the other direction to
 abbrev two-ways : (Q : List ℕ → Type 0) (a : ℕ) (S : List ℕ) (e : S ≡ a ∷ S) (u : a ≡ zero) → Q S
 two-ways Q a S e u = simp (e, ← u) ?
 "
@@ -709,9 +709,9 @@ two-ways Q a S e u = simp (e, ← u) ?
     assert_eq!(s, Status::Admitted, "{m}");
     let d = (c.decls.iter().find(|d| d.name == "ever3")).expect("reported");
     assert!(
-        (d.notes.iter()).any(|(_, m)| m.contains("never applied `e`, `loop`"))
+        (d.notes.iter()).any(|(_, m)| m.contains("never applied `e`, `lop`"))
             && (d.notes.iter()).any(|(_, m)| m.contains("did not apply `e` at one place")
-                && m.contains("`loop` has rewritten a term to one that contains that same term")),
+                && m.contains("`lop` has rewritten a term to one that contains that same term")),
         "{:?}",
         d.notes
     );
@@ -747,22 +747,22 @@ two-ways Q a S e u = simp (e, ← u) ?
 /// The test for an equation that puts its own term back is a rule of thumb (spec §4.13, "What goes on for ever", (ii)),
 /// and this is the known kind of text that it loses. `hx` turns `x` into `f x`, round after round, in a branch of a
 /// stuck `pick`. `+-suc` meanwhile brings the guard to a value, a `suc` a round, and then the branch is thrown away. Where that takes
-/// three rounds the form is refused, though its rounds would come to rest. The refusal names `hx`, which the proof does not need.
+/// three rounds the form is refused, though its rounds would come to rest. The refusal names `hx`, which the prof does not need.
 #[test]
 fn an_entry_that_runs_on_in_what_is_thrown_away_later_is_refused_all_the_same() {
     let prelude = (PROGRAMS.split("-- one lemma, one place").next()).expect("the prelude");
     let src = format!(
         "{prelude}
-data Bool : Type 0 where
-  tt : Bool
-  ff : Bool
+data Bol : Type 0 where
+  tt : Bol
+  ff : Bol
 
-abbrev le : ℕ → ℕ → Bool
+abbrev le : ℕ → ℕ → Bol
 le zero n = tt
 le (suc m) zero = ff
 le (suc m) (suc n) = le m n
 
-abbrev pick : Bool → ℕ → ℕ → ℕ
+abbrev pick : Bol → ℕ → ℕ → ℕ
 pick tt x y = x
 pick ff x y = y
 
@@ -788,8 +788,8 @@ without-it f k x hx = simp +-suc refl
             "{m}"
         );
         for says in [
-            "`hx` has rewritten a term to one that contains that same term, and then that copy too, 3 rounds in a row",
-            "by a rule of thumb, without proof",
+            "`hx` has rewritten a term to one that contains that same term, and then that copy to, 3 rounds in a row",
+            "by a rule of thumb, without prof",
             "Take `hx` out of the list",
         ] {
             assert!(m.contains(says), "{m}");
@@ -813,16 +813,16 @@ data List (A : Type 0) : Type 0 where
   [] : List A
   ◌∷◌ : A → List A → List A
 
-data Bool : Type 0 where
-  tt : Bool
-  ff : Bool
+data Bol : Type 0 where
+  tt : Bol
+  ff : Bol
 
-abbrev le : ℕ → ℕ → Bool
+abbrev le : ℕ → ℕ → Bol
 le zero n = tt
 le (suc m) zero = ff
 le (suc m) (suc n) = le m n
 
-abbrev ite : Bool → List ℕ → List ℕ → List ℕ
+abbrev ite : Bol → List ℕ → List ℕ → List ℕ
 ite tt x y = x
 ite ff x y = y
 
@@ -843,7 +843,7 @@ use1 (pr x y) = hd x
 abbrev snd2 : Pr → List ℕ
 snd2 (pr x y) = y
 
-abbrev keep : Bool → Pr → List ℕ
+abbrev keep : Bol → Pr → List ℕ
 keep tt p = []
 keep ff p = snd2 p
 
@@ -925,7 +925,7 @@ two-rounds k a S e = simp (+-suc, e) refl
     });
 }
 
-/// What a stuck eliminator waits on is a place (spec §4.13, "Where it looks"). A definition by clauses that has fired
+/// What a stuck eliminator waits on is a place (spec §4.13, "Where it loks"). A definition by clauses that has fired
 /// leaves such an eliminator under no call, and so does a definition that the list names. What it waits on may be a variable, a
 /// call that does not unfold here, a stuck call (which is shown as a call), or another such eliminator.
 #[test]
@@ -1037,7 +1037,7 @@ named-argument f a t = simp (gE, +-zero) t
     });
 }
 
-/// The record under a projection is a place too (spec §4.13, "Where it looks"): a variable, a call whose arguments are found there, and what stands inside
+/// The record under a projection is a place to (spec §4.13, "Where it loks"): a variable, a call whose arguments are found there, and what stands inside
 /// that call. An equation that puts its own side back there, at the same arguments, is refused by name and not at the step limit: whether the projection then computes or stays
 /// stuck, and where the field is a path that is applied. An unfolding lemma, which goes on at other arguments in each round, runs a machine to its end.
 #[test]
@@ -1188,7 +1188,7 @@ tower k j m d = simp d refl
 /// call once for each way that it is written). `simp` meets the limit. Each way round that the refusal names
 /// is run here, in its order: the `simp` in a function that takes the large term as a parameter; the definition kept from unfolding, by taking it off
 /// the `unfolding` line and by taking `abbrev` off it; a shorter list. `rw` is not among them: it walks the same unfolded goal, and meets the limit
-/// sooner.
+/// soner.
 #[test]
 fn the_ways_round_a_limit_are_ways_round() {
     let prelude = (PROGRAMS.split("-- one lemma, one place").next()).expect("the prelude");
@@ -1244,7 +1244,7 @@ as-a-parameter f x y = over (g13 f x)
     assert_eq!((s, k), (Status::Rejected, at_a_limit.clone()));
     let said = whole(&open, "by-simp");
     assert!(
-        said.contains("It was in its first round. Ways round it: do the `simp` in a function that takes the term that grows large as a parameter (a `where`-function will do); or keep the definition that grows large from unfolding here (take it off the `unfolding` line, or take `abbrev` off it); or take out of the list what the proof does not need"),
+        said.contains("It was in its first round. Ways round it: do the `simp` in a function that takes the term that grows large as a parameter (a `where`-function will do); or keep the definition that grows large from unfolding here (take it off the `unfolding` line, or take `abbrev` off it); or take out of the list what the prof does not need"),
         "{said}"
     );
     assert!(!said.contains("with `rw`"), "{said}");
@@ -1271,7 +1271,7 @@ off-the-line f x y = simp +-zero refl
     let (s, k, m) = verdict(&shut, "on-the-line");
     assert_eq!((s, k), (Status::Rejected, at_a_limit.clone()), "{m}");
     admitted(&shut, "off-the-line");
-    // a shorter list (`e` fits at every left branch of the tree, and the proof does not need it), and `rw`, which passes by what lacks `y`
+    // a shorter list (`e` fits at every left branch of the tree, and the prof does not need it), and `rw`, which passes by what lacks `y`
     let smaller = check(format!(
         "{prelude}{}a-long-list : (f : ℕ → ℕ → ℕ) (e : (a : ℕ) → f a zero ≡ a) (x y : ℕ) → f (g10 f x) (y + zero) ≡ f (g10 f x) y
 a-long-list f e x y = simp (e, +-zero) refl
@@ -1293,7 +1293,7 @@ by-rw f x y = rw +-zero refl
 
 /// An equation that puts its own term back where a recursion waits goes on for ever. The rule of thumb sees it, since a place that an
 /// eliminator waits on counts as that eliminator (spec §4.13, "What goes on for ever", (ii)). Layers that are used
-/// up with nothing put around them come to rest. So does `take`, which takes its bound apart first. `ekat` takes the list apart first: `list-first` would come to rest too, and is refused;
+/// up with nothing put around them come to rest. So does `take`, which takes its bound apart first. `ekat` takes the list apart first: `list-first` would come to rest to, and is refused;
 /// the round at the call as it is written does not count, so `list-first-2` ends in time.
 #[test]
 fn an_equation_that_feeds_a_recursion_for_ever_is_refused_by_name() {
@@ -1409,7 +1409,7 @@ last-9 a b S e = simp e refl
                 (Status::Rejected, Some(EK::RewriteUndetermined)),
                 "{n}: {m}"
             );
-            assert!(m.contains("by a rule of thumb, without proof"), "{n}: {m}");
+            assert!(m.contains("by a rule of thumb, without prof"), "{n}: {m}");
         }
     });
 }
@@ -1453,7 +1453,7 @@ ever4 f g ping pong n = simp (ping, pong) refl
 /// smaller, so the form is refused. In `unsorted` it is applied once, which leaves `sorted`'s goal. The
 /// refusal quotes the entry whole, with the bracket that ends it.
 ///
-/// A `where`-bound function is a solved metavariable too, but a definition: it is held as it is written. So `wdbl m ≡ m + m`
+/// A `where`-bound function is a solved metavariable to, but a definition: it is held as it is written. So `wdbl m ≡ m + m`
 /// is no permutation, and is applied (`unfolds`), while `g a b ≡ g b a` is one (`swaps`). In `both` the implicit argument of
 /// `tk-swap p` stands for a call of a `where`-bound function, on either side.
 #[test]
@@ -1673,7 +1673,7 @@ fn an_entry_that_does_nothing_is_told() {
 
 /// What a call of `simp` used is shown at the tactic's name, where it is asked for (hover, `antt info`): the entries that were
 /// used, in the list's order, with a set's members in the place of the set's name. An idle member and an idle entry are left
-/// out; a `←`, a given that filled an argument, a fact that proved a side condition and a definition to open are kept. And a call with the list that is shown is admitted too, and uses all of it.
+/// out; a `←`, a given that filled an argument, a fact that proved a side condition and a definition to open are kept. And a call with the list that is shown is admitted to, and uses all of it.
 #[test]
 fn what_simp_used_is_shown_at_its_name() {
     let prelude = &PROGRAMS[..PROGRAMS
@@ -1765,9 +1765,9 @@ fn the_index_passes_over_nothing_that_fits() {
     for text in texts {
         let [indexed, not] = [false, true].map(|every| {
             antt_terms::with_large_stack(move |stack| {
-                crate::session::hooks::EVERY_EQUATION_IS_TRIED.set(every);
+                crate::session::hoks::EVERY_EQUATION_IS_TRIED.set(every);
                 let c = check_file(text, stack);
-                crate::session::hooks::EVERY_EQUATION_IS_TRIED.set(false);
+                crate::session::hoks::EVERY_EQUATION_IS_TRIED.set(false);
                 let printer = antt_text::print::Printer::of(&c.globals, stack);
                 let bodies = (c.globals.defs().iter().flatten()).filter_map(|d| {
                     Some(format!(
@@ -1797,7 +1797,7 @@ fn the_index_passes_over_nothing_that_fits() {
 /// `simp` asks whether a rewrite would leave its place as it is written, and reads the place back for that as a graph.
 /// How a λ is written turns on the type at its place: `λ p. p 0` is `λ p. a` where `p : a ≡ b`, and `λ p. id a` where
 /// `p : id a ≡ b`. Here ONE λ, bound by a `let`, stands at both types. A read-back that wrote a node of the store as it was read at its first
-/// place gave `λ p. a` twice. So the first text's rewrite counted as no step and a right proof was refused, and the second's, which is no
+/// place gave `λ p. a` twice. So the first text's rewrite counted as no step and a right prof was refused, and the second's, which is no
 /// step, was made. In the third the two types are one.
 #[test]
 fn whether_a_rewrite_is_a_step_does_not_turn_on_what_the_store_shares() {
@@ -1883,7 +1883,7 @@ fn of_a_variable_that_the_walk_bound_at_no_type_no_type_is_asked() {
 
 /// What `simp` builds binds a value that stands twice by a `let`, at the value's type. That type is no part of the goal's
 /// tree. Here the call stands under a λ whose variables' types hold an unknown, `{A}` or the level `{ℓ}`, which only the last argument settles, and
-/// the goal mentions neither. A `let` at `A` would bring the unknown into the line, and the in-task kernel would refuse a right proof. The shared
+/// the goal mentions neither. A `let` at `A` would bring the unknown into the line, and the in-task kernel would refuse a right prof. The shared
 /// value stands in an equation's argument, and in a part that `simp`, or `rw`, leaves alone. (At an open level the kernel takes the line either way.)
 #[test]
 fn a_let_is_given_no_type_that_is_still_open() {
@@ -1925,7 +1925,7 @@ fn a_let_is_given_no_type_that_is_still_open() {
     });
 }
 
-/// Each time an equation has fitted at a place, `simp` reads back what stood there, what the equation makes of it and the equation's side, to ask
+/// Each time an equation has fitted at a place, `simp` reads back what stod there, what the equation makes of it and the equation's side, to ask
 /// whether that is a step and, of a law that permutes its variables, whether it makes the term smaller. What it has read and counted is kept:
 /// the places of a chain of one operator overlap almost wholly. The text has
 /// three laws of `bitXor` over terms in which `xtime` is opened three deep, with unary numbers, so that 256, 128 and 27
@@ -1937,9 +1937,9 @@ fn what_a_call_has_read_back_and_counted_is_kept() {
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
@@ -1948,7 +1948,7 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
-abbrev cond : Bool → ℕ → ℕ → ℕ
+abbrev cond : Bol → ℕ → ℕ → ℕ
 cond true x y = x
 cond false x y = y
 
@@ -1961,7 +1961,7 @@ abbrev rem : ℕ → ℕ → ℕ
 rem zero m = zero
 rem (suc n) m = rem n m
 
-abbrev leb : ℕ → ℕ → Bool
+abbrev leb : ℕ → ℕ → Bol
 leb zero n = true
 leb (suc m) zero = false
 leb (suc m) (suc n) = leb m n
@@ -1994,7 +1994,7 @@ t xor-assoc xor-comm xor-left-comm a b = simp (xor-assoc, xor-comm, xor-left-com
         // last measured: 4,375,018 elaboration steps, 964,119 of the kernel's
         assert!(
             d.steps.elaboration <= 6_200_000,
-            "`t` took {} elaboration steps (bound 6,200,000; 4,791,745 when set)",
+            "`t` tok {} elaboration steps (bound 6,200,000; 4,791,745 when set)",
             d.steps.elaboration
         );
     });
@@ -2119,7 +2119,7 @@ fn a_run_that_only_prints_leaves_the_calls_that_were_told() {
     let (stopped, said) = told(Some(30_000));
     assert!(said.contains("stopped at the step limit"), "{said}");
     assert!(
-        matches!(stopped[..], [(at, DEAR, took)] if at == whole[0].0 && took.abs_diff(steps) < steps / 20),
+        matches!(stopped[..], [(at, DEAR, tok)] if at == whole[0].0 && tok.abs_diff(steps) < steps / 20),
         "{stopped:?}"
     );
 }
@@ -2233,33 +2233,33 @@ given-then-read : (f g : ℕ → ℕ) (A : Type 0) (R : (ℕ → ℕ) → Type 0
 given-then-read f g A R a rf e k = simp (e, rf, a) refl
 
 -- whether anything depends on an argument is asked at the equation's own variables: at `true` nothing depends on `h`, at `b` something does
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
-pick : Bool → ℕ → ℕ
+pick : Bol → ℕ → ℕ
 pick true h = zero
 pick false h = h
 
-at-its-own-variables : (f g : ℕ → ℕ) (e : (b : Bool) (h n : ℕ) → g n ≡ pick b h + n) (c k : ℕ) → f (g k) ≡ f k
+at-its-own-variables : (f g : ℕ → ℕ) (e : (b : Bol) (h n : ℕ) → g n ≡ pick b h + n) (c k : ℕ) → f (g k) ≡ f k
 unfolding pick
 at-its-own-variables f g e c k = simp (e true) refl
 
-at-an-instance-only : (f : ℕ → ℕ) (g : Bool → ℕ → ℕ) (e : (b : Bool) (h n : ℕ) → g b n ≡ pick b h + n) (c k : ℕ) → f (g true k) ≡ f k
+at-an-instance-only : (f : ℕ → ℕ) (g : Bol → ℕ → ℕ) (e : (b : Bol) (h n : ℕ) → g b n ≡ pick b h + n) (c k : ℕ) → f (g true k) ≡ f k
 unfolding pick
 at-an-instance-only f g e c k = simp e refl
 
 record Mag : Type 0 where
   op : ℕ → ℕ → ℕ
 
-data Good : Mag → Type 0 where
-  good : (M : Mag) → Good M
+data God : Mag → Type 0 where
+  god : (M : Mag) → God M
 
-holds : (M : Mag) → ℕ → Good M
-holds M _ = good M
+holds : (M : Mag) → ℕ → God M
+holds M _ = god M
 
 -- `holds` is copied for each of the two givens that fit its law record
-one-copy-fits : (f g : ℕ → ℕ) (m n : Mag) (e : (k : ℕ) → Good n → g k ≡ k) (k : ℕ) → f (g k) ≡ f k
+one-copy-fits : (f g : ℕ → ℕ) (m n : Mag) (e : (k : ℕ) → God n → g k ≡ k) (k : ℕ) → f (g k) ≡ f k
 one-copy-fits f g m n e k = simp (e, holds, m, n) refl
 
 listing-takes-nothing-away : (f g : ℕ → ℕ) (P : Mag → Type 0) (h : (M : Mag) → P M) (m n : Mag) (e : (k : ℕ) → P n → g k ≡ k) (k : ℕ) → f (g k) ≡ f k
@@ -2486,7 +2486,7 @@ cut-short Pos L step k m h f = simp L refl
             refusal("a-modules-name").2.as_deref(),
             Some("list `Prim.0`")
         );
-        // (only so many fields are looked at)
+        // (only so many fields are loked at)
         assert_eq!(refusal("shallow").2.as_deref(), Some("list `h.1.1.1`"));
         assert_eq!(refusal("deep").2, None);
         // (a search that a bound cut short is told right after the type)
@@ -2506,7 +2506,7 @@ cut-short Pos L step k m h f = simp L refl
 /// which is met twice, or two. Without `d` in the list it is applied.
 #[test]
 fn a_side_condition_whose_count_is_spent_fails_whole() {
-    let given = "(g f w : ℕ → ℕ) (t : ℕ → ℕ → ℕ → ℕ) (Q Pos Good Bad : ℕ → Type 0) (mk : (n : ℕ) → Good n → Pos n) \
+    let given = "(g f w : ℕ → ℕ) (t : ℕ → ℕ → ℕ → ℕ) (Q Pos God Bad : ℕ → Type 0) (mk : (n : ℕ) → God n → Pos n) \
         (b1 b2 b3 b4 b5 b6 b7 : (n : ℕ) → Bad (suc n) → Bad n) (e : (n : ℕ) → Pos n → g n ≡ n) (d : (n : ℕ) → Bad n → w n ≡ zero)";
     let mut src = "data ℕ : Type 0 where
   zero : ℕ
@@ -2530,8 +2530,8 @@ Tw t x y = t x y x
         for (suffix, list) in [("", "(e , d , c)"), ("-without-d", "(e , c)")] {
             src.push_str(&format!(
                 "
-abbrev {name}{suffix} : {given} (j : (n : ℕ) → {q} → ℕ) (c : (n : ℕ) (q : {q}) → f n ≡ j n q) (k : ℕ) (gk : Good k) → Q (f k)
-{name}{suffix} g f w t Q Pos Good Bad mk b1 b2 b3 b4 b5 b6 b7 e d j c k gk = simp {list} ?
+abbrev {name}{suffix} : {given} (j : (n : ℕ) → {q} → ℕ) (c : (n : ℕ) (q : {q}) → f n ≡ j n q) (k : ℕ) (gk : God k) → Q (f k)
+{name}{suffix} g f w t Q Pos God Bad mk b1 b2 b3 b4 b5 b6 b7 e d j c k gk = simp {list} ?
 "
             ));
         }
@@ -2557,7 +2557,7 @@ abbrev {name}{suffix} : {given} (j : (n : ℕ) → {q} → ℕ) (c : (n : ℕ) (
 }
 
 /// Whether the count is spent does not turn on sharing where a shared value makes for one walk more. In the rounds for `c`'s condition
-/// the kernel refuses the line at `F (g k) (v k)`, since `v k : W (g k)`, and `g k` stands at a good place too. Where the two `g k` are one
+/// the kernel refuses the line at `F (g k) (v k)`, since `v k : W (g k)`, and `g k` stands at a god place to. Where the two `g k` are one
 /// value (`G` uses its argument twice) the goal is walked once more, to tell the two places apart, and that walk makes its searches
 /// again. Each search for `Pos k` takes as many lemmas as there are `p`s and one more. (While that walk drew on the count besides the
 /// one before it, the spelling with one value was refused at 25 to 33 of them, where the other went through.)
@@ -2613,8 +2613,8 @@ G W F t x y = t (F x y) x
         for (name, q) in [("one-value", one), ("two-values", two)] {
             src.push_str(&format!(
                 "
-abbrev {name}-{n} : (g f : ℕ → ℕ) (t : ℕ → ℕ → ℕ) (W : ℕ → Type 0) (F : (m : ℕ) → W m → ℕ) (v : (n : ℕ) → W (g n)) (Q Pos Good Dead : ℕ → Type 0) (mk : (n : ℕ) → Good n → Pos n) ({ps} : (n : ℕ) → Dead n → Pos n) (e : (n : ℕ) → Pos n → g n ≡ n) {more} (j : (n : ℕ) → {q} → ℕ) (c : (n : ℕ) (q : {q}) → f n ≡ j n q) (k : ℕ) (gk : Good k) → Q (f k)
-{name}-{n} g f t W F v Q Pos Good Dead mk {ps} e {names}j c k gk = simp {list} ?
+abbrev {name}-{n} : (g f : ℕ → ℕ) (t : ℕ → ℕ → ℕ) (W : ℕ → Type 0) (F : (m : ℕ) → W m → ℕ) (v : (n : ℕ) → W (g n)) (Q Pos God Dead : ℕ → Type 0) (mk : (n : ℕ) → God n → Pos n) ({ps} : (n : ℕ) → Dead n → Pos n) (e : (n : ℕ) → Pos n → g n ≡ n) {more} (j : (n : ℕ) → {q} → ℕ) (c : (n : ℕ) (q : {q}) → f n ≡ j n q) (k : ℕ) (gk : God k) → Q (f k)
+{name}-{n} g f t W F v Q Pos God Dead mk {ps} e {names}j c k gk = simp {list} ?
 "
             ));
         }
@@ -2639,8 +2639,8 @@ abbrev {name}-{n} : (g f : ℕ → ℕ) (t : ℕ → ℕ → ℕ) (W : ℕ → T
 
 /// What a search finds does not turn on what was sought before it. `em`'s condition, a path, is proved by rounds in which `en`'s
 /// condition `Q zero` takes a lemma, `mk`, so the search for it is cut for height in the first pass. At `g a` the search for `Q a` is cut
-/// for height for good. (While a cut was noted only if the same one was not noted yet, the second hid the first where `g a` came
-/// first in the walk: the search for `em`'s condition then took it that every way had been tried, and went no higher.)
+/// for height for god. (While a cut was noted only if the same one was not noted yet, the second hid the first where `g a` came
+/// first in the walk: the search for `em`'s condition then tok it that every way had been tried, and went no higher.)
 #[test]
 fn a_cut_that_is_noted_already_is_seen_all_the_same() {
     let given = "(g f : ℕ → ℕ) (Q G : ℕ → Type 0) (P : ℕ → ℕ → Type 0) (mk : (n : ℕ) → G n → Q n) (gs : (n : ℕ) → G (suc n) → G n) \
@@ -2674,7 +2674,7 @@ the-other g f Q G P mk gs gz en em a = simp (en , em) ?
     });
 }
 
-/// A premise's type is taken at the proofs of the premises before it. `r`'s `m` is a premise only up to conversion (`kst` drops it), so
+/// A premise's type is taken at the profs of the premises before it. `r`'s `m` is a premise only up to conversion (`kst` drops it), so
 /// it still stands, folded, in the type of the premise after it. (With a stand-in left there the path's end could not be read
 /// back, and the next rule's own variable was taken for it.)
 #[test]
@@ -2706,7 +2706,7 @@ in-a-match P Q q r g e f k = simp e refl
 /// declaration ends at the step limit, though `e` could have been passed over and `+-zero` alone proves the goal. Where what goes on for
 /// ever is seen (`grow`), the condition is not proved, `e` is passed over, and the goal is proved.
 #[test]
-fn an_equation_that_goes_on_for_ever_is_met_below_a_lemma_too() {
+fn an_equation_that_goes_on_for_ever_is_met_below_a_lemma_to() {
     let prelude = &PROGRAMS[..PROGRAMS
         .find("-- one lemma, one place")
         .expect("the prelude's end")];
@@ -2761,13 +2761,13 @@ back f k = simp (+-zero, ← dbl) refl
 named : (f : ℕ → ℕ) (k : ℕ) → f (k + zero) ≡ f k
 named f k = simp (+-zero, dbl) refl
 
--- beside a condition that nothing proves, the refusal tells of the condition and of `dbl` too
+-- beside a condition that nothing proves, the refusal tells of the condition and of `dbl` to
 beside-a-condition : (f g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ zero → g n ≡ n) (k : ℕ) → f (g (dbl k)) ≡ f (dbl k)
 beside-a-condition f g h e k = simp (e, dbl) refl
 
 ruleset Holds-dbl = (+-zero, dbl)
 
--- the rest is refused, and the refusal tells of `dbl` too
+-- the rest is refused, and the refusal tells of `dbl` to
 beside-a-wrong-term : (f : ℕ → ℕ) (k : ℕ) → f (dbl k + zero) ≡ f (k + k)
 beside-a-wrong-term f k = simp Holds-dbl refl
 
@@ -2836,7 +2836,7 @@ deeper-each-pass g h A B b1 a1 E2 E1 f k = simp (E1, E2) refl
                 && m.contains("Besides, `dbl` does not unfold here, so its calls cannot be opened"),
             "{m}"
         );
-        // (and what is told "besides" is asked for as data too)
+        // (and what is told "besides" is asked for as data to)
         assert!(
             (d.errors[0].related.iter()).any(|r| matches!(r, crate::elab::error::Related::Abstract { definition } if definition.ends_with("dbl"))),
             "{:?}",
@@ -3003,7 +3003,7 @@ member f k = simp Both refl
             let (s, k, m) = verdict(c, n);
             assert_eq!(s, Status::Admitted, "{n}: {k:?} {m}");
         }
-        // (no note says that `h`, a given too, was of no use)
+        // (no note says that `h`, a given to, was of no use)
         let d = (c.decls.iter().find(|d| d.name == "hypothesis")).expect("declared");
         assert!(d.notes.is_empty(), "{:?}", d.notes);
         assert_eq!(verdict(c, "back").1, Some(EK::RewriteNeedsPath));
@@ -3119,7 +3119,7 @@ permutes-under g F e k m = simp e refl
         }
         // (What would stand for `c` names the λ's own variable; two places disagree; the λ's body fits in part only. What
         // would stand for `m` has the λ's variable in a frame before the projection. A pair of binders that does not
-        // fit, in the DOMAIN of another, undoes the outer pair too.)
+        // fit, in the DOMAIN of another, undoes the outer pair to.)
         for n in [
             "names-the-binder",
             "disagrees",
@@ -3244,7 +3244,7 @@ alone-in-a-condition g A F G e E1 k = simp (E1, e) refl
             "further-in",
             // (rounds without it, one with it, and rounds without it again)
             "and-then-more",
-            // (where nothing else applies, a condition's own rounds may use it too)
+            // (where nothing else applies, a condition's own rounds may use it to)
             "alone-in-a-condition",
         ] {
             let (s, k, m) = verdict(c, n);
@@ -3253,7 +3253,7 @@ alone-in-a-condition g A F G e E1 k = simp (E1, e) refl
     });
 }
 
-/// Rounds after the first: from right to left too, inside a stuck `coe`, and there with a side condition that rounds of its own prove.
+/// Rounds after the first: from right to left to, inside a stuck `coe`, and there with a side condition that rounds of its own prove.
 #[test]
 fn a_later_round_rewrites_what_an_earlier_one_has_left() {
     let prelude = &PROGRAMS[..PROGRAMS
@@ -3472,7 +3472,7 @@ levels-clash-and-a-later-entry M₀ M₁ x₀ hf g₀ n T T₂ h = simp (LL, M�
             // (`x`'s type shows `M` as `B` and then as `C`: that copy is not well typed, and `L2` is taken as if `x` were not listed)
             "shown-twice",
             "shown-twice-alike",
-            // (`x` shows `M`, a record: the copy is looked over at the level that the givens' types show)
+            // (`x` shows `M`, a record: the copy is loked over at the level that the givens' types show)
             "at-a-level",
             // (What is shown is `X`, no record, so nothing is asked. The side shows neither the record nor the level, so nothing but
             // the settled copy will do.)
@@ -3481,7 +3481,7 @@ levels-clash-and-a-later-entry M₀ M₁ x₀ hf g₀ n T T₂ h = simp (LL, M�
             // is `X`, no record, so nothing is asked, and nothing compares that level with the same one written otherwise.)
             "a-map-applied",
             "a-let",
-            // (and at such a level the copy IS looked over: this given's type shows `B : BigL ℕ` for `M : MagL ℕ`, so it does not
+            // (and at such a level the copy IS loked over: this given's type shows `B : BigL ℕ` for `M : MagL ℕ`, so it does not
             // extend the copy, and the place is free for `h`)
             "a-map-applied-that-shows-amiss",
             // (The given's type mentions `g` under a binder, where the matcher reads nothing, so `g` stays open, and `R₀` is of its
@@ -3557,7 +3557,7 @@ nothing-later LP B M r₀ g b = simp (LP, r₀) refl
             (Status::Rejected, Some(EK::RewriteNoOccurrence)),
             "{m}"
         );
-        let why = "a part looks like an instance of `LP`, but with the arguments that `r₀` settled for it the instance is ill typed there";
+        let why = "a part loks like an instance of `LP`, but with the arguments that `r₀` settled for it the instance is ill typed there";
         assert!(m.contains(why), "{m}");
     });
 }
@@ -3600,11 +3600,11 @@ G' F c = F (λ x. x + c)
 abbrev fl' : (F : (ℕ → ℕ) → ℕ) (c : ℕ) → F (λ x. x + c) ≡ G' F c
 fl' F c = refl
 
-abbrev frozen-first : (F : (ℕ → ℕ) → ℕ) (W : ℕ → Type 0) (H : (n : ℕ) → W n → ℕ → ℕ) (Good : (ℕ → ℕ) → Type 0) (e : (h : ℕ → ℕ) → Good h → F h ≡ zero) (k : ℕ) (gk : Good (λ x. x + k)) (v : W (F (λ x. x + k))) → H (F (λ x. x + k)) v (F (λ x. x + x)) ≡ H (F (λ x. x + k)) v (F (λ x. x + x))
-frozen-first F W H Good e k gk v = simp (e, fl' F, gk) refl
+abbrev frozen-first : (F : (ℕ → ℕ) → ℕ) (W : ℕ → Type 0) (H : (n : ℕ) → W n → ℕ → ℕ) (God : (ℕ → ℕ) → Type 0) (e : (h : ℕ → ℕ) → God h → F h ≡ zero) (k : ℕ) (gk : God (λ x. x + k)) (v : W (F (λ x. x + k))) → H (F (λ x. x + k)) v (F (λ x. x + x)) ≡ H (F (λ x. x + k)) v (F (λ x. x + x))
+frozen-first F W H God e k gk v = simp (e, fl' F, gk) refl
 
-abbrev frozen-after : (F : (ℕ → ℕ) → ℕ) (W : ℕ → Type 0) (H : (n : ℕ) → W n → ℕ → ℕ) (Good : (ℕ → ℕ) → Type 0) (e : (h : ℕ → ℕ) → Good h → F h ≡ zero) (k : ℕ) (gk : Good (λ x. x + k)) (v : W (F (λ x. x + k))) → H (F (λ x. x + k)) v (F (λ x. x + x)) ≡ H (F (λ x. x + k)) v (F (λ x. x + x))
-frozen-after F W H Good e k gk v = simp (fl' F, e, gk) refl
+abbrev frozen-after : (F : (ℕ → ℕ) → ℕ) (W : ℕ → Type 0) (H : (n : ℕ) → W n → ℕ → ℕ) (God : (ℕ → ℕ) → Type 0) (e : (h : ℕ → ℕ) → God h → F h ≡ zero) (k : ℕ) (gk : God (λ x. x + k)) (v : W (F (λ x. x + k))) → H (F (λ x. x + k)) v (F (λ x. x + x)) ≡ H (F (λ x. x + k)) v (F (λ x. x + x))
+frozen-after F W H God e k gk v = simp (fl' F, e, gk) refl
 "
     );
     antt_terms::with_large_stack(move |_| {
@@ -3647,7 +3647,7 @@ frozen-after F W H Good e k gk v = simp (fl' F, e, gk) refl
 
 /// The goal is read with its solved metavariables written out. Here `dq`'s first argument is a blank that `refl` has solved by
 /// `(x, zero)` when `simp` is met, and the goal was made before: as a value it still spells `(?a).0` where `x` stands. This guards against
-/// `simp` taking that spelling for another term than `x`, and rewriting it along the loop `e : x ≡ x`, which it passes over where the pair
+/// `simp` taking that spelling for another term than `x`, and rewriting it along the lop `e : x ≡ x`, which it passes over where the pair
 /// is written.
 #[test]
 fn a_solved_blank_is_read_as_what_it_stands_for() {
@@ -3691,7 +3691,7 @@ written x e d = dq (x, zero) (x, zero) refl (λ q. D q.0) (simp e d)
 }
 
 /// A `simp` whose call has waited for its goal (spec §4.5 "A check waits for its type") costs the kernel what the same call costs with
-/// the implicit written. The first run types the entries of its list before it looks at the goal, and owes each to the
+/// the implicit written. The first run types the entries of its list before it loks at the goal, and owes each to the
 /// declaration's kernel task; that run is dropped, and its debts with it. (Left standing, each entry was checked twice.)
 #[test]
 fn a_simp_that_has_waited_owes_the_kernel_nothing_twice() {
@@ -3827,15 +3827,15 @@ at-a-hypothesis L Q n h = simp L.law at h
 a-side-condition : (L : Law) (n : ℕ) → Pos n → f n ≡ n
 a-side-condition L n h = simp L.law-if
 
-no-proof-of-the-side-condition : (L : Law) (n : ℕ) → f n ≡ n
-no-proof-of-the-side-condition L n = simp L.law-if
+no-prof-of-the-side-condition : (L : Law) (n : ℕ) → f n ≡ n
+no-prof-of-the-side-condition L n = simp L.law-if
 
 declared-if : {a : ℕ} → Pos a → f a ≡ a
 unfolding f
 declared-if {a} p = λ i. a
 
-no-proof-of-a-bare-names : (n : ℕ) → f n ≡ n
-no-proof-of-a-bare-names n = simp (declared-if)
+no-prof-of-a-bare-names : (n : ℕ) → f n ≡ n
+no-prof-of-a-bare-names n = simp (declared-if)
 
 -- a fact, for a side condition and for `search`
 a-fact : (L : Law) (n : ℕ) → f (suc n) ≡ suc n
@@ -3848,15 +3848,15 @@ by-search L n = search L.is-pos
 of-one-element-types : (n : ℕ) → f n ≡ n
 of-one-element-types n = simp (one-element n)
 
--- so too behind a face's proof, which is supplied on the way
-behind-a-proof : (n : ℕ) → f n ≡ n
-behind-a-proof n = simp (partial n 0)
+-- so to behind a face's prof, which is supplied on the way
+behind-a-prof : (n : ℕ) → f n ≡ n
+behind-a-prof n = simp (partial n 0)
 
-around-a-proof : (n : ℕ) → f n ≡ n
-around-a-proof n = simp (partial' n 0)
+around-a-prof : (n : ℕ) → f n ≡ n
+around-a-prof n = simp (partial' n 0)
 
-an-open-one-behind-a-proof : (n : ℕ) → f n ≡ n
-an-open-one-behind-a-proof n = simp (partial'' 0)
+an-open-one-behind-a-prof : (n : ℕ) → f n ≡ n
+an-open-one-behind-a-prof n = simp (partial'' 0)
 
 -- an entry that holds a call of a tactic with a list of its own
 a-list-inside : (L : Law) (n : ℕ) → f n ≡ n
@@ -3889,9 +3889,9 @@ under-its-own-face l i n = simp (l i ([ i = 0 ↦ _ ]))
             "a-fact",
             "by-search",
             "of-one-element-types",
-            "behind-a-proof",
-            "around-a-proof",
-            "an-open-one-behind-a-proof",
+            "behind-a-prof",
+            "around-a-prof",
+            "an-open-one-behind-a-prof",
             "a-list-inside",
             "before-a-written-one",
             "a-fields-before-a-written-one",
@@ -3900,7 +3900,7 @@ under-its-own-face l i n = simp (l i ([ i = 0 ↦ _ ]))
             assert_eq!(s, Status::Admitted, "{n}: {m}");
         }
         // (refused as a bare name is)
-        for n in ["no-proof-of-the-side-condition", "no-proof-of-a-bare-names"] {
+        for n in ["no-prof-of-the-side-condition", "no-prof-of-a-bare-names"] {
             let (s, k, m) = verdict(c, n);
             assert_eq!(
                 (s, k),
@@ -4007,7 +4007,7 @@ fn refusals_as_data() {
             bare_variable(entry("← +-zero", admitted("+-zero"), Value::Null), "a-definition-or-a-term"),
             "`simp`: the side of `← +-zero` that is to be found is a bare variable, which everything fits, so `simp` would apply it to its own result for ever",
         ),
-        // of a term, which `simp` may fill an argument with too, so that it is refused only since the list holds no equation;
+        // of a term, which `simp` may fill an argument with to, so that it is refused only since the list holds no equation;
         (
             "t : (f : ℕ → ℕ) (e : (n : ℕ) → n ≡ f n) (k : ℕ) → f k ≡ f k\nt f e k = simp e refl".into(),
             "e",
@@ -4025,7 +4025,7 @@ fn refusals_as_data() {
             },
             "`simp`: the side of `zero-+` that is to be found is a bare variable, which everything fits, so `simp` would apply it to its own result for ever. (`Turned` is a set: it stands here for `zero-+`.)",
         ),
-        // (which the list writes too, further on: `simp` goes by the first mention; and the place is the whole list, so nothing is said of the set)
+        // (which the list writes to, further on: `simp` goes by the first mention; and the place is the whole list, so nothing is said of the set)
         (
             "t : (f : ℕ → ℕ) (k : ℕ) → f k ≡ f k\nt f k = simp (Turned, zero-+) refl".into(),
             "(Turned, zero-+)",
@@ -4127,8 +4127,8 @@ fn refusals_as_data() {
     let advised = [
         "replace the `_` at 31:32 with the term it stands for",
         "give that argument as `refl {a = …}` ({A} beside it is not determined yet either, and may need the same)",
-        "give a proof of that as the last argument, `simp L t` (`simp L ?` shows it as a hole's goal), or add what is missing to the list",
-        "give a proof of that as the last argument, `rw L t` (`rw L ?` shows it as a hole's goal), or add what is missing to the list",
+        "give a prof of that as the last argument, `simp L t` (`simp L ?` shows it as a hole's goal), or add what is missing to the list",
+        "give a prof of that as the last argument, `rw L t` (`rw L ?` shows it as a hole's goal), or add what is missing to the list",
     ];
     let of_a_side = ["← +-zero", "e", "zero-+", "zero-+", "zero-+", "← e"].map(|entry| {
         format!("write the argument that the bare side of `{entry}` stands for, or apply that equation by hand")
@@ -4180,7 +4180,7 @@ fn what_is_tried_for_an_argument_is_said_once() {
         assert_eq!(advice.as_deref(), Some(TO_WRITE), "{n}: {said}");
         for i in 1..=n {
             let reason = format!(
-                "a part looks like an instance of `e{i}`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h{i} "
+                "a part loks like an instance of `e{i}`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h{i} "
             );
             assert_eq!(said.matches(&reason).count(), 1, "{n}, e{i}: {said}");
         }
@@ -4206,7 +4206,7 @@ fn what_is_tried_for_an_argument_is_said_once() {
 }
 
 /// What `simp` says of rounds that go on for ever, WHOLE (spec §4.13, "What goes on for ever"): its four refusals, none of which advises anything apart, and the note that the rounds for a side condition make of one. Other tests
-/// hold parts of these sentences. `search` quotes them too: `equations_that_go_on_for_ever_end_the_rule` in tests/search_rewriting.rs.
+/// hold parts of these sentences. `search` quotes them to: `equations_that_go_on_for_ever_end_the_rule` in tests/search_rewriting.rs.
 #[test]
 fn what_goes_on_for_ever_is_said_whole() {
     use super::matter_decl::first_error;
@@ -4214,12 +4214,12 @@ fn what_goes_on_for_ever_is_said_whole() {
         // (ii) an equation puts back the very term that it has rewritten
         (
             "t : (g f : ℕ → ℕ) (e : (x : ℕ) → g x ≡ g (g x)) (a : ℕ) → f (g a) ≡ f (g a)\nt g f e a = simp e refl",
-            "`simp`: `e` has rewritten a term to one that contains that same term, and then that copy too, 3 rounds in a row. `simp` stops here by a rule of thumb, without proof that `e` would be applied for ever. Take `e` out of the list; if the proof needs it, apply it by hand",
+            "`simp`: `e` has rewritten a term to one that contains that same term, and then that copy to, 3 rounds in a row. `simp` stops here by a rule of thumb, without prof that `e` would be applied for ever. Take `e` out of the list; if the prof needs it, apply it by hand",
         ),
         // (iii) an equation fits its own result, at other arguments
         (
             "t : (h s : ℕ → ℕ) (a : ℕ) (e : (n k : ℕ) → h (n + k) ≡ h (s n + k)) → h (a + a) ≡ h (a + a)\nt h s a e = simp e refl",
-            "`simp`: `e` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `e` would be applied for ever. Take `e` out of the list; if the proof needs it, apply it by hand",
+            "`simp`: `e` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without prof that `e` would be applied for ever. Take `e` out of the list; if the prof needs it, apply it by hand",
         ),
         // (i) a round begins with the goal that an earlier one began with: two equations undo one another
         (
@@ -4229,7 +4229,7 @@ fn what_goes_on_for_ever_is_said_whole() {
         // (i) one equation does it alone
         (
             "record R : Type 0 where\n  val : ℕ\n  k : ℕ\n\nt : (P : ℕ → Type 0) (X : R) (e : X ≡ record { val = X.val; k = zero }) (h : P zero) → P X.val\nt P X e h = simp e h",
-            "`simp` came back to a goal that it had already rewritten: what `e` rewrites a term to computes back to that term, so `simp` would apply it for ever. Take it out of the list; if the proof needs it, apply it by hand",
+            "`simp` came back to a goal that it had already rewritten: what `e` rewrites a term to computes back to that term, so `simp` would apply it for ever. Take it out of the list; if the prof needs it, apply it by hand",
         ),
     ];
     let mut wrong = Vec::new();
@@ -4257,8 +4257,8 @@ fn what_goes_on_for_ever_is_said_whole() {
     // "`simp` came back …", as it is.
     for (text, note) in [
         (
-            "t : (f : ℕ → ℕ → ℕ) (g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ n → g n ≡ n) (loop : (n : ℕ) → h n ≡ h (h n)) (k : ℕ) → f (g k) (k + zero) ≡ f (g k) k\nt f g h e loop k = simp (e, loop, +-zero) refl",
-            "`simp` did not apply `e` at one place: proving its side condition with `simp` would never end. `loop` has rewritten a term to one that contains that same term, and then that copy too, 3 rounds in a row. `simp` stops here by a rule of thumb, without proof that `loop` would be applied for ever. Take `loop` out of the list; if the proof needs it, apply it by hand",
+            "t : (f : ℕ → ℕ → ℕ) (g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ n → g n ≡ n) (lop : (n : ℕ) → h n ≡ h (h n)) (k : ℕ) → f (g k) (k + zero) ≡ f (g k) k\nt f g h e lop k = simp (e, lop, +-zero) refl",
+            "`simp` did not apply `e` at one place: proving its side condition with `simp` would never end. `lop` has rewritten a term to one that contains that same term, and then that copy to, 3 rounds in a row. `simp` stops here by a rule of thumb, without prof that `lop` would be applied for ever. Take `lop` out of the list; if the prof needs it, apply it by hand",
         ),
         (
             "t : (f : ℕ → ℕ → ℕ) (g : ℕ → ℕ) (a b c : ℕ) (e : (n : ℕ) → a ≡ c → g n ≡ n) (p : a ≡ b) (q : b ≡ a) (k : ℕ) → f (g k) (k + zero) ≡ f (g k) k\nt f g a b c e p q k = simp (e, p, q, +-zero) refl",
@@ -4341,14 +4341,14 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     // no instance
     (
         "t : (f g : ℕ → ℕ) (e : (n : ℕ) → g n ≡ n) (a : ℕ) → f a ≡ f a\nt f g e a = simp e refl",
-        "`simp` found no instance of an equation of the list in the goal `f a ≡ f a`. `simp` looks at what that computes to: a term that the print shows may have computed away",
+        "`simp` found no instance of an equation of the list in the goal `f a ≡ f a`. `simp` loks at what that computes to: a term that the print shows may have computed away",
         None,
         0,
     ),
     // no instance, of a declared lemma, in a hypothesis's type
     (
         "t : (f : ℕ → ℕ) (a : ℕ) (p : f a ≡ a) → f a ≡ a\nt f a p = simp +-zero at p",
-        "`simp` found no instance of an equation of the list in the hypothesis's type `f a ≡ a`. `simp` looks at what that computes to: a term that the print shows may have computed away",
+        "`simp` found no instance of an equation of the list in the hypothesis's type `f a ≡ a`. `simp` loks at what that computes to: a term that the print shows may have computed away",
         None,
         0,
     ),
@@ -4362,7 +4362,7 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     // one of two does
     (
         "infix 1 ◌↔◌\nabbrev ◌↔◌ {ℓ ℓ'} : Type ℓ → Type ℓ' → Type (ℓ ⊔ ℓ')\nA ↔ B = (A → B) × (B → A)\n\nt : (P Q : ℕ → Type 0) (R : Type 0) (g : ℕ → ℕ) (i : (n : ℕ) → P n ↔ Q n) (e : (n : ℕ) → g n ≡ n) → R → R\nt P Q R g i e r = simp (e, i) r",
-        "`simp` found no instance of an equation of the list in the goal `R`. `simp` looks at what that computes to: a term that the print shows may have computed away. {PLACES}",
+        "`simp` found no instance of an equation of the list in the goal `R`. `simp` loks at what that computes to: a term that the print shows may have computed away. {PLACES}",
         None,
         0,
     ),
@@ -4383,21 +4383,21 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     // a level is not shown
     (
         "abbrev phantom {ℓ} : (n : ℕ) → n + zero ≡ n\nphantom n = +-zero n\n\nt : (f : ℕ → ℕ) (k : ℕ) → f (k + zero) ≡ f k\nt f k = simp phantom refl",
-        "`simp`: no equation of the list can be applied in the goal `f (k + 0) ≡ f k`. Why each equation of the list was not applied: a part looks like an instance of `phantom`, but neither that part nor a listed record shows one of its level parameters: write its level arguments",
+        "`simp`: no equation of the list can be applied in the goal `f (k + 0) ≡ f k`. Why each equation of the list was not applied: a part loks like an instance of `phantom`, but neither that part nor a listed record shows one of its level parameters: write its level arguments",
         None,
         0,
     ),
     // ill typed as the list settled it
     (
         "record MagI (A : Type 0) : Type 0 where\n  op : A → A → A\n\nrecord Pt (F : ℕ → Type 0) (x : F zero) : Type 0 where\n  it : ℕ\n\nt : (LP : (A : Type 0) (M : MagI A) (x : A) (r : Pt (λ _. A) x) (a : A) → M.op a a ≡ a) (B : Type 0) (M : MagI B) (r₀ : Pt (λ _. ℕ) zero) (b : B) → M.op b b ≡ b\nt LP B M r₀ b = simp (LP, r₀) refl",
-        "`simp`: no equation of the list can be applied in the goal `M.op b b ≡ b`. Why each equation of the list was not applied: a part looks like an instance of `LP`, but with the arguments that `r₀` settled for it the instance is ill typed there: write its arguments, or take that entry out of the list",
+        "`simp`: no equation of the list can be applied in the goal `M.op b b ≡ b`. Why each equation of the list was not applied: a part loks like an instance of `LP`, but with the arguments that `r₀` settled for it the instance is ill typed there: write its arguments, or take that entry out of the list",
         None,
         0,
     ),
     // an argument is not confirmed to have its type
     (
         "record Idem (A : Type 0) (op : A → A) : Type 0 where\n  law : (a : A) → op a ≡ a\n\nt : (A : Type 0) (Q : A → Type 0) (lem : (M : record { op : A → A }) (i : Idem A M.op) (a : A) → M.op a ≡ a) (B : record { op : A → A ; extra : A }) (x : Idem A B.op) (a : A) → Q a → Q (B.op a)\nt A Q lem B x a h = simp (lem, x) h",
-        "`simp`: no equation of the list can be applied in the goal `Q (B.op a)`. Why each equation of the list was not applied: a part looks like an instance of `lem`, but `simp` could not confirm that what stands there for one of its arguments has that argument's type: write its arguments",
+        "`simp`: no equation of the list can be applied in the goal `Q (B.op a)`. Why each equation of the list was not applied: a part loks like an instance of `lem`, but `simp` could not confirm that what stands there for one of its arguments has that argument's type: write its arguments",
         None,
         0,
     ),
@@ -4411,49 +4411,49 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     // an argument of a congruence is not shown
     (
         "infix 1 ◌↔◌\nabbrev ◌↔◌ {ℓ ℓ'} : Type ℓ → Type ℓ' → Type (ℓ ⊔ ℓ')\nA ↔ B = (A → B) × (B → A)\n\naxiom Tr {ℓ} : Type ℓ → Type ℓ\naxiom D : Type 0 → Type 0\naxiom decided : {X Y : Type 0} → D X → (X ↔ Y) → (Tr X ↔ Tr Y)\n\nt : (P P' : ℕ → Type 0) (e : (n : ℕ) → P n ↔ P' n) (a : ℕ) (d : D (P a)) → Tr (P' a) → Tr (P a)\nt P P' e a d h = simp (e, decided, d) h",
-        "`simp`: no equation of the list can be applied in the goal `Tr (P a)`. Why each equation of the list was not applied: a part looks like an instance of the congruence `decided`, but does not show one of its arguments, and `simp` proves no side condition for a congruence: write that argument. {PLACES}",
+        "`simp`: no equation of the list can be applied in the goal `Tr (P a)`. Why each equation of the list was not applied: a part loks like an instance of the congruence `decided`, but does not show one of its arguments, and `simp` proves no side condition for a congruence: write that argument. {PLACES}",
         None,
         0,
     ),
     // a side condition is not proved
     (
         "t : (f g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ zero → g n ≡ n) (a : ℕ) → f (g a) ≡ f a\nt f g h e a = simp e refl",
-        "`simp`: no equation of the list can be applied in the goal `f (g a) ≡ f a`. Why each equation of the list was not applied: a part looks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h a ≡ 0`. {TRIED}",
+        "`simp`: no equation of the list can be applied in the goal `f (g a) ≡ f a`. Why each equation of the list was not applied: a part loks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h a ≡ 0`. {TRIED}",
         None,
         0,
     ),
     // its type mentions a variable that is bound inside the goal
     (
         "t : (g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ zero → g n ≡ n) (P : (ℕ → ℕ) → Type 0) (p : P (λ x. x)) → P (λ x. g x)\nt g h e P p = simp e p",
-        "`simp`: no equation of the list can be applied in the goal `P (λ x. g x)`. Why each equation of the list was not applied: a part looks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument. {TRIED}",
+        "`simp`: no equation of the list can be applied in the goal `P (λ x. g x)`. Why each equation of the list was not applied: a part loks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument. {TRIED}",
         None,
         0,
     ),
     // the search is cut short by depth, and a field has the type
     (
         "t : (Pos : ℕ → Type 0) (L : (n m : ℕ) → Pos n → n + m ≡ m) (step : (n : ℕ) → Pos (suc n) → Pos n) (k m : ℕ) (h : Pos k × ℕ) (f : ℕ → ℕ) → f (k + m) ≡ f m\nt Pos L step k m h f = simp L refl",
-        "`simp`: no equation of the list can be applied in the goal `f (k + m) ≡ f m`. Why each equation of the list was not applied: a part looks like an instance of `L`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `Pos k` (`simp`: the search for a side condition of `L` stopped 3 lemmas deep, with lemmas still to try). `h.0` has that type, but `simp` takes no hypothesis apart. {TRIED}",
+        "`simp`: no equation of the list can be applied in the goal `f (k + m) ≡ f m`. Why each equation of the list was not applied: a part loks like an instance of `L`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `Pos k` (`simp`: the search for a side condition of `L` stopped 3 lemmas deep, with lemmas still to try). `h.0` has that type, but `simp` takes no hypothesis apart. {TRIED}",
         Some("list `h.0`"),
         0,
     ),
     // cut short by the count
     (
         "t : (Pos : ℕ → Type 0) (L : (n m : ℕ) → Pos n → n + m ≡ m) (s0 s1 s2 s3 s4 s5 : (n : ℕ) → Pos (suc n) → Pos n) (k m : ℕ) (f : ℕ → ℕ) → f (k + m) ≡ f m\nt Pos L s0 s1 s2 s3 s4 s5 k m f = simp L refl",
-        "`simp`: no equation of the list can be applied in the goal `f (k + m) ≡ f m`. Why each equation of the list was not applied: a part looks like an instance of `L`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `Pos k` (`simp`: the search for a side condition of `L` stopped after 200 lemmas had fitted). {TRIED}",
+        "`simp`: no equation of the list can be applied in the goal `f (k + m) ≡ f m`. Why each equation of the list was not applied: a part loks like an instance of `L`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `Pos k` (`simp`: the search for a side condition of `L` stopped after 200 lemmas had fitted). {TRIED}",
         None,
         0,
     ),
     // two fields to list
     (
         "t : (L : (n m : ℕ) → n ≡ zero → n + m ≡ m) (g : ℕ → ℕ) (M : (n : ℕ) → n ≡ suc zero → g n ≡ n) (k m : ℕ) (h : (k ≡ zero) × (m ≡ suc zero)) (f : ℕ → ℕ → ℕ) → f (k + m) (g m) ≡ f m m\nt L g M k m h f = simp (L, M) refl",
-        "`simp`: no equation of the list can be applied in the goal `f (k + m) (g m) ≡ f m m`. Why each equation of the list was not applied: a part looks like an instance of `M`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `m ≡ 1`. `h.1` has that type, but `simp` takes no hypothesis apart; a part looks like an instance of `L`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `k ≡ 0`. `h.0` has that type, but `simp` takes no hypothesis apart. {TRIED}",
+        "`simp`: no equation of the list can be applied in the goal `f (k + m) (g m) ≡ f m m`. Why each equation of the list was not applied: a part loks like an instance of `M`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `m ≡ 1`. `h.1` has that type, but `simp` takes no hypothesis apart; a part loks like an instance of `L`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `k ≡ 0`. `h.0` has that type, but `simp` takes no hypothesis apart. {TRIED}",
         Some("list `h.1`; list `h.0`"),
         0,
     ),
     // a listed definition cannot be opened either
     (
         "dbl : ℕ → ℕ\ndbl n = n + n\n\nt : (f g h : ℕ → ℕ) (e : (n : ℕ) → h n ≡ zero → g n ≡ n) (k : ℕ) → f (g (dbl k)) ≡ f (dbl k)\nt f g h e k = simp (e, dbl) refl",
-        "`simp`: no equation of the list can be applied in the goal `f (g (dbl k)) ≡ f (dbl k)`. Why each equation of the list was not applied: a part looks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h (dbl k) ≡ 0`. {TRIED}. Besides, `dbl` does not unfold here, so its calls cannot be opened",
+        "`simp`: no equation of the list can be applied in the goal `f (g (dbl k)) ≡ f (dbl k)`. Why each equation of the list was not applied: a part loks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h (dbl k) ≡ 0`. {TRIED}. Besides, `dbl` does not unfold here, so its calls cannot be opened",
         Some(
             "name it on an `unfolding` line of its own under this declaration's signature, by whatever name this file has for it (in a `mutual` block: first inside the block). That is allowed in the module that declares `dbl` and in those below it, and everywhere if `dbl` is marked `unfoldable`; elsewhere, rewrite by the lemmas that its module proves of it",
         ),
@@ -4462,7 +4462,7 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     // the same with a field to list and an `↔` entry, in a hypothesis's type
     (
         "infix 1 ◌↔◌\nabbrev ◌↔◌ {ℓ ℓ'} : Type ℓ → Type ℓ' → Type (ℓ ⊔ ℓ')\nA ↔ B = (A → B) × (B → A)\n\ndbl : ℕ → ℕ\ndbl n = n + n\n\nt : (f g h : ℕ → ℕ) (P Q : ℕ → Type 0) (i : (n : ℕ) → P n ↔ Q n) (e : (n : ℕ) → h n ≡ zero → g n ≡ n) (k : ℕ) (w : (h k ≡ zero) × ℕ) (p : f (g k) ≡ f (dbl k)) → f k ≡ f (dbl k)\nt f g h P Q i e k w p = simp (e, i, dbl) at p",
-        "`simp`: no equation of the list can be applied in the hypothesis's type `f (g k) ≡ f (dbl k)`. Why each equation of the list was not applied: a part looks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h k ≡ 0`. `w.0` has that type, but `simp` takes no hypothesis apart. {TRIED}. {PLACES}. Besides, `dbl` does not unfold here, so its calls cannot be opened",
+        "`simp`: no equation of the list can be applied in the hypothesis's type `f (g k) ≡ f (dbl k)`. Why each equation of the list was not applied: a part loks like an instance of `e`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h k ≡ 0`. `w.0` has that type, but `simp` takes no hypothesis apart. {TRIED}. {PLACES}. Besides, `dbl` does not unfold here, so its calls cannot be opened",
         Some(
             "list `w.0`; name it on an `unfolding` line of its own under this declaration's signature, by whatever name this file has for it (in a `mutual` block: first inside the block). That is allowed in the module that declares `dbl` and in those below it, and everywhere if `dbl` is marked `unfoldable`; elsewhere, rewrite by the lemmas that its module proves of it",
         ),
@@ -4471,7 +4471,7 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     // lemmas that a set brought
     (
         "axiom g : ℕ → ℕ\naxiom h : ℕ → ℕ\naxiom if-h : (n : ℕ) → h n ≡ zero → g n ≡ n\naxiom same : (n : ℕ) → h n ≡ h n\nruleset Two = (if-h, same)\n\nt : (a : ℕ) → g (h a) ≡ h a\nt a = simp Two refl",
-        "`simp`: no equation of the list can be applied in the goal `g (h a) ≡ h a`. Why each equation of the list was not applied: `same` fits only where it would leave the term as it is written; a part looks like an instance of `if-h`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h (h a) ≡ 0`. {TRIED}",
+        "`simp`: no equation of the list can be applied in the goal `g (h a) ≡ h a`. Why each equation of the list was not applied: `same` fits only where it would leave the term as it is written; a part loks like an instance of `if-h`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h (h a) ≡ 0`. {TRIED}",
         None,
         0,
     ),
@@ -4481,7 +4481,7 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
 #[test]
 fn that_nothing_was_rewritten_is_said_whole() {
     use super::matter_decl::first_error;
-    const TRIED: &str = "Where an equation, other than a congruence, fits a part and leaves an argument open, this is tried for the argument: an entry of the list that has exactly its type; for a path, `refl`, then `simp` by the same list. If nothing later in the equation depends on the argument, these too: a hypothesis of its type; a hypothesis that is a function, or a lemma of the list or of its sets that ends in no path, if that proves an instance of it (the lemma's own premises are proved in the same way, at most 3 lemmas deep and 200 lemmas in all); and for a function type, the same again with its argument taken as a hypothesis. And last, the term that stands in its place inside a λ, a Π or a record type of that part, if the argument appears there by itself and that term does not mention the bound variable, or applied to bound variables, no two alike, and that term mentions no other bound variable. The hypotheses are the variables bound inside {whole} around that part, and those of the variables in scope that can be written where the call stands: not one bound as `_`, an implicit argument that the text does not bind, an `elim`'s scrutinee inside its cases, or an induction hypothesis that no pattern names, which in a clause is the result of a recursive call; and a `where`-bound definition is no variable";
+    const TRIED: &str = "Where an equation, other than a congruence, fits a part and leaves an argument open, this is tried for the argument: an entry of the list that has exactly its type; for a path, `refl`, then `simp` by the same list. If nothing later in the equation depends on the argument, these to: a hypothesis of its type; a hypothesis that is a function, or a lemma of the list or of its sets that ends in no path, if that proves an instance of it (the lemma's own premises are proved in the same way, at most 3 lemmas deep and 200 lemmas in all); and for a function type, the same again with its argument taken as a hypothesis. And last, the term that stands in its place inside a λ, a Π or a record type of that part, if the argument appears there by itself and that term does not mention the bound variable, or applied to bound variables, no two alike, and that term mentions no other bound variable. The hypotheses are the variables bound inside {whole} around that part, and those of the variables in scope that can be written where the call stands: not one bound as `_`, an implicit argument that the text does not bind, an `elim`'s scrutinee inside its cases, or an induction hypothesis that no pattern names, which in a clause is the result of a recursive call; and a `where`-bound definition is no variable";
     const PLACES: &str = "An entry whose type ends in `A ↔ B` is tried at {whole} itself, and at the parts that `→` and `×` build it from: a codomain, a domain that its codomain does not mention, a field's type that no later field's type mentions, and the last fields of a record type of three fields or more, read as a pair (`A × B × C` as `A × (B × C)`, and `B × C`). In an argument of anything else, such as `F A`, it is tried only if the list holds a congruence for that: a lemma of the form `(X ↔ Y) → (F X ↔ F Y)`";
     const TO_WRITE: &str = "write the argument that an equation leaves open, or list a term of its type or a lemma that proves it";
     let mut wrong = Vec::new();
@@ -4521,9 +4521,9 @@ fn that_nothing_was_rewritten_as_data() {
     const GOAL: &str = "the-goal";
     const HYPOTHESIS: &str = "the-type-of-a-hypothesis";
     let of = |code: &str, found: Value| json!({ "code": code, "class": "nothing-found", "tactic": bare("simp"), "found": found });
-    let looked = |rewrites: &str, whole: &str, of_iff: &str| json!({ "rewrites": { "form": rewrites }, "whole": whole, "of_iff": { "form": of_iff } });
+    let loked = |rewrites: &str, whole: &str, of_iff: &str| json!({ "rewrites": { "form": rewrites }, "whole": whole, "of_iff": { "form": of_iff } });
     let no_instance = |rewrites: &str, whole: &str, of_iff: &str| {
-        let found = json!({ "looked": looked(rewrites, whole, of_iff) });
+        let found = json!({ "loked": loked(rewrites, whole, of_iff) });
         of("simp-no-instance", found)
     };
     let none_applied = |rewrites: &str,
@@ -4534,7 +4534,7 @@ fn that_nothing_was_rewritten_as_data() {
         let not_applied: Vec<Value> = (not_applied.into_iter())
             .map(|(entry, why)| json!({ "entry": entry, "why": why }))
             .collect();
-        let none = json!({ "looked": looked(rewrites, whole, of_iff), "not_applied": not_applied, "besides": besides });
+        let none = json!({ "loked": loked(rewrites, whole, of_iff), "not_applied": not_applied, "besides": besides });
         of("simp-no-equation-applies", json!({ "none": none }))
     };
     let entry = |written: &str, item: Value, set: Value| json!({ "written": written, "item": item, "brought_by": set });
@@ -5080,26 +5080,26 @@ abbrev add : ℕ → ℕ → ℕ
 add n zero = n
 add n (suc m) = suc (add n m)
 
-mod _ (P : ℕ → Type 0) (Good : List → Type 0) (good : (l : List) → (All P l → Good l) × (Good l → All P l))
+mod _ (P : ℕ → Type 0) (God : List → Type 0) (god : (l : List) → (All P l → God l) × (God l → All P l))
     (comm : (n m : ℕ) → add n m ≡ add m n) (R : ℕ → ℕ → Type 0) (g : ℕ → ℕ) (t : ℕ → List) (x a b c : ℕ) (l : List) where
-  quiet : x ≡ add a b → P (add a b) × Good (t c) → All P (cons x (t c))
-  quiet d h = simp (good, comm, d) h
+  quiet : x ≡ add a b → P (add a b) × God (t c) → All P (cons x (t c))
+  quiet d h = simp (god, comm, d) h
 
-  beside : x ≡ b → (P b × Good l) × R (g c) (add a b) → All P (cons x l) × R (g c) (add a b)
-  beside d h = simp (good, comm, d) h
+  beside : x ≡ b → (P b × God l) × R (g c) (add a b) → All P (cons x l) × R (g c) (add a b)
+  beside d h = simp (god, comm, d) h
 
-  met_before : x ≡ b → (P b × Good l) × P (g c) × R (g c) (add a b) → All P (cons x l) × P (g c) × R (g c) (add a b)
-  met_before d h = simp (good, comm, d) h
+  met_before : x ≡ b → (P b × God l) × P (g c) × R (g c) (add a b) → All P (cons x l) × P (g c) × R (g c) (add a b)
+  met_before d h = simp (god, comm, d) h
 
-  after_a_stuck_call : x ≡ b → (P b × Good l) × R (add a b) (g c) → All P (cons x l) × R (add a b) (g c)
-  after_a_stuck_call d h = simp (good, comm, d) h
+  after_a_stuck_call : x ≡ b → (P b × God l) × R (add a b) (g c) → All P (cons x l) × R (add a b) (g c)
+  after_a_stuck_call d h = simp (god, comm, d) h
 
-  stuck_before : x ≡ b → (P b × Good l) × P (add a b) × R (add a b) (g c) → All P (cons x l) × P (add a b) × R (add a b) (g c)
-  stuck_before d h = simp (good, comm, d) h
+  stuck_before : x ≡ b → (P b × God l) × P (add a b) × R (add a b) (g c) → All P (cons x l) × P (add a b) × R (add a b) (g c)
+  stuck_before d h = simp (god, comm, d) h
 
   frozen : (D : ℕ → Type 0) (v : D (add a zero)) (S : (n : ℕ) → D n → Type 0) → x ≡ b → add a b ≡ b
-    → (P b × Good l) × S (add a zero) v → All P (cons x l) × S (add a zero) v
-  frozen D v S d e h = simp (good, d, e) h
+    → (P b × God l) × S (add a zero) v → All P (cons x l) × S (add a zero) v
+  frozen D v S d e h = simp (god, d, e) h
 "#;
     with(src, |c| {
         for n in [
@@ -5116,7 +5116,7 @@ mod _ (P : ℕ → Type 0) (Good : List → Type 0) (good : (l : List) → (All 
     });
 }
 
-/// The look for a term that is put back does not use up the steps of a call that makes many rounds over a deep goal.
+/// The lok for a term that is put back does not use up the steps of a call that makes many rounds over a deep goal.
 #[test]
 fn seven_hundred_rounds_over_a_deep_goal_pass() {
     let side = (0..700).fold("x".to_string(), |t, _| format!("(op {t} e)"));
@@ -5180,7 +5180,7 @@ fn the_note_on_what_is_open_outlasts_a_stage_that_is_undone() {
     });
 }
 
-/// One proof stands in both tubes, and what it leads to differs by the face.
+/// One prof stands in both tubes, and what it leads to differs by the face.
 #[test]
 fn each_tube_gets_the_other_side_as_it_is_under_its_face() {
     let head = PROGRAMS.split("abbrev ap").next().expect("a head");

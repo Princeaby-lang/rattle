@@ -16,11 +16,11 @@ pub enum Finding in CannotInfer {
         /// what the comparison waits for; none: antt knows of nothing
         waits_for: Option<Box<Undetermined>>,
     },
-    /// A name comes by an import whose arguments a host's `let` lists, and these are too few, or their check waits.
+    /// A name comes by an import whose arguments a host's `let` lists, and these are to few, or their check waits.
     ArgumentsOfAnImportAreNotThere = "arguments-of-an-import-are-not-there",
     /// A bare hole stands where a type is synthesized.
     BareHoleWhereNoTypeIsKnown = "bare-hole-where-no-type-is-known",
-    /// `_` stands where a dimension, a cofibration or a proof is wanted.
+    /// `_` stands where a dimension, a cofibration or a prof is wanted.
     BlankForABinderSort = "blank-for-a-binder-sort" { wanted: BinderSort },
     /// `_` stands where a dimension is read.
     BlankForADimension = "blank-for-a-dimension",
@@ -73,7 +73,7 @@ pub enum Finding in CannotInfer {
     MatchNoExpectedType = "match-no-expected-type" {
         of: Box<Of>,
     },
-    /// The match has to look into a type or a value that is still a metavariable or a hole, and nothing is left that could decide it (the matches specification, 2.11, 16.5).
+    /// The match has to lok into a type or a value that is still a metavariable or a hole, and nothing is left that could decide it (the matches specification, 2.11, 16.5).
     MatchNeedsWhatIsStillOpen = "match-needs-what-is-still-open" {
         of: Box<Of>,
         /// the metavariable or the hole that it needs; none where it is a level's, or is not found
@@ -82,11 +82,11 @@ pub enum Finding in CannotInfer {
         level: Option<Box<WaitedForALevel>>,
         /// which rule of the matches specification was asking, and which of its premises
         asked: Box<Asked>,
-        /// what the match has to look into
+        /// what the match has to lok into
         values: Vec<Valued>,
-        /// In an `elim` expression, where `values` holds the form's own function type, which nobody wrote: the part of the written text that the match has to look into. None in a function by clauses, and
+        /// In an `elim` expression, where `values` holds the form's own function type, which nobody wrote: the part of the written text that the match has to lok into. None in a function by clauses, and
         /// where it is not found.
-        in_an_elim: Option<Box<LooksInto>>,
+        in_an_elim: Option<Box<LoksInto>>,
     },
     /// An implicit binder `{y}` of a λ stands at a run of the signature's implicit positions, and names none of them, nor any further on.
     NamesNoImplicitOfTheSignature = "names-no-implicit-of-the-signature" {
@@ -158,21 +158,21 @@ pub enum Finding in CannotInfer {
         tactic: NamedItem,
         /// those that the call gives, in the order written
         options: Vec<GivenOption>,
-        took: usize,
+        tok: usize,
         /// what follows the name in that longest way
         longest: DeclaredSyntax,
     },
     /// A call that is only ever checked stands where nothing supplies a type, and could have taken fewer of the items after it.
     TacticThatCouldTakeFewerHasNoGoal = "tactic-that-could-take-fewer-has-no-goal" {
         tactic: NamedItem,
-        took: usize,
+        tok: usize,
         /// what follows the name in the longest way of calling the tactic without a word that takes fewer: empty, if that takes nothing. antt's own message does not show it
         shorter: DeclaredSyntax,
     },
-    /// A call that is only ever checked stands where nothing supplies a type, and could have taken more of the items after it, and no fewer: so it is not given too many.
+    /// A call that is only ever checked stands where nothing supplies a type, and could have taken more of the items after it, and no fewer: so it is not given to many.
     TacticThatCouldTakeMoreHasNoGoal = "tactic-that-could-take-more-has-no-goal" {
         tactic: NamedItem,
-        took: usize,
+        tok: usize,
     },
     /// A call that is only ever checked stands where nothing supplies a type, and has no argument.
     TacticWithNoArgumentHasNoGoal = "tactic-with-no-argument-has-no-goal" { tactic: NamedItem },
@@ -297,7 +297,7 @@ impl Worded for CheckedOnly {
                 .advice()
                 .words("use it as an argument or a definition's body, or under a typed `let`"),
             CheckedOnly::Lambda => to
-                .words("a λ needs a type here: it can state its own only if each binder is a name with a type, `λ (x : A). …`, and neither a binder nor the body is a dimension, a cofibration or a proof of one")
+                .words("a λ needs a type here: it can state its own only if each binder is a name with a type, `λ (x : A). …`, and neither a binder nor the body is a dimension, a cofibration or a prof of one")
                 .advice()
                 .words("use a typed `let`, or give the enclosing definition a signature"),
             CheckedOnly::EmptyRecord => to
@@ -383,8 +383,8 @@ pub struct WaitedForALevel {
 }
 
 shaped! {
-/// What of its text an `elim` expression that waits has to look into.
-pub enum LooksInto {
+/// What of its text an `elim` expression that waits has to lok into.
+pub enum LoksInto {
     /// the type that is expected of an `elim [ … ]` with no scrutinee: it is stuck on what is open
     TheExpectedType,
     /// the type of what is matched on, the scrutinee or a part of it: it is stuck on what is open
@@ -433,7 +433,7 @@ impl Worded for Finding {
                     .words("write `{! e !}` with a candidate term `e`, whose type becomes the goal, or put the hole where a type is expected: bind it by a typed `let`, `let x : A = ? in t`");
             }
             Finding::BlankForABinderSort { .. } => {
-                to.words("`_` cannot stand for a dimension, a cofibration or a proof, which are never inferred")
+                to.words("`_` cannot stand for a dimension, a cofibration or a prof, which are never inferred")
                     .advice()
                     .words("write it");
             }
@@ -485,7 +485,7 @@ impl Worded for Finding {
                     .braced(written)
                     .words("` answers no implicit here: an implicit binder stands in the definition's body exactly where its ")
                     .words(if written.is_instance() { "`⦃…⦄`" } else { "`{…}`" })
-                    .words(" stands in the signature. If it is the next argument where a `let`, an `elim` or a system begins, write it in front of that form. If another clause has it on its left, or leaves it to its `where` block, name it on the left here too. It cannot stand under an explicit binder that the signature does not have, or for a name that the signature lacks at this point");
+                    .words(" stands in the signature. If it is the next argument where a `let`, an `elim` or a system begins, write it in front of that form. If another clause has it on its left, or leaves it to its `where` block, name it on the left here to. It cannot stand under an explicit binder that the signature does not have, or for a name that the signature lacks at this point");
             }
             Finding::LevelLeftBlank => {
                 to.words("a level cannot be left blank here: antt infers none at this place")
@@ -559,30 +559,30 @@ impl Worded for Finding {
                 };
                 // (Which step of the compiler asked is in the data, `asked`: its name tells an author nothing.)
                 match (in_an_elim.as_deref(), values.first()) {
-                    (Some(LooksInto::TheExpectedType), _) => {
+                    (Some(LoksInto::TheExpectedType), _) => {
                         to.words("`elim [ … ]` without a scrutinee is a function of the value it matches, but the type expected here is not yet determined: it waits for ");
                         shown(to);
                     }
-                    (Some(LooksInto::TheTypeOfWhatIsMatched), _) => {
+                    (Some(LoksInto::TheTypeOfWhatIsMatched), _) => {
                         to.words("the type of what this `elim` matches on here is not yet determined: it waits for ");
                         shown(to);
                     }
                     // (the form's own function type is nobody's text)
-                    (Some(LooksInto::TheTypeOfAnArgument { ty }), _) => {
+                    (Some(LoksInto::TheTypeOfAnArgument { ty }), _) => {
                         to.words("the match cannot go on until ");
                         shown(to);
-                        to.words(" is known: it has to look into `")
+                        to.words(" is known: it has to lok into `")
                             .term(ty)
                             .words("`");
                     }
                     (None, Some(value)) => {
                         to.words("the match cannot go on until ");
                         shown(to);
-                        to.words(" is known: it has to look into `")
+                        to.words(" is known: it has to lok into `")
                             .term(&value.value)
                             .words("`");
                     }
-                    (Some(LooksInto::WhatIsOpen), _) | (None, None) => {
+                    (Some(LoksInto::WhatIsOpen), _) | (None, None) => {
                         to.words("the match cannot go on until ");
                         shown(to);
                         to.words(" is known");
@@ -688,7 +688,7 @@ impl Worded for Finding {
                 to.words(", and states no type of its own")
                     .advice()
                     .words("apply it to all of them, or use it where a path (extension) type into its data type is expected");
-                // (its signature does not choose between a square's type and a path of paths)
+                // (its signature does not chose between a square's type and a path of paths)
                 if *dimensions != 1 {
                     to.words("; to list it for `rw`, `simp` or `search`, declare a lemma whose type is the path that you mean, `p ≡ q` for two opposite sides `p` and `q` of the cube, and whose body is `")
                         .name(constructor)
@@ -720,7 +720,7 @@ impl Worded for Finding {
                     .words("` is a λ whose type cannot be stated here (")
                     .words(match why {
                         SectionStatesNoType::SeveralDeclareIt => {
-                            "several data types in scope have a constructor of this name, and only the type it is checked against can choose between them"
+                            "several data types in scope have a constructor of this name, and only the type it is checked against can chose between them"
                         }
                         SectionStatesNoType::PathConstructor => {
                             "it is a path constructor: short of its dimensions it is a line, typed only by an expected path (extension) type"
@@ -797,11 +797,11 @@ impl Worded for Finding {
                 given(to);
                 to.words(" in …`");
             }
-            Finding::TacticThatCouldTakeFewerHasNoGoal { tactic, took, .. } => {
+            Finding::TacticThatCouldTakeFewerHasNoGoal { tactic, tok, .. } => {
                 has_no_goal(to, tactic);
                 to.words(WHERE_A_CALL_HAS_NONE)
-                    .words(". A call takes the items after it for as long as it has a place for them: this one took ")
-                    .number(*took as u64)
+                    .words(". A call takes the items after it for as long as it has a place for them: this one tok ")
+                    .number(*tok as u64)
                     .advice()
                     .words("if an item after the call belongs to its list, put it inside the list's parentheses, as in `rw (f x, g) t` or `omega (h, f x)`; or ");
                 bind_it(to, tactic);

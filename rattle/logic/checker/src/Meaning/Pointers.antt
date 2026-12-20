@@ -9,8 +9,8 @@ from RattleAssertions.Derived {𝓁} use never
 from RattleChecker.Contracts {𝓁} use CalleeMeaning, PointerRule, bounds_under, method_in
 from RattleChecker.Meaning {𝓁} use
     Varies, fixing, lifetime_for, picked, region_under, typed_operands
-from RattleChecker.Proofs.Contracts {𝓁} use operands_types, operands_values
-from RattleChecker.Proofs.Regions {𝓁} use region_has, within_every
+from RattleChecker.Profs.Contracts {𝓁} use operands_types, operands_values
+from RattleChecker.Profs.Regions {𝓁} use region_has, within_every
 from RattleChecker.Tables {𝓁} use
     CalleeInfo, Region, Scheme, pointer_info, scheme, through_pointer, to_function
 from RattleChecker.Tests use Passes, for_every, is, nth
@@ -19,7 +19,7 @@ from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use
     AllOutlive, Callable, Regions, Stated, first_regions, meet_all
 from RattleDescriptions.Calls use
-    Ambient, Calling, Floor, Receiver, ThisCall, as_a_value, partial_calls
+    Ambient, Calling, Flor, Receiver, ThisCall, as_a_value, partial_calls
 from RattleDescriptions.Function {𝓁} use
     Constraint, FunctionContract, callee_at, finds_alive, lasts_the_call, method_is, no_lower_than,
     relaxed
@@ -29,7 +29,7 @@ from RattleDescriptions.Mode {𝓁} use DoesNoMore, no_effects, same_measure, th
 from RattleDescriptions.Pointers {𝓁} use
     NamesCallee, callee_model, code_arguments, fn_source, has_fn_pointers, signature_lives
 from RattleDescriptions.Prototype {𝓁} use
-    PointerMeasure, Prototype, callable_in, calling_in, pointer_floor, prototype, prototype_name
+    PointerMeasure, Prototype, callable_in, calling_in, pointer_flor, prototype, prototype_name
 from RattleLanguage.Options use bind, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
@@ -39,7 +39,7 @@ from RattleOwnership.Ends use Ends
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Model use Model, left_of, nil, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, Subtype, arg_0, arg_1, args, concrete_of, nothing
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stage use Alive
@@ -53,14 +53,14 @@ from RattleSep.Statements.Symbolic use
     Assigned, CallTarget, Frame, Resolves, Typed, by_witness, directly, operand_in, target_in
 from RattleSpecs.Markers {𝓁} use CopyLaws
 from RattleSpecs.Objects {𝓁} use call_shape_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, under
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, under
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌
 from RattleStatements.Goal {𝓁} use AreMet, IsMet, MayRoam
-from RattleStatements.Proofs.Calls {𝓁} use all_met_for_less, called, called_partially, met_alive
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
-from RattleStatements.Proofs.Pointers {𝓁} use
+from RattleStatements.Profs.Calls {𝓁} use all_met_for_less, called, called_partially, met_alive
+from RattleStatements.Profs.Flors {𝓁} use same_flor
+from RattleStatements.Profs.Pointers {𝓁} use
     above_partial_calls, code_copies, finds_named, while_live
-from RattleStatements.Proofs.Refinement {𝓁} use
+from RattleStatements.Profs.Refinement {𝓁} use
     CalledLike, Finds, Serves, finds_callee, finds_method, finds_partial, finds_served, found_row,
     partial_call, seeing_call_as
 from RattleStatements.Use {𝓁} use calls_function, calls_partially
@@ -68,7 +68,7 @@ from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet, ⊑_refl
 from RattleTypes.Observing use observed_possible
 from RattleTyping.Context {𝓁} use all_alive, going_on, with_operands
 from RattleTyping.Givens {𝓁} use
-    Calls, by_call, AnySize, Givens, Shown, Uses, by_use, constraint_at, floor_at, instance_at,
+    Calls, by_call, AnySize, Givens, Shown, Uses, by_use, constraint_at, flor_at, instance_at,
     this_call
 from RattleTyping.Items {𝓁} use arguments_of
 from RattleTyping.Items.Stages {𝓁} use FindsAlive
@@ -78,7 +78,7 @@ from RattleTyping.Rules.Calls {𝓁} use operand_models, operand_values
 from RattleTyping.Rules.Calls.Callees {𝓁} use AllLast, by_invoke, no_requirement
 from RattleTyping.Rules.Pointers {𝓁} use by_function_pointer, open_function_pointer, within_all
 from RattleTyping.Rules.Variables {𝓁} use knowing
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -98,9 +98,9 @@ calling_of T =
     let it = calling_in (name_at (only_fixed (arguments_of T)) 1) [] in
     record {
       is_total = it.is_total;
-      floor =
-          pointer_floor
-            (record { measure = it.floor.measure; alive = it.floor.alive; depth = it.floor.depth });
+      flor =
+          pointer_flor
+            (record { measure = it.flor.measure; alive = it.flor.alive; depth = it.flor.depth });
     }
 
 abbrev pub live_calling : (pointer : Name) → Calling
@@ -116,7 +116,7 @@ as_pointer T = (fn_source (calling_of T) (prototype_of T)).name
 abbrev pub pointed_to : (pointer : Name) (mark : Model) → Callable
 pointed_to T = callable_in (prototype_name (prototype_of T))
 
--- The lifetimes in `alive` have to last the call too.
+-- The lifetimes in `alive` have to last the call to.
 abbrev pub calling_through : (pointer : Name) (alive : List Lifetime) → Callable
 calling_through T alive = record (pointed_to T nil) {
   parameters = concrete_of (as_pointer T) ∷ (pointed_to T nil).parameters;
@@ -189,11 +189,11 @@ abbrev pub no_regions : Regions
 no_regions _ = []
 
 -- What a total call through a pointer has to show.
-abbrev pub PointerEnds : (is_total : Bool) → Type 0
+abbrev pub PointerEnds : (is_total : Bol) → Type 0
 PointerEnds is_total = is_total ≡ true
 
-pub pointer_ends : {is_total : Bool} → is_total ≡ true → Lift {0, 𝓁} (cond is_total (Unit {0}) ⊥)
-pointer_ends e = record { lower = subst (λ (it : Bool). cond it (Unit {0}) ⊥) (sym e) tt }
+pub pointer_ends : {is_total : Bol} → is_total ≡ true → Lift {0, 𝓁} (cond is_total (Unit {0}) ⊥)
+pointer_ends e = record { lower = subst (λ (it : Bol). cond it (Unit {0}) ⊥) (sym e) tt }
 
 abbrev pub HasTotalTriples : (pointer : Name) → Ends → Model → Type 0
 HasTotalTriples T _ _ = (calling_of T).is_total ≡ true
@@ -252,7 +252,7 @@ within_nth (_ ∷ rest) last (suc i) = ⊑_trans (meet_right _ _) (within_nth re
 
 -- The result is the part 0.
 pub signature_lasts : (T : Name) (part : ℕ)
-    → (live_calling T).floor.during ⊑ nth [] (lives_in_pointer T) part
+    → (live_calling T).flor.during ⊑ nth [] (lives_in_pointer T) part
 signature_lasts T = within_nth (lives_in_pointer T) []
 
 all_outlast : {α last : Lifetime} (bound free : List Lifetime)
@@ -350,22 +350,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   AreFound now (finds_alive stage ∷ rest) = FindsAlive now stage × AreFound now rest
   AreFound now (lasts_the_call κ ∷ rest) = ([] ≡ κ) × AreFound now rest
   AreFound now (relaxed (throughout _) (lasts_the_call κ) ∷ rest) = ([] ≡ κ) × AreFound now rest
-  AreFound now (other ∷ rest) = (no_lower_than any_call.floor ≡ other) × AreFound now rest
+  AreFound now (other ∷ rest) = (no_lower_than any_call.flor ≡ other) × AreFound now rest
 
-  pub all_found : (G : Givens) (floor : Floor) (all : List Constraint)
-      → AreFound floor.alive all
-      → AreMet G.basics true floor all
+  pub all_found : (G : Givens) (flor : Flor) (all : List Constraint)
+      → AreFound flor.alive all
+      → AreMet G.basics true flor all
   all_found _ _ [] _ = tt
-  all_found G floor (finds_alive _ ∷ rest) h = (met_alive h.0.it, all_found G floor rest h.1)
-  all_found G floor (lasts_the_call _ ∷ rest) h =
-      (record { satisfied = by_fact (subst (λ κ. floor.during ⊑ κ) h.0 ⊑_static) },
-        all_found G floor rest h.1)
-  all_found G floor (relaxed (throughout β) (lasts_the_call _) ∷ rest) h =
-      (record { satisfied = by_fact (subst (λ κ. β ⊑ κ) h.0 ⊑_static) }, all_found G floor rest h.1)
-  all_found G floor (_ ∷ rest) h =
-      (subst (IsMet G.basics true floor) h.0
-          (record { satisfied = by_fact (above_partial_calls [] floor ⊑_static) }),
-        all_found G floor rest h.1)
+  all_found G flor (finds_alive _ ∷ rest) h = (met_alive h.0.it, all_found G flor rest h.1)
+  all_found G flor (lasts_the_call _ ∷ rest) h =
+      (record { satisfied = by_fact (subst (λ κ. flor.during ⊑ κ) h.0 ⊑_static) },
+        all_found G flor rest h.1)
+  all_found G flor (relaxed (throughout β) (lasts_the_call _) ∷ rest) h =
+      (record { satisfied = by_fact (subst (λ κ. β ⊑ κ) h.0 ⊑_static) }, all_found G flor rest h.1)
+  all_found G flor (_ ∷ rest) h =
+      (subst (IsMet G.basics true flor) h.0
+          (record { satisfied = by_fact (above_partial_calls [] flor ⊑_static) }),
+        all_found G flor rest h.1)
 
   all_lasting : (G : Givens) (α : Lifetime) (all : List Lifetime)
       → Shown G α (map lasts_the_call all)
@@ -379,7 +379,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   abbrev pub CanCall : Givens → (pointer : Name) (alive : List Lifetime) → Type (𝓁 + 1)
   CanCall G T alive =
       (α : Lifetime) → ((i : ℕ) → α ⊑ nth [] alive i)
-      → Shown G α (no_lower_than (calling_of T).floor ∷ map lasts_the_call (lives_in_pointer T))
+      → Shown G α (no_lower_than (calling_of T).flor ∷ map lasts_the_call (lives_in_pointer T))
 
   -- A partial call finds every thread local alive.
   abbrev pub asked_of_partial : List Constraint → List Constraint
@@ -387,54 +387,54 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   asked_of_partial (finds_alive _ ∷ rest) = asked_of_partial rest
   asked_of_partial (other ∷ rest) = other ∷ asked_of_partial rest
 
-  met_if_partial : (G : Givens) (floor : Floor) (all : List Constraint)
-      → AreMet G.basics false floor (asked_of_partial all)
-      → AreMet G.basics false floor all
+  met_if_partial : (G : Givens) (flor : Flor) (all : List Constraint)
+      → AreMet G.basics false flor (asked_of_partial all)
+      → AreMet G.basics false flor all
   met_if_partial _ _ [] _ = tt
-  met_if_partial G floor (finds_alive _ ∷ rest) h = (met_alive tt, met_if_partial G floor rest h)
-  met_if_partial G floor (_ ∷ rest) h = (h.0, met_if_partial G floor rest h.1)
+  met_if_partial G flor (finds_alive _ ∷ rest) h = (met_alive tt, met_if_partial G flor rest h)
+  met_if_partial G flor (_ ∷ rest) h = (h.0, met_if_partial G flor rest h.1)
 
   -- Enough for any function of a lower rank that has no bounds, and uses only what is alive here.
   abbrev pub own_pointer_measure : Givens → PointerMeasure
   own_pointer_measure G = record {
-    measure = (floor_at G [] 1).measure;
+    measure = (flor_at G [] 1).measure;
     alive = G.alive;
     depth = G.budget.witnesses.depth;
   }
 
   abbrev pub can_call_own_pointer : {G : Givens} {α : Lifetime}
-      → Shown G α [ no_lower_than (pointer_floor (own_pointer_measure G)) ]
+      → Shown G α [ no_lower_than (pointer_flor (own_pointer_measure G)) ]
   can_call_own_pointer {G} {α} =
       let above =
-        above_pointer (own_pointer_measure G) (floor_at G α 1) same_measure G.has_alive as_deep in
+        above_pointer (own_pointer_measure G) (flor_at G α 1) same_measure G.has_alive as_deep in
       record { height = 1; met = (record { satisfied = by_fact above }, tt) }
 
-  abbrev pub looked_up : CallTarget → Option Callee
-  looked_up (CallTarget.a_function f) = some f
-  looked_up (CallTarget.a_method w trait index own) = method_of S.declarations w trait index own
-  looked_up _ = none
+  abbrev pub loked_up : CallTarget → Option Callee
+  loked_up (CallTarget.a_function f) = some f
+  loked_up (CallTarget.a_method w trait index own) = method_of S.declarations w trait index own
+  loked_up _ = none
 
-  was_looked_up : {f : Callee} (K : Known) (target : CallTarget)
-      → looked_up target ≡ some f
+  was_loked_up : {f : Callee} (K : Known) (target : CallTarget)
+      → loked_up target ≡ some f
       → IsNamed (some target) × Resolves K target f
-  was_looked_up {f} K (CallTarget.a_function own) e =
+  was_loked_up {f} K (CallTarget.a_function own) e =
       (tt, subst (λ it. Resolves K (CallTarget.a_function own) (or_else f it)) e directly)
-  was_looked_up _ (CallTarget.a_method _ _ _ _) e = (tt, by_witness e)
-  was_looked_up _ _ e = absurd (cc only e)
+  was_loked_up _ (CallTarget.a_method _ _ _ _) e = (tt, by_witness e)
+  was_loked_up _ _ e = absurd (cc only e)
 
   abbrev pub pointer_tag : (mark : Model) → CallTarget → Model
-  pointer_tag mark target = pair mark (callee_model (looked_up target))
+  pointer_tag mark target = pair mark (callee_model (loked_up target))
 
   -- What a pointer is made from.
   abbrev pub Named : Type (𝓁 + 1)
   Named = CallTarget × Callable
 
   abbrev pub only_during : Calling → Lifetime → Calling
-  only_during how β = record how { floor = record how.floor { during = β } }
+  only_during how β = record how { flor = record how.flor { during = β } }
 
   abbrev pub IsCallableDuring : Calling → Lifetime → Named → Type (𝓁 + 1)
   IsCallableDuring how β it =
-      (limit : ℕ) × Finds (looked_up it.0) (only_during how β) (as_called how limit it.1)
+      (limit : ℕ) × Finds (loked_up it.0) (only_during how β) (as_called how limit it.1)
 
   abbrev pub named_function : (f : FunctionContract) → f.Generics → Named
   named_function f g =
@@ -448,26 +448,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → IsCallableDuring any_call β (named_function f g)
     function_pointee β f g offer roams bounds =
         let all = (instance_at f g).constraints in
-        let own = floor_at G [] bounds.height in
-        let floor = record own { during = β } in
-        let met = met_if_partial G floor all (
-          all_met_for_less G.basics floor (asked_of_partial all) (λ e. absurd (cc only e))
+        let own = flor_at G [] bounds.height in
+        let flor = record own { during = β } in
+        let met = met_if_partial G flor all (
+          all_met_for_less G.basics flor (asked_of_partial all) (λ e. absurd (cc only e))
             (all_met_inside G.basics G.budget.wanted.is_total
               (anywhere_during β (lasts_the_call [])) (asked_of_partial all) own bounds.met)) in
         (suc own.level,
           elim offer [
             | inl used ↦ finds_partial (
                 finds_callee
-                  (called G.basics f g floor (by_call G (calls_function f) used) roams met) refl)
+                  (called G.basics f g flor (by_call G (calls_function f) used) roams met) refl)
             | inr used ↦ finds_partial (
                 finds_callee
-                  (called_partially G.basics f g floor (by_call G (calls_partially f) used) roams
+                  (called_partially G.basics f g flor (by_call G (calls_partially f) used) roams
                     met)
                   refl)
           ])
 
     abbrev pub total_call : Calling
-    total_call = record { is_total = true; floor = pointer_floor (own_pointer_measure G) }
+    total_call = record { is_total = true; flor = pointer_flor (own_pointer_measure G) }
 
     -- The function asks only for thread locals that its maker has, and for partial pointers.
     pub total_pointee : (β : Lifetime) (f : FunctionContract) (g : f.Generics)
@@ -476,12 +476,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → AreFound G.alive (instance_at f g).constraints
         → IsCallableDuring total_call β (named_function f g)
     total_pointee β f g used roams found =
-        let below = record total_call.floor {
-          measure = (floor_at G [] 0).measure;
-          generic = (floor_at G [] 0).generic;
+        let below = record total_call.flor {
+          measure = (flor_at G [] 0).measure;
+          generic = (flor_at G [] 0).generic;
           during = β;
           rank = G.budget.callees;
-          is_deep = (floor_at G [] 0).is_deep;
+          is_deep = (flor_at G [] 0).is_deep;
         } in
         let met = all_found G below (instance_at f g).constraints found in
         let code = called G.basics f g below (by_call G (calls_function f) used) roams met in
@@ -499,7 +499,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → IsCallableDuring any_call β (bounds_method position)
     method_pointee β position shown =
         let it = method_in (constraint_at G.constraints position) in
-        let own = floor_at G [] shown.height in
+        let own = flor_at G [] shown.height in
         let met =
           met_inside G.basics G.budget.wanted.is_total (anywhere_during β (lasts_the_call []))
             (method_is it.0 it.1 it.2 it.3) own shown.met.0 in
@@ -601,7 +601,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         (pick : (κ : Regions) → (code κ).Ghost)
         → ((this : ThisCall) (m : Model)
             → ((pointing_at T mark code pick).stated tt).Requires this m
-            → Finds (looked_up target) (live_calling T) (pointed_to T (pointer_tag mark target)))
+            → Finds (loked_up target) (live_calling T) (pointed_to T (pointer_tag mark target)))
         → PointerRule G to_function target (pointing_at T mark code pick) tt AnySize
     points_at _ _ _ _ _ _ _ _ (_ ∷ _) _ _ _ _ _ _ _ typed = absurd (subst HasArguments typed tt)
     points_at T mark target code pick if_kept X Δ [] _ A rest s x name _ _ =
@@ -610,10 +610,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             somehow ← learn [ "facts" ] (observed_possible Δ.Facts)
             let finds = if_kept (this_call G somehow.0) nil (goals.requires somehow.0 somehow.1)
             let weakest =
-                found_row finds (record { is_total = false; may = λ _. true }) (live_calling T).floor
-                  (same_floor (live_calling T).floor) λ e. absurd (cc only e)
+                found_row finds (record { is_total = false; may = λ _. true }) (live_calling T).flor
+                  (same_flor (live_calling T).flor) λ e. absurd (cc only e)
             let tag = pointer_tag mark target
-            let named = was_looked_up X.frame.known target weakest.found
+            let named = was_loked_up X.frame.known target weakest.found
             going_on
                 (by_function_pointer {X = X} {Γ = with_operands [] Δ} G used (calling_of T)
                   (prototype_of T) {A = A} {s = before_body rest s} {name = name} tag
@@ -648,7 +648,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           ((code own).0 ≡ (code λ _. []).0)
           × (((limit : ℕ) → CalledLike (as_called calling limit (code own).1) wanted)
               × ((AllOutlive (bounds_under (fixing code_fixed own) code_bounds) × AllLast β tokens)
-                  × Serves (live_calling T).floor.during β ((code own).1.stated (ghost own))
+                  × Serves (live_calling T).flor.during β ((code own).1.stated (ghost own))
                       (wanted.stated (bound, tt))))
 
       -- The code's clauses give the pointer's.
@@ -662,18 +662,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → calling ≡ calling_of T
           → ((bound : Regions) → Fits T mark bound (own bound))
           → Keeps T mark own
-          → Finds (looked_up (code λ _. []).0) (live_calling T) (marked_code T mark)
+          → Finds (loked_up (code λ _. []).0) (live_calling T) (marked_code T mark)
       fitted_code T mark own same fits keeps =
           let target = (code λ _. []).0 in
           let β = λ (bound : Regions). lifetime_for (own bound) during in
           let found = λ (bound : Regions).
             let given = (((fits bound).1).1).0 in is_callable (own bound) given.0 given.1 in
-          let within = (live_calling T).floor.during in
+          let within = (live_calling T).flor.during in
           let c = λ (bound : Regions). as_called calling (found bound).0 (code (own bound)).1 in
-          subst (λ how. Finds (looked_up target) (only_during how within) (marked_code T mark)) same
+          subst (λ how. Finds (loked_up target) (only_during how within) (marked_code T mark)) same
             (finds_served (by_use G has_consequence weakens) (marked_code T mark) refl c β (λ _. [])
               (λ bound. (((fits bound).1).0 (found bound).0,
-                subst (λ it. Finds (looked_up it) (only_during calling (β bound)) (c bound))
+                subst (λ it. Finds (loked_up it) (only_during calling (β bound)) (c bound))
                   (fits bound).0 (found bound).1))
               (λ g. g.0) (λ g. ghost (own g.0))
               (λ g.
@@ -692,7 +692,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                         ((as_called how (found g.0).0 (code (own g.0)).1).stated (ghost (own g.0)))
                         ((marked_code T mark).stated g) this arguments)
                     (sym same)
-                    (keeps (callee_model (looked_up target)) g.0 this.ends this.lock_limit
+                    (keeps (callee_model (loked_up target)) g.0 this.ends this.lock_limit
                       (found g.0).0 (record { alive = this.alive; depth = this.depth }) arguments
                       pre) in
                 record {
@@ -718,7 +718,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → calling ≡ calling_of T
           → ((bound : Regions) → Fits T mark bound (nth [] (chosen bound)))
           → Keeps T mark (λ bound. nth [] (chosen bound))
-          → Finds (looked_up (code λ _. []).0) (live_calling T) (marked_code T mark)
+          → Finds (loked_up (code λ _. []).0) (live_calling T) (marked_code T mark)
       static_code T mark chosen = fitted_code T mark λ bound. nth [] (chosen bound)
 
       -- `chosen` gives the code's lifetimes, by the step's and those that the pointer binds.

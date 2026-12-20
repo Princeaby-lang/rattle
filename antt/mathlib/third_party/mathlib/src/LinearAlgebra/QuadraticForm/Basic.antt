@@ -353,7 +353,7 @@ mod Tactic where
   pub mod Ring where
     pub from mathlib.Tactic.Ring.Common.Tactic.Ring use mul-zero
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-sub, map-zero, map-add
   pub from mathlib.Algebra.BigOperators.Group.Finset.Defs use map-sum
   pub from mathlib.GroupTheory.GroupAction.Hom use map-smul
@@ -424,7 +424,7 @@ pub mod QuadraticMap where
       ⦃flF : FunLike F N S⦄ ⦃amhF : AddMonoidHomClass F N S⦄ (f : M → N) (g : F) (x y : M)
       → polar (⟦ g ⟧⟨ flF ⟩ ∘ f) x y ≡ ⟦ g ⟧⟨ flF ⟩ (polar f x y)
   unfolding polar
-  polar-comp f g x y = rw (Root.map-sub g, Root.map-sub g)
+  polar-comp f g x y = rw (Rot.map-sub g, Rot.map-sub g)
 
   mod _ {ℓ κ} {M : Type ℓ} ⦃cM : Coded M⦄ {N : Type κ} ⦃cN : Coded N⦄ ⦃gM : AddCommGroup M⦄
       ⦃gN : AddCommGroup N⦄ (f : M → N) where
@@ -777,12 +777,12 @@ pub mod QuadraticMap where
       of_polar_apply a = refl
 
     -- In a ring the companion bilinear form is unique and equal to `polar`.
-    pub choose_exists_companion :
-        (Q : QuadraticMap R M N) → Exists.choose (enc (exists_companion Q)) ≡ polar_bilin Q
+    pub chose_exists_companion :
+        (Q : QuadraticMap R M N) → Exists.chose (enc (exists_companion Q)) ≡ polar_bilin Q
     unfolding polar
-    choose_exists_companion Q = LinearMap.ext₂ λ x y.
+    chose_exists_companion Q = LinearMap.ext₂ λ x y.
         let h = out_eq (
-          Exists.choose_spec (in_exists (∥∥₁_map (exists_companion Q) λ (B, h). (B, enc h)))
+          Exists.chose_spec (in_exists (∥∥₁_map (exists_companion Q) λ (B, h). (B, enc h)))
           ⬝ x
           ⬝ y) in
         sym (add-sub_cancel_left (⟦ Q ⟧ x + ⟦ Q ⟧ y) _)
@@ -830,7 +830,7 @@ pub mod QuadraticMap where
             let K : Sym2 ι → N = λ ij. polar_sym2 ⟦ Q ⟧ (Sym2.map f ij) in
             Finset.cons_induction
               (in_eq (
-                Root.map-zero Q
+                Rot.map-zero Q
                 ∙ sym (add-zero {M = N} 𝟘)
                 ∙ ap (λ e. 𝟘 + e)
                     (sym (ap (λ x. ∑∈ x K) (Finset.filter-empty ⦃cα = _⦄ P ⦃dp = _⦄)))))
@@ -839,7 +839,7 @@ pub mod QuadraticMap where
                 ∙ map-add ⟦ Q ⟧ (f a) (∑∈ t f)
                 ∙ ap₂ (λ y d. ⟦ Q ⟧ (f a) + y + d) (out_eq ih)
                     (sym (polar_bilin_apply_apply Q (f a) (∑∈ t f))
-                      ∙ Root.map-sum (⟦ polar_bilin Q ⟧ (f a)) f t
+                      ∙ Rot.map-sum (⟦ polar_bilin Q ⟧ (f a)) f t
                       ∙ Finset.sum_congr {s₁ = t} {s₂ = t} refl
                           λ i _. polar_bilin_apply_apply Q (f a) (f i))
                 ∙ rearr _ _ _ _
@@ -876,7 +876,7 @@ pub mod QuadraticMap where
             ≡ ∑∈ (Finset.sym2 t) (λ ij. polar_sym2 ⟦ Q ⟧ (Sym2.map f ij)) - ∑∈ t λ i. ⟦ Q ⟧ (f i)}
           (unfold Finset.empty Finset.sum Finset.sym2 List.foldr List.sym2 Multiset.foldr
               Multiset.map Multiset.sum Multiset.sym2 Multiset.zero in
-            Root.map-zero Q ∙ sym (sub_self 𝟘))
+            Rot.map-zero Q ∙ sym (sub_self 𝟘))
           (λ a t ha ih.
             ap ⟦ Q ⟧ (Finset.sum-cons ha)
             ∙ map-add ⟦ Q ⟧ (f a) (∑∈ t f)
@@ -888,7 +888,7 @@ pub mod QuadraticMap where
         pl : (a : ι) (t : Finset ι) → polar ⟦ Q ⟧ (f a) (∑∈ t f) ≡ ∑∈ t λ i. polar ⟦ Q ⟧ (f a) (f i)
         pl a t =
             sym (polar_bilin_apply_apply Q (f a) (∑∈ t f))
-            ∙ Root.map-sum (⟦ polar_bilin Q ⟧ (f a)) f t
+            ∙ Rot.map-sum (⟦ polar_bilin Q ⟧ (f a)) f t
             ∙ Finset.sum_congr refl λ i _. polar_bilin_apply_apply Q (f a) (f i)
 
         gq : (a x : ι)
@@ -1205,7 +1205,7 @@ pub mod QuadraticMap where
           unfold DFunLike.coe in
           in_all₂ λ a x. in_eq (
             simp
-              (Root.map-smul ⦃mahF = LinearMap.semilinear_map_class.to_mul_action_semi_hom_class⦄ f
+              (Rot.map-smul ⦃mahF = LinearMap.semilinear_map_class.to_mul_action_semi_hom_class⦄ f
                   a x,
                 map-smul));
       exists_companion'' =
@@ -1246,14 +1246,14 @@ pub mod LinearMap where
           unfold DFunLike.coe in
           in_all₂ λ b x. in_eq (
             simp (QuadraticMap.map-smul Q b x,
-              Root.map-smul ⦃mahF = semilinear_map_class.to_mul_action_semi_hom_class⦄ f (b * b)
+              Rot.map-smul ⦃mahF = semilinear_map_class.to_mul_action_semi_hom_class⦄ f (b * b)
                 (⟦ Q ⟧ x)));
       exists_companion'' =
           unfold DFunLike.coe compr₂ restrict_scalars in
           obtain (QuadraticMap.exists_companion Q) λ B h. in_ex (compr₂ B f) (
             in_all₂ λ _ _. in_eq (
               grind only (h,
-                Root.map-add
+                Rot.map-add
                   ⦃ahF = (semilinear_map_class ⦃modRM = modRN⦄ ⦃modSM₃ = modRP⦄
                     {σ = RingHom.id R}).to_add_hom_class⦄)));
     }
@@ -1313,8 +1313,8 @@ pub mod LinearEquiv where
     pub congr_quadratic_map_refl {μ} :
         {N : Type μ} ⦃cN : Coded N⦄ ⦃sR : CommSemiring R⦄ ⦃mM : AddCommMonoid M⦄
         ⦃modRM : Module R M⦄ ⦃mN : AddCommMonoid N⦄ ⦃modRN : Module R N⦄
-        → congr_quadratic_map (Root.LinearEquiv.refl R N)
-          ≡ Root.LinearEquiv.refl R (QuadraticMap R M N)
+        → congr_quadratic_map (Rot.LinearEquiv.refl R N)
+          ≡ Rot.LinearEquiv.refl R (QuadraticMap R M N)
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe congr_quadratic_map
         LinearMap.comp_quadratic_map
     congr_quadratic_map_refl = refl
@@ -1349,7 +1349,7 @@ pub mod QuadraticMap where
               (LinearMap.compl₁₂ (LinearMap.mul R A) f g
                 + LinearMap.compl₁₂ (LinearMap.flip (LinearMap.mul R A)) g f)
               (in_all₂ λ x y. in_eq (
-                ap₂ ◌*◌ (Root.map-add f x y) (Root.map-add g x y)
+                ap₂ ◌*◌ (Rot.map-add f x y) (Rot.map-add g x y)
                 ∙ right_distrib _ _ _
                 ∙ ap₂ ◌+◌ (left_distrib _ _ _) (left_distrib _ _ _)
                 ∙ by_abel_monoid (reify vectors) tt));
@@ -1426,9 +1426,9 @@ pub mod LinearMap where
               (rw (map-smul₂ B a x (a • x), map-smul (⟦ B ⟧ x) a x, smul-smul a a (⟦ B ⟧₂ x x)));
         exists_companion'' = in_ex (B + flip B) (
             in_all₂ λ x y. in_eq (
-              ap (λ (F : M →ₗ⟨ R ⟩ N). ⟦ F ⟧ (x + y)) (Root.map-add B x y)
+              ap (λ (F : M →ₗ⟨ R ⟩ N). ⟦ F ⟧ (x + y)) (Rot.map-add B x y)
               ∙ add_apply _ _ _
-              ∙ ap₂ ◌+◌ (Root.map-add _ x y) (Root.map-add _ x y)
+              ∙ ap₂ ◌+◌ (Rot.map-add _ x y) (Rot.map-add _ x y)
               ∙ ap (◌+◌ _) (add_comm _ _)
               ∙ add-add-add_comm _ _ _ _
               ∙ sym (
@@ -1596,7 +1596,7 @@ pub mod QuadraticMap where
   unfolding DFunLike.coe comp polar
   polar_bilin-comp Q f = LinearMap.ext₂ λ x y.
       polar_bilin_apply_apply (comp Q f) x y
-      ∙ ap (λ z. ⟦ Q ⟧ z - ⟦ Q ⟧ (⟦ f ⟧ x) - ⟦ Q ⟧ (⟦ f ⟧ y)) (Root.map-add f x y)
+      ∙ ap (λ z. ⟦ Q ⟧ z - ⟦ Q ⟧ (⟦ f ⟧ x) - ⟦ Q ⟧ (⟦ f ⟧ y)) (Rot.map-add f x y)
       ∙ sym (LinearMap.compl₁₂_apply (polar_bilin Q) f f x y ∙ polar_bilin_apply_apply Q _ _)
 
 pub mod LinearMap where
@@ -1705,7 +1705,7 @@ pub mod QuadraticMap where
                     ∙ polar-add _ _ a b
                     ∙ sym
                         (ap₂ ◌+◌ (polar_bilin_apply_apply x a b) (polar_bilin_apply_apply x' a b)))
-                ∙ Root.map-add {M = N} (⅟◌ (# 2) ⦃inva = inst⦄) _ _);
+                ∙ Rot.map-add {M = N} (⅟◌ (# 2) ⦃inva = inst⦄) _ _);
       };
       map_smul'' =
           unfold DFunLike.coe in
@@ -1787,7 +1787,7 @@ pub mod QuadraticMap where
   associated_comp S {R} {M} {N} Q {N'} f = LinearMap.ext₂ λ x y.
       ap (DFunLike.coe (⅟ (#⟨ Module.End R N ⟩ 2))) (
         ap (λ z. ⟦ Q ⟧ z - ⟦ Q ⟧ (⟦ f ⟧ x) - ⟦ Q ⟧ (⟦ f ⟧ y))
-          (Root.map-add {F = N' →ₗ⟨ R ⟩ M} f x y))
+          (Rot.map-add {F = N' →ₗ⟨ R ⟩ M} f x y))
 
   mod _ {ℓ κ μ ν} (S : Type ℓ) ⦃cS : Coded S⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ}
       ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
@@ -1884,7 +1884,7 @@ pub mod QuadraticMap where
       exists_QuadraticMap-ne-zero hB₁ = suppose_not λ n. hB₁ (
           ap (λ q. ⟦ associated' {N = N} ⟧ q)
             (ext λ x. suppose_not λ hx. n (∣ (x, λ e. hx (e ∙ sym unfold DFunLike.coe in refl)) ∣₁))
-          ∙ Root.map-zero associated')
+          ∙ Rot.map-zero associated')
 
       -- `associated` is the linear map that sends a quadratic map over a commutative
       -- ring to its associated symmetric bilinear map.
@@ -1923,7 +1923,7 @@ pub mod QuadraticMap where
               ≡ ⟦ f ⟧ x * ⟦ g ⟧ y + ⟦ g ⟧ x * ⟦ f ⟧ y
         h1 x y =
             rw (lin_mul_lin_apply f g (x + y), lin_mul_lin_apply f g x, lin_mul_lin_apply f g y,
-                Root.map-add f x y, Root.map-add g x y)
+                Rot.map-add f x y, Rot.map-add g x y)
               (by_ring (reify terms) tt)
 
         mm : (a b : R) → ⟦ ⟦ LinearMap.mul R R ⟧ a ⟧ b ≡ a * b
@@ -2017,11 +2017,11 @@ pub mod QuadraticMap where
 
       pub zero_left : {Q : QuadraticMap R M N} (x : M) → IsOrtho Q 𝟘 x
       zero_left {Q} x =
-          fold (ap ⟦ Q ⟧ (zero-add x) ∙ sym (ap (◌+ ⟦ Q ⟧ x) (Root.map-zero Q) ∙ zero-add _))
+          fold (ap ⟦ Q ⟧ (zero-add x) ∙ sym (ap (◌+ ⟦ Q ⟧ x) (Rot.map-zero Q) ∙ zero-add _))
 
       pub zero_right : {Q : QuadraticMap R M N} (x : M) → IsOrtho Q x 𝟘
       zero_right {Q} x =
-          fold (ap ⟦ Q ⟧ (add-zero x) ∙ sym (ap (⟦ Q ⟧ x +◌) (Root.map-zero Q) ∙ add-zero _))
+          fold (ap ⟦ Q ⟧ (add-zero x) ∙ sym (ap (⟦ Q ⟧ x +◌) (Rot.map-zero Q) ∙ add-zero _))
 
       pub comm : {Q : QuadraticMap R M N} {x y : M} → IsOrtho Q x y ↔ IsOrtho Q y x
       comm = simp (def, add_comm {G = M}, add_comm {G = N}) Iff.rfl
@@ -2051,8 +2051,8 @@ pub mod LinearMap where
         let s : (a b : M) → ⟦ B ⟧₂ a b ≡ ⟦ B ⟧₂ b a =
           λ a b. sym (RingHom.id_apply _) ∙ IsSymm.eq h a b in
         let e : ⟦ B ⟧₂ (x + y) (x + y) ≡ ⟦ B ⟧₂ x x + ⟦ B ⟧₂ y y + (⟦ B ⟧₂ x y + ⟦ B ⟧₂ x y) =
-          rw (Root.map-add {M = M} {N = R} (⟦ B ⟧ (x + y)) x y, s (x + y) x, s (x + y) y,
-            Root.map-add {M = M} {N = R} (⟦ B ⟧ x) x y, Root.map-add {M = M} {N = R} (⟦ B ⟧ y) x y,
+          rw (Rot.map-add {M = M} {N = R} (⟦ B ⟧ (x + y)) x y, s (x + y) x, s (x + y) y,
+            Rot.map-add {M = M} {N = R} (⟦ B ⟧ x) x y, Rot.map-add {M = M} {N = R} (⟦ B ⟧ y) x y,
             s y x, add_comm {G = R} (⟦ B ⟧₂ x y) (⟦ B ⟧₂ y y),
             add-add-add_comm {G = R} (⟦ B ⟧₂ x x) (⟦ B ⟧₂ x y) (⟦ B ⟧₂ y y) (⟦ B ⟧₂ x y)) in
         Iff.trans QuadraticMap.IsOrtho.def (λ p. add_self_eq-zero.0 (add-eq_left.0 (sym e ∙ p)),
@@ -2110,7 +2110,7 @@ pub mod QuadraticMap where
       «unfold» = dec h
 
       pub eq-zero_iff : {x : M} → ⟦ Q ⟧ x ≡ 𝟘 ↔ x ≡ 𝟘
-      eq-zero_iff {x} = («unfold» x, λ hx. rw hx (Root.map-zero Q))
+      eq-zero_iff {x} = («unfold» x, λ hx. rw hx (Rot.map-zero Q))
 
       pub eq-zero_iffᵖ : {x : M} → ⟦ Q ⟧ x ≡ᵖ 𝟘 ≡ x ≡ᵖ 𝟘
       eq-zero_iffᵖ {x} = eqv (eq-zero_iff {x = x})
@@ -2164,7 +2164,7 @@ pub mod QuadraticMap where
           {Q : QuadraticMap R₂ M N} (hQ : PosDef Q) (x : M)
           → 𝟘 ≤ ⟦ Q ⟧ x
       nonneg {Q} hQ x =
-          or_elim (eq-or-ne x 𝟘) (λ h. rw h (le_of_eq (sym (Root.map-zero Q))))
+          or_elim (eq-or-ne x 𝟘) (λ h. rw h (le_of_eq (sym (Rot.map-zero Q))))
             λ h. le_of_lt («unfold» hQ x h)
 
   pub mod Anisotropic where
@@ -2187,7 +2187,7 @@ pub mod QuadraticMap where
       pub le-zero_iff : {Q : QuadraticMap R₂ M N} (hQ : PosDef Q) {x : M} → ⟦ Q ⟧ x ≤ 𝟘 ↔ x ≡ 𝟘
       le-zero_iff {Q} hQ {x} =
           (λ h. Anisotropic.unfold (anisotropic hQ) x (le_antisymm h (nonneg hQ x)),
-            λ h. rw (h, Root.map-zero Q) (Std.le_refl 𝟘))
+            λ h. rw (h, Rot.map-zero Q) (Std.le_refl 𝟘))
 
       pub of_nonneg :
           {Q : QuadraticMap R₂ M N} (h : (x : M) → 𝟘 ≤ ⟦ Q ⟧ x) (h0 : Anisotropic Q) → PosDef Q
@@ -2616,7 +2616,7 @@ pub mod QuadraticMap where
       ∙ sym (associated_eq_self_apply R Q (∑ λ (i : ι). x i • ⟦ v ⟧ᵇ i))
       ∙ LinearMap.map-sum₂ _ _ _ _
       ∙ Finset.sum_congr refl (λ j hj.
-        Root.map-sum _ _ _
+        Rot.map-sum _ _ _
         ∙ Finset.sum-eq-single_of_mem j hj (λ i _ hij.
           LinearMap.map-smul₂ _ _ _ _
           ∙ ap (x j *◌) (

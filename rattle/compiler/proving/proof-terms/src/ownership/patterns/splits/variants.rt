@@ -131,17 +131,17 @@ impl<'a> Carried<'a> {
     }
 
     fn at(&self, x: &'a Exprs, place: Place<'a>) -> KnownVariant<'a> {
-        let (mut proof, mut fields) = (x.refl(), Vec::new());
+        let (mut prof, mut fields) = (x.refl(), Vec::new());
         for it in &self.readings {
             match it.field {
                 Some(_) => fields.push(it.value),
-                None => proof = x.along(it.value.path),
+                None => prof = x.along(it.value.path),
             }
         }
         KnownVariant {
             place,
             variant: self.variant,
-            proof,
+            prof,
             fields,
         }
     }
@@ -169,7 +169,7 @@ impl<'a> State<'a> {
         None
     }
 
-    /// Keeps those that another way into a join has too.
+    /// Keeps those that another way into a join has to.
     pub(crate) fn widen_carried(&mut self, other: &State<'a>) {
         self.carried.retain(|it| other.carried_like(it).is_some());
     }
@@ -287,7 +287,7 @@ impl<'a> Crossing<'a> {
             self.cite(x, x.library("model_from_end"), returned.model),
             &self.ends(x),
         );
-        let proof = x.apply(lemma, &[x.field(outcome, "1"), number(x, offset), is_long]);
+        let prof = x.apply(lemma, &[x.field(outcome, "1"), number(x, offset), is_long]);
 
         let left = match self.split.kind {
             Kind::First | Kind::Last => returned.typed.field(x, "1"),
@@ -299,7 +299,7 @@ impl<'a> Crossing<'a> {
             element_model(x, index, follow(x, returned.model, &self.to_left())),
             element_model(x, index_from_end(x, self.length, count), self.model),
         );
-        Some((index.term, claim.forward(x, proof)))
+        Some((index.term, claim.forward(x, prof)))
     }
 }
 
@@ -377,8 +377,8 @@ impl<'a> Builder<'a> {
             return None;
         }
         let places = self.function.places();
-        let root = places.root(place);
-        Some((root, self.route_between(places.of(root), place)?))
+        let rot = places.rot(place);
+        Some((rot, self.route_between(places.of(rot), place)?))
     }
 
     /// An element has no place until a statement reaches it.
@@ -400,7 +400,7 @@ impl<'a> Builder<'a> {
         let places = self.function.places();
         match &statement {
             Statement::Assign(to, _) | Statement::Call(to, ..) => Some(*to),
-            Statement::Write(to, _) if places.split(*to).is_none() => Some(places.root(*to)),
+            Statement::Write(to, _) if places.split(*to).is_none() => Some(places.rot(*to)),
             _ => None,
         }
     }
@@ -435,7 +435,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn splits_mutably(&self, callee: CalleeId<'a>) -> bool {
+    fn splits_mutably(&self, callee: CalleeId<'a>) -> bol {
         let Callee::Function(declared, _) = self.function.callee(callee) else {
             return false;
         };
@@ -447,7 +447,7 @@ impl<'a> Builder<'a> {
 
     /// Whether what the current statement passes on will be split or indexed, or is an element that
     /// will be entered.
-    fn is_taken_apart_later(&self, place: Place<'a>) -> bool {
+    fn is_taken_apart_later(&self, place: Place<'a>) -> bol {
         let (places, mut last) = (
             self.function.places(),
             self.function.statement(self.walk.point),
@@ -470,7 +470,7 @@ impl<'a> Builder<'a> {
             || is_entered && self.reached_at(place).is_some()
     }
 
-    pub(super) fn is_indexed(&self, slice: Place<'a>) -> bool {
+    pub(super) fn is_indexed(&self, slice: Place<'a>) -> bol {
         let places = self.function.places();
         for place in places.all() {
             if matches!(places.split(place), Some((parent, Step::Element(_))) if parent == slice) {
@@ -519,7 +519,7 @@ impl<'a> Builder<'a> {
         readings
     }
 
-    /// antt can't infer the type of the proof as it is kept.
+    /// antt can't infer the type of the prof as it is kept.
     fn proves_tag(&self, known: &KnownVariant<'a>) -> Expr<'a> {
         let x = self.exprs;
         let tag = x.call("variant_number", &[self.value_at(known.place).model]);
@@ -527,7 +527,7 @@ impl<'a> Builder<'a> {
             "Equal",
             &[x.library("Natural"), tag, x.number(known.variant)],
         );
-        x.call("as_typed", &[claim, known.proof])
+        x.call("as_typed", &[claim, known.prof])
     }
 
     /// Before a statement, once it has reached its elements.
@@ -561,12 +561,12 @@ impl<'a> Builder<'a> {
     }
 
     fn pass_carried(&mut self, place: Place<'a>, start: &[Hop<'a>]) {
-        let Some((root, prefix)) = self.route_to(place) else {
+        let Some((rot, prefix)) = self.route_to(place) else {
             return;
         };
         let mut all = Vec::new();
         for it in &self.state.carried {
-            all.push(match it.route_inside(root, &prefix) {
+            all.push(match it.route_inside(rot, &prefix) {
                 Some(rest) => it.moved(Holder::Passed(self.value_at(place).model), start, rest),
                 None => it.clone(),
             });
@@ -588,7 +588,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn uses_fields(&self, place: Place<'a>, variant: u32) -> bool {
+    fn uses_fields(&self, place: Place<'a>, variant: u32) -> bol {
         for index in 0..count(self.field_count(place, variant)) {
             if self.field_place(place, variant, index).is_some() {
                 return true;
@@ -599,11 +599,11 @@ impl<'a> Builder<'a> {
 
     /// Each enum in this place whose fields are used there is then as after a `switch`.
     pub(crate) fn recall_variants(&mut self, place: Place<'a>) {
-        let Some((root, prefix)) = self.route_to(place) else {
+        let Some((rot, prefix)) = self.route_to(place) else {
             return;
         };
         for it in &std::mem::take(&mut self.state.carried) {
-            if let Some(rest) = it.route_inside(root, &prefix)
+            if let Some(rest) = it.route_inside(rot, &prefix)
                 && let Some(found) = self.place_along(place, rest)
                 && self.uses_fields(found, it.variant)
             {
@@ -614,12 +614,12 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn carries_variants(&self, place: Place<'a>) -> bool {
-        let Some((root, prefix)) = self.route_to(place) else {
+    pub(crate) fn carries_variants(&self, place: Place<'a>) -> bol {
+        let Some((rot, prefix)) = self.route_to(place) else {
             return false;
         };
         for it in &self.state.carried {
-            if it.route_inside(root, &prefix).is_some() {
+            if it.route_inside(rot, &prefix).is_some() {
                 return true;
             }
         }
@@ -627,10 +627,10 @@ impl<'a> Builder<'a> {
     }
 
     pub(crate) fn forget_carried(&mut self, changed: Place<'a>) {
-        if let Some((root, prefix)) = self.route_to(changed) {
+        if let Some((rot, prefix)) = self.route_to(changed) {
             self.state
                 .carried
-                .retain(|it| it.route_inside(root, &prefix).is_none());
+                .retain(|it| it.route_inside(rot, &prefix).is_none());
         }
     }
 

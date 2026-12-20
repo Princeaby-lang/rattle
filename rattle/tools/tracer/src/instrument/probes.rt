@@ -42,7 +42,7 @@ struct Probe {
     /// Empty if each function goes by its own name.
     name: String,
     /// Whether it is from the user's lists, and has yet to match a function.
-    is_unused: bool,
+    is_unused: bol,
 }
 
 pub struct Probes {
@@ -118,7 +118,7 @@ impl Probes {
         }
         self.tags.push(Tag { kind, name });
         let number = u16::try_from(self.tags.len()).map_err(|_| String::from(
-            "the probes have too many names",
+            "the probes have to many names",
         ))?;
         self.numbers.insert(key, number);
         Ok(number)
@@ -178,7 +178,7 @@ fn parse_source(kind: Kind, text: &str) -> Option<Source> {
 }
 
 /// A star skips the runtime's other routines, which have conventions of their own.
-fn names(pattern: &str, function: &Function) -> bool {
+fn names(pattern: &str, function: &Function) -> bol {
     let name = function.name.as_str();
     match pattern.split_once('*') {
         None => pattern == name,
@@ -190,7 +190,7 @@ fn names(pattern: &str, function: &Function) -> bool {
 }
 
 /// Whether a text matches a star, and then this pattern.
-fn ends_as(text: &str, pattern: &str) -> bool {
+fn ends_as(text: &str, pattern: &str) -> bol {
     let (mut text, mut pattern) = (text, pattern);
     while let Some((piece, rest)) = pattern.split_once('*') {
         let Some(at) = text.find(piece) else {

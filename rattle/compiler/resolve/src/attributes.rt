@@ -68,16 +68,16 @@ fn check_known(attribute: Attribute<'_>) -> Outcome<()> {
     }
 }
 
-pub(crate) fn is_unknown(attribute: Attribute<'_>) -> bool {
+pub(crate) fn is_unknown(attribute: Attribute<'_>) -> bol {
     matches!(check_known(attribute), Err((_, Error::UnknownAttribute)))
 }
 
-fn is_bare(attribute: Attribute<'_>) -> bool {
+fn is_bare(attribute: Attribute<'_>) -> bol {
     attribute.value().is_none() && attribute.arguments().is_empty()
 }
 
 /// A mark that nothing reads would silently claim nothing.
-fn check_mark(attribute: Attribute<'_>, fits: bool) -> Outcome<()> {
+fn check_mark(attribute: Attribute<'_>, fits: bol) -> Outcome<()> {
     let name = attribute.name();
     if !fits {
         return Err((name.span(), Error::MisplacedAttribute));
@@ -98,7 +98,7 @@ pub(crate) fn check_marks_agree(attributes: Attributes<'_>) -> Outcome<()> {
     }
 }
 
-pub(crate) fn check_on_crate(attribute: Attribute<'_>, is_rs: bool) -> Outcome<()> {
+pub(crate) fn check_on_crate(attribute: Attribute<'_>, is_rs: bol) -> Outcome<()> {
     match attribute.name().as_str() {
         "total" if is_for_derives(attribute) => Ok(()),
         "never_panics" | "total" => check_mark(attribute, true),
@@ -108,7 +108,7 @@ pub(crate) fn check_on_crate(attribute: Attribute<'_>, is_rs: bool) -> Outcome<(
 }
 
 /// `#![total(derives)]` leaves out the functions whose bodies are written.
-fn is_for_derives(attribute: Attribute<'_>) -> bool {
+fn is_for_derives(attribute: Attribute<'_>) -> bol {
     let arguments = attribute.arguments();
     attribute.value().is_none() && arguments.len() == 1 && is_word(arguments.element(0), "derives")
 }
@@ -125,7 +125,7 @@ pub(crate) fn check_on_module(attribute: Attribute<'_>) -> Outcome<()> {
 }
 
 /// A type's mark is for the impls that it derives.
-pub(crate) fn check_on_item(attribute: Attribute<'_>, kind: Kind, derives: bool) -> Outcome<()> {
+pub(crate) fn check_on_item(attribute: Attribute<'_>, kind: Kind, derives: bol) -> Outcome<()> {
     let fits = match attribute.name().as_str() {
         "derive" | "derive_where" | "keyed_by" | "repr" | "uses" => kind == Kind::Type,
         "cold" | "inline" | "intrinsic" | "linear" | "system_call" | "unsafe" => {
@@ -372,7 +372,7 @@ pub(crate) fn used_locals(attribute: Attribute<'_>) -> Outcome<Vec<Path<'_>>> {
     Ok(paths)
 }
 
-pub(crate) fn is_word(expr: Expr<'_>, word: &str) -> bool {
+pub(crate) fn is_word(expr: Expr<'_>, word: &str) -> bol {
     if let ExprKind::Path(path) = expr.kind()
         && let Some(name) = path.as_ident()
     {
@@ -403,7 +403,7 @@ pub(crate) fn inline(attributes: Attributes<'_>) -> Outcome<Inline> {
     }
 }
 
-pub(crate) fn is_cold(attributes: Attributes<'_>) -> bool {
+pub(crate) fn is_cold(attributes: Attributes<'_>) -> bol {
     find(attributes, "cold").is_some()
 }
 
@@ -444,8 +444,8 @@ pub fn test_expectation(item: Item<'_>) -> Result<Option<Expectation>, (Span, Er
     }))
 }
 
-/// Whether a call of it needs no argument, no bound, and no proof but of its `io` clauses.
-fn is_plain(function: Function<'_>) -> bool {
+/// Whether a call of it needs no argument, no bound, and no prof but of its `io` clauses.
+fn is_plain(function: Function<'_>) -> bol {
     for index in 0..function.generics().len() {
         if !matches!(
             function.generics().element(index).kind(),
@@ -465,13 +465,13 @@ fn is_plain(function: Function<'_>) -> bool {
         && function.body().is_some()
 }
 
-fn is_io(clause: Clause<'_>) -> bool {
+fn is_io(clause: Clause<'_>) -> bol {
     !clause.has_star()
         && matches!(clause.keyword().as_str(), "requires" | "always" | "ensures")
         && matches!(clause.name(), Some(name) if name.as_str() == "io")
 }
 
-pub(crate) fn has_io_clause(item: Item<'_>) -> bool {
+pub(crate) fn has_io_clause(item: Item<'_>) -> bol {
     let ItemKind::Function(function) = item.kind() else {
         return false;
     };
@@ -502,7 +502,7 @@ fn expected_message(attribute: Attribute<'_>) -> Option<Vec<u8>> {
     unescape(string_in(literal)?.as_bytes(), Escapes::Characters)
 }
 
-pub(crate) fn is_non_exhaustive(attributes: Attributes<'_>) -> bool {
+pub(crate) fn is_non_exhaustive(attributes: Attributes<'_>) -> bol {
     find(attributes, "non_exhaustive").is_some()
 }
 

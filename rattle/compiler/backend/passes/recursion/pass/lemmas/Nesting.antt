@@ -23,7 +23,7 @@ pub assigns_nothing : (it : Statement) (body : Packed) (inner : Inner)
     → IsFirstBody it body inner
     → destination_of it ≡ none
 assigns_nothing _ _ Inner.Block is = ap destination_of is
-assigns_nothing _ _ Inner.Loop is = ap destination_of is
+assigns_nothing _ _ Inner.Lop is = ap destination_of is
 assigns_nothing _ _ (Inner.OnTrue _ _) is = ap destination_of is
 assigns_nothing _ _ _ is = ap destination_of is.3
 
@@ -50,17 +50,17 @@ mod _ (now : Turner) (outer : Partway) (old : Turner) (task : Task) (body : Pack
       → IsAt now it outer old task
       → IsBefore now body inner outer old task
   before_first_body _ Inner.Block is at = subst (λ it. IsAt now it outer old task) is at
-  before_first_body _ Inner.Loop is at = subst (λ it. IsAt now it outer old task) is at
+  before_first_body _ Inner.Lop is at = subst (λ it. IsAt now it outer old task) is at
   before_first_body _ (Inner.OnTrue _ _) is at = subst (λ it. IsAt now it outer old task) is at
   before_first_body it inner is at =
       before_next_arm is.0 inner is.1 (before_first_arm it is.0 is.2 is.3 at)
 
 pub stays_level : (inner : Inner) (it : Turner × ℕ)
     → ¬ (inner ≡ Inner.Block)
-    → ¬ (inner ≡ Inner.Loop)
+    → ¬ (inner ≡ Inner.Lop)
     → GoesInto inner it it
 stays_level Inner.Block _ differs _ = absurd (differs refl)
-stays_level Inner.Loop _ _ differs = absurd (differs refl)
+stays_level Inner.Lop _ _ differs = absurd (differs refl)
 stays_level _ _ _ _ = refl
 
 pub wrote_level : {outside inside : Turner × ℕ} {now : Turner} (body written : Packed)

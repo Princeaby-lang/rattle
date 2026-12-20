@@ -9,15 +9,15 @@ from RattleContracts.Crate {𝓁} use
     Crate, Exports, Implements, Sees, crate, declares, known_from, no_exports
 from RattleContracts.Main {𝓁} use
     Executable, IsAdequate, guarantee_for, incorrect, main_call, program_for
-from RattleContracts.Proofs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, invoking_by, leaving
 from RattleContracts.Theorem {𝓁} use FromExports, apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use offers_enter, Covers
 from RattleContractsTests.Specs.Library {𝓁} use
     panicking, Application, applying, by_id, quietly_to_byte, seven, step_signature
-from RattleContractsTests.Specs.LibraryProof {𝓁} use result_in, result_out, twice
+from RattleContractsTests.Specs.LibraryProf {𝓁} use result_in, result_out, twice
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, IsPlain, executable, may_call_below, passes, plain_main, plain_proof
+    HasARun, IsPlain, executable, may_call_below, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Targets use Chip, little64
 from RattleContractsTests.Support.Twins use ends_badly, may_end
 from RattleLanguage.Syntax use
@@ -31,7 +31,7 @@ from RattleMachineTests.Build use fn
 from RattleOwnership.Formula {𝓁} use Formula, fdeclared, ftrue
 from RattleOwnership.Formula.Binders use fgiven, ftruth
 from RattleOwnership.Needs use Needs
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use int_type
@@ -43,14 +43,14 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {0, 𝓁} use
     Conjunct, Header, a_triple, contract_at, header, read_off, says
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, give₁, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use obtain₁, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, give₁, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use obtain₁, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Spec {𝓁} use Run, partially, totally, triple
 from RattleTriples.Measure use Measure, above, no_calls
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
@@ -63,7 +63,7 @@ abbrev a_triple_that_panics :
     (post : In → Ghost → Out → Formula)
     → Conjunct In Out
 a_triple_that_panics Ghost needs condition pre post =
-    a_triple (Ghost × Bool) (λ a g. panicking g.1 (needs a g.0))
+    a_triple (Ghost × Bol) (λ a g. panicking g.1 (needs a g.0))
       (λ a g. fgiven (condition a g.0 → g.1 ≡ true) (pre a g.0)) λ a g. post a g.0
 
 abbrev pub only_when : ⦃R : Resources⦄ ⦃S : Setting⦄ {Out : Type 0}
@@ -73,7 +73,7 @@ abbrev pub only_when : ⦃R : Resources⦄ ⦃S : Setting⦄ {Out : Type 0}
     → (Out → Assertion)
     → Type (𝓁 + 2)
 only_when kind condition pre run post =
-    (may : Bool) → triple (panicking may kind).fold (given (condition → may ≡ true) pre) run post
+    (may : Bol) → triple (panicking may kind).fold (given (condition → may ≡ true) pre) run post
 
 -- ---- The library's specs
 --
@@ -106,7 +106,7 @@ abbrev twice_header : (Fails : Value → Type 0) → Header
 twice_header Fails =
     header (applying λ _. ftrue)
       [ a_triple_that_panics
-          ((own : Needs) × (inner : Needs) × ((may : Bool)
+          ((own : Needs) × (inner : Needs) × ((may : Bol)
               → Covers (panicking may own) (panicking may inner)))
           (λ _ g. g.0) (λ a _. Fails a.x)
           (λ a g. fdeclared a.f (row_of (contract_at (gives_back_unless Fails g.1) 0)) ftrue)
@@ -125,11 +125,11 @@ as_written x run m spec =
     (λ may.
         strengthen
           (mono itself
-            (for_each λ allowed. for_each λ clear. choosing _ clear (choosing _ allowed itself)))
+            (for_each λ allowed. for_each λ clear. chosing _ clear (chosing _ allowed itself)))
           (spec.0 (partially, may)),
       λ may. spec.0 (totally m, may))
 
--- ---- Its code and proofs
+-- ---- Its code and profs
 
 abbrev pub unwrap : Function
 unwrap = fn [ Ty.named 0 ] (Ty.int u8) [ Ty.int u32, Ty.int u8 ] λ x variant byte.
@@ -210,7 +210,7 @@ library_proved R S _ self =
 --     fn step(x: u8) -> u8 { unwrap(Some(x)) }     // or unwrap(None)
 --     fn main() -> u8 { twice(step, 7) }
 
-abbrev step : (present : Bool) → Function
+abbrev step : (present : Bol) → Function
 step present = fn [ Ty.int u8 ] (Ty.int u8) [ Ty.named 0 ] λ x wrapped.
     seq
       (assign wrapped (elim present [
@@ -230,23 +230,23 @@ step_measure = above no_calls
 abbrev main_kind : Needs
 main_kind = totally (above (above step_measure))
 
-abbrev step_header : (present : Bool) → Header
+abbrev step_header : (present : Bol) → Header
 step_header present = gives_back_unless (λ _. present ≡ false) (totally step_measure)
 
-abbrev main_header : (present : Bool) → Header
+abbrev main_header : (present : Bol) → Header
 main_header present =
     header (quietly_to_byte [] (Unit {0}) (λ _. []) λ _. ftrue)
       [ a_triple_that_panics (Unit {0}) (λ _ _. main_kind) (λ _ _. present ≡ false) (λ _ _. ftrue)
           λ _ _ result. ftruth (result ≡ seven) ]
 
-pub data AppSpecs (present : Bool) : Callee → Header → Type (𝓁 + 1) where
+pub data AppSpecs (present : Bol) : Callee → Header → Type (𝓁 + 1) where
   main_spec : AppSpecs present (by_id 0) (main_header present)
   step_spec : AppSpecs present (by_id 3) (step_header present)
 
-abbrev app : (present : Bool) → Crate
+abbrev app : (present : Bol) → Crate
 app present = crate (with_specs no_exports λ _. AppSpecs present) [ (0, main), (3, step present) ]
 
-one_deeper : (m : Measure) (may : Bool)
+one_deeper : (m : Measure) (may : Bol)
     → Covers (panicking may (totally (above m))) (panicking may (totally m))
 one_deeper m may = record {
   fold = may_call_below (panicking may (totally m)).fold;
@@ -255,7 +255,7 @@ one_deeper m may = record {
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : Sees library.exports) where
   step_meets :
-      (present : Bool) → Implements (step present) [] (row_of (contract_at (step_header present) 0))
+      (present : Bol) → Implements (step present) [] (row_of (contract_at (step_header present) 0))
   step_meets true =
       implementing (step true) [] (contract_at (step_header true) 0) (known_from sees) refl refl
         λ g τ t _ _. do
@@ -283,7 +283,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : Sees library.exports) where
           clash ← obtain "y" (result_out (λ result. none ≡ some result) y)
           absurd (cc only clash)
 
-  mod _ (present : Bool) (self : Sees (app present).exports) where
+  mod _ (present : Bol) (self : Sees (app present).exports) where
     main_meets : Implements main [] (row_of (contract_at (main_header present) 0))
     main_meets =
         implementing main [] (contract_at (main_header present) 0) nothing_known refl refl
@@ -310,26 +310,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : Sees library.exports) where
     app_meets _ _ step_spec =
         by_conjuncts (step present) [] (step_header present) (λ _. step_meets present, tt)
 
-app_proved : (present : Bool) → FromExports [ library.exports, (app present).exports ] (app present)
+app_proved : (present : Bol) → FromExports [ library.exports, (app present).exports ] (app present)
 app_proved present R S _ sees self =
     by_specs ⦃R = R⦄ ⦃S = S⦄ no_exports (λ _. AppSpecs present) (app present).functions
       λ _. app_meets ⦃R = R⦄ ⦃S = S⦄ sees present self
 
 -- ---- The programs
 
-abbrev program : (present may_panic : Bool) → Chip → Executable
+abbrev program : (present may_panic : Bol) → Chip → Executable
 program present may chip =
     executable chip [ library, app present ] 0 (int_type u8) (panicking may main_kind).fold
       λ result. result ≡ seven
 
-correct : (present may : Bool)
+correct : (present may : Bol)
     → (present ≡ false → may ≡ true)
     → (chip : Chip) → IsPlain (program present may chip)
     → IsAdequate (program present may chip)
 correct present may allowed chip checks = passes (program present may chip) (record {
   checks = checks;
-  proof = λ ⦃R⦄ ⦃S⦄ inside.
-      plain_proof inside refl (apart (inside.sees.0 & no_more) library_proved,
+  prof = λ ⦃R⦄ ⦃S⦄ inside.
+      plain_prof inside refl (apart (inside.sees.0 & no_more) library_proved,
           (apart (inside.sees.0 & inside.sees.1.0 & no_more) (app_proved present), tt))
         (plain_main {c = contract_at (main_header present) 0}
           (declares inside.sees.1.0 (read_off main_spec 0 refl)) (λ _. (tt, (tt, may))) (λ _. refl)

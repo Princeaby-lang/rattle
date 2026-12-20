@@ -38,7 +38,7 @@ use std::rc::Rc;
 /// What the text of a match holds beside its patterns.
 pub struct Text {
     pub at: At,
-    pub local: bool,
+    pub local: bol,
     /// Γ
     pub outer: Cx,
     /// by `ClauseId`
@@ -50,7 +50,7 @@ pub struct Text {
     /// the subject's type
     pub under_a_motive: Option<Val>,
     /// the name that the cases may not use, and whether a case names its hypothesis
-    pub subject: Option<(Var, bool)>,
+    pub subject: Option<(Var, bol)>,
     /// the functions that are compiled, with their types
     pub members: Vec<(DeclId, Val)>,
 }
@@ -61,7 +61,7 @@ pub struct Hidden {
     pub x: Var,
     pub outside: Named,
     case: syntax::PatId,
-    pub entered_again: bool,
+    pub entered_again: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -105,11 +105,11 @@ pub struct State {
     /// for what the match has stopped
     pub waited: Option<On>,
     /// no body is read: the run finds out whether a judgment waits
-    pub dry: bool,
+    pub dry: bol,
     /// the cases of a flat form: the constructor, the binders of its method, and what stands under them
     pub flat: Vec<(antt_values::ConId, Vec<Option<X>>, T)>,
     /// a body has been read, which is not read again
-    pub has_read: bool,
+    pub has_read: bol,
     /// what a case has left open outside the form, for which the later cases wait
     pub behind: Option<On>,
     /// the witnesses of types
@@ -143,13 +143,13 @@ impl From<Short> for Finding {
 }
 
 impl El<'_, '_> {
-    fn nothing_is_owed(&self) -> bool {
+    fn nothing_is_owed(&self) -> bol {
         let owed = |b| self.is_open(b) && matches!(self.role(b), Role::Free | Role::Instance);
         self.m.open_blanks()[1] == 0 && !(0..self.mark().blanks).map(BlankId).any(owed)
     }
 
     /// The text has a hole, or a clause was left open.
-    pub fn is_not_to_be_admitted(&self) -> bool {
+    pub fn is_not_to_be_admitted(&self) -> bol {
         self.sketch || self.matches.left_open.is_some()
     }
 
@@ -164,7 +164,7 @@ impl El<'_, '_> {
     }
 
     /// `a_clause_was_left_open` at the end of its match; `refused`: the match is.
-    fn a_clause_was_left_open_by(&mut self, refused: bool) -> Res {
+    fn a_clause_was_left_open_by(&mut self, refused: bol) -> Res {
         // (the match's own refusal stands, unless it may come of a call that was left as it is written)
         let of_a_call = |no: &Finding| matches!(no.matter, Matter::OfAMatch { .. });
         (self.matches.left_open).take_if(|no| refused && !of_a_call(no));
@@ -217,7 +217,7 @@ impl El<'_, '_> {
         let (mut open, mut work, mut seen) = (Vec::new(), vec![(body, 0)], Set::default());
         self.all_open(body, &mut open);
         while let Some((t, under)) = work.pop() {
-            if self.m.terms.loose(t) <= under || !seen.insert((t, under)) {
+            if self.m.terms.lose(t) <= under || !seen.insert((t, under)) {
                 continue;
             }
             self.m.meter.walk(1);
@@ -234,7 +234,7 @@ impl El<'_, '_> {
     }
 
     /// The name at which a whole body is `elim y [ ]` (matches 4.8).
-    fn body_form(&self, body: TmId, binds: impl Fn(Var) -> bool) -> Body {
+    fn body_form(&self, body: TmId, binds: impl Fn(Var) -> bol) -> Body {
         if let Text_::Elim {
             subject: Some(y),
             motives,
@@ -385,7 +385,7 @@ impl El<'_, '_> {
         self.functions(cx, members, true)
     }
 
-    fn functions(&mut self, cx: Cx, members: &[(DeclId, Val)], block: bool) -> Res<Vec<Tm>> {
+    fn functions(&mut self, cx: Cx, members: &[(DeclId, Val)], block: bol) -> Res<Vec<Tm>> {
         let first = self.tree[members[0].0].name;
         let mut text = Text::aside(first.at, cx);
         text.members = members.to_vec();
@@ -403,8 +403,8 @@ impl El<'_, '_> {
         cx: Cx,
         text: &Text,
         all: &[Function<K>],
-        block: bool,
-        dry: bool,
+        block: bol,
+        dry: bol,
     ) -> Result<Vec<Tm>, Short> {
         let left = self.matches.left_open.is_some();
         let found = self.in_phase(Phase::Clauses, |el| {
@@ -422,8 +422,8 @@ impl El<'_, '_> {
         cx: Cx,
         text: &Text,
         all: &[Function<K>],
-        block: bool,
-        dry: bool,
+        block: bol,
+        dry: bol,
     ) -> Result<Vec<Tm>, Short> {
         let mut j = Judge::new(self, cx, text);
         (j.functions, j.drive.dry) = (all, dry);
@@ -531,7 +531,7 @@ impl El<'_, '_> {
         text: &Text,
         cases: &Function<K>,
         form: &dyn Fn(&mut Judge) -> LocalForm<V>,
-        may_wait: bool,
+        may_wait: bol,
     ) -> Result<Tm, Short> {
         let run = |el: &mut Self, dry| {
             let mut j = Judge::new(el, text.outer, text);
@@ -594,7 +594,7 @@ impl El<'_, '_> {
             if self.ambient(cx).compared > 0 {
                 self.matches.late_forms.push(e);
             }
-            // (at last it is read as if no call stood around, and may still have to wait)
+            // (at last it is read as if no call stod around, and may still have to wait)
             let go = move |el: &mut El, when| {
                 let around = el.now.around;
                 el.now.around *= u32::from(when == When::Ready);
@@ -702,7 +702,7 @@ impl El<'_, '_> {
         }
     }
 
-    /// The subject at the proofs of its faces and out of its subtypes, with the head form of its type.
+    /// The subject at the profs of its faces and out of its subtypes, with the head form of its type.
     pub fn out_of_its_subtypes(
         &mut self,
         cx: Cx,
@@ -825,7 +825,7 @@ impl El<'_, '_> {
     pub fn sort_named(&mut self, (d, sort): super::SortId) -> Thing {
         let data = self.m.outer_id(d.0).1;
         let row = self
-            .looks
+            .loks
             .row_of(Kernel::Sort(antt_tree::ids::Sort { data, sort }));
         row.map_or(Thing::None, Thing::Item)
     }
@@ -1038,7 +1038,7 @@ impl Judge<'_, '_, '_> {
         }
     }
 
-    pub fn goes_on_as_a_sketch(&self) -> bool {
+    pub fn goes_on_as_a_sketch(&self) -> bol {
         self.text.local || self.el.is_not_to_be_admitted()
     }
 
@@ -1160,7 +1160,7 @@ impl Judge<'_, '_, '_> {
         let (tree, variable) = (self.el.tree, Thing::Var(x));
         match self
             .el
-            .looks
+            .loks
             .constructor_named(sort, tree.name(tree[x].name))
         {
             Some(c)

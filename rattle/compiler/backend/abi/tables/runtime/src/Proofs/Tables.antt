@@ -12,11 +12,11 @@ from RattleTableRuntime.Contents use IsContent, is_slot
 from RattleTableRuntime.Keys use
     IsCodeOf, IsKeyWord, Position, a_part, a_slot, const_in, count_above, count_below, head_for,
     is_global, key_count, location
-from RattleTableRuntime.Proofs.Heads use IsFullHead, with_depth
-from RattleTableRuntime.Proofs.Words use
+from RattleTableRuntime.Profs.Heads use IsFullHead, with_depth
+from RattleTableRuntime.Profs.Words use
     IsOutside, block_word, fits_in_block, global_content, global_is_inside, global_word, is_outside
 from RattleTableRuntime.Protocol use
-    HasPosition, HasRoom, IsCache, IsCached, IsKeyOf, IsWithin, Key, depth_of, in_block, in_globals,
+    HasPosition, HasRom, IsCache, IsCached, IsKeyOf, IsWithin, Key, depth_of, in_block, in_globals,
     word_of
 from RattleTables.Encoding use
     HasRecipe, HasUnit, IsConstantAt, IsConstantTable, IsLinked, are_globals, is_plain_function,
@@ -25,16 +25,16 @@ from RattleTables.Executable use Executable, IsNested, IsSharedWord, number_at
 from RattleTables.Format use
     argument_count_unit, code_slot, const_head, depth_unit, first_address, first_argument, marked,
     max_nesting, vtable_flag, table_unit, zero_const
-from RattleTables.Proofs.Lists use value_in
+from RattleTables.Profs.Lists use value_in
 from RattleTables.Recipe use Contents, of_code, of_impl, of_type
 from RattleTables.Stored use Block, Tables
 from RattleTables.Table use
     Item, Table, descriptor, fields_of, function_item, globals, or_zero, scope_table, slot_at,
     type_item, uncallable, value_table, vtable, word_at
 from RattleTables.View use Represents, View
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, transport, ◌∙◌, ◌≡◌
@@ -54,25 +54,25 @@ not_global _ uncallable _ _ = refl
 not_global _ (fields_of _) _ _ = refl
 not_global _ (scope_table _ _ _) _ _ = refl
 
-abbrev RoomFor : (below key above : ℕ) → Position → Type 0
-RoomFor below _ _ (a_slot index) = index < below
-RoomFor _ key above (a_part index) = key ≤ 1 + index × 1 + index < above
+abbrev RomFor : (below key above : ℕ) → Position → Type 0
+RomFor below _ _ (a_slot index) = index < below
+RomFor _ key above (a_part index) = key ≤ 1 + index × 1 + index < above
 
-as_room : (executable : Executable) (head : ℕ) (position : Position)
-    → HasRoom executable head position
-    → RoomFor
+as_rom : (executable : Executable) (head : ℕ) (position : Position)
+    → HasRom executable head position
+    → RomFor
         (count_below executable head)
         (key_count executable head)
         (count_above executable head)
         position
-as_room _ _ (a_slot _) has = has
-as_room _ _ (a_part _) has = has
+as_rom _ _ (a_slot _) has = has
+as_rom _ _ (a_part _) has = has
 
 within : (address : ℕ) (table : Table) (below key above a b c : ℕ)
     → is_global table ≡ false
     → (below ≡ a) × (key ≡ b) × (above ≡ c)
     → 8 * below ≤ address × (address % 8 ≡ 0)
-    → (position : Position) → RoomFor a b c position
+    → (position : Position) → RomFor a b c position
     → let at = location table address position in
       (address ≤ at + 8 * below × at < address + 8 * (first_argument + above))
       × (at % 8 ≡ 0)
@@ -100,7 +100,7 @@ pub depth_fits : (head deepest : ℕ)
 depth_fits _ _ small = (grind_qf only small, λ large. grind_qf only large)
 
 -- Globals have only slots, and a plain function's descriptor has only its code.
-abbrev pub lacks_head : Table → Bool
+abbrev pub lacks_head : Table → Bol
 lacks_head (globals _) = true
 lacks_head (descriptor callee) = eqb (length callee.generic_args) 0
 lacks_head _ = false
@@ -330,7 +330,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) {tables : Tables}
         is_in_globals item index refl refl (globals_at linked constant item refl) low high
     | inr it ↦ absurd (grind_qf only it.has_head)
   ]
-  locate {address} {table} {position} (in_block head has_head has_room _) is_table =
+  locate {address} {table} {position} (in_block head has_head has_rom _) is_table =
       let it = cached head is_table has_head in
       let own = block_of it.0 it.1 in
       let full =
@@ -343,7 +343,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) {tables : Tables}
           (count_above executable own.0.head) (count_below executable head)
           (key_count executable head) (count_above executable head) local
           (full.below, full.key, full.above) (omega only fits.0, fits.1) position
-          (as_room executable head position has_room))
+          (as_rom executable head position has_rom))
 
   pub is_unique : (table : Table) (a b : ℕ)
       → tables.view.table_at a ≡ some table

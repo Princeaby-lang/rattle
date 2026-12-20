@@ -39,7 +39,7 @@ use refusal::Refusal;
 use select_base::chip::Halves;
 use select_base::cx::class;
 use select_base::joints::{Choice, Picking, Sides};
-use select_base::lookups::lookup_of;
+use select_base::lokups::lokup_of;
 use select_base::words::{is_high, one, two};
 use x64::{Op, PackedOp, ShiftOp, Whole};
 
@@ -215,8 +215,8 @@ fn picked_within(cx: &mut Cx, word: Operand, low: Choice, high: Choice) -> Vreg
     words::shuffled(cx, src, order(in_first(low), in_first(high)))
 }
 
-/// Whether both words are the low lane of what they choose from.
-fn low_lanes(low: Choice, high: Choice) -> bool
+/// Whether both words are the low lane of what they chose from.
+fn low_lanes(low: Choice, high: Choice) -> bol
     ensures { result ≡ true → Even low × Even high }
 {
     low.low % 2 == 0 && low.high % 2 == 0 && high.low % 2 == 0 && high.high % 2 == 0
@@ -276,10 +276,10 @@ fn shuffled_bytes(cx: &mut Cx, low: Operand, high: Operand, at: Vreg) -> Vreg
     words::apply(cx, Whole::Packed { op }, table, at)
 }
 
-/// A look-up in one half, as one in a table whose other half is 0.
-fn in_half(cx: &mut Cx, high: bool, of: Sides) -> Vreg
+/// A lok-up in one half, as one in a table whose other half is 0.
+fn in_half(cx: &mut Cx, high: bol, of: Sides) -> Vreg
     requires { Ready_ cx.old × SidesOk cx.old of }
-    ensures { (w : Width) → One cx.old cx.new result (result_of (LaneOp.Lookup high) w of) }
+    ensures { (w : Width) → One cx.old cx.new result (result_of (LaneOp.Lokup high) w of) }
 {
     let at = one(cx, of.rhs);
     if high {
@@ -487,7 +487,7 @@ pub fn in_low_word(cx: &mut Cx, op: LaneOp, w: Width, of: Sides) -> Vreg
 {
     match way_of(op, w) {
         Way::Wordwise { by } => {
-            if let Some(found) = lookup_of(cx, op, of) {
+            if let Some(found) = lokup_of(cx, op, of) {
                 let at = one(cx, found.at);
                 return shuffled_bytes(cx, found.low, found.high, at);
             }
@@ -526,7 +526,7 @@ pub fn in_low_word(cx: &mut Cx, op: LaneOp, w: Width, of: Sides) -> Vreg
             let second = one(cx, of.rhs);
             shifted_and(cx, op, w, count, first, second)
         }
-        Way::Lookup { high } => in_half(cx, high, of),
+        Way::Lokup { high } => in_half(cx, high, of),
         Way::Slide { skip } => slid(cx, skip, of),
         Way::ShiftHalves { op } => {
             let first = one(cx, of.lhs);
@@ -591,8 +591,8 @@ pub fn together(cx: &mut Cx, op: LaneOp, w: Width, low: Sides, high: Sides) -> V
 {
     match way_of(op, w) {
         Way::Wordwise { by } => {
-            if let Some(below) = lookup_of(cx, op, low) {
-                if let Some(above) = lookup_of(cx, op, high) {
+            if let Some(below) = lokup_of(cx, op, low) {
+                if let Some(above) = lokup_of(cx, op, high) {
                     if operand::same(below.low, above.low)
                         && operand::same(below.high, above.high)
                     {
@@ -637,7 +637,7 @@ pub fn together(cx: &mut Cx, op: LaneOp, w: Width, low: Sides, high: Sides) -> V
             let second = two(cx, low.rhs, high.rhs);
             at_least(cx, w, first, second)
         }
-        Way::Lookup { high: first_high } => {
+        Way::Lokup { high: first_high } => {
             let first = in_half(cx, first_high, low);
             let second = in_half(cx, !first_high, high);
             words::side_by_side(cx, first, second)

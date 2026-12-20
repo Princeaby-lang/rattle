@@ -9,7 +9,7 @@ from Rattle.flat.specs.Adding use ideal, the_word
 from Rattle.flat.specs.Internal.Aggregates use
     AreFields, AreInOrder, AreThere, Fills, HoldsFields, Nests, filling, span
 from Rattle.flat.specs.Internal.Data use
-    AddsRoom, Extends, Finds, Goes, Holds, IsFit, IsWord, NoVariable, Runs, Spells, made_of,
+    AddsRom, Extends, Finds, Goes, Holds, IsFit, IsWord, NoVariable, Runs, Spells, made_of,
     mark_of_object, word_at
 from Rattle.flat.specs.Internal.Fine use AreFine, Makes
 from Rattle.flat.specs.Internal.Types use is_float, is_scalar
@@ -21,8 +21,8 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
     kept_alone, kept_in_memory, of_scalar, pointer_is_there, spells_word, still_held, still_made,
     still_there, still_word
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Loading use is_set
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use made_is_new, put_part, room_has, was_made
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use added_is_made
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use made_is_new, put_part, rom_has, was_made
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use added_is_made
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_as, runs_listing, runs_on, still_fit
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Variables use as_words
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use extends_then
@@ -44,15 +44,15 @@ from Rattle.o3_interface.specs.Lowered use MirState
 use Rattle.wide_run.specs.Run as Machine
 from Rattle.x64_refinement.specs.Convention use padded
 from RattleLanguage.Bytes use Bytes, from_offset, in_range, range
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLists.Cases use by_test, same_some
 from RattleLists.Elements use is_below
 from RattleLists.Members use at_in, in_at
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
 from native.Nat use add-zero
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -207,26 +207,26 @@ pub record IsJoining (old : Lowerer) (ty : Kept) (at : ℕ) (l : Lowerer) (field
 
 -- ## The whole
 
-mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
+mod _ (old : Lowerer) (ty : Kept) (rom : ℕ) (l : Lowerer) where
   abbrev last : Lowerer
   last = record l { fields = [] }
 
   abbrev pub IsBuilt : (at : ℕ) → Type 1
   IsBuilt at =
       (l.b.is_reached ≡ old.b.is_reached)
-      × Fills old (record l { fields = [] }) ty room (record { ty = ty; at = at })
+      × Fills old (record l { fields = [] }) ty rom (record { ty = ty; at = at })
           (some (count l.b)) (Bytes × (ℕ → ℕ))
-          (λ asked. AreFields old (record l { fields = [] }) ty room asked.0 asked.1)
+          (λ asked. AreFields old (record l { fields = [] }) ty rom asked.0 asked.1)
           (λ it now asked.
-            HoldsFields old (record l { fields = [] }) ty room it now asked.0 asked.1)
+            HoldsFields old (record l { fields = [] }) ty rom it now asked.0 asked.1)
           λ asked. asked.0
 
   job_for : (image : Bytes) (source : ℕ → ℕ) (mark : Option ℕ) (target : ℕ)
-      → AreFields old last ty room image source target
+      → AreFields old last ty rom image source target
       → Job old.fields ty.size
   job_for image source mark target fair =
-      let short : ty.size ≤ span ty room =
-        by_test (eqb room 0) (λ is_new. rw is_new (omega only)) λ given. rw given (omega only) in
+      let short : ty.size ≤ span ty rom =
+        by_test (eqb rom 0) (λ is_new. rw is_new (omega only)) λ given. rw given (omega only) in
       record {
         image = image;
         source = source;
@@ -286,10 +286,10 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
           (job.mark, midway.0.0, all_are_under first ty.size at it now job regs bytes midway)
 
     pub builds_in_place :
-        ¬ (room ≡ 0)
-        → AreFine old.b × IsWord old room
-        → Stacks old ty.size room l (length old.fields)
-        → IsBuilt room
+        ¬ (rom ≡ 0)
+        → AreFine old.b × IsWord old rom
+        → Stacks old ty.size rom l (length old.fields)
+        → IsBuilt rom
     unfolding job_for
     builds_in_place given (fine, side) stacks =
         let was = stacks.runs.writes.extends in
@@ -298,7 +298,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
         (runs.same_reach,
           record {
             has_type = refl;
-            is_there = pointer_is_there last (record { ty = ty; at = room }) form still;
+            is_there = pointer_is_there last (record { ty = ty; at = rom }) form still;
             lists = (refl, stacks.lists.arguments, stacks.lists.outgoing);
             place = λ _. inr (given, refl, stacks.objects);
             nests = λ _ _ _. form;
@@ -317,18 +317,18 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
                       λ _ _ (_, never). absurd (omega only never)))
                     (moving job)
                     λ regs bytes _.
-                      holds_all old room it now job regs bytes (ends.is_end, still)).writes;
+                      holds_all old rom it now job regs bytes (ends.is_end, still)).writes;
           })
 
-    pub builds_in_room : (b : Builder) (inner at : ℕ)
+    pub builds_in_rom : (b : Builder) (inner at : ℕ)
         → let first = record old { b = b; inner = inner } in
-          room ≡ 0
+          rom ≡ 0
           → IsFit old.b × AreThere old
-          → AddsRoom old first old.inner ty.size at
+          → AddsRom old first old.inner ty.size at
           → Stacks first ty.size at l (length old.fields)
           → IsBuilt at
     unfolding job_for
-    builds_in_room b inner at is_new (fit, there) added stacks =
+    builds_in_rom b inner at is_new (fit, there) added stacks =
         let first = record old { b = b; inner = inner } in
         let object = length old.b.objects in
         let size = ty.size in
@@ -336,16 +336,16 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
         let is_made =
           still_made was.extends (still_fit added.runs.writes fit).1 was.builds.follows
             (added_is_made added) in
-        let made = is_made.is_room in
-        let starts = (extends_then added.runs.writes.extends was.extends).rooms in
+        let made = is_made.is_rom in
+        let starts = (extends_then added.runs.writes.extends was.extends).roms in
         let more : length l.b.objects ≡ object + 1 = ap length stacks.objects ∙ added.is_next.1 in
-        let whole : span ty room ≡ padded size = rw is_new in
+        let whole : span ty rom ≡ padded size = rw is_new in
         let both : Runs old l NoVariable (λ it known now.
           (asked : Bytes × (ℕ → ℕ)) (mark : Option ℕ) (target : ℕ)
           → target ≡ start_of it object
-          → AreFields old last ty room asked.0 asked.1 target
-          → Goes old l it known now (filling old last ty room it mark target)
-              (HoldsFields old last ty room it now asked.0 asked.1)
+          → AreFields old last ty rom asked.0 asked.1 target
+          → Goes old l it known now (filling old last ty rom it mark target)
+              (HoldsFields old last ty rom it now asked.0 asked.1)
               (Holds it now last (record { ty = ty; at = at }) target asked.0)) =
           runs_on added.runs stacks.runs
             λ it _ now ends early late (image, source) _ target is_start fair.
@@ -355,8 +355,8 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
                 made_is_new it old l object _ (omega only more)
                   (was_made it old l object (starts, ends.is_end.objects) is_made) in
               let lies = λ (address : ℕ) (inside : in_range (range target size) address ≡ true).
-                room_has it ends.is_end made (range address 1) (grind_qf only (inside, is_start)) in
-              goes_then it (made_of first) (HoldsFields old last ty room it now image source)
+                rom_has it ends.is_end made (range address 1) (grind_qf only (inside, is_start)) in
+              goes_then it (made_of first) (HoldsFields old last ty rom it now image source)
                 (is_further it added.runs.writes.extends)
                 (record {
                   variables = λ _ never. absurd never;
@@ -379,7 +379,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
                             λ other (numbered, _) (found, exists, above, below).
                               let same : other ≡ object = omega only numbered in
                               let is_it = same_some (
-                                sym (ends.is_end.objects object _ made.room) ∙ rw same at exists) in
+                                sym (ends.is_end.objects object _ made.rom) ∙ rw same at exists) in
                               elim (fair.are_clear field member) [
                                 | inl (given, _) ↦ given is_new
                                 | inr apart ↦ omega only (rw whole at (apart in_memory), inside,
@@ -406,7 +406,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (l : Lowerer) where
             has_type = refl;
             is_there = pointer_is_there last (record { ty = ty; at = at }) form made.has;
             lists = (refl, stacks.lists.arguments, stacks.lists.outgoing);
-            place = λ _. inl (is_new, record { is_room = made; is_open = is_made.is_open });
+            place = λ _. inl (is_new, record { is_rom = made; is_open = is_made.is_open });
             nests = λ _ _ _. form;
             writes =
                 (runs_as runs λ it _ _ _ moving asked mark target is_start fair.

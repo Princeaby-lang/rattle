@@ -29,7 +29,7 @@ use types::{Goal, Head, Item, LangItem, Parameter, Part, Sort, Survey, Table, Ty
 impl Solver<'_> {
     /// If just one impl or assumption could meet the bound, makes the bound fit it. So no other
     /// choice of types could work. Returns whether that set an unknown.
-    pub fn deduce(&self, inference: &mut Inference, written: Ty) -> bool
+    pub fn deduce(&self, inference: &mut Inference, written: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table written }
         ensures { Continues self.now inference.old inference.new }
@@ -123,7 +123,7 @@ impl Solver<'_> {
         trait_id: ItemId,
         bound: Ty,
         self_ty: Ty,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { HasBoth inference.now.table bound self_ty }
     {
@@ -137,7 +137,7 @@ impl Solver<'_> {
     }
 
     /// Whether a struct or an enum has just one impl of the trait, whatever its arguments are.
-    fn has_one_way(&self, inference: &Inference, trait_id: ItemId, self_ty: Ty) -> bool
+    fn has_one_way(&self, inference: &Inference, trait_id: ItemId, self_ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
     {
@@ -157,7 +157,7 @@ impl Solver<'_> {
     }
 
     /// Whether this could be sugar for another item, once its argument is known.
-    fn may_be_other_form(&self, inference: &Inference, ty: Ty) -> bool
+    fn may_be_other_form(&self, inference: &Inference, ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table ty }
     {
@@ -178,10 +178,10 @@ impl Solver<'_> {
         ensures { Continues self.now inference.old inference.new }
     {
         let mut found = SmallVec::new();
-        let mut room = Vec::new();
+        let mut rom = Vec::new();
         let for_head = self
             .impls
-            .for_bound(inference, asked, inference.head(asked.self_ty), &mut room);
+            .for_bound(inference, asked, inference.head(asked.self_ty), &mut rom);
         for &id in for_head.iter().chain(self.impls.blanket(asked.trait_id)) {
             if self.could_meet(inference, asked, id) {
                 found.push(id);
@@ -202,13 +202,13 @@ impl Solver<'_> {
     }
 
     /// The fallback for an order compares a type only with itself, which a written impl may do already.
-    fn hides_fallback(&self, inference: &mut Inference, asked: &Asked, impls: &[ItemId]) -> bool
+    fn hides_fallback(&self, inference: &mut Inference, asked: &Asked, impls: &[ItemId]) -> bol
         requires ready { IsReady self.now inference.old }
         requires asked { CanAsk self.now.items.now inference.old.table asked.now }
         ensures { Continues self.now inference.old inference.new }
     {
         let trait_id = asked.trait_id;
-        if self.items.lang(LangItem::LoosePartialOrd) != Some(trait_id) {
+        if self.items.lang(LangItem::LosePartialOrd) != Some(trait_id) {
             return false;
         }
         let &[only] = impls else {
@@ -223,7 +223,7 @@ impl Solver<'_> {
     }
 
     /// Whether the impl's header could fit, and none of its own bounds would then fail.
-    fn could_meet(&self, inference: &mut Inference, asked: &Asked, id: ItemId) -> bool
+    fn could_meet(&self, inference: &mut Inference, asked: &Asked, id: ItemId) -> bol
         requires ready { IsReady self.now inference.old }
         requires asked { CanAsk self.now.items.now inference.old.table asked.now }
         ensures { Continues self.now inference.old inference.new }
@@ -245,7 +245,7 @@ impl Solver<'_> {
     }
 
     /// The same, for a copy of the bound with other unknowns, which it may set.
-    fn holds_of_copy(&self, inference: &mut Inference, asked: &Asked, item: &Item) -> bool
+    fn holds_of_copy(&self, inference: &mut Inference, asked: &Asked, item: &Item) -> bol
         requires ready { IsReady self.now inference.old }
         requires asked { CanAsk self.now.items.now inference.old.table asked.now }
         requires item { IsIn self.now.items.now item.now }
@@ -264,8 +264,8 @@ impl Solver<'_> {
         lenient.solve_all(inference, searched) != Progress::Failed
     }
 
-    /// Whether an impl that core may gain could meet the bound too.
-    fn may_lack_impl(&self, inference: &mut Inference, asked: &Asked) -> bool
+    /// Whether an impl that core may gain could meet the bound to.
+    fn may_lack_impl(&self, inference: &mut Inference, asked: &Asked) -> bol
         requires ready { IsReady self.now inference.old }
         requires asked { CanAsk self.now.items.now inference.old.table asked.now }
         ensures { Continues self.now inference.old inference.new }
@@ -312,7 +312,7 @@ impl Solver<'_> {
         found
     }
 
-    fn fit_to_impl(&self, inference: &mut Inference, asked: &Asked, id: ItemId) -> bool
+    fn fit_to_impl(&self, inference: &mut Inference, asked: &Asked, id: ItemId) -> bol
         requires ready { IsReady self.now inference.old }
         requires asked { CanAsk self.now.items.now inference.old.table asked.now }
         ensures { Continues self.now inference.old inference.new }
@@ -353,7 +353,7 @@ fn without_held(inference: &Inference, outer: Ty, goals: &[Goal]) -> Vec<Goal>
     others
 }
 
-fn is_held_by(inference: &Inference, outer: Ty, goal: Goal) -> bool
+fn is_held_by(inference: &Inference, outer: Ty, goal: Goal) -> bol
     requires has { Has inference.now.table outer }
     requires goal { HasGoal inference.now.table goal }
 {
@@ -375,7 +375,7 @@ fn add_if_fitting(inference: &Inference, found: &mut SmallVec<Assumed>, assumed:
     }
 }
 
-fn fit_to_assumption(inference: &mut Inference, bound: Ty, assumed: Assumed) -> bool
+fn fit_to_assumption(inference: &mut Inference, bound: Ty, assumed: Assumed) -> bol
     requires has { Has inference.old.table bound }
     requires assumed { HasAssumption inference.old.table assumed }
     ensures { AddsNothing inference.old.table inference.new.table }
@@ -385,7 +385,7 @@ fn fit_to_assumption(inference: &mut Inference, bound: Ty, assumed: Assumed) -> 
 }
 
 /// Whether it is `T: Trait` or `T::Item: Trait`, with no arguments.
-fn is_plain(table: &Table, bound: Ty) -> bool
+fn is_plain(table: &Table, bound: Ty) -> bol
     requires { Has table.now bound }
 {
     matches!(table.children_at(bound), &[subject] if matches!(table.head_at(subject), Head::Parameter(_) | Head::Part(_)))

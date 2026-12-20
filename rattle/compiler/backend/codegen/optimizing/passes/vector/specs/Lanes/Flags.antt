@@ -11,15 +11,15 @@ from Rattle.support.specs.Support use width_of
 from Rattle.vector.specs.Groups use Held
 from Rattle.vector.specs.Lanes.Asked use SignedIn
 from Rattle.vector.specs.Turns.Bounds use Most, Small
-from Rattle.vector.specs.Turns.Moment use Masks, Moment, Pure, Scene, loop, turns, value_of
+from Rattle.vector.specs.Turns.Moment use Masks, Moment, Pure, Scene, lop, turns, value_of
 from Rattle.vector.specs.View use Writer, row_at
 from Rattle.vector.specs.Widths use Extends, Offsets, SignTested, Tested
 from Rattle.vector.types use
     body-Body as Body, body-Mask as Mask, flags-Both as Both, flags-Flag as Flag
 from Rattle.vector_theory.specs.Lemmas.Carrying.Rows use Precise
 from RattleLemmas.Widths use bits
-from native.Bool use eqb
-from std.Bool use Bool, cond, not, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, not, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
 from std.Path use ◌≡◌
@@ -28,10 +28,10 @@ abbrev pub Joins : BinOp → Type 0
 Joins op = (op ≡ BinOp.And) ⊎ (op ≡ BinOp.Or)
 
 -- lanes `at` give the test its outcome, in the order that `signed` names
-abbrev pub Decides : Scene → Test → Width → Bool → Type 0
+abbrev pub Decides : Scene → Test → Width → Bol → Type 0
 Decides σ (Test.Int c w x y) at signed =
-    (m n : ℕ) × (holds : Width) × Most (loop σ) (Small σ.p.bounds) x m
-    × Most (loop σ) (Small σ.p.bounds) y n
+    (m n : ℕ) × (holds : Width) × Most (lop σ) (Small σ.p.bounds) x m
+    × Most (lop σ) (Small σ.p.bounds) y n
     × Extends σ.f σ.t σ.p.bounds w x holds
     × Extends σ.f σ.t σ.p.bounds w y holds
     × (Tested c w (bit_or m n) at
@@ -47,8 +47,8 @@ SignHeld σ s a at =
     × Extends σ.f σ.t σ.p.bounds (width_of s) a holds
 
 -- the numbers that a bit for each test can make, in a flag of joins at most n deep
-abbrev pub room : ℕ → ℕ
-room n = 2 ^ (2 ^ n)
+abbrev pub rom : ℕ → ℕ
+rom n = 2 ^ (2 ^ n)
 
 -- The line tests in lanes of w, in the signed order if `signs` is 1. Or it joins two operands that
 -- pass `next`, whose signs are the two digits of `signs` in the base `side`.
@@ -70,11 +70,11 @@ FlagBy σ w next side a signs =
 -- a row of the turn makes the operand from tests in lanes of w, by joins at most n deep
 abbrev pub Flagged : Scene → Width → ℕ → Operand → ℕ → Type 0
 Flagged σ w zero a signs = FlagBy σ w (λ x k. ⊥) 1 a signs
-Flagged σ w (suc n) a signs = FlagBy σ w (Flagged σ w n) (room n) a signs
+Flagged σ w (suc n) a signs = FlagBy σ w (Flagged σ w n) (rom n) a signs
 
 abbrev pub IsFound : Scene → ℕ → Operand → Option Flag → Type 0
 IsFound σ n a Option.none = Unit {0}
-IsFound σ n a (Option.some x) = Flagged σ x.w n a x.signs × (x.signs < room n)
+IsFound σ n a (Option.some x) = Flagged σ x.w n a x.signs × (x.signs < rom n)
 
 abbrev pub AreFlags : Scene → BinOp → Operand → Operand → Both → Type 0
 AreFlags σ op x y both = Joins op × Flagged σ both.w 3 x both.left × Flagged σ both.w 3 y both.right
@@ -83,22 +83,22 @@ abbrev pub flip_of : Mask → Mask
 flip_of m = record { lanes = m.lanes; holds = not m.holds }
 
 -- the outcome of a join of two tests, in each turn
-abbrev pub joined_of : Bool → (ℕ → Bool) → (ℕ → Bool) → ℕ → Bool
+abbrev pub joined_of : Bol → (ℕ → Bol) → (ℕ → Bol) → ℕ → Bol
 joined_of and s t j = cond and (s j && t j) (s j || t j)
 
 -- the mask says where the operand is 1, and it is 0 elsewhere
 abbrev pub IsFlag : (σ : Scene) → Moment σ → Regs → Mask → Operand → Type 0
 IsFlag σ μ ρ m a =
-    (t : ℕ → Bool) × Masks (turns σ) ρ m t
+    (t : ℕ → Bol) × Masks (turns σ) ρ m t
     × ((j : ℕ) → j < turns σ → value_of σ μ a j ≡ cond (t j) 1 0)
 
-abbrev pub unlike : Bool → Bool → Bool
+abbrev pub unlike : Bol → Bol → Bol
 unlike p q = cond p (not q) q
 
 -- both operands are 0 or 1, and the mask says where they differ
 abbrev pub Differ : Operand → Operand → Mask → (σ : Scene) → Moment σ → Regs → Regs → Type 0
 Differ a c m σ μ ρ ρ' =
-    (s : ℕ → Bool) × (t : ℕ → Bool) × Masks (turns σ) ρ' m (λ j. unlike (s j) (t j))
+    (s : ℕ → Bol) × (t : ℕ → Bol) × Masks (turns σ) ρ' m (λ j. unlike (s j) (t j))
     × ((j : ℕ)
         → j < turns σ
         → (value_of σ μ a j ≡ cond (s j) 1 0) × (value_of σ μ c j ≡ cond (t j) 1 0))

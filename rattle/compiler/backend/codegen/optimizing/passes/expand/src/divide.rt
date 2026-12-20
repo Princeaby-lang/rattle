@@ -11,7 +11,7 @@ ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.mid.types use DivOp, Inst, Operand, UnOp };
 
-use crate::emit::{bin, branch, has_room, test};
+use crate::emit::{bin, branch, has_rom, test};
 use ids::{Class, Label};
 use machine::Size;
 use mid::{BinOp, Cond, DivOp, Func, Inst, Operand, Reg, Term, Test};
@@ -30,13 +30,13 @@ fn arm(out: &mut Func, block: Label, inst: Inst, next: Label)
 
 /// Whether the division stays one line. A constant `lhs` does, and so does any where the tables
 /// are nearly full.
-fn stays_long(out: &Func, lhs: Operand) -> bool
+fn stays_long(out: &Func, lhs: Operand) -> bol
     requires { Sized out.now }
 {
     if let Operand::Imm { .. } = lhs {
         return true;
     }
-    !has_room(out)
+    !has_rom(out)
 }
 
 /// Returns the open block in which the code after the division continues. One that `stays_long`
@@ -80,12 +80,12 @@ pub fn unsigned(out: &mut Func, block: Label, op: DivOp, dst: Reg, lhs: Operand,
     next
 }
 
-/// Whether the tables have room, and the last line wrote the dividend by taking the divisor off, or
+/// Whether the tables have rom, and the last line wrote the dividend by taking the divisor off, or
 /// by a select that tests it. `simplify` writes these where it has taken the divisor off once.
-fn is_near(out: &Func, near: Reg, by: Reg) -> bool
+fn is_near(out: &Func, near: Reg, by: Reg) -> bol
     requires { Sized out.now }
 {
-    if out.ninsts == 0 || !has_room(out) {
+    if out.ninsts == 0 || !has_rom(out) {
         return false;
     }
     let last = out.insts[out.ninsts - 1];

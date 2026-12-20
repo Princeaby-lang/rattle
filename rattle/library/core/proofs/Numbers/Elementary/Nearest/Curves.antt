@@ -4,15 +4,15 @@
 -- What holds of every curve, and how a comparison with one answers the search's question.
 
 from Prim.Native.Nat use ℕ, ◌<◌ as ◌<ℕ◌, ◌^◌ as ◌^ℕ◌, ◌≤◌ as ◌≤ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation use real
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Circular use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation use real
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Circular use
     acos_meets, asin_meets, atan_meets, cos_is_apart, sin_is_apart, tan_is_apart
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Hyperbolic use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Hyperbolic use
     Meets, atanh_meets, bottom_at, exp-above_zero, exp_is_apart, exp_m1_is_apart, gap-is,
     ln_1p_meets, ln_meets, tanh_is_apart, top_at, unsigned
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Marks use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Marks use
     at, exponent-range, place-huge, place_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Series use real-neg
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Series use real-neg
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use tanh-mul-cosh, tanh-neg
 use Rattle.core.specs.Numbers.Elementary as It
 from Rattle.core.specs.Numbers.Elementary.Curves use
@@ -21,7 +21,7 @@ from Rattle.core.specs.Numbers.Elementary.Curves use
 use Rattle.core.specs.Numbers.Elementary.Functions
 from Rattle.core.specs.Numbers.Elementary.Marks use Exceeds, IsExponent, IsPositive, place
 from Rattle.core.specs.Numbers.Elementary.Series use HasSign, IsApart
-from RattleFloats.Proofs.Real use rat_mono, stable
+from RattleFloats.Profs.Real use rat_mono, stable
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
 from RattleFloats.Solve.Real use of_≡
@@ -31,10 +31,10 @@ from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 use reals.Field.CompleteField as R
 from reals.Field.CompleteField use ◌*◌ as ◌*ℝ◌, ◌-◌ as ◌-ℝ◌, ◌≤±◌ as ◌≤±ℝ◌, ◌≤◌ as ◌≤ℝ◌
 from reals.Rational.Rat use nat, neg, 𝟘, 𝟙, ◌//◌
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
-is_exponent : (curve : Curve) (s : Bool) (t : ℕ) → IsOn curve s t → IsExponent t
+is_exponent : (curve : Curve) (s : Bol) (t : ℕ) → IsOn curve s t → IsExponent t
 is_exponent of_exp _ _ h = h
 is_exponent of_exp_m1 false _ h = h
 is_exponent of_exp_m1 true _ h = (h.0, omega only h.1)
@@ -43,7 +43,7 @@ is_exponent of_sin _ _ h = (h.0, omega only h.1)
 is_exponent of_cos _ _ h = (h.0, omega only h.1)
 is_exponent of_tan _ _ h = (h.0, omega only h.1)
 
-pub is_apart : (curve : Curve) (s : Bool) (t h : ℕ)
+pub is_apart : (curve : Curve) (s : Bol) (t h : ℕ)
     → IsOn curve s t
     → IsPositive h
     → IsApart 16400 (gap curve s t h)
@@ -54,7 +54,7 @@ is_apart of_sin s t h on some = sin_is_apart t h on.0 some s on.1
 is_apart of_cos s t h on some = cos_is_apart t h on.0 some s on.1
 is_apart of_tan s t h on some = tan_is_apart t h on.0 some s on.1
 
-pub meets : (curve : Curve) (s : Bool) (h : ℕ)
+pub meets : (curve : Curve) (s : Bol) (h : ℕ)
     → IsAsked curve true s h
     → IsPositive h × Meets curve s h (answer curve true s h)
 meets of_exp = ln_meets
@@ -65,13 +65,13 @@ meets of_cos = acos_meets
 meets of_tan = atan_meets
 
 -- y is the curve's value at t.
-record Reaches (curve : Curve) (s : Bool) (t : ℕ) (y : ℝ) : Type 0 where
+record Reaches (curve : Curve) (s : Bol) (t : ℕ) (y : ℝ) : Type 0 where
   top : ¬ (top_at curve s t ≤ℝ real 𝟘)
   bottom : real 𝟘 ≤ℝ bottom_at curve s t
   quotient : y *ℝ bottom_at curve s t -ℝ top_at curve s t ≤±ℝ real 𝟘
   small : s ≡ true → y ≤ℝ real 𝟙
 
-pub is_on : (curve : Curve) (s : Bool) (t : ℕ)
+pub is_on : (curve : Curve) (s : Bol) (t : ℕ)
     → IsAsked curve false s t
     → IsHyperbolic curve × IsOn curve s t
 unfolding IsAsked
@@ -82,7 +82,7 @@ is_on of_sin _ _ h = h
 is_on of_cos _ _ h = h
 is_on of_tan _ _ h = h
 
-reaches : (curve : Curve) (s : Bool) (t : ℕ)
+reaches : (curve : Curve) (s : Bol) (t : ℕ)
     → IsAsked curve false s t
     → Reaches curve s t (answer curve false s t)
 unfolding answer
@@ -109,7 +109,7 @@ reaches curve s t asked = by_curve curve s (is_on curve s t asked).0
     same = ap exp (real-neg (place t))
 
     by_curve :
-        (curve : Curve) (s : Bool) → IsHyperbolic curve → Reaches curve s t (answer curve false s t)
+        (curve : Curve) (s : Bol) → IsHyperbolic curve → Reaches curve s t (answer curve false s t)
     by_curve of_exp false _ = record {
       top = S.lin facts (reify atom) unfold follows in tt;
       bottom = S.lin tt (reify atom) unfold follows in tt;
@@ -154,7 +154,7 @@ reaches curve s t asked = by_curve curve s (is_on curve s t asked).0
                   unfold follows in tt;
           })
 
-pub answer-range : (curve : Curve) (is_inverse s : Bool) (a : ℕ)
+pub answer-range : (curve : Curve) (is_inverse s : Bol) (a : ℕ)
     → IsAsked curve is_inverse s a
     → ¬ (answer curve is_inverse s a ≤ℝ real 𝟘)
       × (s ≡ true → answer curve is_inverse s a ≤ℝ real (nat 746))
@@ -175,7 +175,7 @@ answer-range curve true s h asked =
                   (reify atom) unfold follows in tt))
           (reify atom) unfold follows in tt)
 
-pub by_value : (curve : Curve) (s it : Bool) (t h : ℕ)
+pub by_value : (curve : Curve) (s it : Bol) (t h : ℕ)
     → IsAsked curve false s t
     → HasSign it (gap curve s t h)
     → Exceeds it (answer curve false s t) h
@@ -191,7 +191,7 @@ by_value curve s false t h asked sign =
       S.lin (of_≡ (gap-is curve s t h) & it.quotient & k ✕ it.bottom) (reify atom)
         unfold follows in tt)
 
-mod _ (curve : Curve) (s : Bool) (h : ℕ) (asked : IsAsked curve true s h) where
+mod _ (curve : Curve) (s : Bol) (h : ℕ) (asked : IsAsked curve true s h) where
   abbrev y : ℝ
   y = answer curve true s h
 
@@ -215,7 +215,7 @@ mod _ (curve : Curve) (s : Bool) (h : ℕ) (asked : IsAsked curve true s h) wher
   before_end t large =
       S.lin (met.below & rat_mono _ _ (place_mono _ _ large)) (reify atom) unfold follows in tt
 
-  pub by_inverse : (it : Bool) (t : ℕ)
+  pub by_inverse : (it : Bol) (t : ℕ)
       → IsOn curve s t
       → HasSign it (gap curve s t h)
       → Exceeds (cond (falls curve s) it (not it)) y t
@@ -223,7 +223,7 @@ mod _ (curve : Curve) (s : Bool) (h : ℕ) (asked : IsAsked curve true s h) wher
   by_inverse it t on =
       by_cases (falls curve s) it (gap curve s t h) (met.before t on) (met.after t on)
     where
-      by_cases : (down it : Bool) (x : ℝ)
+      by_cases : (down it : Bol) (x : ℝ)
           → (real (place t) ≤ℝ y → It.signed down x ≤ℝ real 𝟘)
           → (y ≤ℝ real (place t) → real 𝟘 ≤ℝ It.signed down x)
           → HasSign it x

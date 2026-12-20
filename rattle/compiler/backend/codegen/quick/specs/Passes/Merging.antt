@@ -8,14 +8,14 @@ from Rattle.flat.specs.Passes.Recalling use IsBefore, Leads, spares_memory
 from Rattle.flat_ir.specs.Program use Program, SameHeader, op_at
 from Rattle.flat_ir.types use Kind, Op
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
 -- ## Words that point into no hidden object
 
 -- With `is_clean`, no hidden object holds such a pointer.
-abbrev pub by_operands : Kind → (first second variable is_clean : Bool) → Bool
+abbrev pub by_operands : Kind → (first second variable is_clean : Bol) → Bol
 by_operands Kind.Constant _ _ _ _ = true
 by_operands Kind.Incoming _ _ _ _ = true
 by_operands Kind.Symbol _ _ _ _ = true
@@ -31,27 +31,27 @@ by_operands Kind.Select first second _ _ = first && second
 by_operands Kind.Get _ _ variable _ = variable
 by_operands _ _ _ _ _ = false
 
-abbrev pub may_be_plain : (is_clean : Bool) (value variable : ℕ → Bool) → Op → Bool
+abbrev pub may_be_plain : (is_clean : Bol) (value variable : ℕ → Bol) → Op → Bol
 may_be_plain is_clean value variable op =
     by_operands op.kind (value op.a) (value op.b) (variable op.c) is_clean
 
-abbrev pub HidesNone : (is_clean : Bool) (value : ℕ → Bool) → Op → Type 0
+abbrev pub HidesNone : (is_clean : Bol) (value : ℕ → Bol) → Op → Type 0
 HidesNone is_clean value op =
     op.kind ≡ Kind.Store → is_clean ≡ true → (value op.a ≡ true) ⊎ (value op.c ≡ true)
 
-abbrev pub IsPlainAt : (is_clean : Bool) (value variable : ℕ → Bool) (position : ℕ) → Op → Type 0
+abbrev pub IsPlainAt : (is_clean : Bol) (value variable : ℕ → Bol) (position : ℕ) → Op → Type 0
 IsPlainAt is_clean value variable position op =
     (value position ≡ true → may_be_plain is_clean value variable op ≡ true)
     × (op.kind ≡ Kind.Set → variable op.c ≡ true → value op.a ≡ true)
     × HidesNone is_clean value op
 
-abbrev pub ArePlain : Program → (is_clean : Bool) (value variable : ℕ → Bool) → Type 0
+abbrev pub ArePlain : Program → (is_clean : Bol) (value variable : ℕ → Bol) → Type 0
 ArePlain program is_clean value variable =
     (position : ℕ) → IsPlainAt is_clean value variable position (op_at program position)
 
 -- ## Pieces
 
--- Its offset has room for eight more.
+-- Its offset has rom for eight more.
 pub record IsWhole (whole : Op) : Type 0 where
   pub kind : whole.kind ≡ Kind.Load
   pub width : (whole.width ≡ 2) ⊎ (whole.width ≡ 4) ⊎ (whole.width ≡ 8)
@@ -111,8 +111,8 @@ pub record Merges (old new : Program) : Type 0 where
   pub same_class : (op_at new top).class ≡ (op_at old top).class
   pub is_whole : IsWhole (op_at new top)
   pub gathers : Gathers old (op_at new top) top top (op_at new top).width
-  pub is_clean : Bool
-  pub value : ℕ → Bool
-  pub variable : ℕ → Bool
+  pub is_clean : Bol
+  pub value : ℕ → Bol
+  pub variable : ℕ → Bol
   pub are_plain : ArePlain old is_clean value variable
   pub is_plain : value (op_at new top).a ≡ true

@@ -43,13 +43,13 @@ from Rattle.types.specs.Types.ItemHeader use Header
 from Rattle.types.types use
     item-Generics as Generics, item-parameters-Parameter as Parameter, table-Ty as Ty
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Lists.Appending use drop-append_at
-from RattleLemmas.Proofs.Quantifiers use All-Contains, All-cons, All-nil
+from RattleLemmas.Profs.Lists.Appending use drop-append_at
+from RattleLemmas.Profs.Quantifiers use All-Contains, All-cons, All-nil
 from RattleLemmas.Quantifiers use All, Contains
 from RattleLists.Elements use is_below
 from native.List use drop, get_elem?, get_elem?-eq-get_or, length, length-append
 from native.Nat use lt-suc_self
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use IsPrefix, List, [], append-nil, append_assoc, foldl, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some as Some
@@ -241,12 +241,12 @@ mod _ (known : Known) (item : Header) where
                     visit_adds_new fuel _ omega omega)
                   seen adds))
 
-    visits_add_new : (roots seen : List Ty)
-        → All IsInside roots
+    visits_add_new : (rots seen : List Ty)
+        → All IsInside rots
         → Adds base seen
-        → Adds base (foldl step seen roots)
-    visits_add_new roots seen inside =
-        fold_keeps (Adds base) step roots
+        → Adds base (foldl step seen rots)
+    visits_add_new rots seen inside =
+        fold_keeps (Adds base) step rots
           (λ at default in_range. visit_adds_new _ _ (lt-suc_self _) (inside at default in_range))
           seen
 
@@ -324,23 +324,23 @@ mod _ (known : Known) (item : Header) where
         ∙ drop-append_at base more _ refl in
       subst (AreNew known item base) same new
 
-  pub reaches_each : (roots : List Ty) (it : Made)
-      → (each roots (reach known item) it).1 ≡ run it (foldl step it.seen roots)
+  pub reaches_each : (rots : List Ty) (it : Made)
+      → (each rots (reach known item) it).1 ≡ run it (foldl step it.seen rots)
   reaches_each [] it =
       let none : drop (length it.seen) it.seen ≡ [] =
         ap (drop (length it.seen)) (sym (append-nil it.seen)) ∙ drop-append_at it.seen [] _ refl in
       rw none
-  reaches_each (root ∷ roots) it =
-      let middle = step it.seen root in
-      reaches_each roots (run it middle)
-      ∙ ap (λ seen. run (run it middle) (foldl step seen roots)) (sees it middle)
-      ∙ runs_on it middle _ (visits_extend known item.generics item.table [ root ] it.seen)
-          (visits_extend known item.generics item.table roots middle)
+  reaches_each (rot ∷ rots) it =
+      let middle = step it.seen rot in
+      reaches_each rots (run it middle)
+      ∙ ap (λ seen. run (run it middle) (foldl step seen rots)) (sees it middle)
+      ∙ runs_on it middle _ (visits_extend known item.generics item.table [ rot ] it.seen)
+          (visits_extend known item.generics item.table rots middle)
 
-  mod _ {it : Made} {old : Erasure} (follows : Follows known item it old) (roots : List Ty)
-      (inside : All IsInside roots) where
+  mod _ {it : Made} {old : Erasure} (follows : Follows known item it old) (rots : List Ty)
+      (inside : All IsInside rots) where
     abbrev then : List Ty
-    then = foldl step it.seen roots
+    then = foldl step it.seen rots
 
     abbrev more : List Ty
     more = among (drop (length it.seen) then)
@@ -349,12 +349,12 @@ mod _ (known : Known) (item : Header) where
     base = with_terms known item it
 
     goes_on : among then ≡ base ++ more
-    goes_on = among_later it then (visits_extend known item.generics item.table roots it.seen)
+    goes_on = among_later it then (visits_extend known item.generics item.table rots it.seen)
 
     are_new : AreNew known item base more
     are_new =
         let (found, are, new) =
-          visits_add_new follows.tracks.is_ordered base roots it.seen inside
+          visits_add_new follows.tracks.is_ordered base rots it.seen inside
             ([], sym (append-nil base), tt) in
         let same : found ≡ more =
           sym (drop-append_at base found _ refl)
@@ -388,8 +388,8 @@ mod _ (known : Known) (item : Header) where
     begins = ([], append-nil _ ∙ goes_on)
 
     pub reaches : {new : Erasure}
-        → Advances known item.table roots old new
-        → Follows known item (each roots (reach known item) it).1 new
+        → Advances known item.table rots old new
+        → Follows known item (each rots (reach known item) it).1 new
     reaches {new} advances =
         let last = foldl (add_entry known item) it more in
         let ends = record last { seen = then } in
@@ -399,7 +399,7 @@ mod _ (known : Known) (item : Header) where
         let rest : drop (length base) (among then) ≡ more =
           ap (drop (length base)) goes_on ∙ drop-append_at base more _ refl in
         let numbered = numbered_after known item more it base follows.numbered in
-        subst (λ its. Follows known item its new) (sym (reaches_each roots it ∙ run_is it then))
+        subst (λ its. Follows known item its new) (sym (reaches_each rots it ∙ run_is it then))
           (record {
             tracks =
                 replans known item.generics item.table (plan_for known item it more) plan.number_of
@@ -421,7 +421,7 @@ mod _ (known : Known) (item : Header) where
           })
 
     pub fails_to_reach : {Other : Error → Type 0} {error : Error}
-        → Stops known item.table roots old Other error
+        → Stops known item.table rots old Other error
         → ExplainsTerms known item.generics item.table then error ⊎ Other error
     fails_to_reach stops =
         stops.at item.generics (plan_for known item it more) it.seen begins sets_out

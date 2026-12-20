@@ -12,7 +12,7 @@ use X86.Config.Choice.Choice.{exitBeforeDeviceFault, guestSwitchKeepsPrefetch, v
 use X86.Config.Vmx.{Vmcs}
 use X86.Delivery.Delivery
 use X86.Init.{
-  Bool, Nat, [], addNat, divNat, eqBits, eqNat, id, min, modNat, mulNat, none, some, subNat, true,
+  Bol, Nat, [], addNat, divNat, eqBits, eqNat, id, min, modNat, mulNat, none, some, subNat, true,
   !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌>>>◌, ◌^◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ExecUnit.{requireXsave}
@@ -38,7 +38,7 @@ use X86.Sem.Progress.{persistResumeFlag}
 use X86.Sem.Registers.{gpr, setOnlyFlag}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, ask, askPlatform, beforeFault, commit, cpu, lift, modifyRegs, notifyHost, onFault,
+  Sem, anyBol, ask, askPlatform, beforeFault, commit, cpu, lift, modifyRegs, notifyHost, onFault,
   pure, raise, regs, shows, showsIf, unlessShown, void, when, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Flag}
@@ -72,7 +72,7 @@ use X86.Virt.Intercept.{Virt-PortUse, Virt-PortUse-numbers, Virt-checksOf, Virt-
 use X86.Virt.Space.{Virt-adoptCached, Virt-changeTlb}
 use X86.Virt.Vmx.ApicAccess.{Exception-reachesApic, VmxGuest-Operation, VmxGuest-throughApic}
 use X86.Virt.Vmx.Event.{VmxGuest-catches, VmxGuest-mayDropNoted, VmxGuest-signalWord}
-use X86.Virt.Vmx.Field.{VmxRoot-activated, VmxRoot-hold, VmxRoot-vmFailInvalid}
+use X86.Virt.Vmx.Field.{VmxRot-activated, VmxRot-hold, VmxRot-vmFailInvalid}
 use X86.Virt.Vmx.Format.{
   Vmcs-iretKeepsBlocking, Vmcs-shadowVmcs, VmxGuest-persistGuest, VmxGuest-setGuest,
 }
@@ -94,7 +94,7 @@ Prog-mapSaved f t = t
 unfoldable pub Virt-undoing : (undo : Regs → Regs) (m : Sem Unit) → Sem Unit
 Virt-undoing undo m = λ c r. Prog.bind (Prog-mapSaved undo (m c r)) λ x. Prog.ret (tt, undo x.1)
 
-unfoldable pub VmxGuest-portExits : (g : VmxGuest) (u : Virt-PortUse) → Sem Bool
+unfoldable pub VmxGuest-portExits : (g : VmxGuest) (u : Virt-PortUse) → Sem Bol
 VmxGuest-portExits g u =
     if ! Vmcs-has g.vmcs VmxControl.ioBitmaps then pure (Vmcs-has g.vmcs VmxControl.ioExiting)
     else if List.any (Virt-PortUse-numbers u) (λ x. 2 ^ 16 ≤ᵇ x) then pure true
@@ -133,7 +133,7 @@ VmxGuest-retryElement g e = do
 unfoldable pub VmxGuest-oneRound : (g : VmxGuest) (m : Sem Unit) → Sem Unit
 VmxGuest-oneRound g m = do
   r ← regs
-  let set : Bool → DebugCtl → Regs → Regs =
+  let set : Bol → DebugCtl → Regs → Regs =
       λ tf c s. record s { systemFlags.tf = tf; debug.debugCtl = c }
   let stepped : Sem Unit → Sem Unit = λ x.
       Virt-undoing (set r.systemFlags.tf r.debug.debugCtl)
@@ -143,7 +143,7 @@ VmxGuest-oneRound g m = do
       else onFault (if Vmcs-has g.vmcs VmxControl.monitorTrap then stepped m else m)
           (VmxGuest-retryElement g)
 
--- A long gap starts a new loop, and a long loop exits.
+-- A long gap starts a new lop, and a long lop exits.
 unfoldable pub VmxGuest-timePause : (g : VmxGuest) → Sem Unit
 VmxGuest-timePause g = do
   now ← askPlatform PlatformReq.clock
@@ -157,13 +157,13 @@ unfoldable pub VmxGuest-pause : (g : VmxGuest) → Sem Unit
 VmxGuest-pause g = do
   when (Vmcs-has g.vmcs VmxControl.pauseExiting)
       (VmxGuest-exitWith VmxExit.pause ExitReport-nothing)
-  when (Vmcs-has g.vmcs VmxControl.pauseLoopExiting && (← regs).cpl == ring0) (VmxGuest-timePause g)
+  when (Vmcs-has g.vmcs VmxControl.pauseLopExiting && (← regs).cpl == ring0) (VmxGuest-timePause g)
 
 -- A store or an event may have ended the watch.
 unfoldable pub VmxGuest-armed : Sem ExitReport
 VmxGuest-armed = do
-  ended ← if List.isEmpty (← regs).monitored then pure true else anyBool
-  pure (ExitReport-value (Bits.ofBool 64 (! ended)))
+  ended ← if List.isEmpty (← regs).monitored then pure true else anyBol
+  pure (ExitReport-value (Bits.ofBol 64 (! ended)))
 
 -- A wait for a masked interrupt is skipped if the host wants to deliver one. Only hints 0 and 15
 -- surely name a shallow state.
@@ -264,7 +264,7 @@ VmxGuest-execVmfunc g = do
       else VmxGuest-exitWith VmxExit.vmfunc ExitReport-nothing
 
 unfoldable pub VmxGuest-setShadowVmcs : (g : VmxGuest) (a : PAddr) (v : Vmcs) → Sem Unit
-VmxGuest-setShadowVmcs g a v = VmxGuest-setGuest (record g { root = VmxRoot-hold g.root a v })
+VmxGuest-setShadowVmcs g a v = VmxGuest-setGuest (record g { rot = VmxRot-hold g.rot a v })
 
 -- The manual does not say which VMCS notes the error.
 unfoldable pub VmxGuest-vmFailValid :
@@ -286,8 +286,8 @@ VmxGuest-shadowed g bitmap number exit m = do
   when (← Virt-mapBit (Vmcs.get g.vmcs bitmap) (Bits.toNat e)) exit
   requireCpl0
   elim (Vmcs-shadowVmcs g.vmcs) [
-    | some a ↦ do m a (← VmxRoot-activated g.root a)
-    | none ↦ VmxRoot-vmFailInvalid
+    | some a ↦ do m a (← VmxRot-activated g.rot a)
+    | none ↦ VmxRot-vmFailInvalid
   ]
 
 -- A processor with SEAM offers this control. SDM 3C 35.1.3.

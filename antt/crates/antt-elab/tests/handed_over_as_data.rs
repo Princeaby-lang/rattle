@@ -24,20 +24,20 @@ use antt_terms::StackBudget;
 
 // ------------------------------------------------------------------------------- the path of a syntax import
 
-/// A path as a test states it: whether it is rooted, and each segment's text with the segment as it is written.
-type Stated = (bool, &'static [(&'static str, &'static str)]);
+/// A path as a test states it: whether it is roted, and each segment's text with the segment as it is written.
+type Stated = (bol, &'static [(&'static str, &'static str)]);
 
 /// `path`, which a text wrote, in that form.
-fn written<'a>(src: &'a str, path: &'a ImportPath) -> (bool, Vec<(&'a str, &'a str)>) {
-    let ImportPath::Written { rooted, segments } = path else {
+fn written<'a>(src: &'a str, path: &'a ImportPath) -> (bol, Vec<(&'a str, &'a str)>) {
+    let ImportPath::Written { roted, segments } = path else {
         panic!("a `use` line of the text wrote it: {path:?}");
     };
     let segment = |s: &'a antt_elab::token::PathSegment| (&*s.text, s.at.text(src));
-    (*rooted, segments.iter().map(segment).collect())
+    (*roted, segments.iter().map(segment).collect())
 }
 
-const UNROOTED: bool = false;
-const ROOTED: bool = true;
+const UNROOTED: bol = false;
+const ROOTED: bol = true;
 
 /// Each header, with the path of each of its syntax imports in the order written.
 const HEADERS: &[(&str, &[Stated])] = &[
@@ -103,7 +103,7 @@ const HEADERS: &[(&str, &[Stated])] = &[
 ];
 
 /// The path of a text's syntax import is handed over as the tokens have it: segment by segment, each at its place, over all the groups around the item, with whether the line is
-/// rooted. `module` is those segments joined, and `module_at` is the innermost group's place alone.
+/// roted. `module` is those segments joined, and `module_at` is the innermost group's place alone.
 #[test]
 fn the_path_of_a_syntax_import_is_given_segment_by_segment() {
     for (src, stated) in HEADERS {
@@ -125,7 +125,7 @@ fn the_path_of_a_syntax_import_is_given_segment_by_segment() {
     );
 }
 
-/// It says of a line what the parse tree's leaf says of it: `rooted` is [`antt_elab::cst::UseLeaf::rooted`], and each segment ends where the loader reports the beginning of the
+/// It says of a line what the parse tree's leaf says of it: `roted` is [`antt_elab::cst::UseLeaf::roted`], and each segment ends where the loader reports the beginning of the
 /// path that ends with it ([`antt_elab::cst::UseLeaf::places`]).
 #[test]
 fn the_path_agrees_with_the_leaf_of_the_parse_tree() {
@@ -135,10 +135,10 @@ fn the_path_agrees_with_the_leaf_of_the_parse_tree() {
         let leaves: Vec<_> = cst.uses().into_iter().filter(|l| l.syntax).collect();
         assert_eq!(leaves.len(), imports.len(), "{src}");
         for (leaf, import) in leaves.iter().zip(&imports) {
-            let ImportPath::Written { rooted, segments } = &import.path else {
+            let ImportPath::Written { roted, segments } = &import.path else {
                 panic!("{src}: {:?}", import.path);
             };
-            assert_eq!(*rooted, leaf.rooted(src, &toks), "{src}");
+            assert_eq!(*roted, leaf.roted(src, &toks), "{src}");
             let ends: Vec<u32> = segments.iter().map(|s| s.at.end).collect();
             let places = leaf.places(src, &toks);
             let reported: Vec<u32> = places[..ends.len()].iter().map(|p| p.end).collect();
@@ -359,7 +359,7 @@ fn private(parent: &str, child: &str) -> Result<(), WhyNot> {
     })
 }
 
-fn no_child(parent: &str, child: &str, children_given: bool) -> Result<(), WhyNot> {
+fn no_child(parent: &str, child: &str, children_given: bol) -> Result<(), WhyNot> {
     Err(WhyNot::NoSuchChild {
         parent: parent.into(),
         child: child.into(),

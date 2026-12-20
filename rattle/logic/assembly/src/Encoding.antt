@@ -7,9 +7,9 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌^◌
 from RattleAssembly.Bytes use bytes_of, low_bytes
 from RattleAssembly.Forms use condition_code, exists, form_of, needs_avx512
 from RattleAssembly.Machine use Instruction, after_label, jump, jump_if, label, perform, ret
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -20,11 +20,11 @@ size_of (jump_if _ _) = 6
 size_of ret = 1
 size_of (perform it) = length (bytes_of (form_of it))
 
-abbrev pub is_label : (name : ℕ) → Instruction → Bool
+abbrev pub is_label : (name : ℕ) → Instruction → Bol
 is_label name (label it) = eqb it name
 is_label _ _ = false
 
-abbrev pub has_label : (name : ℕ) → List Instruction → Bool
+abbrev pub has_label : (name : ℕ) → List Instruction → Bol
 has_label _ [] = false
 has_label name (it ∷ rest) = is_label name it || has_label name rest
 
@@ -48,15 +48,15 @@ mod _ (code : List Instruction) where
   encode_all (it ∷ rest) start =
       let end = start + size_of it in encode it end ++ encode_all rest end
 
-mod _ (has_avx512 : Bool) (code : List Instruction) where
-  abbrev pub can_encode : Instruction → Bool
+mod _ (has_avx512 : Bol) (code : List Instruction) where
+  abbrev pub can_encode : Instruction → Bol
   can_encode (label name) = not (has_label name (after_label name code))
   can_encode (jump name) = has_label name code
   can_encode (jump_if _ name) = has_label name code
   can_encode (perform it) = exists it && (has_avx512 || not (needs_avx512 it))
   can_encode ret = true
 
-  abbrev pub can_encode_all : List Instruction → Bool
+  abbrev pub can_encode_all : List Instruction → Bol
   can_encode_all [] = true
   can_encode_all (it ∷ rest) = can_encode it && can_encode_all rest
 

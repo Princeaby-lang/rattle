@@ -3,7 +3,7 @@
 
 //! An iterator over matches stays ended, though its closure would now match.
 
-fn fifth_call() -> impl FnMut(char) -> bool {
+fn fifth_call() -> impl FnMut(char) -> bol {
     let mut calls = 0;
     move |_| {
         calls += 1;

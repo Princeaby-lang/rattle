@@ -12,37 +12,37 @@ from Rattle.x64_refinement.specs.Lemmas.Values use low_part_of_bytes, word_bytes
 from RattleDenotation.Context use Context
 use RattleDenotation.Expressions as Mir
 from RattleDenotation.Expressions use
-    Locals, as_witness, callee_too_deep, declares_method, holds_of, impl_of, method_of,
-    part_too_deep, read_callee, read_generic, read_known, read_pointee
+    Locals, as_witness, callee_to_deep, declares_method, holds_of, impl_of, method_of,
+    part_to_deep, read_callee, read_generic, read_known, read_pointee
 from RattleDenotation.Intrinsics use as_callee
 from RattleDenotation.Tables use if_late
 from RattleFunction.Processor use function
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Syntax
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Impl, Operand, TraitId, from_table, indirect, known, method, table_part
 from RattleLanguage.Types use
-    Concrete, Declarations, from_args, instantiate, lookup, part_of, witness_of
+    Concrete, Declarations, from_args, instantiate, lokup, part_of, witness_of
 from RattleLanguage.Value use Callee, Value, ptr, to_function, to_table
 from RattleMini.Item use descriptor_item, function_item, table_item
 from RattleMini.Objects use plus
 from RattleMini.Operands use
     callee_code, callee_pointer, code_behind, item_address, pointer_to, read_word, table, word_at
 from RattleMini.Words use Word, load
-from RattleMiniProof.Activation.Assigning use Poised, scene_at, view_of
-from RattleMiniProof.Activation.Changes use is_ordered
-from RattleMiniProof.Host use HasTables, HasWord, IsAt
-from RattleMiniProof.Invariant use Activation, Described, Heap, Scope, is_temporary, rights_in
-from RattleMiniProof.Machine.Meaning use CanCompute, value
-from RattleMiniProof.Machine.Scene use Is
-from RattleMiniProof.Machine.Words use read_is_word
-from RattleMiniProof.Objects.Addresses use plus_is
-from RattleMiniProof.Operands.Reading use item_found, read_word_is
-from native.Bool use eqb, ltb
+from RattleMiniProf.Activation.Assigning use Poised, scene_at, view_of
+from RattleMiniProf.Activation.Changes use is_ordered
+from RattleMiniProf.Host use HasTables, HasWord, IsAt
+from RattleMiniProf.Invariant use Activation, Described, Heap, Scope, is_temporary, rights_in
+from RattleMiniProf.Machine.Meaning use CanCompute, value
+from RattleMiniProf.Machine.Scene use Is
+from RattleMiniProf.Machine.Words use read_is_word
+from RattleMiniProf.Objects.Addresses use plus_is
+from RattleMiniProf.Operands.Reading use item_found, read_word_is
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -73,7 +73,7 @@ same_known : (context : Context) (locals : Locals) (arguments : List GenericArg)
       ≡ traverse (read_known context λ _. none) arguments
 same_known _ _ [] = refl
 same_known context locals (known index ∷ rest) =
-    ap (λ later. bind (lookup context.environment index) λ b. bind later λ it. some (b ∷ it))
+    ap (λ later. bind (lokup context.environment index) λ b. bind later λ it. some (b ∷ it))
       (same_known context locals rest)
 same_known _ _ (_ ∷ _) = refl
 
@@ -88,12 +88,12 @@ has_method declarations (witness_of id arguments) trait index more callee found 
     let (terms, has_terms, second) =
       bind_found (instantiate declarations impl.generics (from_args arguments)) _ first in
     let (entry, has_entry, third) = bind_found (get_elem? impl.methods index) _ second in
-    let (own, has_own, fourth) = bind_found (traverse (lookup terms) entry.1) _ third in
+    let (own, has_own, fourth) = bind_found (traverse (lokup terms) entry.1) _ third in
     let (test, _) = only_if_found (eqb impl.trait trait) _ fourth in
     rw (has_impl, has_terms, has_entry, has_own, test)
 has_method _ _ _ _ _ callee found = absurd (none-ne-some callee found)
 
-never_holds : {A : Type 0} (option : Option A) (test : A → Bool)
+never_holds : {A : Type 0} (option : Option A) (test : A → Bol)
     → ((a : A) → option ≡ some a → test a ≡ false)
     → holds_of option test ≡ false
 never_holds none _ _ = refl
@@ -189,7 +189,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
 
   pub table_found : (name : GenericArg) (word : Word)
       → table this.context this.plan this.host.places name ≡ some word
-      → (part_too_deep this.context locals name ≡ false)
+      → (part_to_deep this.context locals name ≡ false)
         × ((it : Concrete)
             → read_generic this.context locals name ≡ some it
             → (address : ℕ) × IsAt linked.start this.host.places (table_item it) address
@@ -274,18 +274,18 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
   same_method witness trait index more =
       ap
         (λ found.
-          bind (lookup this.context.environment witness)
+          bind (lokup this.context.environment witness)
             λ own. bind found (method_of this.context.declarations own trait index))
         (same_known this.context locals more)
 
   known_is_shallow : (witness trait index : ℕ) (more : List GenericArg) (callee : Callee)
       → read_callee this.context (λ _. none) (method (known witness) trait index more) ≡ some callee
-      → callee_too_deep this.context locals (method (known witness) trait index more) ≡ false
+      → callee_to_deep this.context locals (method (known witness) trait index more) ≡ false
   known_is_shallow witness trait index more callee found =
-      let (own, has_own, rest) = bind_found (lookup this.context.environment witness) _ found in
+      let (own, has_own, rest) = bind_found (lokup this.context.environment witness) _ found in
       let (values, _, is_method) =
         bind_found (traverse (read_known this.context λ _. none) more) _ rest in
-      never_holds (lookup this.context.environment witness) _ λ other is_other.
+      never_holds (lokup this.context.environment witness) _ λ other is_other.
         let same : own ≡ other = some-injective _ _ (sym has_own ∙ is_other) in
         rw (← same, has_method this.context.declarations own trait index values callee is_method)
 
@@ -294,7 +294,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
           (table this.context this.plan this.host.places source)
           (λ it. some (word_at it (16 * index)))
         ≡ some word
-      → (callee_too_deep this.context locals (method source trait index []) ≡ false)
+      → (callee_to_deep this.context locals (method source trait index []) ≡ false)
         × ((callee : Callee)
             → read_callee this.context locals (method source trait index []) ≡ some callee
             → IsPointer word callee)
@@ -347,7 +347,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
 
   pub pointer_found : (name : FunctionRef) (word : Word)
       → callee_pointer this.context this.plan this.host.places name ≡ some word
-      → (callee_too_deep this.context locals name ≡ false)
+      → (callee_to_deep this.context locals name ≡ false)
         × ((callee : Callee)
             → read_pointee this.context locals name ≡ some callee
             → (origin : ℕ) × Described this (to_function origin callee)
@@ -403,7 +403,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
           (callee_pointer this.context this.plan this.host.places name)
           (λ it. some (code_behind it))
         ≡ some word
-      → (callee_too_deep this.context locals name ≡ false)
+      → (callee_to_deep this.context locals name ≡ false)
         × ((callee : Callee)
             → read_callee this.context locals name ≡ some callee
             → IsCode word callee)
@@ -419,7 +419,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
   pub code_found : (name : FunctionRef) (word : Word)
       → callee_code this.context this.plan this.host.places name ≡ some word
       → (if_late name ≡ none)
-        × (callee_too_deep this.context locals name ≡ false)
+        × (callee_to_deep this.context locals name ≡ false)
         × ((callee : Callee)
             → read_callee this.context locals name ≡ some callee
             → (address : ℕ) × IsAt linked.start this.host.places (function_item callee) address

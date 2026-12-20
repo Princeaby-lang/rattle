@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Microsoft Corporation. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Floris van Doorn, Leonardo de Moura, Kim Morrison
+-- Authors: Floris van Dorn, Leonardo de Moura, Kim Morrison
 -- Modified by Anthropic, 2026-12-13
 
 use mathlib.Algebra.Arithmetic.FinPrelude as Fin
@@ -10,14 +10,14 @@ from mathlib.Base.Data use ℕ_coded
 from mathlib.Core.Core use cast-eq
 use mathlib.Core.Core.Decidable
 from mathlib.Core.Prelude use Nat-dec_le, Nat-dec_lt, Nat-decidable_eq, cast
-use mathlib.Core.SimpLemmas.Bool
+use mathlib.Core.SimpLemmas.Bol
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Bool, Coded, El, U, ap, ap₂, dec, false, fun_ext, in_eq, in_not, in_refl, out_eq, path_j, refl,
+    Bol, Coded, El, U, ap, ap₂, dec, false, fun_ext, in_eq, in_not, in_refl, out_eq, path_j, refl,
     subst, suc, suppose_not, sym, true, zero, ℕ, -◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌,
     ⟨◌⟩
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.Logic use ◌≢◌
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use rec, rec_refl, rec⁰
@@ -58,11 +58,11 @@ pub mod Nat where
   pub fold_tr-le_of_succ-le : (n m : ℕ) (h : suc m ≤ n) → ¬ m ≤ n → ⊥
   fold_tr-le_of_succ-le n m h h' = omega only (nat_arith, h, in_not h')
 
-  unfoldable pub fold_tr-loop {ℓ} :
+  unfoldable pub fold_tr-lop {ℓ} :
       {α : Type ℓ} (n : ℕ) (f : (i : ℕ) → i < n → α → α) (j : ℕ) → j ≤ n → α → α
-  fold_tr-loop n f zero _ a' = a'
-  fold_tr-loop n f (suc m) h' a' =
-      fold_tr-loop n f m (Decidable.by_contradiction (fold_tr-le_of_succ-le n m h'))
+  fold_tr-lop n f zero _ a' = a'
+  fold_tr-lop n f (suc m) h' a' =
+      fold_tr-lop n f m (Decidable.by_contradiction (fold_tr-le_of_succ-le n m h'))
         (f (n - suc m) (Decidable.by_contradiction (fold_tr-sub-succ-lt n m h')) a')
 
   pub fold_tr-le_refl : (n : ℕ) → ¬ n ≤ n → ⊥
@@ -80,7 +80,7 @@ pub mod Nat where
   -- Examples:
   -- * fold_tr 3 f init = f 2 h₂ (f 1 h₁ (f 0 h₀ init)), where hᵢ proves i < 3
   unfoldable pub fold_tr {ℓ} : {α : Type ℓ} (n : ℕ) (f : (i : ℕ) → i < n → α → α) (init : α) → α
-  fold_tr n f init = fold_tr-loop n f n (fold_tr-le_refl' n) init
+  fold_tr n f init = fold_tr-lop n f n (fold_tr-le_refl' n) init
 
   -- Iterates the application of a function `f` to a starting value `init`, `n` times. At each step,
   -- `f` is applied to the current value and to the next natural number less than `n`, in decreasing
@@ -95,25 +95,25 @@ pub mod Nat where
         (f' n' (Decidable.by_contradiction (fold-lt-succ n')) a)
 
   -- Checks whether there is some number less than the given bound for which `f` returns `true`.
-  unfoldable pub any : (n : ℕ) (f : (i : ℕ) → i < n → Bool) → Bool
+  unfoldable pub any : (n : ℕ) (f : (i : ℕ) → i < n → Bol) → Bol
   any zero _ = false
   any (suc n') f' =
       any n' (λ i h. f' i (Decidable.by_contradiction (fold-lt-succ_of_lt n' i h)))
       || f' n' (Decidable.by_contradiction (fold-lt-succ n'))
 
   -- Checks whether `f` returns `true` for every number strictly less than a bound.
-  unfoldable pub all : (n : ℕ) (f : (i : ℕ) → i < n → Bool) → Bool
+  unfoldable pub all : (n : ℕ) (f : (i : ℕ) → i < n → Bol) → Bol
   all zero _ = true
   all (suc n') f' =
       all n' (λ i h. f' i (Decidable.by_contradiction (fold-lt-succ_of_lt n' i h)))
       && f' n' (Decidable.by_contradiction (fold-lt-succ n'))
 
-  mod _ (n : ℕ) (f : (i : ℕ) → i < n → Bool) where
-    unfoldable pub any_tr-loop : (i : ℕ) → i ≤ n → Bool
-    any_tr-loop zero _ = false
-    any_tr-loop (suc m) h' =
+  mod _ (n : ℕ) (f : (i : ℕ) → i < n → Bol) where
+    unfoldable pub any_tr-lop : (i : ℕ) → i ≤ n → Bol
+    any_tr-lop zero _ = false
+    any_tr-lop (suc m) h' =
         f (n - suc m) (Decidable.by_contradiction (fold_tr-sub-succ-lt n m h'))
-        || any_tr-loop m (Decidable.by_contradiction (fold_tr-le_of_succ-le n m h'))
+        || any_tr-lop m (Decidable.by_contradiction (fold_tr-le_of_succ-le n m h'))
 
     -- Checks whether there is some number less than the given bound for which `f` returns `true`.
     --
@@ -122,20 +122,20 @@ pub mod Nat where
     -- Examples:
     --  * `any_tr 7 (λ i _. i % 2 == 0) ≡ true`
     --  * `any_tr 1 (λ i _. i % 2 == 1) ≡ false`
-    unfoldable pub any_tr : Bool
-    any_tr = any_tr-loop n (fold_tr-le_refl' n)
+    unfoldable pub any_tr : Bol
+    any_tr = any_tr-lop n (fold_tr-le_refl' n)
 
-    unfoldable pub all_tr-loop : (i : ℕ) → i ≤ n → Bool
-    all_tr-loop zero _ = true
-    all_tr-loop (suc m) h' =
+    unfoldable pub all_tr-lop : (i : ℕ) → i ≤ n → Bol
+    all_tr-lop zero _ = true
+    all_tr-lop (suc m) h' =
         f (n - suc m) (Decidable.by_contradiction (fold_tr-sub-succ-lt n m h'))
-        && all_tr-loop m (Decidable.by_contradiction (fold_tr-le_of_succ-le n m h'))
+        && all_tr-lop m (Decidable.by_contradiction (fold_tr-le_of_succ-le n m h'))
 
     -- Checks whether `f` returns `true` for every number strictly less than a bound.
     --
     -- This is an equivalent of `all`.
-    unfoldable pub all_tr : Bool
-    all_tr = all_tr-loop n (fold_tr-le_refl' n)
+    unfoldable pub all_tr : Bol
+    all_tr = all_tr-lop n (fold_tr-le_refl' n)
 
   pub fold_congr-lt_of_eq : {n m : ℕ} (w : n ≐ m) (i : ℕ) (h : i < m) → i < n
   fold_congr-lt_of_eq w i h = omega only (nat_arith, out_eq w, h)
@@ -162,27 +162,27 @@ pub mod Nat where
           w (λ e. refl) w
 
   mod _ {n m : ℕ} (w : n ≐ m) (j : ℕ) where
-    fold_tr-loop_congr-lt_of_eq : (i : ℕ) (h : i < m) → ¬ i < n → ⊥
-    fold_tr-loop_congr-lt_of_eq i h a = omega only (nat_arith, out_eq w, h, in_not a)
+    fold_tr-lop_congr-lt_of_eq : (i : ℕ) (h : i < m) → ¬ i < n → ⊥
+    fold_tr-lop_congr-lt_of_eq i h a = omega only (nat_arith, out_eq w, h, in_not a)
 
-    fold_tr-loop_congr-le_of_eq : (h : j ≤ n) → ¬ j ≤ m → ⊥
-    fold_tr-loop_congr-le_of_eq h a = omega only (nat_arith, out_eq w, h, in_not a)
+    fold_tr-lop_congr-le_of_eq : (h : j ≤ n) → ¬ j ≤ m → ⊥
+    fold_tr-lop_congr-le_of_eq h a = omega only (nat_arith, out_eq w, h, in_not a)
 
-  fold_tr-loop_congr {ℓ} :
+  fold_tr-lop_congr {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {n m : ℕ} (w : n ≡ m) (f : (i : ℕ) → i < n → α → α) (j : ℕ)
       (h : j ≤ n) (init : α)
-      → fold_tr-loop n f j h init
-        ≡ fold_tr-loop m
-            (λ i h. f i (Decidable.by_contradiction (fold_tr-loop_congr-lt_of_eq (in_eq w) j i h)))
+      → fold_tr-lop n f j h init
+        ≡ fold_tr-lop m
+            (λ i h. f i (Decidable.by_contradiction (fold_tr-lop_congr-lt_of_eq (in_eq w) j i h)))
             j
-            (Decidable.by_contradiction (fold_tr-loop_congr-le_of_eq (in_eq w) j h))
+            (Decidable.by_contradiction (fold_tr-lop_congr-le_of_eq (in_eq w) j h))
             init
-  fold_tr-loop_congr {n} w f j h init =
+  fold_tr-lop_congr {n} w f j h init =
       subst
         (λ k.
           (e : n ≡ k)
-          → fold_tr-loop n f j h init
-            ≡ fold_tr-loop k (λ i h. f i (omega only (nat_arith, e, dec {P = i < k} h))) j
+          → fold_tr-lop n f j h init
+            ≡ fold_tr-lop k (λ i h. f i (omega only (nat_arith, e, dec {P = i < k} h))) j
                 (omega only (nat_arith, e, h)) init)
         w (λ e. refl) w
 
@@ -195,17 +195,17 @@ pub mod Nat where
   fold-eq-fold_tr-go {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ (init : α) (m n : ℕ) (f : (i : ℕ) → i < m + n → α → α)
       → fold (m + n) f init
-        ≡ fold_tr-loop (m + n) f m (Decidable.by_contradiction (fold-eq-fold_tr-le-add_right m n)) (
+        ≡ fold_tr-lop (m + n) f m (Decidable.by_contradiction (fold-eq-fold_tr-le-add_right m n)) (
             fold n
               (λ i h. f i (Decidable.by_contradiction (fold-eq-fold_tr-lt-add_left m n i h)))
               init)
-  unfolding fold fold_tr-loop
+  unfolding fold fold_tr-lop
   fold-eq-fold_tr-go α init zero n f = fold_congr (omega only nat_arith) f init
   fold-eq-fold_tr-go α init (suc m) n f =
       fold_congr t f init
       ∙ fold-eq-fold_tr-go α init m (suc n) (λ i h. f i (fold_congr-lt_of_eq (in_eq t) i (dec h)))
-      ∙ sym (fold_tr-loop_congr t f m (omega only nat_arith) _)
-      ∙ ap (λ z. fold_tr-loop (suc m + n) f m (omega only nat_arith) z)
+      ∙ sym (fold_tr-lop_congr t f m (omega only nat_arith) _)
+      ∙ ap (λ z. fold_tr-lop (suc m + n) f m (omega only nat_arith) z)
           (key n (suc m + n - suc m) (omega only nat_arith)
             (let a : n < suc m + n = omega only nat_arith in a)
             (let a : suc m + n - suc m < suc m + n = omega only nat_arith in a) _)
@@ -228,7 +228,7 @@ pub mod Nat where
       fun_ext
         λ n. fun_ext λ f. fun_ext λ init. fold-eq-fold_tr-go α.carrier ⦃cα = α.coded⦄ init n 0 f
 
-  mod _ {n m : ℕ} (w : n ≡ m) (f : (i : ℕ) → i < n → Bool) where
+  mod _ {n m : ℕ} (w : n ≡ m) (f : (i : ℕ) → i < n → Bol) where
     pub any_congr : any n f ≡ any m λ i h. f i (fold_congr-lt_of_eq (in_eq w) i h)
     any_congr =
         subst
@@ -236,43 +236,43 @@ pub mod Nat where
             (e : n ≡ k) → any n f ≡ any k λ i h. f i (omega only (nat_arith, e, dec {P = i < k} h)))
           w (λ e. refl) w
 
-    any_tr-loop_congr : (j : ℕ) (h : j ≤ n)
-        → any_tr-loop n f j h
-          ≡ any_tr-loop m
+    any_tr-lop_congr : (j : ℕ) (h : j ≤ n)
+        → any_tr-lop n f j h
+          ≡ any_tr-lop m
               (λ i h.
-                f i (Decidable.by_contradiction (fold_tr-loop_congr-lt_of_eq (in_eq w) j i h)))
+                f i (Decidable.by_contradiction (fold_tr-lop_congr-lt_of_eq (in_eq w) j i h)))
               j
-              (Decidable.by_contradiction (fold_tr-loop_congr-le_of_eq (in_eq w) j h))
-    any_tr-loop_congr j h =
+              (Decidable.by_contradiction (fold_tr-lop_congr-le_of_eq (in_eq w) j h))
+    any_tr-lop_congr j h =
         subst
           (λ k.
             (e : n ≡ k)
-            → any_tr-loop n f j h
-              ≡ any_tr-loop k (λ i h. f i (omega only (nat_arith, e, dec {P = i < k} h))) j
+            → any_tr-lop n f j h
+              ≡ any_tr-lop k (λ i h. f i (omega only (nat_arith, e, dec {P = i < k} h))) j
                   (omega only (nat_arith, e, h)))
           w (λ e. refl) w
 
-  any-eq-any_tr-go : (m n : ℕ) (f : (i : ℕ) → i < m + n → Bool)
+  any-eq-any_tr-go : (m n : ℕ) (f : (i : ℕ) → i < m + n → Bol)
       → any (m + n) f
         ≡ any n (λ i h. f i (Decidable.by_contradiction (fold-eq-fold_tr-lt-add_left m n i h)))
-          || any_tr-loop (m + n) f m (Decidable.by_contradiction (fold-eq-fold_tr-le-add_right m n))
-  unfolding any any_tr-loop sub ◌<ᵖ◌
-  any-eq-any_tr-go zero n f = any_congr {m = n} (omega only nat_arith) f ∙ sym (Bool.or-false _)
+          || any_tr-lop (m + n) f m (Decidable.by_contradiction (fold-eq-fold_tr-le-add_right m n))
+  unfolding any any_tr-lop sub ◌<ᵖ◌
+  any-eq-any_tr-go zero n f = any_congr {m = n} (omega only nat_arith) f ∙ sym (Bol.or-false _)
   any-eq-any_tr-go (suc m) n f =
       any_congr t f
       ∙ any-eq-any_tr-go m (suc n) g
-      ∙ Bool.or_assoc (any n λ i h. f i (omega only (nat_arith, dec {P = i < n} h)))
-          (f n (omega only nat_arith)) (any_tr-loop (m + suc n) g m (omega only nat_arith))
+      ∙ Bol.or_assoc (any n λ i h. f i (omega only (nat_arith, dec {P = i < n} h)))
+          (f n (omega only nat_arith)) (any_tr-lop (m + suc n) g m (omega only nat_arith))
       ∙ ap₂ (λ a b. a || b) refl
           (ap₂ (λ a b. a || b)
             (key n (suc m + n - m - 1) (omega only nat_arith) (omega only nat_arith)
               (omega only nat_arith))
-            (sym (any_tr-loop_congr t f m (omega only nat_arith))))
+            (sym (any_tr-lop_congr t f m (omega only nat_arith))))
     where
       t : suc m + n ≡ m + suc n
       t = omega only nat_arith
 
-      g : (i : ℕ) → El (i <ᵖ m + suc n) → Bool
+      g : (i : ℕ) → El (i <ᵖ m + suc n) → Bol
       g i h = f i (omega only (nat_arith, dec {P = i < m + suc n} h))
 
       key : (a b : ℕ) (p : a ≡ b) (ha : El (a <ᵖ suc m + n)) (hb : El (b <ᵖ suc m + n))
@@ -283,7 +283,7 @@ pub mod Nat where
   unfolding any any_tr
   any-eq-any_tr = fun_ext λ n. fun_ext (any-eq-any_tr-go n 0)
 
-  mod _ {n m : ℕ} (w : n ≡ m) (f : (i : ℕ) → i < n → Bool) where
+  mod _ {n m : ℕ} (w : n ≡ m) (f : (i : ℕ) → i < n → Bol) where
     pub all_congr : all n f ≡ all m λ i h. f i (fold_congr-lt_of_eq (in_eq w) i h)
     all_congr =
         subst
@@ -291,43 +291,43 @@ pub mod Nat where
             (e : n ≡ k) → all n f ≡ all k λ i h. f i (omega only (nat_arith, e, dec {P = i < k} h)))
           w (λ e. refl) w
 
-    all_tr-loop_congr : (j : ℕ) (h : j ≤ n)
-        → all_tr-loop n f j h
-          ≡ all_tr-loop m
+    all_tr-lop_congr : (j : ℕ) (h : j ≤ n)
+        → all_tr-lop n f j h
+          ≡ all_tr-lop m
               (λ i h.
-                f i (Decidable.by_contradiction (fold_tr-loop_congr-lt_of_eq (in_eq w) j i h)))
+                f i (Decidable.by_contradiction (fold_tr-lop_congr-lt_of_eq (in_eq w) j i h)))
               j
-              (Decidable.by_contradiction (fold_tr-loop_congr-le_of_eq (in_eq w) j h))
-    all_tr-loop_congr j h =
+              (Decidable.by_contradiction (fold_tr-lop_congr-le_of_eq (in_eq w) j h))
+    all_tr-lop_congr j h =
         subst
           (λ m'.
             (w' : n ≡ m')
-            → all_tr-loop n f j h
-              ≡ all_tr-loop m' (λ i h. f i (omega only (nat_arith, w', dec {P = i < m'} h))) j
+            → all_tr-lop n f j h
+              ≡ all_tr-lop m' (λ i h. f i (omega only (nat_arith, w', dec {P = i < m'} h))) j
                   (omega only (nat_arith, w', h)))
           w (λ _. refl) w
 
-  all-eq-all_tr-go : (m n : ℕ) (f : (i : ℕ) → i < m + n → Bool)
+  all-eq-all_tr-go : (m n : ℕ) (f : (i : ℕ) → i < m + n → Bol)
       → all (m + n) f
         ≡ all n (λ i h. f i (Decidable.by_contradiction (fold-eq-fold_tr-lt-add_left m n i h)))
-          && all_tr-loop (m + n) f m (Decidable.by_contradiction (fold-eq-fold_tr-le-add_right m n))
-  unfolding all all_tr-loop sub ◌<ᵖ◌
-  all-eq-all_tr-go zero n f = all_congr {m = n} (omega only nat_arith) f ∙ sym (Bool.and-true _)
+          && all_tr-lop (m + n) f m (Decidable.by_contradiction (fold-eq-fold_tr-le-add_right m n))
+  unfolding all all_tr-lop sub ◌<ᵖ◌
+  all-eq-all_tr-go zero n f = all_congr {m = n} (omega only nat_arith) f ∙ sym (Bol.and-true _)
   all-eq-all_tr-go (suc m) n f =
       all_congr t f
       ∙ all-eq-all_tr-go m (suc n) g
-      ∙ Bool.and_assoc (all n λ i h. f i (omega only (nat_arith, dec {P = i < n} h)))
-          (f n (omega only nat_arith)) (all_tr-loop (m + suc n) g m (omega only nat_arith))
+      ∙ Bol.and_assoc (all n λ i h. f i (omega only (nat_arith, dec {P = i < n} h)))
+          (f n (omega only nat_arith)) (all_tr-lop (m + suc n) g m (omega only nat_arith))
       ∙ ap₂ (λ a b. a && b) refl
           (ap₂ (λ a b. a && b)
             (key n (suc m + n - m - 1) (omega only nat_arith) (omega only nat_arith)
               (omega only nat_arith))
-            (sym (all_tr-loop_congr t f m (omega only nat_arith))))
+            (sym (all_tr-lop_congr t f m (omega only nat_arith))))
     where
       t : suc m + n ≡ m + suc n
       t = omega only nat_arith
 
-      g : (i : ℕ) → El (i <ᵖ m + suc n) → Bool
+      g : (i : ℕ) → El (i <ᵖ m + suc n) → Bol
       g i h = f i (omega only (nat_arith, dec {P = i < m + suc n} h))
 
       key : (a b : ℕ) (p : a ≡ b) (ha : El (a <ᵖ suc m + n)) (hb : El (b <ᵖ suc m + n))
@@ -365,14 +365,14 @@ pub mod Nat where
   pub dfold-sub-le : (n j : ℕ) → ¬ n - j ≤ n → ⊥
   dfold-sub-le n j h = omega only (nat_arith, in_not h)
 
-  unfoldable abbrev pub dfold-loop-cast_sub_zero {ℓ} :
+  unfoldable abbrev pub dfold-lop-cast_sub_zero {ℓ} :
       {a : ℕ} {α : (i : ℕ) → i ≤ a → Type ℓ}
       (x : α (a - 0) (Decidable.by_contradiction (dfold-sub-le a 0)))
       → α a (Decidable.by_contradiction (fold_tr-le_refl a))
   unfolding sub
-  dfold-loop-cast_sub_zero x = x
+  dfold-lop-cast_sub_zero x = x
 
-  unfoldable pub dfold-loop {ℓ} :
+  unfoldable pub dfold-lop {ℓ} :
       (n : ℕ) {α : (i : ℕ) → i ≤ n → Type ℓ}
       (f : (i : ℕ) (h : i < n) → α i (dfold-le_of_lt n i h) → α (i + 1) (dfold-succ-le n i h))
       (j : ℕ)
@@ -380,9 +380,9 @@ pub mod Nat where
       → α (n - j) (Decidable.by_contradiction (dfold-sub-le n j))
       → α n (Decidable.by_contradiction (fold_tr-le_refl n))
   unfolding sub
-  dfold-loop n {α} f zero _ a' = a'
-  dfold-loop n {α} f (suc m) h' a' =
-      dfold-loop n {α = α} f m (omega nat_arith)
+  dfold-lop n {α} f zero _ a' = a'
+  dfold-lop n {α} f (suc m) h' a' =
+      dfold-lop n {α = α} f m (omega nat_arith)
         (dfold_cast α {j = n - m} (omega nat_arith) (f (n - suc m) (omega nat_arith) a'))
 
   pub dfold-zero-le : (n : ℕ) → 0 ≤ n
@@ -397,7 +397,7 @@ pub mod Nat where
       (init : α 0 (dfold-zero-le n))
       → α n (fold_tr-le_refl' n)
   dfold n {α} f init =
-      dfold-loop n {α = α} f n (fold_tr-le_refl' n)
+      dfold-lop n {α = α} f n (fold_tr-le_refl' n)
         (dfold_cast α (in_eq (omega only nat_arith)) init)
 
   pub dfold_rev-lt-succ_of_lt : (n i : ℕ) (h : i < n) → ¬ i < n + 1 → ⊥
@@ -504,42 +504,42 @@ pub mod Nat where
 
   -- ### `any`
 
-  pub any-zero : {f : (i : ℕ) → i < 0 → Bool} → any 0 f ≡ false
+  pub any-zero : {f : (i : ℕ) → i < 0 → Bol} → any 0 f ≡ false
   unfolding any
   any-zero = search
 
-  pub any-succ : {n : ℕ} (f : (i : ℕ) → i < n + 1 → Bool)
+  pub any-succ : {n : ℕ} (f : (i : ℕ) → i < n + 1 → Bol)
       → any (n + 1) f
         ≡ any n (λ i h. f i (fold-succ-lt-succ_of_lt n i h)) || f n (fold-succ-lt-succ n)
   unfolding any
   any-succ f = refl
 
-  pub any-eq-fin_range-any : {n : ℕ} (f : (i : ℕ) → i < n → Bool)
+  pub any-eq-fin_range-any : {n : ℕ} (f : (i : ℕ) → i < n → Bol)
       → any n f ≡ List.any (List.fin_range n) λ x. f x.val (Fin.is_lt x)
   any-eq-fin_range-any {n = zero} _ = simp (any-zero, List.fin_range-zero, List.any-nil)
   any-eq-fin_range-any {n = suc n'} _ =
       simp (any-succ, any-eq-fin_range-any {n = n'}, List.fin_range-succ-last, List.any-append,
-          List.any-map, List.any-cons, List.any-nil, Bool.or-false)
+          List.any-map, List.any-cons, List.any-nil, Bol.or-false)
         refl
 
   -- ### `all`
 
-  pub all-zero : {f : (i : ℕ) → i < 0 → Bool} → all 0 f ≡ true
+  pub all-zero : {f : (i : ℕ) → i < 0 → Bol} → all 0 f ≡ true
   unfolding all
   all-zero = search
 
-  pub all-succ : {n : ℕ} (f : (i : ℕ) → i < n + 1 → Bool)
+  pub all-succ : {n : ℕ} (f : (i : ℕ) → i < n + 1 → Bol)
       → all (n + 1) f
         ≡ all n (λ i h. f i (fold-succ-lt-succ_of_lt n i h)) && f n (fold-succ-lt-succ n)
   unfolding all
   all-succ f = refl
 
-  pub all-eq-fin_range-all : {n : ℕ} (f : (i : ℕ) → i < n → Bool)
+  pub all-eq-fin_range-all : {n : ℕ} (f : (i : ℕ) → i < n → Bol)
       → all n f ≡ List.all (List.fin_range n) λ x. f x.val (Fin.is_lt x)
   all-eq-fin_range-all {n = zero} _ = simp (all-zero, List.fin_range-zero, List.all-nil)
   all-eq-fin_range-all {n = suc n'} _ =
       simp (all-succ, all-eq-fin_range-all {n = n'}, List.fin_range-succ-last, List.all-append,
-          List.all-map, List.all-cons, List.all-nil, Bool.and-true)
+          List.all-map, List.all-cons, List.all-nil, Bol.and-true)
         refl
 
   -- ### `dfold`
@@ -555,32 +555,32 @@ pub mod Nat where
       (f : (i : ℕ) (h : i < 0) → α i (dfold-zero-le_of_lt i h) → α (i + 1) (dfold-zero-succ-le i h))
       (init : α 0 (le_of_ble-eq-true refl))
       → dfold 0 {α = α} f init ≡ init
-  unfolding dfold dfold-loop dfold-loop-cast_sub_zero dfold_cast
+  unfolding dfold dfold-lop dfold-lop-cast_sub_zero dfold_cast
   dfold-zero f init = refl
 
-  pub dfold-loop-succ-succ-le-succ : {n j : ℕ} (w : j ≤ n) → ¬ j + 1 ≤ n + 1 → ⊥
-  dfold-loop-succ-succ-le-succ w a = omega only (nat_arith, w, in_not a)
+  pub dfold-lop-succ-succ-le-succ : {n j : ℕ} (w : j ≤ n) → ¬ j + 1 ≤ n + 1 → ⊥
+  dfold-lop-succ-succ-le-succ w a = omega only (nat_arith, w, in_not a)
 
-  pub dfold-loop-succ-lt-succ_of_lt : {n j : ℕ} (i : ℕ) (h : i < n) → ¬ i < n + 1 → ⊥
-  dfold-loop-succ-lt-succ_of_lt i h k = k (omega nat_arith)
+  pub dfold-lop-succ-lt-succ_of_lt : {n j : ℕ} (i : ℕ) (h : i < n) → ¬ i < n + 1 → ⊥
+  dfold-lop-succ-lt-succ_of_lt i h k = k (omega nat_arith)
 
-  pub dfold-loop-succ-succ-le : {n : ℕ} (i : ℕ) (h : i < n + 1) → ¬ i + 1 ≤ n + 1 → ⊥
-  dfold-loop-succ-succ-le i h a = omega only (nat_arith, h, in_not a)
+  pub dfold-lop-succ-succ-le : {n : ℕ} (i : ℕ) (h : i < n + 1) → ¬ i + 1 ≤ n + 1 → ⊥
+  dfold-lop-succ-succ-le i h a = omega only (nat_arith, h, in_not a)
 
-  pub dfold-loop-succ-sub-le : {n j : ℕ} → ¬ n + 1 - (j + 1) ≤ n + 1 → ⊥
-  dfold-loop-succ-sub-le a = omega only (nat_arith, in_not a)
+  pub dfold-lop-succ-sub-le : {n j : ℕ} → ¬ n + 1 - (j + 1) ≤ n + 1 → ⊥
+  dfold-lop-succ-sub-le a = omega only (nat_arith, in_not a)
 
-  pub dfold-loop-succ-le_of_lt : {n : ℕ} (i : ℕ) (h : i < n + 1) → ¬ i ≤ n + 1 → ⊥
-  dfold-loop-succ-le_of_lt i h a = omega only (nat_arith, h, in_not a)
+  pub dfold-lop-succ-le_of_lt : {n : ℕ} (i : ℕ) (h : i < n + 1) → ¬ i ≤ n + 1 → ⊥
+  dfold-lop-succ-le_of_lt i h a = omega only (nat_arith, h, in_not a)
 
-  pub dfold-loop-succ-lt-succ_self : {n j : ℕ} → ¬ n < n + 1 → ⊥
-  dfold-loop-succ-lt-succ_self {n} h = h (lt-succ_self n)
+  pub dfold-lop-succ-lt-succ_self : {n j : ℕ} → ¬ n < n + 1 → ⊥
+  dfold-lop-succ-lt-succ_self {n} h = h (lt-succ_self n)
 
-  pub dfold-loop-succ-le-succ_of_le : {n j : ℕ} (i : ℕ) (h : i ≤ n) → ¬ i ≤ n + 1 → ⊥
-  dfold-loop-succ-le-succ_of_le i h k = k (omega nat_arith)
+  pub dfold-lop-succ-le-succ_of_le : {n j : ℕ} (i : ℕ) (h : i ≤ n) → ¬ i ≤ n + 1 → ⊥
+  dfold-lop-succ-le-succ_of_le i h k = k (omega nat_arith)
 
-  pub dfold-loop-succ-succ-sub-succ : {n j : ℕ} (w : j ≤ n) → n + 1 - (j + 1) ≢ n - j → ⊥
-  dfold-loop-succ-succ-sub-succ w a = omega only (nat_arith, w, a)
+  pub dfold-lop-succ-succ-sub-succ : {n j : ℕ} (w : j ≤ n) → n + 1 - (j + 1) ≢ n - j → ⊥
+  dfold-lop-succ-succ-sub-succ w a = omega only (nat_arith, w, a)
 
   mod _ {n : ℕ} (i : ℕ) (h : i < n + 1) where
     pub dfold-succ-succ-le : i + 1 ≤ n + 1
@@ -610,31 +610,31 @@ pub mod Nat where
       subst (λ k. (v : j ≐ k) (v' : i ≐ k) → dfold_cast α v (dfold_cast α w₁ x) ≡ dfold_cast α v' x)
         (out_eq w₂) (λ v _. dfold-succ-cast_refl {α = α} _ v _) w₂ w₃
 
-  dfold-succ-loop {ℓ} :
+  dfold-succ-lop {ℓ} :
       {n j : ℕ} {α : (i : ℕ) → i ≤ n + 1 → Type ℓ}
       (f : (i : ℕ) (h : i < n + 1)
         → α i (dfold-succ-le_of_lt {n = n} i h)
         → α (i + 1) (dfold-succ-succ-le {n = n} i h))
       (ha : n + 1 - (j + 1) ≤ n + 1) (a : α (n + 1 - (j + 1)) ha) (w : j ≤ n) (hw : j + 1 ≤ n + 1)
       (q : n + 1 - (j + 1) ≐ n - j)
-      → dfold-loop (n + 1) {α = α} f (j + 1) hw a
+      → dfold-lop (n + 1) {α = α} f (j + 1) hw a
         ≡ f n (fold-succ-lt-succ n) (
-            dfold-loop n {α = λ i h. α i (dfold-succ-le-succ_of_le i h)}
+            dfold-lop n {α = λ i h. α i (dfold-succ-le-succ_of_le i h)}
               (λ i h. f i (fold-succ-lt-succ_of_lt n i h))
               j w
               (dfold_cast α q a))
-  unfolding dfold-loop dfold_cast pow pred shift_right sub
-  dfold-succ-loop {n} {j = zero} {α} f ha a w hw q =
+  unfolding dfold-lop dfold_cast pow pred shift_right sub
+  dfold-succ-lop {n} {j = zero} {α} f ha a w hw q =
       dfold-succ-cast_refl {α = α} (le_refl (n + 1)) _ _
       ∙ ap (f n _) (sym (dfold-succ-cast_refl {α = α} _ q a))
-  dfold-succ-loop {n} {j = suc j} {α} f ha a w hw q =
-      dfold-succ-loop {n = n} {j = j} {α = α} f
+  dfold-succ-lop {n} {j = suc j} {α} f ha a w hw q =
+      dfold-succ-lop {n = n} {j = j} {α = α} f
         (Decidable.by_contradiction
           (apply_dfold_cast-le_of_lt {n = n + 1} (n + 1 - (j + 1)) (omega nat_arith)))
         _ (omega (nat_arith, w)) _ (in_eq (omega nat_arith))
       ∙ ap
           (λ z. f n (fold-succ-lt-succ n) (
-            dfold-loop n {α = λ i h. α i (dfold-succ-le-succ_of_le i h)}
+            dfold-lop n {α = λ i h. α i (dfold-succ-le-succ_of_le i h)}
               (λ i h. f i (fold-succ-lt-succ_of_lt n i h)) j (omega (nat_arith, w)) z))
           (H _ _ _ _ _ _ a _ _ _ q)
     where
@@ -668,14 +668,14 @@ pub mod Nat where
               init)
   unfolding dfold dfold_cast
   dfold-succ {n} {α} f init =
-      dfold-succ-loop {α = α} f
+      dfold-succ-lop {α = α} f
         (Decidable.by_contradiction (
           apply_dfold_cast-le_of_lt' {n = n + 1} {i = n + 1 - (n + 1)} (omega only nat_arith)
             {w = in_refl}))
         _ (le_refl n) _ (in_eq (omega only nat_arith))
       ∙ ap
           (λ x. f n (fold-succ-lt-succ n) (
-            dfold-loop n {α = λ i h. α i (dfold-succ-le-succ_of_le i h)}
+            dfold-lop n {α = λ i h. α i (dfold-succ-le-succ_of_le i h)}
               (λ i h. f i (fold-succ-lt-succ_of_lt n i h)) n (le_refl n) x))
           (dfold-succ-cast_trans {k = n - n} {α = α} _ _ _ (in_eq (omega only nat_arith)) init)
 
@@ -873,7 +873,7 @@ pub mod Prod where
   fold_i i f init =
       Nat.fold (i.1 - i.0) (λ j x. f (i.0 + j) (fold_i-le-add_right i j) (fold_i-add-lt i j x)) init
 
-  mod _ (i : ℕ × ℕ) (f : (j : ℕ) → i.0 ≤ j → j < i.1 → Bool) where
+  mod _ (i : ℕ × ℕ) (f : (j : ℕ) → i.0 ≤ j → j < i.1 → Bol) where
     -- Checks whether a predicate holds for any natural number in a range.
     --
     -- In particular, `any_i (start, stop) f` returns true if `f` is true for any natural number
@@ -883,7 +883,7 @@ pub mod Prod where
     --  * `any_i (5, 8) (λ j _ _. j == 6) ≡ (5 == 6) || (6 == 6) || (7 == 6)`
     --  * `any_i (5, 8) (λ j _ _. j % 2 == 0) ≡ true`
     --  * `any_i (6, 6) (λ j _ _. j % 2 == 0) ≡ false`
-    unfoldable pub any_i : Bool
+    unfoldable pub any_i : Bol
     any_i = Nat.any (i.1 - i.0) λ j x. f (i.0 + j) (fold_i-le-add_right i j) (fold_i-add-lt i j x)
 
     -- Checks whether a predicate holds for all natural numbers in a range.
@@ -894,7 +894,7 @@ pub mod Prod where
     -- Examples:
     --  * `all_i (5, 8) (λ j _ _. j % 2 == 0) ≡ false`
     --  * `all_i (6, 7) (λ j _ _. j % 2 == 0) ≡ true`
-    unfoldable pub all_i : Bool
+    unfoldable pub all_i : Bol
     all_i = Nat.all (i.1 - i.0) λ j x. f (i.0 + j) (fold_i-le-add_right i j) (fold_i-add-lt i j x)
 
 -- ── rulesets

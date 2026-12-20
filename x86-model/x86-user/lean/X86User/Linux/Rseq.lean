@@ -18,7 +18,7 @@ def writeRseqArea (area : U64) (first second node own : Nat) : M Unit :=
     [(0#64, first), (4#64, second), (20#64, node), (24#64, own)]
 
 /-- In an area over 32 bytes, later Linux checks the numbers and may clear bytes 28 to 31. -/
-def isLongRseq (len : Bits 32) : Bool := rseqAreaBytes <ᵇ len.toNat
+def isLongRseq (len : Bits 32) : Bol := rseqAreaBytes <ᵇ len.toNat
 
 def noteLongRseq (i : Nat) (area : U64) (len : Bits 32) : M Unit :=
   when (isLongRseq len) do
@@ -27,9 +27,9 @@ def noteLongRseq (i : Nat) (area : U64) (len : Bits 32) : M Unit :=
 
 /-- Linux first clears `rseq_cs` (bytes 8 to 15). It has at most 1024 nodes (`NODES_SHIFT`). -/
 def updateRseqCpu (i : Nat) (x : State) (area : U64) (len : Bits 32) : M Unit := do
-  let number ← choose (.cpu x.boot.maxCpu)
-  let node ← choose (.upTo 1023)
-  let own ← choose (.cpu x.boot.maxCpu)
+  let number ← chose (.cpu x.bot.maxCpu)
+  let node ← chose (.upTo 1023)
+  let own ← chose (.cpu x.bot.maxCpu)
   store (area + 8#64) (Bits.toBytes 0#64)
   writeRseqArea area number number node own
   noteLongRseq i area len

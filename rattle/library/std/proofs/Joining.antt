@@ -51,27 +51,27 @@ lowered : {S A : Type 0} (steps : Steps {0} S A) (source : S) (items : List A)
 lowered _ _ [] (after, ends) = (after, ends.lower)
 lowered steps _ (_ ∷ items) (next, step, others) = (next, step.lower, lowered steps next items others)
 
-pub string-from_str-join_parts-loop-part-init :
-    needs.string-from_str-join_parts-loop-part-init-goal
-string-from_str-join_parts-loop-part-init g it = ([], record { lower = refl }, it.new.ensures.value, refl)
+pub string-from_str-join_parts-lop-part-init :
+    needs.string-from_str-join_parts-lop-part-init-goal
+string-from_str-join_parts-lop-part-init g it = ([], record { lower = refl }, it.new.ensures.value, refl)
 
-pub string-from_str-join_parts-loop-part-preserved :
-    needs.string-from_str-join_parts-loop-part-preserved-goal
-string-from_str-join_parts-loop-part-preserved g it =
-    let now = it.loop-part.invariant in
+pub string-from_str-join_parts-lop-part-preserved :
+    needs.string-from_str-join_parts-lop-part-preserved-goal
+string-from_str-join_parts-lop-part-preserved g it =
+    let now = it.lop-part.invariant in
     let part = it.in-Some.field-0 in
     let more = one_more (λ (x : _). x.now) it.args.separator.now _ now.0 part now.3 in
     (now.0 ++ [ part ],
-      yields_one_more g.I-Iterator.next_gives it.args.parts now.0 {next = it.loop-part.part-iterator}
+      yields_one_more g.I-Iterator.next_gives it.args.parts now.0 {next = it.lop-part.part-iterator}
         {after = it.borrow-next.new} now.1 (rw it.in-Some.is at it.next.ensures.value),
       rw (it.push_str-2.ensures.value, it.push_str.ensures.value, now.2) more.0, more.1)
 
 pub string-from_str-join_parts-returns :
     needs.string-from_str-join_parts-returns-goal
 string-from_str-join_parts-returns g it =
-    let now = it.loop-part.invariant in
+    let now = it.lop-part.invariant in
     (now.0,
-      then_drains g.I-Iterator.next_gives it.args.parts now.0 {next = it.loop-part.part-iterator}
+      then_drains g.I-Iterator.next_gives it.args.parts now.0 {next = it.lop-part.part-iterator}
         {after = it.borrow-next.new} now.1 (rw it.in-None.is at it.next.ensures.value),
       record { lower = now.2 })
 
@@ -96,10 +96,10 @@ string-from_str-StrExt-replacen-returns g it =
     (it.borrow.result.now, it.borrow.ensures.value, it.saturating_add.result, grind_qf,
       (all.0, lowered (YieldsLimited searches) start all.0 all.1, record { lower = all.2.lower }))
 
-pub string-from_str-impl-Join-for-S-join-loop-text-preserved :
-    needs.string-from_str-impl-Join-for-S-join-loop-text-preserved-goal
-string-from_str-impl-Join-for-S-join-loop-text-preserved g it =
-    let now = it.loop-text.invariant in
+pub string-from_str-impl-Join-for-S-join-lop-text-preserved :
+    needs.string-from_str-impl-Join-for-S-join-lop-text-preserved-goal
+string-from_str-impl-Join-for-S-join-lop-text-preserved g it =
+    let now = it.lop-text.invariant in
     let part = it.in-Some.field-0.now in
     let text = it.borrow.result.now in
     let step = (rw it.in-Some.is at it.next.ensures.value).lower in
@@ -112,7 +112,7 @@ string-from_str-impl-Join-for-S-join-loop-text-preserved g it =
 pub string-from_str-impl-Join-for-S-join-returns :
     needs.string-from_str-impl-Join-for-S-join-returns-goal
 string-from_str-impl-Join-for-S-join-returns g it =
-    let now = it.loop-text.invariant in
+    let now = it.lop-text.invariant in
     let ended = (rw it.in-None.is at it.next.ensures.value).lower in
     let all : it.args.self.now ≡ now.0 = now.2 ∙ ap (λ rest. now.0 ++ rest) ended.0 ∙ append-nil now.0 in
     (now.1, rw all now.3, now.4)

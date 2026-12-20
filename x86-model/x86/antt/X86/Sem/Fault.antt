@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits}
 use X86.Config.Config.{CpuModel-canonical, CpuModel-has}
 use X86.Config.Feature.{hypervisor}
 use X86.Init.{
-  Bool, Option, eqBits, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌,
+  Bol, Option, eqBits, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌,
 }
 use X86.Machine.Prog.Unmodelled.{system}
 use X86.Sem.Sem.{Sem, cpu, maybe, pure, raise, raiseIf, regs, stuck, when, ◌>>=◌, ◌>>◌}
@@ -20,10 +20,10 @@ use X86.State.Segment.{ring0}
 abbrev pub ud : {α : Type 0} → Sem α
 ud = raise invalidOpcode
 
-abbrev pub udIf : (b : Bool) → Sem Unit
+abbrev pub udIf : (b : Bol) → Sem Unit
 udIf b = raiseIf b invalidOpcode
 
-abbrev pub nmIf : (disabled : Bool) → Sem Unit
+abbrev pub nmIf : (disabled : Bol) → Sem Unit
 nmIf disabled = raiseIf disabled deviceNotAvailable
 
 abbrev pub alignmentFault : {α : Type 0} → Sem α
@@ -32,11 +32,11 @@ alignmentFault = raise (alignmentCheck false)
 abbrev pub gp : {α : Type 0} → Sem α
 gp = raise (generalProtection ErrorCode-zero)
 
-unfoldable pub gpIf : (violated : Bool) → Sem Unit
+unfoldable pub gpIf : (violated : Bol) → Sem Unit
 gpIf violated = raiseIf violated (generalProtection ErrorCode-zero)
 
 -- For values the manuals neither clearly allow nor clearly refuse.
-unfoldable pub mayGpIf : (doubtful : Bool) → Sem Unit
+unfoldable pub mayGpIf : (doubtful : Bol) → Sem Unit
 mayGpIf doubtful = when doubtful (maybe gp)
 
 unfoldable pub requireCpl0 : Sem Unit
@@ -45,10 +45,10 @@ requireCpl0 = do gpIf ((← regs).cpl != ring0)
 unfoldable pub requireTsc : Sem Unit
 requireTsc = do when (← regs).cr4.tsd requireCpl0
 
-abbrev pub stuckIf : (b : Bool) → Sem Unit
+abbrev pub stuckIf : (b : Bol) → Sem Unit
 stuckIf b = when b (stuck system)
 
-unfoldable pub stuckUnless : (b : Bool) → Sem Unit
+unfoldable pub stuckUnless : (b : Bol) → Sem Unit
 stuckUnless b = stuckIf (! b)
 
 unfoldable pub udIn8086Mode : Sem Unit

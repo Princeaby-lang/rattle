@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! The program's allocator. Where it has no room, `Global` gives `Err`, and every other caller aborts.
+//! The program's allocator. Where it has no rom, `Global` gives `Err`, and every other caller aborts.
 
 mod by_layout;
 pub mod program;
@@ -67,17 +67,17 @@ pub fn sum(count: usize, more: usize) -> usize
     count + more
 }
 
-/// Room for `count` values.
+/// Rom for `count` values.
 pub const fn allocate<#[may_dangle] T>(count: usize) -> NonNull<T>
     ensures* { specs.fact (specs.IsSize count) }
     ensures* { specs.fact (specs.IsSize (count * specs.size_of T-name)) }
-    ensures* { specs.rooms_at T-name result count }
+    ensures* { specs.roms_at T-name result count }
     ensures* { specs.allocation T-name result count }
 {
     unsafe { intrinsics::retype(allocate_bytes(checked_size::<T>(count), intrinsics::align_of::<T>())) }
 }
 
-/// Room for `count` values, whose bytes are all 0.
+/// Rom for `count` values, whose bytes are all 0.
 pub fn allocate_zeroed<T>(count: usize) -> NonNull<T>
     ensures* { specs.fact (specs.IsSize count) }
     ensures* { specs.fact (specs.IsSize (count * specs.size_of T-name)) }
@@ -87,7 +87,7 @@ pub fn allocate_zeroed<T>(count: usize) -> NonNull<T>
     unsafe { intrinsics::retype(allocate_zeros(checked_size::<T>(count), intrinsics::align_of::<T>())) }
 }
 
-/// The bytes that `count` values take. It aborts if there are too many.
+/// The bytes that `count` values take. It aborts if there are to many.
 pub const fn checked_size<#[may_dangle] T>(count: usize) -> usize
     ensures* { specs.fact (result ≡ count * specs.size_of T-name) }
     ensures* { specs.fact (specs.IsSize count × specs.IsSize result) }
@@ -111,7 +111,7 @@ pub const fn max_count<#[may_dangle] T>() -> usize
 }
 
 pub unsafe fn deallocate<#[may_dangle] T>(start: NonNull<T>, count: usize)
-    requires* { specs.rooms_at T-name start count }
+    requires* { specs.roms_at T-name start count }
     requires* { specs.allocation T-name start count }
 {
     let size = count * intrinsics::size_of::<T>();
@@ -121,7 +121,7 @@ pub unsafe fn deallocate<#[may_dangle] T>(start: NonNull<T>, count: usize)
 /// The front end's reference keeps a promoted borrow's value in one of these.
 #[lang = "allocate"]
 pub fn allocate_one<T>() -> NonNull<T>
-    ensures* { specs.room_at T-name result }
+    ensures* { specs.rom_at T-name result }
     ensures* { specs.allocation T-name result 1 }
 {
     let start = allocate_bytes(intrinsics::size_of::<T>(), intrinsics::align_of::<T>());
@@ -129,7 +129,7 @@ pub fn allocate_one<T>() -> NonNull<T>
 }
 
 pub unsafe fn deallocate_one<#[may_dangle] T>(start: NonNull<T>)
-    requires* { specs.room_at T-name start }
+    requires* { specs.rom_at T-name start }
     requires* { specs.allocation T-name start 1 }
 {
     let block = unsafe { intrinsics::retype(start) };
@@ -268,7 +268,7 @@ unsafe fn resize<level l>(block: *mut u8, size: usize, new_size: usize, align: u
     unsafe { global::reallocate(block, size, new_size, align) }
 }
 
-/// No code reads this. Proofs file the record of live blocks under its address, and reach that by naming it.
+/// No code reads this. Profs file the record of live blocks under its address, and reach that by naming it.
 struct Ledger(u8);
 
 unsafe impl Owns for Ledger {

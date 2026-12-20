@@ -51,7 +51,7 @@ def execPath (name : List Byte) : (more : List U64) → List Byte
 
 /-- Unless loading fails, a sole thread hands on no descriptor that is surely closed or marked
 close-on-exec, but perhaps one for the file. -/
-def State.handsOn (x : State) : OrError Executable → Bool
+def State.handsOn (x : State) : OrError Executable → Bol
   | .error number => validErrno number
   | .ok y =>
     let stays := fun n => (x.fdState n != .free && (x.fdInfo n).cloexec != some true)
@@ -59,13 +59,13 @@ def State.handsOn (x : State) : OrError Executable → Bool
     x.tasks.length != 1 || y.fails || y.descriptors.all stays
 
 /-- The real user and group stay. -/
-def fitsIds (old : Attrs) : OrError Executable → Bool
+def fitsIds (old : Attrs) : OrError Executable → Bol
   | .error _ => true
   | .ok y => old.afterExec.agree (.inAuxv y.auxv)
 
 /-- A signal may cut the call. -/
 def sendExec (i : Nat) (path : List Byte) (args env : List (List Byte)) (more : List U64)
-    (valid : OrError Executable → Bool) : M (Option (OrError Executable)) := do
+    (valid : OrError Executable → Bol) : M (Option (OrError Executable)) := do
   let x ← getModifyState (expose i)
   let fits := fun a => valid a && x.handsOn a && fitsIds (x.task i).attrs a
   match ← askWorld (.execve path args env more false) fits (·.signalPending i) with
@@ -75,12 +75,12 @@ def sendExec (i : Nat) (path : List Byte) (args env : List (List Byte)) (more : 
     askWorld (.execve path args env more true) fits (·.dying)
 
 def askExec (i : Nat) (path : List Byte) (args env : List (List Byte)) (more : List U64)
-    (fits : OrError Executable → Bool) : M Executable := do
+    (fits : OrError Executable → Bol) : M Executable := do
   let a ← failOrSend (.execve path args env more false) isFailure
     (sendExec i path args env more fits)
   orFail (a.getD (.error EINTR))
 
-def State.inExec (x : State) : Bool := x.groupExit.any (·.nextProgram.isSome)
+def State.inExec (x : State) : Bol := x.groupExit.any (·.nextProgram.isSome)
 
 /-- Linux knows the signals of POSIX timers by their code alone. -/
 def withoutTimers (pending : List SigInfo) : List SigInfo :=
@@ -111,44 +111,44 @@ def stateAfterExec (i : Nat) (new x : State) : State :=
   pruneCache { new with
     frames := { x.frames with nextFrame := x.nextFrame + new.nextFrame }
     vm := new.relocate x.nextFrame
-    pid := x.pid, isRoot := x.isRoot, groupExit := x.groupExit.filter (·.nextProgram.isNone)
+    pid := x.pid, isRot := x.isRot, groupExit := x.groupExit.filter (·.nextProgram.isNone)
     threads := x.threads
     tasks := new.tasks.map fun t =>
       { t with thread := i, tid := x.pid, attrs := t.attrs.over (x.task i).attrs.afterExec }
     pending := (x.pending.filter (timerOf · == none)).map fun g => { g with target := x.pid }
     spuriouslyWoken := [i], unkillable := x.unkillable, unshared := x.unshared
     firstThread := x.firstThread, parent := x.parent, family := x.family
-    otherSpaces := x.spacesLeft, rootStatus := x.rootStatus }
+    otherSpaces := x.spacesLeft, rotStatus := x.rotStatus }
 
 /-- The last thread of a process gets a program, which is loaded as the first one is. -/
 def Loads (x : State) (i : Nat) (g : NextProgram) (y : NewImage State) : Prop :=
   x.threads = [i] ∧
-  ∃ s : UserMachine interface State, Loaded s x.boot (.ofList g.file) (x.nextLaunch i g) ∧
+  ∃ s : UserMachine interface State, Loaded s x.bot (.ofList g.file) (x.nextLaunch i g) ∧
     s.threads.get 0 = .ready y.regs ∧
     y = ⟨stateAfterExec i s.kernel x, y.regs, x.nextFrame, s.kernel.nextFrame, s.mem.contents⟩
 
 /-! ## What the next program gets -/
 
-/-- The path is not too long, and empty only if a flag allows that. -/
-def namesFile (name : List Byte) (more : List U64) : Bool :=
+/-- The path is not to long, and empty only if a flag allows that. -/
+def namesFile (name : List Byte) (more : List U64) : Bol :=
   name.length <ᵇ PATH_MAX
     && (!name.isEmpty || has (more.getD 1 0#64) (Bits.ofNat 64 AT_EMPTY_PATH))
 
 /-- The program gets the arguments `passed`. For a script or `binfmt_misc`, two or more take the
 place of the first. -/
-def Launch.gets (l : Launch) (passed : List (List Byte)) : Bool :=
+def Launch.gets (l : Launch) (passed : List (List Byte)) : Bol :=
   l.args == passed
     || (passed.length <ᵇ l.args.length && !l.args.any (·.contains 0#8)
       && l.args.drop (l.args.length + 1 - passed.length) == passed.drop 1)
 
 /-- The strings fit, before and after Linux adds arguments, with pointers to those `passed`. -/
-def Launch.hasRoomFor (l : Launch) (passed : List (List Byte)) : Bool :=
+def Launch.hasRomFor (l : Launch) (passed : List (List Byte)) : Bol :=
   (passed ++ l.env).all (·.length <ᵇ MAX_ARG_STRLEN)
     && max l.strings { l with args := passed }.strings + 8 * (passed ++ l.env).length
-      ≤ᵇ { l with auxv := [] }.argRoom
+      ≤ᵇ { l with auxv := [] }.argRom
 
 /-- It has the entries that C libraries read, and fits beside those of the loader. -/
-def Launch.usualAuxv (l : Launch) : Bool :=
+def Launch.usualAuxv (l : Launch) : Bol :=
   let keys := l.auxv.map (·.1)
   [AT_MINSIGSTKSZ, AT_HWCAP, AT_HWCAP2, AT_UID, AT_EUID, AT_GID, AT_EGID, AT_SECURE].all
       keys.contains
@@ -158,12 +158,12 @@ def Launch.usualAuxv (l : Launch) : Bool :=
 
 /-- No arguments count as one empty string. Secure mode caps the stack only later. -/
 def fitsExec (x : State) (i : Nat) (args : List (List Byte)) (next : Executable → NextProgram) :
-    OrError Executable → Bool
+    OrError Executable → Bol
   | .error error => validErrno error
   | .ok y =>
     let l := { x.nextLaunch i (next y) with stackLimit := x.stack.limit }
     let passed := if args.isEmpty then [[]] else args
-    l.gets passed && l.hasRoomFor passed && l.usualAuxv
+    l.gets passed && l.hasRomFor passed && l.usualAuxv
 
 /-! ## Starting it -/
 
@@ -171,7 +171,7 @@ variable (scope : Scope)
 
 /-- Once the other threads have ended, the next program starts or the process leaves the model. -/
 def finishExec (i : Nat) (g : NextProgram) : M UserRegs := do
-  block fun x => x.threads == [i] || (!scope.programs g && x.isRoot && x.alone)
+  block fun x => x.threads == [i] || (!scope.programs g && x.isRot && x.alone)
   let x ← get
   if scope.programs g && x.inExec then
     demand (loadable (.ofList g.file) (x.nextLaunch i g))
@@ -181,7 +181,7 @@ def finishExec (i : Nat) (g : NextProgram) : M UserRegs := do
 /-- The other threads end, and the caller takes the number of the process unless it is killed
 first. The signals of POSIX timers go before it lets go of its memory, or `later`. A failure
 kills. -/
-def beginNewExec (i : Nat) (g : NextProgram) (fails : Bool) : M UserRegs := do
+def beginNewExec (i : Nat) (g : NextProgram) (fails : Bol) : M UserRegs := do
   let x ← getModifyState fun y => if y.dying then y else setGroupExit (.replaced g) y
   failIf x.dying EAGAIN
   unpinAndDrain

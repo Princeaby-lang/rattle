@@ -116,7 +116,7 @@ impl Writer {
                     fields: Fields::Listed(fields.clone()),
                 }));
             }
-            // Checking arrays of one element too would be quadratic in how deep they nest.
+            // Checking arrays of one element to would be quadratic in how deep they nest.
             Constant::Repeat(_, count, _) if *count > 1 && is_zero(layouts, constant)? => {}
             Constant::Repeat(ty, count, element) => {
                 return Ok(Some(Aggregate {
@@ -406,7 +406,7 @@ fn number_for(
 }
 
 /// Whether it holds just this many elements of this size.
-pub(super) fn is_row(layouts: &Layouts<'_>, shape: ShapeId, size: u64, count: u64) -> bool
+pub(super) fn is_row(layouts: &Layouts<'_>, shape: ShapeId, size: u64, count: u64) -> bol
     requires { HasFields layouts.now shape }
     ensures { result ≡ true → spec.IsRow (shapes_of layouts.now) shape size count }
 {
@@ -421,7 +421,7 @@ pub(super) fn is_row(layouts: &Layouts<'_>, shape: ShapeId, size: u64, count: u6
 fn take_copies(numbers: &mut Vec<Number>, offset: u64, size: u32, bits: u128) -> Number
     ensures same { (result.size ≡ size) × (result.bits ≡ bits) }
     ensures next { result.offset + result.count * size ≡ offset }
-    ensures room { result.count + 1 < 2 ^ 32 }
+    ensures rom { result.count + 1 < 2 ^ 32 }
     ensures taken { spec.WritesAlike (numbers.new ++ [ result ]) numbers.old }
 {
     let none = Number {
@@ -445,7 +445,7 @@ fn take_copies(numbers: &mut Vec<Number>, offset: u64, size: u32, bits: u128) ->
     none
 }
 
-fn is_zero(layouts: &Layouts<'_>, constant: &Constant<'_>) -> Result<bool, Refusal>
+fn is_zero(layouts: &Layouts<'_>, constant: &Constant<'_>) -> Result<bol, Refusal>
     ensures {
         IfOk result
           λ it. it ≡ true → refinement.IsZero (shapes_of layouts.now) (constant_of constant.now)
@@ -460,7 +460,7 @@ fn is_zero(layouts: &Layouts<'_>, constant: &Constant<'_>) -> Result<bool, Refus
 }
 
 /// Leaves out the constants inside it.
-fn is_zero_outside(layouts: &Layouts<'_>, part: Constant<'_>) -> Result<bool, Refusal>
+fn is_zero_outside(layouts: &Layouts<'_>, part: Constant<'_>) -> Result<bol, Refusal>
     ensures {
         IfOk result λ it.
           it ≡ true
@@ -475,7 +475,7 @@ fn is_zero_outside(layouts: &Layouts<'_>, part: Constant<'_>) -> Result<bool, Re
     }
 }
 
-fn has_zero_tag(layouts: &Layouts<'_>, ty: Ty, variant: u32) -> Result<bool, Refusal>
+fn has_zero_tag(layouts: &Layouts<'_>, ty: Ty, variant: u32) -> Result<bol, Refusal>
     ensures {
         IfOk result
           λ it. it ≡ true → refinement.HasZeroTag (shapes_of layouts.now) (ty_of ty) variant
@@ -488,7 +488,7 @@ fn has_zero_tag(layouts: &Layouts<'_>, ty: Ty, variant: u32) -> Result<bool, Ref
     ))
 }
 
-fn is_empty(arguments: &List<'_, TermIndex>) -> bool
+fn is_empty(arguments: &List<'_, TermIndex>) -> bol
     ensures empty { result ≡ true → arguments.now ≡ [] }
     ensures otherwise { result ≡ false → 0 < length arguments.now }
 {

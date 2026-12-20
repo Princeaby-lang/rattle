@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleDenotation.Constants use Held, by_static, by_table, constant_of
-from RattleDenotation.Context use Context, as_bits, as_bool, as_pointer, concrete
+from RattleDenotation.Context use Context, as_bits, as_bol, as_pointer, concrete
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use
     Flow, aborting, after_block, after_iteration, after_scope, and_then, can_enter, exiting,
@@ -17,37 +17,37 @@ from RattleDenotation.Tables use late_method
 from RattleDenotation.Vectors use Plan, becomes_bytes, plan_for
 from RattleLanguage.MemoryOp use find_static
 from RattleLanguage.Options use bind, find, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Rvalue, Statement, Term, Ty, type_overflow, ◌⨾◌
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Declarations, Environment
 from RattleLanguage.Value use Value, has_nan
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Same
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Same
 from RattleOneThread.Plain use
     AlignsIntegers, MakesPlain, PlainArms, PlainBody, PlainStatement, in_arm, in_block, in_cond,
-    in_loop, in_otherwise, in_storage, in_switch, in_witness, keeping, may_stay, no_statements,
+    in_lop, in_otherwise, in_storage, in_switch, in_witness, keeping, may_stay, no_statements,
     plain_compare_exchange, plain_fetch, plain_swap, replacing, staying
-from RattleOneThread.Proofs.Following use Follows
-from RattleOneThread.Proofs.Lanes use PlanStays, by_lanes, no_plan, plans
-from RattleOneThread.Proofs.Locals use
+from RattleOneThread.Profs.Following use Follows
+from RattleOneThread.Profs.Lanes use PlanStays, by_lanes, no_plan, plans
+from RattleOneThread.Profs.Locals use
     Extends, Flows, IsHarmless, follows_action, follows_actions, follows_finish, follows_nans,
     follows_rvalue, follows_transfer, has_more, read_fits, same_nans, type_stays, when_found,
     when_written
-from RattleOneThread.Proofs.Replacing use follows_update
-from RattleOneThread.Proofs.Staying use
+from RattleOneThread.Profs.Replacing use follows_update
+from RattleOneThread.Profs.Staying use
     Any, Does, Fits, IfFound, SecondFits, Stays, after, all_reads, bulk_is_shared, callee_deep,
     callees, generics, is_still, itself, part_deep, reads, rvalues, spawns, stays_bind, stores,
     then_same, type_laid_out, was_none, with_layout_stays, witnesses
-from RattleOneThread.Proofs.Trees use
+from RattleOneThread.Profs.Trees use
     Either, follows_abort, follows_at, follows_bind, follows_cond, follows_fault, follows_iterate,
     follows_pure, follows_reserving, follows_then, follows_trigger, follows_wanting
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind, root-node
-from RattleTrees.Tree use pure, root, ◌>>=◌
-from native.Bool use eqb, ltb
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind, rot-node
+from RattleTrees.Tree use pure, rot, ◌>>=◌
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -134,7 +134,7 @@ mod _ (context : Context) where
           (stays_bind _ _ _ _ (type_laid_out context ty) λ _ _. is_still _ (refl, tt))
 
   guarded :
-      {A B C : Type 0} {R : B → C → Type 0} (was is : Bool) (a b : Option A) (f : A → Code B)
+      {A B C : Type 0} {R : B → C → Type 0} (was is : Bol) (a b : Option A) (f : A → Code B)
       (g : A → Code C)
       → (was ≡ is) ⊎ ((was ≡ false) × (a ≡ none))
       → Stays Any a b
@@ -151,12 +151,12 @@ mod _ (context : Context) where
       same_found : {A : Type 0} (a b : Option A)
           → Stays Any a b
           → Follows context.declarations.target Same (or_fault b) (or_fault a)
-      same_found _ _ was_none = follows_fault _ _ (root-node _)
+      same_found _ _ was_none = follows_fault _ _ (rot-node _)
       same_found _ _ (is_still x _) = follows_pure x x refl
   guarded _ _ _ _ _ g (inr (fails, faults)) _ _ = follows_fault _ _ (
-      (λ i. root (cond (fails i) (aborting type_overflow) (or_fault (faults i)) >>= g))
-      ∙ ap root (fault-bind g)
-      ∙ root-node _)
+      (λ i. rot (cond (fails i) (aborting type_overflow) (or_fault (faults i)) >>= g))
+      ∙ ap rot (fault-bind g)
+      ∙ rot-node _)
 
   mod _ (base more : List Ty) (new old : Locals) (it : Extends (length base) new old) where
     abbrev Runs : Code Flow → Code Flow → Type 1
@@ -187,7 +187,7 @@ mod _ (context : Context) where
               finish_with context (base ++ more) new local (plan.result lanes))
             (or_fault a >>= λ plan. run_actions plan.lanes >>= λ lanes.
               finish_with context base old local (plan.result lanes))
-    planned _ _ _ no_plan = follows_fault _ _ (ap root (fault-bind _) ∙ root-node _)
+    planned _ _ _ no_plan = follows_fault _ _ (ap rot (fault-bind _) ∙ rot-node _)
     planned local _ _ (by_lanes _ _ result lanes) =
         follows_at (pure-bind _ _) (pure-bind _ _)
           (follows_then _ _ _ _ (follows_actions lanes) λ values. finish local (result values))
@@ -258,11 +258,11 @@ mod _ (context : Context) where
             → Runs
                 (or_fault (bind b λ value. some (returning value)))
                 (or_fault (bind a λ value. some (returning value)))
-        returns _ _ was_none = follows_fault _ _ (root-node _)
+        returns _ _ was_none = follows_fault _ _ (rot-node _)
         returns _ _ (is_still value _) = follows_pure (returning value) (returning value) refl
     stays (Mir.label _) _ = goes_on
     stays (Mir.abort kind) _ = follows_abort kind
-    stays Mir.unreachable _ = follows_fault _ _ (root-node _)
+    stays Mir.unreachable _ = follows_fault _ _ (rot-node _)
     stays _ never = absurd (false≢true never)
 
 mod _ (count : ℕ) where
@@ -275,16 +275,16 @@ mod _ (count : ℕ) where
   block_flows (returning _) (returning _) it = it
   block_flows _ _ never = absurd never
 
-  loop_flows : (a b : Flow)
+  lop_flows : (a b : Flow)
       → Flows count a b
       → Either (Extends count) (Flows count) (after_iteration a) (after_iteration b)
-  loop_flows (normally _) (normally _) it = it
-  loop_flows (exiting zero _) (exiting zero _) it = it.1
-  loop_flows (exiting (suc a) _) (exiting (suc b) _) it = (omega only it.0, it.1)
-  loop_flows (exiting zero _) (exiting (suc _) _) it = absurd (omega only it.0)
-  loop_flows (exiting (suc _) _) (exiting zero _) it = absurd (omega only it.0)
-  loop_flows (returning _) (returning _) it = it
-  loop_flows _ _ never = absurd never
+  lop_flows (normally _) (normally _) it = it
+  lop_flows (exiting zero _) (exiting zero _) it = it.1
+  lop_flows (exiting (suc a) _) (exiting (suc b) _) it = (omega only it.0, it.1)
+  lop_flows (exiting zero _) (exiting (suc _) _) it = absurd (omega only it.0)
+  lop_flows (exiting (suc _) _) (exiting zero _) it = absurd (omega only it.0)
+  lop_flows (returning _) (returning _) it = it
+  lop_flows _ _ never = absurd never
 
   entering : (larger : ℕ) (new old : Locals)
       → count ≤ larger
@@ -431,7 +431,7 @@ mod _ (declarations : Declarations) (aligns : AlignsIntegers declarations.target
     statement_keeps (in_cond {test} first second) terms base more a b p q it =
         let x = body_keeps first terms base more a b p q it in
         let y = body_keeps second terms base more a b p q it in
-        when_found _ _ _ _ (then_same _ _ as_bool (reads (at terms) b a (has_more it) test))
+        when_found _ _ _ _ (then_same _ _ as_bol (reads (at terms) b a (has_more it) test))
           λ holds _. follows_cond holds _ _ _ _ x y
     statement_keeps (in_switch {test} arms) terms base more a b p q it =
         when_found _ _ _ _ (then_same _ _ as_bits (reads (at terms) b a (has_more it) test))
@@ -439,14 +439,14 @@ mod _ (declarations : Declarations) (aligns : AlignsIntegers declarations.target
     statement_keeps (in_block inner) terms base more a b p q it =
         follows_bind _ _ _ _ (body_keeps inner terms base more a b p q it)
           λ x y flows. follows_pure _ _ (block_flows (length base) x y flows)
-    statement_keeps (in_loop {old} {new} inner) terms base more a b p q it =
+    statement_keeps (in_lop {old} {new} inner) terms base more a b p q it =
         follows_iterate {Q = Extends (length base)}
           (λ current.
             run_body (at terms) (base ++ more) new current >>= λ flow. pure (after_iteration flow))
           (λ current. run_body (at terms) base old current >>= λ flow. pure (after_iteration flow))
           (λ x y now.
             follows_bind _ _ _ _ (body_keeps inner terms base more x y p q now)
-              λ u v flows. follows_pure _ _ (loop_flows (length base) u v flows))
+              λ u v flows. follows_pure _ _ (lop_flows (length base) u v flows))
           a b it
 
     body_keeps : {count : ℕ} {types : List Ty} {old new : Body}

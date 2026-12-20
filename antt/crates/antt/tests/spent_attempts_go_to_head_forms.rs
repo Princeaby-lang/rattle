@@ -48,13 +48,13 @@ fn twice_the_layers_cost_twice_the_steps() {
 #[test]
 fn eliminators_on_one_side_alone_cost_alike_both_ways() {
     let wrappers: String = (1..=70)
-        .map(|k| format!("abbrev e{k} : Bool → ℕ → ℕ\ne{k} x y = e{} x y\n\n", k - 1))
+        .map(|k| format!("abbrev e{k} : Bol → ℕ → ℕ\ne{k} x y = e{} x y\n\n", k - 1))
         .collect();
     let layers: String = (1..=400)
         .map(|k| {
             let before = k - 1;
             format!(
-                "abbrev t{k} : Bool → ℕ → ℕ\nt{k} b x = elim b [ tt ↦ elim (t{before} tt x) [ zero ↦ zero | suc n ↦ suc n ] | ff ↦ t{before} ff x ]\n\n"
+                "abbrev t{k} : Bol → ℕ → ℕ\nt{k} b x = elim b [ tt ↦ elim (t{before} tt x) [ zero ↦ zero | suc n ↦ suc n ] | ff ↦ t{before} ff x ]\n\n"
             )
         })
         .collect();
@@ -65,14 +65,14 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  tt : Bool
-  ff : Bool
+data Bol : Type 0 where
+  tt : Bol
+  ff : Bol
 
-abbrev e0 : Bool → ℕ → ℕ
+abbrev e0 : Bol → ℕ → ℕ
 e0 x y = y
 
-abbrev t0 : Bool → ℕ → ℕ
+abbrev t0 : Bol → ℕ → ℕ
 t0 b x = zero
 
 {wrappers}{layers}t : (P : ℕ → Type 0) → (a : ℕ) → P ({left}) → P ({right})

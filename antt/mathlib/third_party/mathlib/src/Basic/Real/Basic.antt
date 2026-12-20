@@ -1,6 +1,6 @@
 -- Copyright (c) 2018 Mario Carneiro. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Mario Carneiro, Floris van Doorn
+-- Authors: Mario Carneiro, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Real numbers
@@ -213,7 +213,7 @@ mod Std where
   pub mod Total where
     pub from mathlib.Core.Core.Std.Total use intro, mk
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use resolve_right, «elim»
 
@@ -233,7 +233,7 @@ pub mod Real where
   pub cut-le_iff_lt-or-eq : {x y : ℝ} → x ≤ y ↔ x < y ∨₁ x ≡ y
   unfolding ◌<ᵖ◌ ◌≤ᵖ◌
   cut-le_iff_lt-or-eq {x} {y} =
-      (λ h. Or.imp dec (λ k. Root.Or.resolve_right k ((Cut.le_iff x y).0 h)) (Cut.lt_total x y),
+      (λ h. Or.imp dec (λ k. Rot.Or.resolve_right k ((Cut.le_iff x y).0 h)) (Cut.lt_total x y),
         λ h. dec (
           (Cut.le_iff x y).1 λ k.
             or_elim h (λ l. Cut.lt_irrefl x (Cut.lt_trans x y x l k))
@@ -285,8 +285,8 @@ pub mod Real where
   pub cut-le_total : (a b : ℝ) → a ≤ b ∨₁ b ≤ a
   unfolding ◌<ᵖ◌
   cut-le_total a b =
-      Root.Or.elim (Cut.lt_total a b) (λ h. or_inl (le_of_lt h))
-        λ h. Root.Or.elim h (λ e. or_inl (le_of_eq e)) λ h. or_inr (le_of_lt h)
+      Rot.Or.elim (Cut.lt_total a b) (λ h. or_inl (le_of_lt h))
+        λ h. Rot.Or.elim h (λ e. or_inl (le_of_eq e)) λ h. or_inr (le_of_lt h)
 
   instance abbrev pub has_max : Max ℝ
   has_max = record { max = Cut.max }
@@ -740,9 +740,9 @@ pub mod Real where
     add_comm' = comm_ring.add_comm';
   }
 
-  pub cut-exists_floor : (x : ℝ) → ∃ λ (z : ℤ). ℤ↑ z ≤ x × x < ℤ↑ z + 𝟙
+  pub cut-exists_flor : (x : ℝ) → ∃ λ (z : ℤ). ℤ↑ z ≤ x × x < ℤ↑ z + 𝟙
   unfolding ◌<ᵖ◌
-  cut-exists_floor x =
+  cut-exists_flor x =
       let S = Int.cast-sub {R = ℝ} in
       let C = Int.cast-nat_cast {R = ℝ} in
       obtain (Cut.below_whole (- x)) λ m hm. obtain (Cut.below_whole (x + ℕ↑ m)) λ n hn.
@@ -761,7 +761,7 @@ pub mod Real where
   pub cut-exists_rat_near : (x : ℝ) (n : ℕ) → ∃ λ (q : ℚ). ∣ ℚ↑ q - x ∣ < (ℕ↑ (n + 1)) ⁻¹
   cut-exists_rat_near x n =
       let n0 : 𝟘 {α = ℝ} < ℕ↑ (n + 1) = Nat.cast-pos.1 (Nat.succ-pos n) in
-      obtain (cut-exists_floor (x * ℕ↑ (n + 1))) λ z (lo, hi). ∣ (ℤ↑ z / ℕ↑ (n + 1),
+      obtain (cut-exists_flor (x * ℕ↑ (n + 1))) λ z (lo, hi). ∣ (ℤ↑ z / ℕ↑ (n + 1),
         rw (Rat.cast-div {α = ℝ} _, abs-sub_comm,
             abs_of_nonneg (sub_nonneg.1 ((div-le_iff₀ n0).1 lo)))
           let h : x < ℤ↑ z / ℕ↑ (n + 1) + ℕ↑ (n + 1) ⁻¹ =
@@ -772,12 +772,12 @@ pub mod Real where
   unfolding CauSeq.Completion.mk CauSeq.LimZeroᵖ CauSeq.const CauSeq.of_eq Quotient.mk cut-lift
       of_cauchy ◌<ᵖ◌
   cut-of_cauchy_surjective x =
-      let s : ℕ → ℚ = λ n. Classical.choose (enc (cut-exists_rat_near x n)) in
+      let s : ℕ → ℚ = λ n. Classical.chose (enc (cut-exists_rat_near x n)) in
       let near : (ε : ℝ) → ε > 𝟘 → ∃ λ (i : ℕ). (j : ℕ) → j ≥ i → ∣ ℚ↑ (s j) - x ∣ < ε = λ ε ε0.
         obtain (Cut.below_whole (ε ⁻¹)) λ n hn. ∣ (n,
           λ j nj.
             lt_trans {α = ℝ} {b = ℕ↑ (j + 1) ⁻¹}
-              (dec (Classical.choose_spec (enc (cut-exists_rat_near x j))))
+              (dec (Classical.chose_spec (enc (cut-exists_rat_near x j))))
               (inv-lt_of_inv-lt₀ {G₀ = ℝ} ε0 (
                 lt_of_lt_of_le {α = ℝ} {b = ℕ↑ n} (dec hn)
                   (Nat.cast-le.1 (le_trans nj (Nat.le-succ j)))))) ∣₁ in
@@ -793,7 +793,7 @@ pub mod Real where
         cut-lim-eq (recode near)) ∣₁
 
   unfoldable pub cauchy : (r : ℝ) → CauSeq.Completion.Cauchy (abs {α = ℚ})
-  cauchy r = Classical.choose (enc (cut-of_cauchy_surjective r))
+  cauchy r = Classical.chose (enc (cut-of_cauchy_surjective r))
 
 pub from Real use
     comm_ring as Real-comm_ring, ring as Real-ring, add_group as Real-add_group,
@@ -818,7 +818,7 @@ pub mod CauSeq where
 pub mod Real where
   pub of_cauchy-cauchy : (x : ℝ) → of_cauchy (cauchy x) ≡ x
   unfolding cauchy
-  of_cauchy-cauchy x = out_eq (Classical.choose_spec (in_exists
+  of_cauchy-cauchy x = out_eq (Classical.chose_spec (in_exists
         (∥∥₁_map (cut-of_cauchy_surjective x) λ (c, e). (c, in_eq e))))
 
   pub ext_cauchy_iff : {x y : ℝ} → x ≡ y ↔ cauchy x ≡ cauchy y

@@ -8,14 +8,14 @@ from Rattle.assembler.specs.Machine use wrap
 from RattleDenotation.Sha256 use add32, ch, maj, rotr32
 from native.Bits use bit_not, bit_not_of_lt, bit_xor-mod-two-pow, digit_laws, eq_of_test_bit-eq
 from native.Nat use div-le_self, mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
 
 abbrev pub low : ℕ → ℕ
 low n = n % 2 ^ 32
 
 -- All four of the standard's sigma functions have this form.
-abbrev pub sigma : (first second last : ℕ) (last_rotates : Bool) → ℕ → ℕ
+abbrev pub sigma : (first second last : ℕ) (last_rotates : Bol) → ℕ → ℕ
 sigma first second last last_rotates x =
     bit_xor (bit_xor (rotr32 x first) (rotr32 x second))
       (cond last_rotates (rotr32 x last) (x / 2 ^ last))
@@ -42,7 +42,7 @@ rotated x amount is_word is_short =
     ap (λ it. low (doubled x / 2 ^ it)) {y = amount} (omega only is_short)
     ∙ rotated_at 32 64 x amount is_word is_short refl
 
-last_part : (last_rotates : Bool) (x amount : ℕ)
+last_part : (last_rotates : Bol) (x amount : ℕ)
     → x < 2 ^ 32
     → amount < 32
     → low (shifted (cond last_rotates (doubled x) x) amount)
@@ -52,7 +52,7 @@ last_part false x amount is_word is_short =
     ap (λ it. low (x / 2 ^ it)) {y = amount} (omega only is_short)
     ∙ mod-eq_of_lt (omega only (is_word, div-le_self x (2 ^ amount)))
 
-pub low_sigma : (first second last : ℕ) (last_rotates : Bool) (x : ℕ)
+pub low_sigma : (first second last : ℕ) (last_rotates : Bol) (x : ℕ)
     → x < 2 ^ 32
     → (first < 32) × (second < 32) × (last < 32)
     → low (

@@ -21,14 +21,14 @@ from Rattle.flat_stages.specs.Building use IsSound
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp
 from Rattle.wide_run.specs.Run use Mem, load
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use any, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
 from native.Bits use bit_or-lt-two-pow, bit_xor-lt-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -74,14 +74,14 @@ alu_fits x operator width left right found wide (first, second) =
     by_operator BinOp.Xor _ (a, b) = bit_xor-lt-two-pow 64 left right a b
     by_operator _ never _ = absurd (grind_qf only never)
 
-pub number_gives : (word : Op) (kind : Kind) (came_in : Bool)
+pub number_gives : (word : Op) (kind : Kind) (came_in : Bol)
     → is_number (record word { kind = kind }) came_in ≡ true
     → gives_value kind ≡ true
 number_gives _ Kind.Alu _ _ = refl
 number_gives _ Kind.Address _ _ = refl
 number_gives _ _ _ never = absurd (cc only never)
 
-pub not_incoming : (word : Op) (kind : Kind) (came_in : Bool)
+pub not_incoming : (word : Op) (kind : Kind) (came_in : Bol)
     → is_number (record word { kind = kind }) came_in ≡ true
     → is_incoming kind ≡ false
 not_incoming _ Kind.Incoming _ never = absurd (cc only never)
@@ -127,7 +127,7 @@ mod _ (program : Program) (placement : Placement) (now : State) where
   has_any : (index : ℕ) → eqb index 0 ≡ true → IsThere index
   has_any _ any = (unknown, rw any)
 
-  chosen : {A : Type 0} (is : Bool) {first second found : A}
+  chosen : {A : Type 0} (is : Bol) {first second found : A}
       → cond is first second ≡ found
       → (is ≡ true) × (first ≡ found) ⊎ (is ≡ false) × (second ≡ found)
   chosen true same = inl (refl, same)
@@ -160,7 +160,7 @@ mod _ (program : Program) (placement : Placement) (now : State) where
         let (right, second, _) = bind_found (number program placement now op.width op.b) _ more in
         (has_number op.width op.a left first, has_number op.width op.b right second)
 
-    has_tested : (holds : Bool) → test program placement now op ≡ some holds → Both
+    has_tested : (holds : Bol) → test program placement now op ≡ some holds → Both
     has_tested _ found =
         by_test (is_float_value program placement op.a || is_float_value program placement op.b)
           (λ floats.
@@ -295,7 +295,7 @@ mod _ (program : Program) (placement : Placement) (now : State) where
   -- The word of a sum, a difference, or bits that are combined.
   pub is_number_at : (symbol : ℕ → ℕ)
       → IsSound program placement symbol now
-      → (index : ℕ) (it : Word) (width : ℕ) (place : Option ℕ) (came_in : Bool)
+      → (index : ℕ) (it : Word) (width : ℕ) (place : Option ℕ) (came_in : Bol)
       → now.values index ≡ some it
       → ((op_at program index).class ≡ width) × (width ≤ 8)
       → is_number (op_at program index) came_in ≡ true

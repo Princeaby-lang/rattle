@@ -29,7 +29,7 @@ from Rattle.x64_select.specs.Flags use
     Carries, Clear, IsCompare, Leads, RowsFit, end_at, gprs_of, no_block, rows_from, side_in,
     sole_of
 from Rattle.x64_select.types use flags-Side as FlagSide
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use exec_Cmp
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use exec_Cmp
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Tests use exec_Cmp_to
 from Rattle.x64_select_theory.specs.Lemmas.Sweep.Agreeing use Agree-less, Covers-left, Covers-right
 from Rattle.x64_select_theory.specs.Lemmas.SweepRules use
@@ -38,18 +38,18 @@ from Rattle.x64_select_theory.specs.Swept use
     Answered, Covers, Goes, Known, Reads, alu_reads, compared, end_reads, in_reg, inst_reads, most,
     nothing, op_reads, read_by, reads, these
 from RattleLemmas.Processor use set_flags
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, eqb_of_eq, not-eqb_of_ne
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, eqb_of_eq, not-eqb_of_ne
 from RattleLemmas.Tests use OneOf, Passes, is_one_of
 from RattleLemmas.Words use low_part
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, false, true, true≢false, ◌||◌
+from std.Bol use Bol, false, true, true≢false, ◌||◌
 from std.List use List, [], map, tail-eq_of_cons-eq, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev filled : {A : Type 0} → List A → Bool
+abbrev filled : {A : Type 0} → List A → Bol
 filled [] = false
 filled (x ∷ xs) = true
 
@@ -155,7 +155,7 @@ pub Covers-as : (a a' b b' : Reads) → a ≡ a' → b ≡ b' → Covers a' b' �
 Covers-as a a' b b' x y c = subst (λ (z : Reads). Covers z b) (sym x) (subst (Covers a') (sym y) c)
 
 or_least :
-    (x y z : Bool) → (Passes y → Passes x) → (Passes z → Passes x) → Passes (y || z) → Passes x
+    (x y z : Bol) → (Passes y → Passes x) → (Passes z → Passes x) → Passes (y || z) → Passes x
 or_least x true z f g t = f tt
 or_least x false z f g t = g t
 
@@ -346,7 +346,7 @@ pub gprs_one : (ls : List Loc) (x : Loc) (n : ℕ)
 gprs_one [] x n t = inr t
 gprs_one (Loc.Gpr r ∷ ls) x n t = by (eqb r.n n) t (gprs_one ls x n)
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → Passes (b || is_one_of (gprs_of (ls ++ [ x ])) n)
         → (Passes (is_one_of (gprs_of (ls ++ [ x ])) n)
             → Passes (is_one_of (gprs_of ls) n) ⊎ Passes (is_one_of (gprs_of [ x ]) n))
@@ -382,7 +382,7 @@ no_gpr (Loc.Out i) n k t = t
 pub one_gpr : (r : XReg) (n : ℕ) → Passes (is_one_of (gprs_of [ Loc.Gpr r ]) n) → r.n ≡ n
 one_gpr r n t = by (eqb r.n n) refl t
   where
-    by : (b : Bool) → eqb r.n n ≡ b → Passes (b || false) → r.n ≡ n
+    by : (b : Bol) → eqb r.n n ≡ b → Passes (b || false) → r.n ≡ n
     by true e u = eq_of_Passes-eqb r.n n (rw e tt)
     by false e u = absurd u
 

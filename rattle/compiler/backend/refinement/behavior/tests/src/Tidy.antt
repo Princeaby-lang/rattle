@@ -16,7 +16,7 @@ from RattleMachine.World use World
 from RattleMemory.Memory use Block, Memory
 from RattleMemory.ThreadLocals use cleanup
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -29,7 +29,7 @@ world_in memory events = record {
   trace = events;
 }
 
-abbrev pub is_tidy : Memory → Bool
+abbrev pub is_tidy : Memory → Bol
 is_tidy = all λ (block : Block). not (is_some (cleanup 0 0 block))
 
 pub stays_tidy : (memory : Memory) (new : Block)
@@ -53,18 +53,18 @@ is_clean (_ ∷ rest) id clean =
     grind_qf only (clean 0, is_clean rest (λ index. id (suc index)) λ index. clean (suc index))
 
 -- The tests of Linux launch their programs with one empty argument.
-abbrev pub inputs_if : (is_launched : Bool) → Option Inputs
+abbrev pub inputs_if : (is_launched : Bol) → Option Inputs
 inputs_if true = some (record { arguments = [ [] ]; environment = [] })
 inputs_if false = none
 
-abbrev pub as_tested : Program → (is_launched : Bool) → Program
+abbrev pub as_tested : Program → (is_launched : Bol) → Program
 as_tested program is_launched = record program {
   declarations.target = x86_64;
   declarations.limits = record { max_type_depth = 128 };
   statics = all_statics (inputs_if is_launched) [];
 }
 
-pub starts_tidy : (program : Program) (is_launched : Bool) (main : Invocation) (state : State)
+pub starts_tidy : (program : Program) (is_launched : Bol) (main : Invocation) (state : State)
     → Starts (as_tested program is_launched) main state
     → (memory : Memory) × (is_tidy memory ≡ true)
       × (running [ new_thread main ] (world_in memory []) ≡ state)

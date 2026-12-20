@@ -6,10 +6,10 @@
 use std::path::{Path, PathBuf};
 
 fn read(path: &str) -> String {
-    std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+    std::fs::read_to_string(rot().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-fn root() -> PathBuf {
+fn rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
@@ -52,7 +52,7 @@ fn first_strings(file: &str, from: &str) -> Vec<String> {
 #[test]
 fn the_page_names_every_word_tactic_and_command() {
     let words: serde_json::Value =
-        serde_json::from_str(&read("tools/words/words.json")).expect("JSON");
+        serde_json::from_str(&read("tols/words/words.json")).expect("JSON");
     let listed = |key: &str| {
         words[key]
             .as_array()
@@ -88,7 +88,7 @@ fn what_the_page_points_to_exists() {
     let is_path = |q: &&str| q.contains('/') && q.is_ascii() && !q.contains([' ', '*']);
     for path in quoted(&page).filter(is_path) {
         assert!(
-            root().join(path).exists(),
+            rot().join(path).exists(),
             "docs/overview.md names {path}, which is not there"
         );
     }

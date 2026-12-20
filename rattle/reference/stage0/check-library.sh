@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 lang=reference/src/Encoding/Lang.antt vectors=reference/src/Encoding/Vectors.antt
-backend=bootstrap/backend/src
+backend=botstrap/backend/src
 
 intrinsics() {
   grep -RhoE --include='*.rt' '#\[intrinsic = "\w+' library/{core,os,std}/src | cut -d '"' -f 2 | sort -u

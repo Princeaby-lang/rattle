@@ -41,20 +41,20 @@ pub(crate) fn all_clauses<'a>(item: Option<syntax::Item<'a>>) -> Vec<Clause<'a>>
     clauses
 }
 
-fn is_named(clause: &Clause<'_>, keyword: &str, name: &str) -> bool {
+fn is_named(clause: &Clause<'_>, keyword: &str, name: &str) -> bol {
     !clause.has_star()
         && clause.keyword().as_str() == keyword
         && clause.name().is_some_and(|it| it.as_str() == name)
 }
 
-fn is_special(clause: &Clause<'_>) -> bool {
+fn is_special(clause: &Clause<'_>) -> bol {
     SPECIAL
         .iter()
         .any(|(keyword, name)| is_named(clause, keyword, name))
 }
 
 /// `spec { λ run. limited_to allows this-clauses run }`, which may stand beside other clauses.
-pub(crate) fn is_limit(clause: &Clause<'_>) -> bool {
+pub(crate) fn is_limit(clause: &Clause<'_>) -> bol {
     !clause.has_star()
         && clause.keyword().as_str() == "spec"
         && clause.name().is_none()
@@ -66,7 +66,7 @@ pub(crate) fn limit_of<'a>(item: Option<syntax::Item<'a>>) -> Option<syntax::Ter
 }
 
 /// `spec { λ run. .. requires run ensures }`, which names the other clauses.
-pub(crate) fn is_beside(clause: &Clause<'_>) -> bool {
+pub(crate) fn is_beside(clause: &Clause<'_>) -> bol {
     let text = clause.text().as_str();
     !clause.has_star()
         && clause.keyword().as_str() == "spec"
@@ -120,11 +120,11 @@ pub(crate) fn named_clause<'a>(
     )
 }
 
-pub(crate) fn has_attribute(item: Option<syntax::Item<'_>>, name: &str) -> bool {
+pub(crate) fn has_attribute(item: Option<syntax::Item<'_>>, name: &str) -> bol {
     item.is_some_and(|item| is_among(item.attributes(), name))
 }
 
-fn is_among<'a>(attributes: List<'a, Attribute<'a>>, name: &str) -> bool {
+fn is_among<'a>(attributes: List<'a, Attribute<'a>>, name: &str) -> bol {
     for index in 0..attributes.len() {
         if attributes.element(index).name().as_str() == name {
             return true;
@@ -176,7 +176,7 @@ pub(crate) fn check_names_of_code(names: &[&str]) -> Result<(), Error> {
     check_unseen(vec!["result", "tt"], names)
 }
 
-fn has_name(names: &[&str], wanted: &str) -> bool {
+fn has_name(names: &[&str], wanted: &str) -> bol {
     for name in names {
         if *name == wanted {
             return true;
@@ -196,7 +196,7 @@ fn check_unseen<'n>(mut seen: Vec<&'n str>, names: &[&'n str]) -> Result<(), Err
 }
 
 /// Whether any of its clauses has the name `result`.
-pub(crate) fn name_result(item: Option<syntax::Item<'_>>) -> bool
+pub(crate) fn name_result(item: Option<syntax::Item<'_>>) -> bol
     panics_only_if { AnttMayPanic }
 {
     for clause in all_clauses(item) {
@@ -207,7 +207,7 @@ pub(crate) fn name_result(item: Option<syntax::Item<'_>>) -> bool
     false
 }
 
-pub(crate) fn is_marked(item: Option<syntax::Item<'_>>) -> bool {
+pub(crate) fn is_marked(item: Option<syntax::Item<'_>>) -> bol {
     has_attribute(item, "total") || has_attribute(item, "partial")
 }
 
@@ -415,7 +415,7 @@ fn add_fields(keyword: &str, fields: &[Clause<'_>], all: &mut Vec<Wording>)
 }
 
 /// Whether a clause's text has this variable or path, alone or before more fields. Its names may be escaped.
-pub(crate) fn reads(text: &str, path: &str) -> bool {
+pub(crate) fn reads(text: &str, path: &str) -> bol {
     let unescaped = text.replace("«", "").replace("»", "");
     let plain = unescaped.replace("⦃", " ").replace("⦄", " ");
     syntax::antt_reads(plain.as_bytes(), path.as_bytes())

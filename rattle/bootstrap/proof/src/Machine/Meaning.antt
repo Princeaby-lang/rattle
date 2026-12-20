@@ -12,14 +12,14 @@ from RattleLanguage.Bytes use in_range, range
 from RattleLemmas.Bits use count_leading_zeros, count_low_ones, count_trailing_zeros
 from RattleMini.Item use Item, Places
 from RattleMini.Words use
-    Binary, Command, Half, Unary, Word, above, add, address_of, and, below, binary, branch, choose,
+    Binary, Command, Half, Unary, Word, above, add, address_of, and, below, binary, branch, chose,
     compare_bytes, copy, count_ones, divide, fill_bytes, high, is_below, is_equal, is_less,
     leading_zeros, load, long_quotient, long_remainder, low, move_bytes, multiply, multiply_high,
     number, or, remainder, shift_left, shift_right, shift_right_signed, sign_extend_from, skip,
     spread, store, store_long, subtract, thread_pointer, trailing_zeros, unary, xor, zero_extend,
     ◌⨾◌
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, true
 from std.Logic use ◌⊎◌
 from std.Option use none, some
 from std.Path use ◌≡◌
@@ -32,10 +32,10 @@ pub record Frame : Type 0 where
   pub places : Places
 
 pub record Rights : Type 0 where
-  pub may_read : (address : ℕ) → Bool
-  pub may_write : (address : ℕ) → Bool
+  pub may_read : (address : ℕ) → Bol
+  pub may_write : (address : ℕ) → Bol
 
-abbrev pub AllIn : (test : ℕ → Bool) (start size : ℕ) → Type 0
+abbrev pub AllIn : (test : ℕ → Bol) (start size : ℕ) → Type 0
 AllIn test start size =
     (address : ℕ) → start ≤ address → address < start + size → test address ≡ true
 
@@ -99,7 +99,7 @@ mod _ (frame : Frame) where
   value bytes (load w address) = read (byte_count w) (value bytes address) bytes
   value bytes (unary op a) = apply_unary op (value bytes a)
   value bytes (binary op a b) = apply op (value bytes a) (value bytes b)
-  value bytes (choose test a b) = cond (eqb (value bytes test) 0) (value bytes b) (value bytes a)
+  value bytes (chose test a b) = cond (eqb (value bytes test) 0) (value bytes b) (value bytes a)
   value bytes (long_quotient half a b c d) =
       half_of half (joined (value bytes a) (value bytes b) / joined (value bytes c) (value bytes d))
   value bytes (long_remainder half a b c d) =
@@ -133,7 +133,7 @@ mod _ (frame : Frame) where
     CanCompute bytes (unary _ a) = CanCompute bytes a
     CanCompute bytes (binary op a b) =
         CanCompute bytes a × CanCompute bytes b × CanApply op (value bytes b)
-    CanCompute bytes (choose test a b) =
+    CanCompute bytes (chose test a b) =
         CanCompute bytes test
         × (¬ (value bytes test ≡ 0) → CanCompute bytes a)
         × (value bytes test ≡ 0 → CanCompute bytes b)

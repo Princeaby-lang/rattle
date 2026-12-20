@@ -38,10 +38,10 @@ fn census(g: &antt_terms::Globals) -> (Census, Census, Census) {
                 d.name.to_string(),
                 format!(
                     "iface {} body {} levels {}",
-                    g.iface_hash(g.lookup(&d.name).expect("held"))
+                    g.iface_hash(g.lokup(&d.name).expect("held"))
                         .expect("held")
                         .to_hex(),
-                    g.body_hash(g.lookup(&d.name).expect("held"))
+                    g.body_hash(g.lokup(&d.name).expect("held"))
                         .expect("held")
                         .to_hex(),
                     d.level_params
@@ -81,13 +81,13 @@ fn census(g: &antt_terms::Globals) -> (Census, Census, Census) {
 }
 
 /// One tree: cold then warm against a private cache; (items compared, failures).
-fn compare_tree(root: &Path, stack: antt_terms::StackBudget) -> (usize, Vec<String>) {
+fn compare_tree(rot: &Path, stack: antt_terms::StackBudget) -> (usize, Vec<String>) {
     let project =
-        match antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE)) {
+        match antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE)) {
             Ok(p) => p,
             Err(e) => return (0, vec![e]),
         };
-    let tag = root
+    let tag = rot
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("tree")
@@ -110,7 +110,7 @@ fn compare_tree(root: &Path, stack: antt_terms::StackBudget) -> (usize, Vec<Stri
     let mut directory_is_new = true;
     for lib in 0..project.libraries.len() {
         if !canon(project.libraries[lib].src().expect("a library of files"))
-            .starts_with(canon(root))
+            .starts_with(canon(rot))
         {
             continue;
         }
@@ -127,7 +127,7 @@ fn compare_tree(root: &Path, stack: antt_terms::StackBudget) -> (usize, Vec<Stri
         let on_trust = cold.globals.trust_report().on_trust;
         if std::mem::take(&mut directory_is_new) && !on_trust.is_empty() {
             failures.push(format!(
-                "{tag}/{name}: over a new directory the cold run took {} item(s) on trust, {} the first",
+                "{tag}/{name}: over a new directory the cold run tok {} item(s) on trust, {} the first",
                 on_trust.len(),
                 on_trust[0]
             ));
@@ -257,7 +257,7 @@ fn compare_tree(root: &Path, stack: antt_terms::StackBudget) -> (usize, Vec<Stri
 #[test]
 fn artifact_identity_oracle() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut roots = vec![
+    let mut rots = vec![
         here.join("../../lib"),
         here.join("../../fixtures/surface/libraries/axioms"),
     ];
@@ -268,15 +268,15 @@ fn artifact_identity_oracle() {
             .filter(|p| p.join(antt_elab::project::PROJECT_FILE).exists())
             .collect();
         trees.sort();
-        roots.extend(trees);
+        rots.extend(trees);
     }
-    let workers: Vec<_> = roots
+    let workers: Vec<_> = rots
         .into_iter()
-        .map(|root| {
+        .map(|rot| {
             std::thread::spawn(move || {
                 antt_terms::with_large_stack(move |stack| {
-                    let (n, f) = compare_tree(&root, stack);
-                    (root, n, f)
+                    let (n, f) = compare_tree(&rot, stack);
+                    (rot, n, f)
                 })
             })
         })
@@ -284,12 +284,12 @@ fn artifact_identity_oracle() {
     let mut failures = Vec::new();
     let mut compared = 0;
     for w in workers {
-        let (root, n, f) = w
+        let (rot, n, f) = w
             .join()
             .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
         eprintln!(
             "ARTIFACT-IDENTITY-ORACLE: {n} item(s) compared under {}",
-            root.display()
+            rot.display()
         );
         compared += n;
         failures.extend(f);

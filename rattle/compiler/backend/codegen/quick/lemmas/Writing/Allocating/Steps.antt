@@ -16,16 +16,16 @@ from Rattle.flat.types use
     allocate-Allocator as Allocator, allocate-Holder as Holder, allocate-slots-Tenant as Tenant,
     sweep-Life as Life
 from Rattle.flat_machine.specs.Allocated use may_hold
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLists.Cases use below_or_beyond, same_or_not
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Members use in_at, in_front, in_front_or_last
 from RattleTables.Table use IsIn
-from native.Bool use leb
+from native.Bol use leb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-eq_default, get_or-set_same, length, length-set,
     set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some as Some
@@ -123,11 +123,11 @@ still_held a _ register holder (small, inside) exists held it busy =
     ]
 
 pub held_is_small :
-    (is_float : Bool) (register : ℕ) → may_hold is_float register ≡ true → register < 32
+    (is_float : Bol) (register : ℕ) → may_hold is_float register ≡ true → register < 32
 held_is_small true register holds = grind_qf
 held_is_small false register holds = grind_qf
 
-pub held_side : (is_float : Bool) (register : ℕ)
+pub held_side : (is_float : Bol) (register : ℕ)
     → may_hold is_float register ≡ true
     → is_float ≡ leb 16 register
 held_side true register holds = grind_qf
@@ -301,7 +301,7 @@ mod _ (plan : Plan) (placed : List ℕ) (now : ℕ) where
         }
 
       mod _ (changes : Changes slot new index a.frame_size) (size : ℕ)
-          (suits : size ≡ cond (plan.is_float index) 16 8) (room : a.frame_size + 16 < 0xffffffff)
+          (suits : size ≡ cond (plan.is_float index) 16 8) (rom : a.frame_size + 16 < 0xffffffff)
           {tenants : List Tenant} (moved : AreTenants plan new (a.frame_size + size) tenants) where
         sizes : (size ≡ 8) ⊎ (size ≡ 16)
         sizes = grind_qf only suits
@@ -323,7 +323,7 @@ mod _ (plan : Plan) (placed : List ℕ) (now : ℕ) where
                       | inr differs ↦
                           let stays = changes.1 other differs in
                           omega only (next, is, stays,
-                            (old.inside other (omega only (next, is, stays, room))).1)
+                            (old.inside other (omega only (next, is, stays, rom))).1)
                     ])
               | inr differs ↦
                   let stays = changes.1 life differs in
@@ -494,8 +494,8 @@ mod _ (plan : Plan) (placed : List ℕ) (now : ℕ) where
               | inl second_new ↦ rw second_new (
                   inr (inl
                     (comes_before first before (sym stays ∙ same ∙ ap new second_new ∙ changes.0))))
-              | inr (too, remains) ↦
-                  scan.are_apart first second before too (λ none. has (stays ∙ none))
+              | inr (to, remains) ↦
+                  scan.are_apart first second before to (λ none. has (stays ∙ none))
                     (sym stays ∙ same ∙ remains)
             ]
           ];

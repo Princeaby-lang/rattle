@@ -69,8 +69,8 @@ from mathlib.Prelude.Base use
     ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊓◌, ◌⊔◌, ◌⬝◌, ⟦◌⟧, ⟪◌⟫
 from mathlib.Prelude.Basic use
     BoundedOrder-to_order_bot, BoundedOrder-to_order_top,
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_lattice, CompleteLattice, CompleteLattice-to_bounded_order,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_lattice, CompleteLattice, CompleteLattice-to_bounded_order,
     CompleteLattice-to_conditionally_complete_lattice, CompleteLattice-to_lattice,
     CompleteLattice-to_sup_set, CompleteSemilatticeInf, CompleteSemilatticeInf-to_inf_set,
     CompleteSemilatticeInf-to_partial_order,
@@ -78,7 +78,7 @@ from mathlib.Prelude.Basic use
     ConditionallyCompletePartialOrder-to_conditionally_complete_partial_order_sup,
     ConditionallyCompletePartialOrderSup-to_partial_order, InfSet, Injective, Injectiveᵖ,
     Lattice-inf, OrderBot-to_bot, OrderTop-to_top, PartialOrder, SemilatticeSup-sup, Set,
-    Set-complete_atomic_boolean_algebra, Set-has_membership, SetLike, SetLike-has_membership, Top,
+    Set-complete_atomic_bolean_algebra, Set-has_membership, SetLike, SetLike-has_membership, Top,
     i_inf, is_concrete_le, le_antisymm, s_inf, s_sup, set_of, ⊤, ⊥ₒ, ⋂∈, ⨆∈, ◌''◌, ⨅◌, ⨆◌
 use std.Logic.Iff
 pub mod AddSubmonoid where
@@ -103,7 +103,7 @@ pub mod Submonoid where
   pub from mathlib.Algebra.Group.Submonoid.Basic.Submonoid use mem-s_inf
   pub from mathlib.Algebra.Group.Submonoid.Defs.Submonoid use
       coded, mem-bot, mem-inf, mem-to_subsemigroup, mem-top, mk, mul-mem, one-mem, set_like
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Subsemigroup.Defs use mul-mem, add-mem
   pub from mathlib.Prelude.Basic use s_inf
   pub from mathlib.Algebra.Group.Submonoid.Defs use one-mem
@@ -143,7 +143,7 @@ pub mod Submonoid where
       «unfold» = dec h
 
       pub mul-mem_iff : {x y : M} → x * y ∈ s ↔ x ∈ s × y ∈ s
-      mul-mem_iff {x} {y} = («unfold» x y, λ p. Root.mul-mem p.0 p.1)
+      mul-mem_iff {x} {y} = («unfold» x y, λ p. Rot.mul-mem p.0 p.1)
 
 pub mod AddSubmonoid where
   pub mod AddSaturated where
@@ -154,7 +154,7 @@ pub mod AddSubmonoid where
       «unfold» = dec h
 
       pub add-mem_iff : {x y : M} → x + y ∈ s ↔ x ∈ s × y ∈ s
-      add-mem_iff {x} {y} = («unfold» x y, λ p. Root.add-mem p.0 p.1)
+      add-mem_iff {x} {y} = («unfold» x y, λ p. Rot.add-mem p.0 p.1)
 
 pub mod Submonoid where
   pub mod MulSaturated where
@@ -189,7 +189,7 @@ pub mod AddSubmonoid where
           let b = «unfold» h₂ x y (mem-inf.0 hxy).1 in (mem-inf.1 (a.0, b.0), mem-inf.1 (a.1, b.1))
 
       pub s_inf : {f : Set (AddSubmonoid M)} (hf : (s : AddSubmonoid M) → s ∈ f → AddSaturated s)
-          → AddSaturated (Root.s_inf f)
+          → AddSaturated (Rot.s_inf f)
       s_inf hf = fold λ x y hxy.
           let h = mem-s_inf.0 hxy in
           (mem-s_inf.1 λ s hs. («unfold» (hf s hs) x y (h s hs)).0,
@@ -199,7 +199,7 @@ pub mod Submonoid where
   pub mod MulSaturated where
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃moM : MulOneClass M⦄ where
       pub s_inf : {f : Set (Submonoid M)} (hf : (s : Submonoid M) → s ∈ f → MulSaturated s)
-          → MulSaturated (Root.s_inf f)
+          → MulSaturated (Rot.s_inf f)
       s_inf hf = fold λ x y hxy.
           let h = mem-s_inf.0 hxy in
           (mem-s_inf.1 λ s hs. («unfold» (hf s hs) x y (h s hs)).0,
@@ -748,7 +748,7 @@ pub mod AddSubmonoid where
         (add : (x y : M) (hx : x ∈ saturation s) (hy : y ∈ saturation s)
           → p x hx
           → p y hy
-          → p (x + y) (Root.add-mem hx hy))
+          → p (x + y) (Rot.add-mem hx hy))
         (of_add : (x y : M) (hxy : x + y ∈ saturation s)
           → p (x + y) hxy
           → p x (
@@ -791,7 +791,7 @@ pub mod Submonoid where
       (mul : (x y : M) (hx : x ∈ saturation s) (hy : y ∈ saturation s)
         → p x hx
         → p y hy
-        → p (x * y) (Root.mul-mem hx hy))
+        → p (x * y) (Rot.mul-mem hx hy))
       (of_mul : (x y : M) (hxy : x * y ∈ saturation s)
         → p (x * y) hxy
         → p x (
@@ -814,11 +814,11 @@ pub mod Submonoid where
                   to_subsemigroup = record {
                     carrier = set_of λ y. ∃ᵖ λ (h : y ∈ saturation s). ⟪ p y h ⟫;
                     mul_mem'' = λ a b u v. obtain (out_ex u) λ w hp. obtain (out_ex v) λ w' hq.
-                        in_ex (Root.mul-mem {s = saturation s} {b = b} w w')
+                        in_ex (Rot.mul-mem {s = saturation s} {b = b} w w')
                           (prf (mul a b w w' (unbox hp) (unbox hq)));
                   };
                   one_mem'' =
-                      in_ex (L ⬝ 𝟙 ⬝ Root.one-mem {M = M} s) (prf (mem 𝟙 (Root.one-mem {M = M} s)));
+                      in_ex (L ⬝ 𝟙 ⬝ Rot.one-mem {M = M} s) (prf (mem 𝟙 (Rot.one-mem {M = M} s)));
                 };
                 mul_saturated' = MulSaturated.fold λ a b u. obtain (out_ex u) λ w hp.
                     let m = MulSaturated.unfold (saturation s).mul_saturated' a b w in
@@ -837,7 +837,7 @@ pub mod AddSubmonoid where
           saturation_induction {p = λ y _. El (∃ᵖ λ z. y + z ∈ᵖ s)}
             (λ y hy. in_ex 𝟘 (rw (add-zero y) hy))
             (λ a b _ _ ia ib. obtain (out_ex ia) λ y1 h1. obtain (out_ex ib) λ y2 h2.
-              in_ex (y1 + y2) (rw (add-add-add_comm a b y1 y2) (Root.add-mem {s = s} h1 h2)))
+              in_ex (y1 + y2) (rw (add-add-add_comm a b y1 y2) (Rot.add-mem {s = s} h1 h2)))
             (λ a b _ ih. obtain (out_ex ih) λ y h. (in_ex (b + y) (rw (← add_assoc a b y) h),
               in_ex (a + y) (rw (add_left_comm b a y, ← add_assoc a b y) h)))
             h),
@@ -855,7 +855,7 @@ pub mod Submonoid where
           saturation_induction {p = λ y _. El (∃ᵖ λ z. y * z ∈ᵖ s)}
             (λ y hy. in_ex 𝟙 (rw (mul-one y) hy))
             (λ a b _ _ ia ib. obtain (out_ex ia) λ y1 h1. obtain (out_ex ib) λ y2 h2.
-              in_ex (y1 * y2) (rw (mul-mul-mul_comm a b y1 y2) (Root.mul-mem {s = s} h1 h2)))
+              in_ex (y1 * y2) (rw (mul-mul-mul_comm a b y1 y2) (Rot.mul-mem {s = s} h1 h2)))
             (λ a b _ ih. obtain (out_ex ih) λ y h. (in_ex (b * y) (rw (← mul_assoc a b y) h),
               in_ex (a * y) (rw (mul_left_comm b a y, ← mul_assoc a b y) h)))
             h),

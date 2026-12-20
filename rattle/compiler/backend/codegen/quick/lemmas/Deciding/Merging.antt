@@ -20,28 +20,28 @@ from Rattle.flat_ir.specs.Program use IsShaped, Program, is_jump_to, kind_at, no
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Lemmas.Passes use one_after_another
 from Rattle.flat_stages.specs.Stages use Improves
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use get_or-eq_default, get_or-set-ne, get_or-set_same, length, length-set, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Flags
 
-pub is_listed : (flags : List Bool) (index : ℕ) → flag_in flags index ≡ true → index < length flags
+pub is_listed : (flags : List Bol) (index : ℕ) → flag_in flags index ≡ true → index < length flags
 is_listed flags index is =
     by_test (ltb index (length flags)) (λ inside. grind_qf only inside)
       λ past. absurd (cc only (is, get_or-eq_default flags false {n = index} (grind_qf only past)))
 
-still_set : (flags : List Bool) (last : Bool) (index : ℕ)
+still_set : (flags : List Bol) (last : Bol) (index : ℕ)
     → flag_in flags index ≡ true
     → flag_in (flags ++ [ last ]) index ≡ true
 still_set flags last index is =
     earlier_item flags [ last ] index false (is_listed flags index is) ∙ is
 
-still_may : (flags : List Bool) (last variable is_clean : Bool) (a b : ℕ) (kind : Kind)
+still_may : (flags : List Bol) (last variable is_clean : Bol) (a b : ℕ) (kind : Kind)
     → by_operands kind (flag_in flags a) (flag_in flags b) variable is_clean ≡ true
     → by_operands kind
         (flag_in (flags ++ [ last ]) a)
@@ -60,7 +60,7 @@ still_may flags last _ _ a b Kind.Select may =
     rw (still_set flags last a (grind_qf only may), still_set flags last b (grind_qf only may))
 still_may _ _ _ _ _ _ _ may = may
 
-still_hides_none : (flags : List Bool) (last is_clean : Bool) (op : Op)
+still_hides_none : (flags : List Bol) (last is_clean : Bol) (op : Op)
     → HidesNone is_clean (flag_in flags) op
     → HidesNone is_clean (flag_in (flags ++ [ last ])) op
 still_hides_none flags last _ op was stores clean = elim (was stores clean) [
@@ -69,14 +69,14 @@ still_hides_none flags last _ op was stores clean = elim (was stores clean) [
 ]
 
 abbrev pub ArePlainBelow :
-    Program → (is_clean : Bool) (values variables : List Bool) (count : ℕ) → Type 0
+    Program → (is_clean : Bol) (values variables : List Bol) (count : ℕ) → Type 0
 ArePlainBelow program is_clean values variables count =
     (position : ℕ)
     → position < count
     → IsPlainAt is_clean (flag_in values) (flag_in variables) position (op_at program position)
 
 pub marks_next :
-    (program : Program) (is_clean : Bool) (old new old_variables new_variables : List Bool)
+    (program : Program) (is_clean : Bol) (old new old_variables new_variables : List Bol)
     (count : ℕ)
     → length old ≡ count
     → HasMarked is_clean old new old_variables new_variables (op_at program count) true
@@ -104,7 +104,7 @@ marks_next program is_clean old _ variables _ count size (pushed, kept) so_far p
             λ sets may. still_set old last _ ((so_far position early).1 sets may),
             still_hides_none old last is_clean op (so_far position early).2))
 
-pub are_plain : (program : Program) (is_clean : Bool) (values variables : List Bool)
+pub are_plain : (program : Program) (is_clean : Bol) (values variables : List Bol)
     → length values ≡ length program.ops
     → ArePlainBelow program is_clean values variables (length program.ops)
     → ArePlain program is_clean (flag_in values) (flag_in variables)
@@ -138,7 +138,7 @@ aims_next b _ _ count (ready, inside) aimed so_far label other below is_jump =
 
 -- ## Merging
 
-mod _ (old new : Builder) (jumps : List ℕ) (is_clean : Bool) (values variables : List Bool)
+mod _ (old new : Builder) (jumps : List ℕ) (is_clean : Bol) (values variables : List Bol)
     (top : ℕ) (whole : Op) (ready : IsReady old) (inside : top < length old.ops)
     (put : new ≡ record old { ops = set old.ops top whole })
     (why : MayStandFor (program_of old) top whole)

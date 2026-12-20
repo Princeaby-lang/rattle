@@ -21,22 +21,22 @@ from Rattle.types.types use head-Head as Head, lang-LangItem as LangItem, table-
 from RattleLanguage.Options use all
 from RattleLemmas.Lists use filter_map
 from RattleLemmas.Options use and_then
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], foldl, ◌++◌, ◌∷◌
 from std.Option use Option, map, none as None, some as Some
 
-abbrev pub is_this : Option ℕ → ℕ → Bool
+abbrev pub is_this : Option ℕ → ℕ → Bol
 is_this (Some found) wanted = eqb found wanted
 is_this None _ = false
 
-abbrev pub is_bundle : Head → Bool
+abbrev pub is_bundle : Head → Bol
 is_bundle Head.DynTable = true
 is_bundle _ = false
 
 mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
-  abbrev pub is_drop : (trait : ℕ) → Bool
+  abbrev pub is_drop : (trait : ℕ) → Bol
   is_drop = is_this (lang LangItem.Drop)
 
   -- A marker has no table.
@@ -63,24 +63,24 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   lone [ trait ] = cond (is_drop trait) None (Some trait)
   lone _ = None
 
-  abbrev pub show_in_order : (witnesses : List Ty) (traits : List ℕ) → Bool
+  abbrev pub show_in_order : (witnesses : List Ty) (traits : List ℕ) → Bol
   show_in_order [] [] = true
   show_in_order (witness ∷ witnesses) (trait ∷ traits) =
       is_this (shows world it.table it.generics witness) trait && show_in_order witnesses traits
   show_in_order _ _ = false
 
-  abbrev pub are_parts : (parts : List Ty) (traits : List ℕ) → Bool
+  abbrev pub are_parts : (parts : List Ty) (traits : List ℕ) → Bol
   are_parts (self ∷ tables) traits =
       not (is_marker world it.table it.generics self) && show_in_order tables traits
   are_parts [] _ = false
 
-  abbrev pub is_table_for : (witness : Ty) (traits : List ℕ) → Bool
+  abbrev pub is_table_for : (witness : Ty) (traits : List ℕ) → Bol
   is_table_for witness traits = elim (lone traits) [
     | Some trait ↦ is_this (shows world it.table it.generics witness) trait
     | None ↦ is_bundle (head_of world it witness) && are_parts (children_of world it witness) traits
   ]
 
-  abbrev pub is_part_for : (part : Option ℕ) (wanted : ℕ) (traits : List ℕ) → Bool
+  abbrev pub is_part_for : (part : Option ℕ) (wanted : ℕ) (traits : List ℕ) → Bol
   is_part_for None wanted traits = is_this (lone traits) wanted
   is_part_for (Some index) wanted traits = elim (lone traits) [
     | Some trait ↦ is_this (part_shows world trait index) wanted
@@ -104,20 +104,20 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   before_bindings (first ∷ rest) =
       cond (is_binding (head_of world it first)) [] (first ∷ before_bindings rest)
 
-  abbrev pub agree_here : (given wanted : List Ty) → Bool
+  abbrev pub agree_here : (given wanted : List Ty) → Bol
   agree_here given wanted = all (agrees it.table it.table []) (pairs true given wanted)
 
-  abbrev pub agree_in : Header → (arguments : List Ty) (bound : Option Ty) → List Ty → Bool
+  abbrev pub agree_in : Header → (arguments : List Ty) (bound : Option Ty) → List Ty → Bol
   agree_in item arguments (Some bound) wanted =
       all (agrees it.table item.table arguments)
         (pairs false (node_at item.table bound).children wanted)
   agree_in _ _ None _ = true
 
-  abbrev pub with_item : Option ℕ → (Header → Bool) → Bool
+  abbrev pub with_item : Option ℕ → (Header → Bol) → Bol
   with_item id test = elim (and_then world id) [ Some item ↦ test item | None ↦ true ]
 
   -- The witness is for `Self` and these arguments of its trait.
-  abbrev pub is_for : (witness : Ty) (wanted : List Ty) → Bool
+  abbrev pub is_for : (witness : Ty) (wanted : List Ty) → Bol
   is_for witness wanted =
       let given = children_of world it witness in
       elim (head_of world it witness) [
@@ -134,14 +134,14 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
         | _ ↦ true
       ]
 
-  abbrev pub are_for : (self : Ty) (witnesses bounds : List Ty) → Bool
+  abbrev pub are_for : (self : Ty) (witnesses bounds : List Ty) → Bol
   are_for self (witness ∷ witnesses) (bound ∷ bounds) =
       is_for witness (self ∷ before_bindings (children_of world it bound))
       && are_for self witnesses bounds
   are_for _ _ _ = true
 
   -- The variable is a table for `Self` and a `dyn`.
-  abbrev pub meets_bounds : (witness : Ty) → Variable → Bool
+  abbrev pub meets_bounds : (witness : Ty) → Variable → Bol
   meets_bounds witness x = elim (declared world it x) [
     | Some its ↦ elim (children_of world it its.ty) [
       | self ∷ object ∷ _ ↦
@@ -151,18 +151,18 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
     | None ↦ true
   ]
 
-  abbrev pub are_same : List Ty → List Ty → Bool
+  abbrev pub are_same : List Ty → List Ty → Bol
   are_same [] [] = true
   are_same (one ∷ these) (other ∷ those) = eqb one.index other.index && are_same these those
   are_same _ _ = false
 
-  abbrev pub adds_self : (asked bound : Head) → Bool
+  abbrev pub adds_self : (asked bound : Head) → Bol
   adds_self (Head.Bound true binds trait) (Head.Bound false its_binds its_trait) =
       eqb binds its_binds && eqb trait its_trait
   adds_self _ _ = false
 
   -- The parameter is a witness for the bound, of the hidden type.
-  abbrev pub is_asked : (hidden : Ty) (parameter : ℕ) (bound : Ty) → Bool
+  abbrev pub is_asked : (hidden : Ty) (parameter : ℕ) (bound : Ty) → Bol
   is_asked hidden parameter bound =
       elim (and_then bound_of (get_elem? it.generics.parameters parameter)) [
         | Some asked ↦
@@ -171,19 +171,19 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
         | None ↦ false
       ]
 
-  abbrev pub are_asked_from : (hidden : Ty) (first : ℕ) (bounds : List Ty) → Bool
+  abbrev pub are_asked_from : (hidden : Ty) (first : ℕ) (bounds : List Ty) → Bol
   are_asked_from _ _ [] = true
   are_asked_from hidden first (bound ∷ rest) =
       is_asked hidden first bound && are_asked_from hidden (first + 1) rest
 
-  abbrev pub opens : (function : ℕ) → Bool
+  abbrev pub opens : (function : ℕ) → Bol
   opens id =
       is_this (lang LangItem.OpenRef) id
       || is_this (lang LangItem.OpenMut) id
       || is_this (lang LangItem.OpenBox) id
 
   -- The generic arguments of an opening are the hidden type and the `dyn`.
-  abbrev pub has_witnesses : (arguments : List Ty) → Bool
+  abbrev pub has_witnesses : (arguments : List Ty) → Bol
   has_witnesses [ hidden, object ] = elim (head_of world it hidden) [
     | Head.Parameter index ↦ are_asked_from hidden (index + 1) (children_of world it object)
     | _ ↦ true
@@ -195,7 +195,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   receiver_traits (Operand.Move x) = traits_at 0 x
   receiver_traits _ = None
 
-  abbrev pub is_laid_out_call : Callee → List Operand → Bool
+  abbrev pub is_laid_out_call : Callee → List Operand → Bol
   is_laid_out_call (Callee.Function id arguments) _ =
       cond (opens id) (has_witnesses (within it.tables.types arguments.terms)) true
   is_laid_out_call (Callee.DynMethod part trait _ _) operands =
@@ -205,7 +205,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
       ]
   is_laid_out_call _ _ = true
 
-  abbrev pub is_laid_out : Statement → Bool
+  abbrev pub is_laid_out : Statement → Bol
   is_laid_out (Statement.Assign x (Rvalue.ToTable witness _)) =
       elim (traits_at 1 x) [ Some traits ↦ is_table_for witness traits | None ↦ true ]
       && meets_bounds witness x

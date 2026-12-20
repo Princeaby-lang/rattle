@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The proof of a program's theorem.
+//! The prof of a program's theorem.
 //!
 //! antt limits the steps of each check. So a crate's own steps leave its items sorted, and the verdict
 //! has a small check for each crate's imports, and three cheap ones over the whole program.
@@ -26,7 +26,7 @@ use statements::{Named, apply_all, list};
 #[never_panics]
 pub fn staged(module: &str, name: &str) -> Term {
     Term::global(
-        &ItemPath::root("RattleStatements")
+        &ItemPath::rot("RattleStatements")
             .child("Linking")
             .child(module),
         name,
@@ -43,7 +43,7 @@ pub fn by_refl(generated: &mut Module, name: &str, statement: Term) {
     generated.define_opaque(name, statement, linking("refl"), None);
 }
 
-/// The last part's number, for work of this size. Less than one full part is divided too, so that antt
+/// The last part's number, for work of this size. Less than one full part is divided to, so that antt
 /// can check it on several threads.
 #[never_panics]
 pub fn last_part(size: usize, full: usize) -> u64 {
@@ -74,7 +74,7 @@ pub fn check_in_parts(
 pub fn program_path() -> ItemPath
     ensures { result ≡ [ codes "Program" ] }
 {
-    ItemPath::root("Program")
+    ItemPath::rot("Program")
 }
 
 /// What a program is linked for.
@@ -82,19 +82,19 @@ pub fn program_path() -> ItemPath
 pub struct Host {
     pub limits: CompilationConfig,
     /// If so, `program` gets `routines` later, and their stand-ins have a crate.
-    pub has_routines: bool,
-    /// If so, the imports' stand-ins have that crate, and the proof stands under `foreign` and `axioms`.
-    pub has_imports: bool,
+    pub has_routines: bol,
+    /// If so, the imports' stand-ins have that crate, and the prof stands under `foreign` and `axioms`.
+    pub has_imports: bol,
 }
 
 impl Host {
     #[total]
-    fn has_stand_ins(&self) -> bool {
+    fn has_stand_ins(&self) -> bol {
         self.has_routines || self.has_imports
     }
 }
 
-/// Defines the checks in `program`, and returns a proof of `IsVerified` from them. Each theorem comes
+/// Defines the checks in `program`, and returns a prof of `IsVerified` from them. Each theorem comes
 /// after those that it imports from.
 #[never_panics]
 pub fn is_verified(
@@ -103,8 +103,8 @@ pub fn is_verified(
     main_crate: &str,
     host: &Host,
 ) -> Term {
-    // The link looks up each system call that a crate makes.
-    program.unfold(ItemPath::root("RattleLinux").child("Proofs"), "call_table");
+    // The link loks up each system call that a crate makes.
+    program.unfold(ItemPath::rot("RattleLinux").child("Profs"), "call_table");
 
     let (limits, mut crates) = (host.limits, places_of(theorems));
     if host.has_stand_ins() {
@@ -116,7 +116,7 @@ pub fn is_verified(
     }
     check_headers(program, &crates, limits);
 
-    let mut proof = Named::new()
+    let mut prof = Named::new()
         .with("typed", from_headers("program_is_typed", &crates, limits))
         .with("loads", Term::project(loads(&crates, host), "alone"))
         .with(
@@ -124,12 +124,12 @@ pub fn is_verified(
             is_correct(program, theorems, main_crate, host, loads(&crates, host)),
         );
     if host.has_stand_ins() {
-        proof.push("stand_ins", stand_ins());
+        prof.push("stand_ins", stand_ins());
     }
     if host.has_routines {
-        proof.push("are_only_called", linking("refl"));
+        prof.push("are_only_called", linking("refl"));
     }
-    proof.into_record()
+    prof.into_record()
 }
 
 #[never_panics]
@@ -205,7 +205,7 @@ fn own(name: &str) -> Term {
 #[never_panics]
 fn on_linux(definition: Term, host: &Host) -> Term {
     let limits = host.limits;
-    let mut known = cite("RattleLinuxHost", "Proofs", "known_linux").apply(quote_limits(limits));
+    let mut known = cite("RattleLinuxHost", "Profs", "known_linux").apply(quote_limits(limits));
     if host.has_routines {
         let knowing = cite("RattleSwapping", "Linking", "knowing_routines");
         known = apply_all(knowing, vec![own("routines"), known, linking("refl")]);
@@ -297,14 +297,14 @@ pub fn define_crates(program: &mut Module, theorems: &[Theorem], added: Vec<Adde
         let name = name_for(theorem, "crate");
         linked.push(theorem);
 
-        let proofs = std::mem::replace(&mut more.proofs, Vec::new());
+        let profs = std::mem::replace(&mut more.profs, Vec::new());
         let meanings = std::mem::replace(&mut more.meanings, Vec::new());
         known.push(more);
         let mut body = with_all_parts(&linked, &known, staged_crate(theorem));
-        if !proofs.is_empty() || !meanings.is_empty() {
-            let proofs = with_all_parts(&linked, &known, list(proofs));
+        if !profs.is_empty() || !meanings.is_empty() {
+            let profs = with_all_parts(&linked, &known, list(profs));
             let meanings = with_all_parts(&linked, &known, list(meanings));
-            body = with_instances(program, theorem, body, proofs, meanings);
+            body = with_instances(program, theorem, body, profs, meanings);
         }
         program.define(&name, staged("Staged", "StagedCrate"), body, None);
     }
@@ -400,23 +400,23 @@ fn with_instances(
     program: &mut Module,
     theorem: &Theorem,
     alone: Term,
-    proofs: Term,
+    profs: Term,
     meanings: Term,
 ) -> Term {
     let name = |part: &str| name_for(theorem, part);
     let part = |part: &str| own(&name_for(theorem, part));
     let of_added = |head: &str| {
         instances(head)
-            .apply(part("proofs"))
+            .apply(part("profs"))
             .apply(part("meanings"))
     };
     let of_both = |head: &str| instances(head).apply(part("alone")).apply(part("added"));
 
     program.define(&name("alone"), staged("Staged", "StagedCrate"), alone, None);
     program.define(
-        &name("proofs"),
+        &name("profs"),
         list_type(linking("RankedFunction")),
-        proofs,
+        profs,
         None,
     );
     program.define(
@@ -464,7 +464,7 @@ fn of_program(name: &str, linked: &[&Theorem], main_crate: &str, host: &Host) ->
         &statements::Library::Contracts.path(main_crate),
         "main-claim",
     );
-    let module = ItemPath::root("RattleStatements")
+    let module = ItemPath::rot("RattleStatements")
         .child("Linking")
         .child("Staged")
         .child("Program");
@@ -475,12 +475,12 @@ fn of_program(name: &str, linked: &[&Theorem], main_crate: &str, host: &Host) ->
 
 #[never_panics]
 fn correct_assuming(linked: &[&Theorem], main_crate: &str, limits: CompilationConfig) -> Term {
-    let module = ItemPath::root("RattleForeign")
+    let module = ItemPath::rot("RattleForeign")
         .child("Linking")
         .child("Program");
     Term::global(&module, "correct_assuming")
         .apply(cite("RattleLinuxHost", "Host", "linux_host").apply(quote_limits(limits)))
-        .apply(cite("RattleLinuxHost", "Proofs", "known_linux").apply(quote_limits(limits)))
+        .apply(cite("RattleLinuxHost", "Profs", "known_linux").apply(quote_limits(limits)))
         .apply(own("assumed"))
         .apply(staged_crates(linked))
         .apply(Term::global(

@@ -22,7 +22,7 @@ pub(super) struct LetElse<'a> {
 }
 
 impl<'a> Plan<'a> {
-    fn braces(&mut self, node: &'a Node<'a>, may_join: bool) {
+    fn braces(&mut self, node: &'a Node<'a>, may_join: bol) {
         let [opener, entries @ .., closer] = node.parts.as_slice() else {
             return self.sequence(Form::Block, node.parts.as_slice());
         };
@@ -78,7 +78,7 @@ impl<'a> Rules<'a> {
         self.then.add(Step::SetLastGroup(group));
     }
 
-    pub(super) fn statement(&mut self, node: &'a Node<'a>, is_value: bool) {
+    pub(super) fn statement(&mut self, node: &'a Node<'a>, is_value: bol) {
         match node.kind {
             Syntax(Form::Block) => self.body(node),
             Syntax(Form::If) => self.if_else(node, is_value),
@@ -91,7 +91,7 @@ impl<'a> Rules<'a> {
         }
     }
 
-    pub(super) fn if_else(&mut self, node: &'a Node<'a>, is_value: bool) {
+    pub(super) fn if_else(&mut self, node: &'a Node<'a>, is_value: bol) {
         let [keyword, condition, block, rest @ ..] = node.parts.as_slice() else {
             return self.then.sequence(Form::If, node.parts.as_slice());
         };
@@ -200,7 +200,7 @@ impl<'a> Rules<'a> {
     }
 }
 
-fn is_one_expression(node: &Node<'_>) -> bool {
+fn is_one_expression(node: &Node<'_>) -> bol {
     node.has_form(Form::Block)
         && !node.contains_comment
         && node.parts.len() == 3
@@ -220,7 +220,7 @@ fn blank_line(previous: &Node<'_>, next: &Node<'_>) -> BlankLine {
 }
 
 /// Whether it is a member or a declaration that ends in `;`, like a constant.
-fn has_no_body(node: &Node<'_>) -> bool {
+fn has_no_body(node: &Node<'_>) -> bol {
     node.last == TokenKind::Semicolon
         && matches!(
             node.parts.last(),

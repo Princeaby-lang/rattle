@@ -1,18 +1,18 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a lookup finds once an item has been inserted.
+-- What a lokup finds once an item has been inserted.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌
 from Rattle.types.specs.Items use Inserts
 from Rattle.types.specs.Layout.Layers use LayeredIndex
-from Rattle.types.specs.Layout.Lookup use Items, at_position, item_at, position_of, with_id
+from Rattle.types.specs.Layout.Lokup use Items, at_position, item_at, position_of, with_id
 from Rattle.types.specs.Lemmas.Closure.Changes use option_cases, same_but_last, same_but_set
 from Rattle.types.specs.Types.ItemHeader use Header
 from RattleLemmas.Options use IsSome, and_then
-from RattleLemmas.Proofs.Lists.Hints use get_elem?_cases
+from RattleLemmas.Profs.Lists.Hints use get_elem?_cases
 from native.List use get_elem?, length, set
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -38,7 +38,7 @@ at_added items index =
       grind (get_elem?_cases items.shared position) in
     let back : position - length items.shared ≡ index = omega in rw (past, back)
 
-pub at_written : (old : Items) (index : ℕ) (added : List Header) (checked : Bool)
+pub at_written : (old : Items) (index : ℕ) (added : List Header) (checked : Bol)
     → ((k : ℕ) → (k ≡ index) ⊎ (get_elem? added k ≡ get_elem? old.added k))
     → (position : ℕ)
     → (position ≡ length old.shared + index)
@@ -90,7 +90,7 @@ only_its_id : (own id : ℕ) (was : Option Header)
 only_its_id own id None found other = refl
 only_its_id own id (Some was) found other = grind
 
-pub inserts_over : (old : Items) (index : ℕ) (item : Header) (checked : Bool)
+pub inserts_over : (old : Items) (index : ℕ) (item : Header) (checked : Bol)
     → index < length old.added
     → position_of old item.path.id ≡ Some (length old.shared + index)
     → IsSome (item_at old item.path.id)
@@ -106,7 +106,7 @@ inserts_over old index item checked inside here found =
 
 pub inserts_last :
     (old : Items) (item : Header) (last : LayeredIndex) (others : List LayeredIndex)
-    (checked : Bool)
+    (checked : Bol)
     → let new : Items = record old {
       added = old.added ++ [ item ];
       last_shard = last;
@@ -130,12 +130,12 @@ inserts_last old item last others checked here same =
       (at_written old index new.added checked (same_but_last old.added item))
       λ _ _. rw (at_added old index ∙ past)
 
-pub lookups_ignore_langs : (items : Items) (langs : List (Option ℕ)) (checked : Bool) (id : ℕ)
+pub lokups_ignore_langs : (items : Items) (langs : List (Option ℕ)) (checked : Bol) (id : ℕ)
     → item_at (record items { by_lang = langs; is_checked = checked }) id ≡ item_at items id
 unfolding item_at
-lookups_ignore_langs items langs checked id = refl
+lokups_ignore_langs items langs checked id = refl
 
-pub still_inserts : (old new : Items) (item : Header) (checked : Bool)
+pub still_inserts : (old new : Items) (item : Header) (checked : Bol)
     → Inserts old new item
     → Inserts old (record new { is_checked = checked }) item
 unfolding item_at

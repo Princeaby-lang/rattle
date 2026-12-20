@@ -9,7 +9,7 @@
 # Programs that are refused train the reports of errors.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-source bootstrap/steps.sh
+source botstrap/steps.sh
 : "${RUN_UNDER:?name a sandbox for the unproved compiler}"
 
 compiler=$1 shared=$2 edited=$3
@@ -50,23 +50,23 @@ listed() {
 
 built=() sources=()
 for ((at = 0; at < ${#library[@]}; at++)); do
-  crate=${library[at]} root=$PWD/library/${library[at]}/src/lib.rt
-  run interface $crate $crate.rti --codegen-output "$shared/$crate.rtc" $(interfaces library/$crate) "$root"
-  run object $crate $crate.rto --baseline $(interfaces library/$crate) "$root"
-  run bodies $crate $crate.rtb $(interfaces library/$crate) "$root"
+  crate=${library[at]} rot=$PWD/library/${library[at]}/src/lib.rt
+  run interface $crate $crate.rti --codegen-output "$shared/$crate.rtc" $(interfaces library/$crate) "$rot"
+  run object $crate $crate.rto --baseline $(interfaces library/$crate) "$rot"
+  run bodies $crate $crate.rtb $(interfaces library/$crate) "$rot"
   run export $crate $crate.rtg "$shared/$crate.rtb"
   run object $crate $crate.rts "$shared/$crate.rtb" $(files rtg "${library[@]:0:at}")
   built+=("$crate=$shared/$crate.rti")
-  sources+=("$crate=$root$(below library/$crate | sed 's/^/,/' | paste -sd '')")
+  sources+=("$crate=$rot$(below library/$crate | sed 's/^/,/' | paste -sd '')")
 done
 run object alloc alloc.o3 -O3 $(files rtb alloc core os access global)
 
 # by_steps FOLDER
 by_steps() {
-  local crate=$(name "$1") root=$PWD/$1/src/main.rt
-  run object $crate app.rto --baseline $(interfaces "$1") "$root"
+  local crate=$(name "$1") rot=$PWD/$1/src/main.rt
+  run object $crate app.rto --baseline $(interfaces "$1") "$rot"
   run link $crate app --unproved $(files rto app "${library[@]}")
-  run bodies $crate app.rtb $(interfaces "$1") "$root"
+  run bodies $crate app.rtb $(interfaces "$1") "$rot"
   run object $crate app.rts "$shared/app.rtb" $(files rtg "${library[@]}")
   run link $crate app --unproved $(files rts app "${library[@]}")
 }
@@ -106,8 +106,8 @@ by_edits() {
 
 trap '' PIPE
 count=0
-for root in $(find library/std/tests tests/{dialect,language,library,programs} -path '*/src/main.rt' | sort); do
-  folder=${root%/src/main.rt}
+for rot in $(find library/std/tests tests/{dialect,language,library,programs} -path '*/src/main.rt' | sort); do
+  folder=${rot%/src/main.rt}
   [ -f "$folder/BUILD.bazel" ] || continue
   whole=(build "$(name "$folder")" app --unproved --threads 1)
   case $((count % 4)) in

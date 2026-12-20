@@ -12,14 +12,14 @@ from Rattle.flat.specs.Open use Builds, IsOpen, IsStart, count
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, data-Lowerer as Lowerer
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at, op_found
-from Rattle.flat_ir.specs.Program use Program, further, is_loop_end, op_at
+from Rattle.flat_ir.specs.Program use Program, further, is_lop_end, op_at
 from Rattle.flat_rules.specs.Lemmas.Reading.Objects use inside_first
 from Rattle.flat_rules.specs.Reading.Known use Run
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use ltb
 from native.List use get_elem?-eq-get_or, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ◌∙◌, ◌≡◌
@@ -47,7 +47,7 @@ same_op old new position starts inside =
       (starts position _ (listed_at (program_of old) position inside))
 
 end_is_inside : (b : Builder) (label end : ℕ)
-    → is_loop_end label (op_at (program_of b) end) ≡ true
+    → is_lop_end label (op_at (program_of b) end) ≡ true
     → end < count b
 end_is_inside b _ end ends = is_inside (program_of b) end λ kind. cc only (rw kind at ends)
 
@@ -68,15 +68,15 @@ extends_from_then {second} more early late = record {
   objects = omega only (early.objects, late.objects);
   numbers = (late.numbers.0 ∙ early.numbers.0, late.numbers.1 ∙ early.numbers.1);
   result = (late.result.0 ∙ early.result.0, late.result.1 ∙ early.result.1);
-  rooms = starts_then _ second.b.objects _ early.rooms late.rooms;
+  roms = starts_then _ second.b.objects _ early.roms late.roms;
   inner = elim late.inner [
     | inl same ↦ elim early.inner [
       | inl also ↦ inl (same ∙ also)
-      | inr (is_open, inside) ↦ inr (is_open, rw same (inside_first late.rooms inside))
+      | inr (is_open, inside) ↦ inr (is_open, rw same (inside_first late.roms inside))
     ]
     | inr (is_open, inside) ↦ elim early.inner [
       | inl same ↦ inr (rw (← same) (is_open, inside))
-      | inr (was_open, outer) ↦ inr (was_open, further (inside_first late.rooms outer) inside)
+      | inr (was_open, outer) ↦ inr (was_open, further (inside_first late.roms outer) inside)
     ]
   ];
 }
@@ -104,7 +104,7 @@ extends_from _ more was = record {
   objects = was.objects;
   numbers = was.numbers;
   result = was.result;
-  rooms = was.rooms;
+  roms = was.roms;
   inner = was.inner;
 }
 
@@ -126,15 +126,15 @@ appends_then {first} {second} {third} early late more among = record {
           | inl may ↦ among variable may
           | inr made ↦ inr (omega only (made, more))
         ];
-  loops_close = λ label start is_new starts.
+  lops_close = λ label start is_new starts.
       by_test (ltb start (count second))
         (λ inside.
           let (end, ends, after) =
-            early.loops_close label start is_new
+            early.lops_close label start is_new
               (rw (same_op second third start late.ops (grind_qf only inside)) at starts) in
           (end, rw (same_op second third end late.ops (end_is_inside second label end ends)) ends,
             after))
-        λ outside. late.loops_close label start (grind_qf only outside) starts;
+        λ outside. late.lops_close label start (grind_qf only outside) starts;
 }
 
 pub ends_before : {old new : Lowerer} {MaySet : ℕ → Type 0} {Deed : Run → Type 1} {fresh least : ℕ}
@@ -237,7 +237,7 @@ writes_less writes among implies = record {
           | inl may ↦ inl (among variable may)
           | inr made ↦ inr made
         ];
-    loops_close = writes.appends.loops_close;
+    lops_close = writes.appends.lops_close;
   };
   aims = writes.aims;
   builds = writes.builds;

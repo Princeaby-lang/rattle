@@ -16,7 +16,7 @@ use types::{Access, Head};
 
 impl<'a> Builder<'a> {
     /// Whether the function does more with a `&pin mut`'s referent than pin it again.
-    pub(crate) fn goes_behind(&self, reference: Place<'a>) -> bool {
+    pub(crate) fn goes_behind(&self, reference: Place<'a>) -> bol {
         let Some(referent) = self.function.places().find(reference, Step::Deref) else {
             return false;
         };
@@ -46,7 +46,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the checker has a `&pin mut` there.
-    pub(crate) fn is_pinning(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_pinning(&self, place: Place<'a>) -> bol {
         self.head_of(place) == Head::Reference(Access::Pinned) && !self.is_mut(place)
     }
 
@@ -76,7 +76,7 @@ impl<'a> Builder<'a> {
         outer: Option<&State<'a>>,
     ) -> Result<(), Unsupported> {
         for loan in &self.state.loans {
-            let variable = self.function.places().root(loan.place);
+            let variable = self.function.places().rot(loan.place);
             if !self.is_in_local(variable)
                 && self.is_part_of_variable(loan.place)
                 && self.is_pinning(loan.place)
@@ -88,7 +88,7 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    fn is_part_of_variable(&self, mut place: Place<'a>) -> bool {
+    fn is_part_of_variable(&self, mut place: Place<'a>) -> bol {
         while let Some((parent, step)) = self.function.places().split(place) {
             if matches!(step, Step::Deref) && !self.is_receiver(parent) {
                 return false;
@@ -111,7 +111,7 @@ impl<'a> Builder<'a> {
         self.break_above(reference)?;
         self.note_lent(reference, Access::Pinned, key);
         let cursor = if self.is_whole_local(reference) {
-            self.local_of(self.function.places().root(reference))
+            self.local_of(self.function.places().rot(reference))
         } else {
             self.scratch(CURSOR)
         };

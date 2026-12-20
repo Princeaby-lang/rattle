@@ -19,7 +19,7 @@ from Rattle.body_tests.specs.Library use
     poll_type
 from Rattle.body_tests.specs.Typing use is_valid, is_valid_coroutine
 use RattleLanguage.Syntax as Mir
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -41,8 +41,8 @@ two = 4
 abbrev reference_type : ℕ
 reference_type = 5
 
-abbrev bool : ℕ
-bool = 6
+abbrev bol : ℕ
+bol = 6
 
 abbrev lent : ℕ
 lent = 0
@@ -79,19 +79,19 @@ around more_terms body = record {
       table_of [ "a" ] [ type_parameter "T", witness_parameter (meets clone_trait [ T ]),
           witness_parameter (meets drop_trait [ T ]) ]
         ([ named option_type (given [] [ T ]), named (own 0) (given [] [ T ]),
-            reference (declared 0) unique T, scalar Mir.bool ]
+            reference (declared 0) unique T, scalar Mir.bol ]
           ++ more_terms);
   parameter_count = 1;
-  result = bool;
+  result = bol;
   variables = [ temporary reference_type, temporary T, declare on_stack "x" T,
       declare on_stack "other" T, declare on_stack "maybe" option, declare on_stack "pair" two,
-      temporary two, temporary bool ];
+      temporary two, temporary bol ];
   flagged = [ variable x, variable maybe, variable pair ];
   must_move = [];
   body = steps [ with [ t, x, other, maybe, pair, local_pair, test ] body ];
 }
 
-abbrev accepts : List Statement → Bool
+abbrev accepts : List Statement → Bol
 accepts body = is_valid with_pair lang (around [] body) false
 
 accepted :
@@ -116,11 +116,11 @@ move_through_reference = refl
 drop_in_flagged_place : accepts [ drop (field (variable pair) 0 T) drops ] ≡ false
 drop_in_flagged_place = refl
 
-abbrev accepts_with_flagged_field : List Statement → Bool
+abbrev accepts_with_flagged_field : List Statement → Bol
 accepts_with_flagged_field body =
     is_well_formed lang (record (around [] body) { flagged = [ field (variable pair) 0 T ] }) false
 
--- The second drop would run too.
+-- The second drop would run to.
 drop_around_flagged_place :
     let drop_field = drop (field (variable pair) 0 T) drops in
     (accepts_with_flagged_field [ drop_field ] ≡ true)
@@ -140,8 +140,8 @@ move_out_of_flagged_place = refl
 field_of_enum : accepts [ t ⇐ read (field (variable maybe) 0 T) ] ≡ false
 field_of_enum = refl
 
-exit_too_far : accepts [ block (steps [ exit 1 ]) ] ≡ false
-exit_too_far = refl
+exit_to_far : accepts [ block (steps [ exit 1 ]) ] ≡ false
+exit_to_far = refl
 
 borrow_of_local : accepts [ lent ⇐ borrow unique (variable t) ] ≡ false
 borrow_of_local = refl
@@ -149,7 +149,7 @@ borrow_of_local = refl
 write_to_field_of_local : accepts [ write (field (variable local_pair) 0 T) (move t) ] ≡ false
 write_to_field_of_local = refl
 
-abbrev reads_two_deep : Home → Bool
+abbrev reads_two_deep : Home → Bol
 reads_two_deep home =
     let nested = record (around [ named (own 0) (given [] [ two ]) ] []) {
       variables = [ temporary reference_type, temporary T, declare home "x" 7 ];
@@ -173,14 +173,14 @@ two_flags :
     ≡ false
 two_flags = refl
 
--- These have a future in variable 1, and a `bool` in variable 4.
+-- These have a future in variable 1, and a `bol` in variable 4.
 
 abbrev awaiting : (home_of_4 : Home) → List Statement → Function
 awaiting home body = record {
   table =
       table_of [] [ type_parameter "F",
           witness_parameter (record (meets future_trait [ 0 ]) { bindings = [ (1, 2) ] }) ]
-        [ scalar Mir.bool, named poll_type (given [] [ 2 ]) ];
+        [ scalar Mir.bol, named poll_type (given [] [ 2 ]) ];
   parameter_count = 1;
   result = 2;
   variables = [ temporary 2, declare in_frame "" 0, temporary 3, temporary 2, declare home "" 2 ];
@@ -189,7 +189,7 @@ awaiting home body = record {
   body = steps [ with [ 1, 2, 3, 4 ] body ];
 }
 
-abbrev accepts_coroutine : Home → (fields : List ℕ) → List Statement → Bool
+abbrev accepts_coroutine : Home → (fields : List ℕ) → List Statement → Bol
 accepts_coroutine home fields body = is_valid_coroutine with_pair lang (record {
   function = awaiting home body;
   frame = 0;
@@ -254,7 +254,7 @@ repeated_state :
     accepts_coroutine in_frame [ 0, 1, 4 ] [ wait 1 [ 1, 4 ] [], wait 1 [ 1, 4 ] [] ] ≡ false
 repeated_state = refl
 
-abbrev accepts_drop_from : Witness → Bool
+abbrev accepts_drop_from : Witness → Bol
 accepts_drop_from witness =
     is_valid with_pair lang (around [ impl option_drop (given [] [ T, witness ]) ] []) false
 

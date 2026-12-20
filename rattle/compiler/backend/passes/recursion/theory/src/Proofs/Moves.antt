@@ -8,23 +8,23 @@ from RattleDenotation.Context use Context, gives, has_type, have_types
 from RattleDenotation.Denotation use run_body
 from RattleDenotation.Expressions use Locals, holds_of, read, update
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Body, Local, Operand, Ty, constant, copy, operand
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Copying.Agreement use update-other
-from RattleMirOptimizer.Proofs.Renaming use Kept, kept_found, unchanged, was_faulty
+from RattleMirOptimizer.Profs.Copying.Agreement use update-other
+from RattleMirOptimizer.Profs.Renaming use Kept, kept_found, unchanged, was_faulty
 from RattleRecursion.Moves use
     Move, Origins, hold_arguments, is_passed_as, is_same_operand, moving, origin_of, pass_arguments,
     pass_from
 from RattleRecursion.Owed use Join, is_same_type
-from RattleRecursion.Proofs.Gatherer use assigns
-from RattleRecursion.Proofs.Locals use
+from RattleRecursion.Profs.Gatherer use assigns
+from RattleRecursion.Profs.Locals use
     agree_at_start, both_hold, found_holding, is_not_gatherer, same_type_lem
-from RattleRecursion.Proofs.Setup use Agree, Case, types
+from RattleRecursion.Profs.Setup use Agree, Case, types
 from RattleRecursion.Turning use is_gatherer
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -37,7 +37,7 @@ same_operand_lem (constant s m) (constant t n) p =
     λ i. constant (same_type_lem s t same_type i) ((eqb-eq-true_iff m n).0 same_bits i)
 same_operand_lem _ _ never = absurd (false≢true never)
 
-either_holds : (a b : Bool) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
+either_holds : (a b : Bol) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
 either_holds true _ _ = inl refl
 either_holds false _ p = inr p
 
@@ -96,7 +96,7 @@ mod _ (context : Context) (old : Locals) where
   follows_move origins now x it value p h y = by_test (eqb y x)
     where
       by_test :
-          (b : Bool) → Kept (read context old (cond b it (origins y))) (cond b (some value) (now y))
+          (b : Bol) → Kept (read context old (cond b it (origins y))) (cond b (some value) (now y))
       by_test true = unchanged p
       by_test false = h y
 
@@ -123,7 +123,7 @@ mod _ (c : Case) (arguments : List Operand) (rest : Body) (so_far : Value) (old 
   abbrev Gathered : Locals → Type 0
   Gathered now = (it : Join) → c.join ≡ some it → now it.gatherer ≡ some so_far
 
-  is_spared : (b : Bool) → not b ≡ true → b ≡ false
+  is_spared : (b : Bol) → not b ≡ true → b ≡ false
   is_spared b p = grind_qf
 
   moves_from : (moves : List Move) (origins : Origins) (now : Locals)

@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Holds the `nat` extension's answers on LARGE numbers to [`big::Big`], schoolbook arithmetic that does not use
+//! Holds the `nat` extension's answers on LARGE numbers to [`big::Big`], scholbok arithmetic that does not use
 //! the library behind `nat`. The checked definitions in `modules/Nat.antt` count in unary, so they cannot reach such numbers. The tests in
 //! `src/nat.rs` compare the library with itself, or with the answers that are written out there.
-//! `nat` runs on num-bigint. The sizes and shapes are chosen for GMP's thresholds, and pass num-bigint's too (32 and 256 limbs for a product, 64 for a numeral).
+//! `nat` runs on num-bigint. The sizes and shapes are chosen for GMP's thresholds, and pass num-bigint's to (32 and 256 limbs for a product, 64 for a numeral).
 //! Every number here comes from a fixed seed, so every run tests the same numbers.
 
 mod big;
@@ -20,7 +20,7 @@ fn nat() -> &'static dyn ScalarLiterals {
         .expect("`nat` is offered, and has literals")
 }
 
-/// The extension's answer for the operation that `modules/Nat.antt` declares as `name`. The kernel too finds an operation by
+/// The extension's answer for the operation that `modules/Nat.antt` declares as `name`. The kernel to finds an operation by
 /// its name, and calls `cost` and then `reduce` on the arguments' payloads.
 fn answer(name: &str, x: &[u8], y: &[u8]) -> Produced {
     let listed = |op: &&str| op.strip_prefix("Prim.Native.Nat.") == Some(name);
@@ -134,7 +134,7 @@ fn hold_power(base: &Number, exponent: u64) {
     same("◌^◌", base, &Number::small(exponent), oracle);
 }
 
-/// SplitMix64 (Steele, Lea and Flood, "Fast splittable pseudorandom number generators", 2014).
+/// SplitMix64 (Steele, Lea and Flod, "Fast splittable pseudorandom number generators", 2014).
 struct Random(u64);
 
 impl Random {
@@ -151,7 +151,7 @@ impl Random {
 }
 
 /// A number of exactly so many limbs (a limb is 64 bits), all random. The top limb has a random number of
-/// bits, so the payloads' lengths in bytes vary too.
+/// bits, so the payloads' lengths in bytes vary to.
 fn noise(limbs: usize, random: &mut Random) -> Number {
     let made = format!("noise({limbs}, &mut Random({:#x}))", random.0);
     let mut all: Vec<u64> = (0..limbs).map(|_| random.next()).collect();
@@ -219,7 +219,7 @@ const MOST: usize = 13_000;
 /// Up to this size some tests climb by a sixteenth at a time, since two thresholds can be close.
 const FINE: usize = 4_000;
 
-/// If the extension comes to bind another operation, this test fails until the tests here hold it to the oracle too.
+/// If the extension comes to bind another operation, this test fails until the tests here hold it to the oracle to.
 #[test]
 fn every_operation_that_the_extension_binds_is_held_to_the_oracle() {
     let full = |name: &&str| format!("Prim.Native.Nat.{name}");
@@ -363,7 +363,7 @@ fn sizes_across_the_thresholds_with_runs_of_ones_and_zeros() {
     every_pair_of_sizes(MOST / 2, runs, &mut Random(5));
 }
 
-/// GMP uses its higher Toom-Cook methods only where the longer factor is less than a third longer than the shorter.
+/// GMP uses its higher Tom-Cok methods only where the longer factor is less than a third longer than the shorter.
 #[test]
 fn like_sizes_on_the_finer_ladder() {
     let mut random = Random(13);
@@ -376,9 +376,9 @@ fn like_sizes_on_the_finer_ladder() {
     }
 }
 
-/// For factors of unlike sizes GMP chooses among more methods, by the shorter factor's size and by how many times longer the
+/// For factors of unlike sizes GMP choses among more methods, by the shorter factor's size and by how many times longer the
 /// other is. Below the FFT, every threshold for that is at most 130 limbs in the build that `gmp-mpfr-sys` makes. The 1003 limbs are
-/// for the schoolbook method, which cuts a long factor into pieces of 500: the last piece is then no longer than the other factor.
+/// for the scholbok method, which cuts a long factor into pieces of 500: the last piece is then no longer than the other factor.
 #[test]
 fn products_with_a_shorter_factor_of_every_size_up_to_140_limbs() {
     let mut random = Random(14);
@@ -608,7 +608,7 @@ fn squares_and_cubes_across_the_thresholds() {
     }
 }
 
-/// Past 64 bits `print` and `parse` are the library's too, and it changes its algorithm with the size there as well.
+/// Past 64 bits `print` and `parse` are the library's to, and it changes its algorithm with the size there as well.
 #[test]
 fn numerals_are_written_and_read_in_decimal() {
     let written = |x: &Number, text: &str| {

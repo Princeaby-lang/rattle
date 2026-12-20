@@ -3,14 +3,14 @@
 
 //! Patches an executable after an edit, in time that depends on what changed.
 //!
-//! A whole link leaves spare room. After that, an item is rewritten where it is, or else moves to the
-//! spare room. A change to the thread locals or to a very large static, an error, or running out of
-//! room takes another whole link.
+//! A whole link leaves spare rom. After that, an item is rewritten where it is, or else moves to the
+//! spare rom. A change to the thread locals or to a very large static, an error, or running out of
+//! rom takes another whole link.
 //!
-//! A moved function leaves a 32-bit jump behind, so an executable that is too large for those always
+//! A moved function leaves a 32-bit jump behind, so an executable that is to large for those always
 //! takes a whole link.
 //!
-//! TODO(relink-proof): Nothing is proved of a patched executable. Its bytes also depend on the edits
+//! TODO(relink-prof): Nothing is proved of a patched executable. Its bytes also depend on the edits
 //! that led to it, so a build that is cached or has a verdict has to use [`link`].
 
 mod changes;
@@ -25,7 +25,7 @@ use crate::{Error, Rope, link, reach};
 use changes::{Changes, Linked};
 use image::Image;
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 
 #[derive(Drop)]
@@ -64,15 +64,15 @@ impl Relinker {
 
     /// A batch counts as unchanged if the object in the same position shared it last time.
     #[partial]
-    pub fn link(&mut self, objects: Vec<Object>, pool: &Pool) -> Result<Update, Error> {
-        self.link_shared(&share(objects), pool)
+    pub fn link(&mut self, objects: Vec<Object>, pol: &Pol) -> Result<Update, Error> {
+        self.link_shared(&share(objects), pol)
     }
 
-    /// The same, but it needn't look inside an object that is itself shared with the last link.
+    /// The same, but it needn't lok inside an object that is itself shared with the last link.
     #[partial]
-    pub fn link_shared(&mut self, objects: &[Arc<Object>], pool: &Pool) -> Result<Update, Error> {
+    pub fn link_shared(&mut self, objects: &[Arc<Object>], pol: &Pol) -> Result<Update, Error> {
         if let Some((mut image, mut linked)) = self.last.take() {
-            if let Some(patches) = patch(&mut image, &mut linked, objects, pool) {
+            if let Some(patches) = patch(&mut image, &mut linked, objects, pol) {
                 self.last = Some((image, linked));
                 return Ok(Update::Patches(patches));
             }
@@ -80,14 +80,14 @@ impl Relinker {
 
         let mut all = unshare(objects);
         all.push(spare::object());
-        let layout = Layout::new_in(&all, pool)?;
+        let layout = Layout::new_in(&all, pol)?;
         if !reach::is_small(&layout) {
-            return Ok(Update::Whole(link(&all, pool)?));
+            return Ok(Update::Whole(link(&all, pol)?));
         }
 
-        let file = crate::write(&all, &layout, pool)?;
+        let file = crate::write(&all, &layout, pol)?;
         if let Some(image) = Image::new(&all, &layout, &file) {
-            self.last = Some((image, changes::all_linked(objects, pool)));
+            self.last = Some((image, changes::all_linked(objects, pol)));
         }
         Ok(Update::Whole(file))
     }
@@ -116,11 +116,11 @@ fn patch(
     image: &mut Image,
     linked: &mut Vec<Linked>,
     objects: &[Arc<Object>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<Vec<Patch>> {
     let changes = Changes::take(linked, objects)?;
     let unsettled = changes.apply(linked.as_slice(), image)?;
 
-    uses::update(&unsettled, linked.as_slice(), image, pool)?;
+    uses::update(&unsettled, linked.as_slice(), image, pol)?;
     Some(image.take_patches())
 }

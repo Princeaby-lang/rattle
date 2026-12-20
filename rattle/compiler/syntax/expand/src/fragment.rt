@@ -25,17 +25,17 @@ pub(crate) struct Value<'a> {
     pub(crate) first: Cursor,
     pub(crate) end: usize,
     /// Whether it was a fragment already.
-    pub(crate) is_passed_on: bool,
+    pub(crate) is_passed_on: bol,
     pub(crate) bracket: Bracket,
 }
 
 impl Value<'_> {
-    pub(crate) fn is_one_token(self) -> bool {
+    pub(crate) fn is_one_token(self) -> bol {
         self.first.start < self.end && self.end <= self.tokens.at(self.first.index + 1).start
     }
 
     /// A call needs a `!`, an attribute a `#`, and an item or a contract a brace.
-    pub(crate) fn is_plain(self) -> bool {
+    pub(crate) fn is_plain(self) -> bol {
         let mut index = self.first.index;
         while index < self.tokens.len() && self.tokens.at(index).start < self.end {
             if matches!(self.tokens.spelling(index), "!" | "#" | "{") {
@@ -47,7 +47,7 @@ impl Value<'_> {
     }
 
     /// For a type's definition: whether it lacks parameters, `where` and `logic`.
-    pub(crate) fn has_plain_header(self) -> bool {
+    pub(crate) fn has_plain_header(self) -> bol {
         let mut token = self.first;
         while token.index < self.tokens.len() && token.start < self.end {
             if matches!(token.kind, Open(_))
@@ -136,7 +136,7 @@ impl Value<'_> {
         self.write_ending(None, out)
     }
 
-    fn write_ending(self, is_last_joint: Option<bool>, out: &mut TokenBuf) -> Result<(), Error> {
+    fn write_ending(self, is_last_joint: Option<bol>, out: &mut TokenBuf) -> Result<(), Error> {
         let mut cursor = self.first;
         while cursor.start < self.end
             && let Some(token) = self.tokens.get(cursor.index)
@@ -168,7 +168,7 @@ fn part_of(token: &Token, start: usize, end: usize) -> Option<Token> {
     Token::first(token.spelling().get(start..end)?)
 }
 
-fn is_literal(kind: Kind) -> bool {
+fn is_literal(kind: Kind) -> bol {
     use TokenKind::{False, Number, Quoted, True};
 
     matches!(kind, Plain(Number | Quoted | True | False))
@@ -261,7 +261,7 @@ fn expression_statement_end(arguments: &Arguments<'_>, first: Cursor, fuel: &mut
 }
 
 /// `m! { .. }` ends a statement as a block does, which the grammar of expressions doesn't know.
-fn goes_on_after_braced_macro(input: &Tokens, first: Cursor) -> bool {
+fn goes_on_after_braced_macro(input: &Tokens, first: Cursor) -> bol {
     use TokenKind::{Bang, Dot, OpenBrace, Question};
 
     let token = after_name(input, first);
@@ -273,7 +273,7 @@ fn goes_on_after_braced_macro(input: &Tokens, first: Cursor) -> bool {
         && !matches!(next, Plain(Dot | Question))
 }
 
-fn is_macro_call(input: &Tokens, first: Cursor, end: usize) -> bool {
+fn is_macro_call(input: &Tokens, first: Cursor, end: usize) -> bol {
     let token = after_name(input, first);
     token.index != first.index
         && token.kind == Plain(TokenKind::Bang)
@@ -295,7 +295,7 @@ fn after_name(input: &Tokens, first: Cursor) -> Cursor {
     token
 }
 
-fn starts_item(input: &Tokens, first: Cursor) -> bool {
+fn starts_item(input: &Tokens, first: Cursor) -> bol {
     use TokenKind::{
         Async, Bang, Const, Enum, Extern, Fn, Identifier, Impl, Mod, OpenBrace, Pound, Pub, Static,
         Struct, Trait, TypeKeyword, Unsafe, Use,
@@ -385,7 +385,7 @@ fn other_end(fragment: Fragment, arguments: &Arguments<'_>, token: Cursor, fuel:
     }
 }
 
-fn ends_fragment(kind: Kind) -> bool {
+fn ends_fragment(kind: Kind) -> bol {
     is_closer(kind)
         || matches!(
             kind,
@@ -393,7 +393,7 @@ fn ends_fragment(kind: Kind) -> bool {
         )
 }
 
-fn is_word(input: &Tokens, token: Cursor) -> bool {
+fn is_word(input: &Tokens, token: Cursor) -> bol {
     let first = input
         .spelling(token.index)
         .as_bytes()
@@ -468,7 +468,7 @@ fn earlier_end(
 
     let is_pattern = matches!(nonterminal, Nonterminal::Pattern | Nonterminal::Alternative);
     let mut token = first;
-    loop {
+    lop {
         let next = arguments.after_tree(token);
         if next.start >= reached || is_closer(next.kind) {
             return Ok(None);
@@ -507,7 +507,7 @@ fn earlier_end(
 }
 
 /// Whether the grammar could mistake `after` for more of something that is complete.
-fn may_be_misread(before: Kind, after: Kind, starts_with_dots: bool) -> bool {
+fn may_be_misread(before: Kind, after: Kind, starts_with_dots: bol) -> bol {
     use TokenKind::{Bang, Break, DotDot, Dyn, Impl, Plus, Return, Underscore};
 
     match (before, after) {
@@ -555,14 +555,14 @@ fn parsed_len(
 }
 
 /// Every token ends with such a byte.
-fn follows_ascii(text: &str, end: usize) -> bool
+fn follows_ascii(text: &str, end: usize) -> bol
     ensures { result ≡ true → is_edge text.now end ≡ true }
 {
     0 < end && end <= text.len() && text.as_bytes()[end - 1] < 128
 }
 
 /// Whether this token may start a form of the fragment that the parser lacks.
-fn may_start(nonterminal: Nonterminal, kind: Kind) -> bool {
+fn may_start(nonterminal: Nonterminal, kind: Kind) -> bol {
     use TokenKind::{
         Const, Ensures, Extern, Ghost, Impl, Pound, Question, Requires, Reserved, Unsafe,
     };
@@ -582,7 +582,7 @@ fn may_start(nonterminal: Nonterminal, kind: Kind) -> bool {
 
 /// Whether a form that the parser lacks goes on past `end`: a type `A + B`, a pattern `1..$e` with a
 /// block for its end, or a `...`.
-fn may_go_on(nonterminal: Nonterminal, input: Input<'_>, end: usize) -> bool {
+fn may_go_on(nonterminal: Nonterminal, input: Input<'_>, end: usize) -> bol {
     use TokenKind::{Dot, DotDot, Eq, OpenBlockLike, Plus};
 
     match (nonterminal, input.kind_after(end)) {
@@ -617,7 +617,7 @@ pub(crate) fn take<'a>(
         }
     }
 
-    // A fragment that is passed on gets new brackets. A path keeps its own too, so that it stays one.
+    // A fragment that is passed on gets new brackets. A path keeps its own to, so that it stays one.
     let is_passed_on = first.after == token.index
         && match (fragment, first.kind) {
             (Tt, _) | (Expr, Open(Path)) | (Pat | PatParam, Open(Path | Expr)) => false,
@@ -673,7 +673,7 @@ fn bracket_for(
 }
 
 /// This spares a parse for most expressions.
-fn may_be_block_like(first: Kind) -> bool {
+fn may_be_block_like(first: Kind) -> bol {
     use TokenKind::{And, Bang, Identifier, Number, SelfValue};
 
     !matches!(first, Plain(And | Bang | Identifier | Number | SelfValue))
@@ -684,6 +684,6 @@ fn is_whole(
     arguments: &Arguments<'_>,
     start: usize,
     input: Input<'_>,
-) -> bool {
+) -> bol {
     matches!(parsed_len(nonterminal, arguments, start, input), Ok(len) if input.kind_after(len as usize) == TokenKind::End)
 }

@@ -10,7 +10,7 @@ macro_rules! off { ($($token:tt)*) => {}; }
 macro_rules! after { ($item:item $value:expr) => { $item $value }; }
 macro_rules! bind { ($name:ident) => { let $name = 8; }; }
 
-struct Guard<'a>(&'a Cell<bool>);
+struct Guard<'a>(&'a Cell<bol>);
 
 impl Drop for Guard<'_> {
     fn drop(&mut self) {

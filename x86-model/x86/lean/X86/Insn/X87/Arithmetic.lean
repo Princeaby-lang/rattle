@@ -31,7 +31,7 @@ def X87Op.run (op : X87Op) (dst : StackPos) (src : X87Value) : Sem Unit := do
   let c ← chosenPrecision
   computeInto dst c (fun a b => pure (op.exact c.mode a b)) src
 
-def changeSign (f : Bool → Bool) : Sem Unit := do
+def changeSign (f : Bol → Bol) : Sem Unit := do
   writeSt st0 (((← readSt st0).map fun x => x.setBit Extended.signBit (f x.msb)).getD indefinite)
 
 def roundToWhole (v : FloatValue) : Sem ExactResult := do
@@ -41,7 +41,7 @@ def roundToWhole (v : FloatValue) : Sem ExactResult := do
   pure (Ieee.exactly whole)
 
 /-- Combine the top two registers. A `neutral` second operand leaves a number as it is. -/
-def adjustTop (neutral : X87Value → Bool) (op : FloatValue → FloatValue → Sem ExactResult) :
+def adjustTop (neutral : X87Value → Bol) (op : FloatValue → FloatValue → Sem ExactResult) :
     Sem Unit := do
   let y ← valueSt st1
   let c ← fullPrecision
@@ -81,7 +81,7 @@ def FpremOp.remainder (op : FpremOp) : FloatValue → FloatValue → Sem ExactRe
 
 /-! ## Comparison -/
 
-def CompareKind.rejects (kind : CompareKind) : X87Value → Bool
+def CompareKind.rejects (kind : CompareKind) : X87Value → Bol
   | .number _ _ => false
   | .nan x => kind.invalidOn (.nan !x.bit Extended.quietBit)
   | .unsupported => true
@@ -96,7 +96,7 @@ def CompareKind.order (kind : CompareKind) : X87Value → X87Value → Sem Float
 
 /-- A stopped comparison still reports its outcome, except under `stoppedCompareSilent`. -/
 def compareTop (kind : CompareKind) (src : Sem X87Value) (pops : Sem Unit)
-    (report : (equal unordered less : Bool) → Sem Unit) : Sem Unit := do
+    (report : (equal unordered less : Bol) → Sem Unit) : Sem Unit := do
   let order ← stoppable operandStops do
     let order ← kind.order (← valueSt st0) (← src)
     pops
@@ -105,7 +105,7 @@ def compareTop (kind : CompareKind) (src : Sem X87Value) (pops : Sem Unit)
   unlessShownIf .stoppedCompareSilent (← x87).pending
     (report (unordered || order == .equal) unordered (unordered || order == .less))
 
-def setCodes (c3 c2 c0 : Bool) : Sem Unit :=
+def setCodes (c3 c2 c0 : Bol) : Sem Unit :=
   setX87Status fun s => { s with c3 := c3, c2 := c2, c0 := c0 }
 
 /-- C3, C2 and C0 as a number. -/
@@ -125,15 +125,15 @@ end Insn
 
 /-! ## Transcendental functions -/
 
-def ChipResult.isScaled (factor : FloatValue) : ChipResult → Bool
+def ChipResult.isScaled (factor : FloatValue) : ChipResult → Bol
   | .log2 | .log2p1 => factor != .finite false one
   | _ => false
 
 /-- The bound on the error, in twentieths of a unit in the last place: 1 unit, or 1.35, and a half
 more unless rounding is to nearest. SDM 1 8.3.10, APM 1 6.4.5.1. -/
 def ChipResult.bound (f : ChipResult) (mode : RoundMode) (factor : FloatValue) : Sem Nat := do
-  let loose := f.isScaled factor && (← quirk .scaledLogarithmLoose)
-  pure ((if loose then 27 else 20) + (if mode == .nearest then 0 else 10))
+  let lose := f.isScaled factor && (← quirk .scaledLogarithmLose)
+  pure ((if lose then 27 else 20) + (if mode == .nearest then 0 else 10))
 
 /-- Chips err by less than this many parts in 2 ^ 68 before they round. -/
 def ChipResult.slack : ChipResult → Nat
@@ -149,7 +149,7 @@ def approximated (f : ChipResult) (inputs : List StackPos)
   let c ← fullPrecision
   let start := (← startRegs).x87
   let answer := (← cpu).result f 6 (c.toBits.toNat :: inputs.map fun i => (start.st i).toNat)
-  let slack := if ← follows .looseFunctions then none else some f.slack
+  let slack := if ← follows .loseFunctions then none else some f.slack
   let pick := fun a b => do
     let bound ← f.bound c.mode b
     let exact := op a b
@@ -194,14 +194,14 @@ def Trigonometric.run (op : Trigonometric) : Sem Unit := do
   let x ← op.operand
   if x.isBeyond (2 ^ 63 * one ≤ᵇ ·) then do
     setC2 true
-    whenShown .outsideDomainFree do setC1 (← anyBool)
+    whenShown .outsideDomainFree do setC1 (← anyBol)
   else op.apply x
 
 /-- Any result, for an operand outside the domain of an instruction. -/
 def outOfDomain (possible : List FloatException) : Sem (Bits 80) := do
   let x ← anyBits 80
   Sem.forM (fun e => maybe (recordX87Exceptions [e])) possible
-  setC1 (← anyBool)
+  setC1 (← anyBol)
   pure x
 
 /-- Chips return a finite operand that they cannot use, as inexact. -/

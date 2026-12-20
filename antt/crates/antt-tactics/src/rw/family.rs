@@ -16,7 +16,7 @@ const A_TRY: u64 = 1_000_000;
 
 /// A search for the term, which can be varied.
 #[derive(Clone)]
-pub struct Look {
+pub struct Lok {
     /// the call's context with the family's variable
     pub start: Cx,
     pub goal: Val,
@@ -26,7 +26,7 @@ pub struct Look {
 
 /// What a search has found.
 pub struct Family {
-    pub look: Look,
+    pub lok: Lok,
     pub found: Found,
     /// if it has a body that is well typed
     level: Option<Level>,
@@ -48,10 +48,10 @@ pub fn sought(a: Val, ty: Val) -> Target {
     }
 }
 
-impl Look {
+impl Lok {
     /// For `a : ty` in `goal`.
-    pub fn new(tc: &mut Tc, goal: Val, (a, ty): (Val, Val), opened: &[DefId]) -> Look {
-        Look {
+    pub fn new(tc: &mut Tc, goal: Val, (a, ty): (Val, Val), opened: &[DefId]) -> Lok {
+        Lok {
             start: tc.m.assume(tc.cx, ty).0,
             goal,
             target: sought(a, ty),
@@ -61,7 +61,7 @@ impl Look {
 
     pub fn search(&self, tc: &Tc) -> Search<'_> {
         Search {
-            root: tc.cx,
+            rot: tc.cx,
             start: self.start,
             goal: self.goal,
             target: self.target,
@@ -70,13 +70,13 @@ impl Look {
         }
     }
 
-    fn with(&self, change: impl FnOnce(&mut Target)) -> Look {
+    fn with(&self, change: impl FnOnce(&mut Target)) -> Lok {
         let mut it = self.clone();
         change(&mut it.target);
         it
     }
 
-    pub fn opening(&self, more: &[DefId]) -> Look {
+    pub fn opening(&self, more: &[DefId]) -> Lok {
         let mut it = self.clone();
         it.opened.extend(more);
         it
@@ -95,7 +95,7 @@ impl Look {
         let searched = tc.steps();
         let level = found.body.and_then(|body| self.level(tc, body));
         Ok(Family {
-            look: self,
+            lok: self,
             found,
             level,
             left: 0,
@@ -104,7 +104,7 @@ impl Look {
     }
 
     /// Whether the ordinary reading gives a family that is well typed.
-    pub fn serves(self, tc: &mut Tc) -> bool {
+    pub fn serves(self, tc: &mut Tc) -> bol {
         self.once(tc).is_ok_and(|it| it.level.is_some())
     }
 
@@ -121,9 +121,9 @@ impl Look {
             }
             if one.level.is_some() {
                 let x = tc.m.value_at(self.start, tc.cx.depth);
-                let mut look = self.with(|it| it.only = Some(Turn::Second));
-                look.goal = tc.left(body, x);
-                let two = look.once(tc)?;
+                let mut lok = self.with(|it| it.only = Some(Turn::Second));
+                lok.goal = tc.left(body, x);
+                let two = lok.once(tc)?;
                 if two.found.body.is_none() {
                     return Ok(one);
                 }
@@ -148,12 +148,12 @@ impl Look {
 impl Family {
     /// Leaves the occurrences that typing ties to the term, if that gives a well-typed family. It has no bound of its own, but gives up
     /// (`None`) on more occurrences than a try has steps.
-    fn leaves_the_tied(&mut self, tc: &mut Tc, priced: bool) -> Option<()> {
+    fn leaves_the_tied(&mut self, tc: &mut Tc, priced: bol) -> Option<()> {
         let n = self.found.out.count;
         (n <= A_TRY).then_some(())?;
         if n >= 2
-            && let Some((body, left)) = self.look.search(tc).each_by_itself(tc, n as u32, priced)
-            && let level @ Some(_) = self.look.level(tc, body)
+            && let Some((body, left)) = self.lok.search(tc).each_by_itself(tc, n as u32, priced)
+            && let level @ Some(_) = self.lok.level(tc, body)
         {
             (self.found.body, self.level, self.left) = (Some(body), level, left);
         }
@@ -161,7 +161,7 @@ impl Family {
     }
 
     /// The same as a try of its own. Whether it gave up.
-    fn tries_the_tied(&mut self, tc: &mut Tc, priced: bool) -> bool {
+    fn tries_the_tied(&mut self, tc: &mut Tc, priced: bol) -> bol {
         let done = tc.within(A_TRY, |tc| self.leaves_the_tied(tc, priced));
         let gave_up = done.flatten().is_none();
         tc.matcher.cut_short.update(|was| was || gave_up);
@@ -176,11 +176,11 @@ fn tried(tc: &mut Tc, steps: u64, read: impl FnOnce(&mut Tc) -> Res<Family>) -> 
 }
 
 /// The calls that take a record whole are opened, as long as that shows more of them.
-fn around_records(tc: &mut Tc, plainly: &Look, first: &[DefId]) -> Option<Family> {
-    let (mut look, mut new) = (plainly.clone(), first.to_vec());
+fn around_records(tc: &mut Tc, plainly: &Lok, first: &[DefId]) -> Option<Family> {
+    let (mut lok, mut new) = (plainly.clone(), first.to_vec());
     while !new.is_empty() {
-        look = look.opening(&new);
-        let mut it = look.clone().once(tc).ok()?;
+        lok = lok.opening(&new);
+        let mut it = lok.clone().once(tc).ok()?;
         if it.level.is_none() {
             it.leaves_the_tied(tc, true);
         }
@@ -188,15 +188,15 @@ fn around_records(tc: &mut Tc, plainly: &Look, first: &[DefId]) -> Option<Family
             return Some(it);
         }
         new = it.found.out.kept_around_a_record;
-        new.retain(|d| !look.opened.contains(d));
+        new.retain(|d| !lok.opened.contains(d));
     }
     None
 }
 
 /// The tries after an ill-typed family, the cheap ones first. If none serves: the first family as it was, and whether a bound kept tied
 /// occurrences from being found.
-fn further(tc: &mut Tc, look: &Look, mut first: Family) -> (Family, bool) {
-    if let Some(it) = tried(tc, A_TRY, |tc| look.with(|it| it.plain = true).first(tc)) {
+fn further(tc: &mut Tc, lok: &Lok, mut first: Family) -> (Family, bol) {
+    if let Some(it) = tried(tc, A_TRY, |tc| lok.with(|it| it.plain = true).first(tc)) {
         return (it, false);
     }
     let gave_up = first.tries_the_tied(tc, true);
@@ -205,9 +205,9 @@ fn further(tc: &mut Tc, look: &Look, mut first: Family) -> (Family, bool) {
     }
     let around = &first.found.out.kept_around_a_record;
     let in_a_record = first.found.out.in_a_whole_record.is_some();
-    let held = |plain| look.with(|it| (it.held, it.plain) = (true, plain));
-    let whole = look.opening(around).with(|it| it.only = Some(Turn::Whole));
-    let found = (tc.within(A_TRY, |tc| around_records(tc, look, around)))
+    let held = |plain| lok.with(|it| (it.held, it.plain) = (true, plain));
+    let whole = lok.opening(around).with(|it| it.only = Some(Turn::Whole));
+    let found = (tc.within(A_TRY, |tc| around_records(tc, lok, around)))
         .flatten()
         .or_else(|| tried(tc, IN_THE_CASES, |tc| held(false).once(tc)))
         .or_else(|| in_a_record.then(|| tried(tc, A_TRY, |tc| whole.once(tc)))?)
@@ -221,14 +221,14 @@ fn further(tc: &mut Tc, look: &Look, mut first: Family) -> (Family, bool) {
 
 /// Rewrites `call.whole` by equation `k`.
 pub fn step(tc: &mut Tc, call: &mut Call, k: usize, path: &Path) -> Res<Step> {
-    let look = Look::new(tc, call.whole, (path.from, path.at), &call.list.opened);
+    let lok = Lok::new(tc, call.whole, (path.from, path.at), &call.list.opened);
     let before = std::mem::replace(&mut tc.doing, call.doing(k));
     tc.reads_texts = call.list.is_the_last(k);
-    let found = look.clone().first(tc).map(|first| {
+    let found = lok.clone().first(tc).map(|first| {
         let ill_typed = first.found.body.is_some() && first.level.is_none();
         let searched = first.searched;
         let it = if ill_typed {
-            further(tc, &look, first)
+            further(tc, &lok, first)
         } else {
             (first, false)
         };
@@ -237,10 +237,10 @@ pub fn step(tc: &mut Tc, call: &mut Call, k: usize, path: &Path) -> Res<Step> {
     tc.reads_texts = false;
     let ((family, gave_up), steps) = found?;
     let Some(body) = family.found.body else {
-        return Err(call.no_occurrence(tc, k, path, &look, &family.found));
+        return Err(call.no_occurrence(tc, k, path, &lok, &family.found));
     };
     let Some(level) = family.level else {
-        return Err(call.ill_typed(tc, (look.start, body), &family.found, gave_up));
+        return Err(call.ill_typed(tc, (lok.start, body), &family.found, gave_up));
     };
     tc.doing = before;
     call.whole = tc.left(body, path.to);

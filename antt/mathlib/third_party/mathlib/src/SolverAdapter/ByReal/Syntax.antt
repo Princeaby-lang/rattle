@@ -8,7 +8,7 @@ from Prim.Native.Nat use suc, ℕ
 from mathlib.Algebra.Arithmetic.Int use ℤ↑, ↑ℤ◌
 from mathlib.Algebra.Arithmetic.NatCast use ℕ↑
 from mathlib.Algebra.Arithmetic.Rat use ℚ
-from mathlib.Algebra.Order.Floor.Defs use ⌈◌⌉, ⌈◌⌉₊, ⌊◌⌋, ⌊◌⌋₊
+from mathlib.Algebra.Order.Flor.Defs use ⌈◌⌉, ⌈◌⌉₊, ⌊◌⌋, ⌊◌⌋₊
 from mathlib.Algebra.Order.Group.Unbundled.Abs use ∣◌∣
 from mathlib.Algebra.Star.Basic use conj
 from mathlib.Analysis.Normed.Group.Defs use ‖◌‖
@@ -16,7 +16,7 @@ from mathlib.Analysis.Normed.Group.Real.Real use norm as Real-norm
 from mathlib.Analysis.Real.Sqrt use √◌
 from mathlib.Analysis.SpecialFunctions.Pow.Real use Real-has_pow
 from mathlib.Analysis.SpecialFunctions.Trigonometric.Basic use π
-from mathlib.Base.Data use Bool, false, true
+from mathlib.Base.Data use Bol, false, true
 use mathlib.Base.Notation
 from mathlib.Base.Prop use ⟪◌⟫
 from mathlib.Basic.Complex.Basic use ℂ
@@ -45,7 +45,7 @@ mod Complex where
   pub from mathlib.Analysis.Complex.Exponential.Complex use exp
   pub from mathlib.Basic.Complex.Basic.Complex use I, mk
 mod Int where
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use fract
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use fract
   pub from mathlib.Base.Int.Int use nat_abs, neg_succ, to_nat
 mod Nat where
   pub from mathlib.Base.Nat.Nat use pow, sub
@@ -56,7 +56,7 @@ mod Real where
   pub from mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan.Real use arctan
   pub from mathlib.Basic.NnReal.Defs.Real use to_nn_real
 mod Set where
-  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Ico, Iic, Iio, Ioc, Ioi, Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Ico, Iic, Iio, Ioc, Ioi, Io
   pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_icc
 
 mutual
@@ -83,13 +83,13 @@ mutual
     ite : Code → Term → Term → Term
     arctan : Term → Term
 
-  -- A prime marks the operation of `Prim.Native.Nat` where Lean's is read too. The other
+  -- A prime marks the operation of `Prim.Native.Nat` where Lean's is read to. The other
   -- `+ * / %` are native; `natively` brings Lean's `+` and `%` to them.
   pub data Natural : Type 0 where
     nvar nlit : ℕ → Natural
     nsuc : Natural → Natural
     nadd nmul nsub nsub' ndiv nmod npow npow' nmin nmin' nmax nmax' : Natural → Natural → Natural
-    nfloor nceil : Term → Natural
+    nflor nceil : Term → Natural
     to_nat nat_abs : Integer → Natural
 
   pub data Integer : Type 0 where
@@ -98,8 +98,8 @@ mutual
     zadd zsub zmul zdiv zmod zmin zmax : Integer → Integer → Integer
     zneg zabs : Integer → Integer
     zpower : Integer → Natural → Integer
-    floor ceil : Term → Integer
-    qfloor qceil : Rational → Integer
+    flor ceil : Term → Integer
+    qflor qceil : Rational → Integer
 
   pub data Rational : Type 0 where
     qvar : ℕ → Rational
@@ -128,14 +128,14 @@ mutual
     cneg cinv cconj cexp : Plane → Plane
     cpow : Plane → Natural → Plane
 
-  pub data Boolean : Type 0 where
-    bvar : ℕ → Boolean
-    btrue bfalse : Boolean
-    decided : Code → Boolean
-    bite : Code → Boolean → Boolean → Boolean
+  pub data Bolean : Type 0 where
+    bvar : ℕ → Bolean
+    btrue bfalse : Bolean
+    decided : Code → Bolean
+    bite : Code → Bolean → Bolean → Bolean
 
   pub data Interval : Type 0 where
-    ioo ioc ico icc u_icc : Term → Term → Interval
+    io ioc ico icc u_icc : Term → Term → Interval
     ioi ici iio iic : Term → Interval
 
   -- A negation is an implication. `of_code`, `of_eq` and `of_nat_le` are
@@ -147,7 +147,7 @@ mutual
     le lt eq of_eq : Term → Term → Code
     nat_le nat_lt nat_eq of_nat_le : Natural → Natural → Code
     int_le int_lt int_eq : Integer → Integer → Code
-    bool_eq : Boolean → Boolean → Code
+    bol_eq : Bolean → Bolean → Code
     inside : Term → Interval → Code
     of_code : Code → Code
 
@@ -163,7 +163,7 @@ pub data Statement : Type 0 where
   rat_equal : Rational → Rational → Statement
   size_equal : Size → Size → Statement
   plane_equal : Plane → Plane → Statement
-  bool_equal : Boolean → Boolean → Statement
+  bol_equal : Bolean → Bolean → Statement
   pair sum implies times : Statement → Statement → Statement
   triple : Statement → Statement → Statement → Statement
   four : Statement → Statement → Statement → Statement → Statement
@@ -177,7 +177,7 @@ pub record Values : Type 0 where
   pub integers : List ℤ
   pub rationals : List ℚ
   pub sizes : List ℝ≥0
-  pub booleans : List Bool
+  pub boleans : List Bol
   pub codes : List Ω
 
 mod _ (V : Values) where
@@ -237,7 +237,7 @@ mod _ (V : Values) where
     num (nmin' a b) = N.min (num a) (num b)
     num (nmax a b) = Notation.max (num a) (num b)
     num (nmax' a b) = N.max (num a) (num b)
-    num (nfloor a) = ⌊ run a ⌋₊
+    num (nflor a) = ⌊ run a ⌋₊
     num (nceil a) = ⌈ run a ⌉₊
     num (to_nat a) = Int.to_nat (whole a)
     num (nat_abs a) = Int.nat_abs (whole a)
@@ -256,9 +256,9 @@ mod _ (V : Values) where
     whole (zneg a) = - whole a
     whole (zabs a) = ∣ whole a ∣
     whole (zpower a n) = whole a ^ num n
-    whole (floor a) = ⌊ run a ⌋
+    whole (flor a) = ⌊ run a ⌋
     whole (ceil a) = ⌈ run a ⌉
-    whole (qfloor a) = ⌊ ratio a ⌋
+    whole (qflor a) = ⌊ ratio a ⌋
     whole (qceil a) = ⌈ ratio a ⌉
 
     pub ratio : Rational → ℚ
@@ -305,15 +305,15 @@ mod _ (V : Values) where
     complex (cexp a) = Complex.exp (complex a)
     complex (cpow a n) = complex a ^ num n
 
-    pub truth : Boolean → Bool
-    truth (bvar i) = at true V.booleans i
+    pub truth : Bolean → Bol
+    truth (bvar i) = at true V.boleans i
     truth btrue = true
     truth bfalse = false
     truth (decided p) = decide (code p) ⦃i = classical⦄
     truth (bite p x y) = ifᶜ code p then truth x else truth y
 
     pub interval : Interval → Set ℝ
-    interval (ioo a b) = Set.Ioo (run a) (run b)
+    interval (io a b) = Set.Io (run a) (run b)
     interval (ioc a b) = Set.Ioc (run a) (run b)
     interval (ico a b) = Set.Ico (run a) (run b)
     interval (icc a b) = Set.Icc (run a) (run b)
@@ -342,7 +342,7 @@ mod _ (V : Values) where
     code (int_le a b) = whole a ≤ᵖ whole b
     code (int_lt a b) = whole a <ᵖ whole b
     code (int_eq a b) = whole a ≡ᵖ whole b
-    code (bool_eq a b) = truth a ≡ᵖ truth b
+    code (bol_eq a b) = truth a ≡ᵖ truth b
     code (inside x s) = run x ∈ᵖ interval s
     code (of_code p) = ⟪ El (code p) ⟫
 
@@ -363,7 +363,7 @@ mod _ (V : Values) where
     States (rat_equal a b) = ratio a ≡ ratio b
     States (size_equal a b) = extent a ≡ extent b
     States (plane_equal a b) = complex a ≡ complex b
-    States (bool_equal a b) = truth a ≡ truth b
+    States (bol_equal a b) = truth a ≡ truth b
     States (pair s t) = States s × States t
     States (sum s t) = States s ⊎ States t
     States (implies s t) = States s → States t

@@ -6,15 +6,15 @@ mod Moves {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Meaning use operand
 use Rattle.to_mid.crate.needs {𝓁} as goal
 from Rattle.to_mid.specs.Internal.Temporaries use count, floats_of
-from Rattle.to_mid.specs.Internal.Words.Cooking use HasParts
+from Rattle.to_mid.specs.Internal.Words.Coking use HasParts
 from Rattle.to_mid.specs.Internal.Words.Vectors use chosen, folded
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use always, when_of_in
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use computing_advances
-from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Cooking use
+from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Coking use
     and_then, and_yields, from_start, has_more_parts, is_place, nothing_yet, one_more_choice,
     one_more_part
 from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Declining use declines, declines_after
@@ -23,35 +23,35 @@ from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Moving use
     lowers_swizzling
 from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Sides use fits_word
 from Rattle.to_mid.specs.Lemmas.Values.Words.Folding use folds_in_any_order
-from RattleLemmas.Proofs.Rules use bounds, common_steps
+from RattleLemmas.Profs.Rules use bounds, common_steps
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub vector-moves-all_below-loop-index-preserved :
-    goal.vector-moves-all_below-loop-index-preserved-goal
-vector-moves-all_below-loop-index-preserved known = grind (usual, common_steps)
+pub vector-moves-all_below-lop-index-preserved :
+    goal.vector-moves-all_below-lop-index-preserved-goal
+vector-moves-all_below-lop-index-preserved known = grind (usual, common_steps)
 
 pub vector-moves-all_below-returns : goal.vector-moves-all_below-returns-goal
 vector-moves-all_below-returns known = search bounds
 
-pub vector-moves-chosen-loop-each-preserved : goal.vector-moves-chosen-loop-each-preserved-goal
-vector-moves-chosen-loop-each-preserved known =
-    let each-loop = known.loop-each.invariant in
-    let each-holds = each-loop.holds in
-    loops.ranged_at (known.loop-each.each + 1) grind_qf (record {
+pub vector-moves-chosen-lop-each-preserved : goal.vector-moves-chosen-lop-each-preserved-goal
+vector-moves-chosen-lop-each-preserved known =
+    let each-lop = known.lop-each.invariant in
+    let each-holds = each-lop.holds in
+    lops.ranged_at (known.lop-each.each + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists = grind_qf;
         main =
-            let short : known.loop-each.each < 2 ^ 64 = grind_qf in
+            let short : known.lop-each.each < 2 ^ 64 = grind_qf in
             let first = known.args.first in
-            let done = known.loop-each.each in
+            let done = known.lop-each.each in
             let read =
               and_yields
                 (λ _ regs bits.
-                  (operand regs known.loop-each.found
+                  (operand regs known.lop-each.found
                     ≡ chosen bits first done (operand regs known.args.index))
                   × (operand regs known.lane-own.result ≡ bits (first + done)))
                 each-holds.main known.lane-own.ensures.value
@@ -65,27 +65,27 @@ vector-moves-chosen-loop-each-preserved known =
       };
     })
 
-pub vector-moves-counted-loop-index-preserved : goal.vector-moves-counted-loop-index-preserved-goal
-vector-moves-counted-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-moves-counted-lop-index-preserved : goal.vector-moves-counted-lop-index-preserved-goal
+vector-moves-counted-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists =
-            let had : HasParts known.args.out.old known.loop-index.out known.loop-index.parts =
+            let had : HasParts known.args.out.old known.lop-index.out known.lop-index.parts =
               grind_qf in
             rw known.push.ensures.value (
-              has_more_parts known.args.out.old known.loop-index.out known.borrow-lane_part.new _ _
+              has_more_parts known.args.out.old known.lop-index.out known.borrow-lane_part.new _ _
                 had known.lane_part.ensures.exists);
         main =
-            let grows : count known.args.out.old ≤ count known.loop-index.out = grind_qf in
-            let done = known.loop-index.index in
+            let grows : count known.args.out.old ≤ count known.lop-index.out = grind_qf in
+            let done = known.lop-index.index in
             rw known.push.ensures.value (
-              one_more_part _ _ known.args.made known.loop-index.parts done known.number.result
-                known.lane_part.result index-holds.main (known.loop-index-test.is, grows)
-                (nothing_yet known.loop-index.out _ λ _ _ _ _. rw known.number.ensures.value)
+              one_more_part _ _ known.args.made known.lop-index.parts done known.number.result
+                known.lane_part.result index-holds.main (known.lop-index-test.is, grows)
+                (nothing_yet known.lop-index.out _ λ _ _ _ _. rw known.number.ensures.value)
                 known.lane_part.ensures.value);
       };
     })
@@ -128,29 +128,29 @@ vector-moves-fold-returns known = elim known.set_scalar.ensures.value [
         (computing_advances known.folded_somehow-total.ensures.value).0 declined
 ]
 
-pub vector-moves-folded-loop-index-preserved : goal.vector-moves-folded-loop-index-preserved-goal
-vector-moves-folded-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-moves-folded-lop-index-preserved : goal.vector-moves-folded-lop-index-preserved-goal
+vector-moves-folded-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists = grind_qf;
         main =
-            let done = known.loop-index.index in
+            let done = known.lop-index.index in
             let next : done + 1 ≡ suc done = omega only in
             and_then _
               (and_yields
                 (λ world regs it.
-                  (operand regs known.loop-index.total
+                  (operand regs known.lop-index.total
                     ≡ folded (floats_of world) known.args.kind known.args.op (it.first 0) it.second
                         done)
                   × (operand regs known.lane-next.result ≡ it.second done))
                 index-holds.main known.lane-next.ensures.value
                 λ _ _ it (shows, _) total. (it.second, shows.1, λ own. (total, own)))
               (when_of_in _ _ (known.scalar_binary-total.ensures.value known.requires.3))
-              λ _ _ _ (_, can) (total, own). (rw (total, own) (can done known.loop-index-test.is),
+              λ _ _ _ (_, can) (total, own). (rw (total, own) (can done known.lop-index-test.is),
                 λ is. rw next (rw (total, own) at is));
       };
     })
@@ -201,26 +201,26 @@ vector-moves-lane_indices-returns known =
       known.counted-parts.ensures.value
       (rw known.deref.ensures.value at known.set_parts.ensures.value)
 
-pub vector-moves-replaced-loop-each-preserved : goal.vector-moves-replaced-loop-each-preserved-goal
-vector-moves-replaced-loop-each-preserved known =
-    let each-loop = known.loop-each.invariant in
-    let each-holds = each-loop.holds in
-    loops.ranged_at (known.loop-each.each + 1) grind_qf (record {
+pub vector-moves-replaced-lop-each-preserved : goal.vector-moves-replaced-lop-each-preserved-goal
+vector-moves-replaced-lop-each-preserved known =
+    let each-lop = known.lop-each.invariant in
+    let each-holds = each-lop.holds in
+    lops.ranged_at (known.lop-each.each + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists =
-            let had : HasParts known.args.out.old known.borrow-select.new known.loop-each.parts =
+            let had : HasParts known.args.out.old known.borrow-select.new known.lop-each.parts =
               grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-select.new known.borrow-lane_part.new _
                 _ had known.lane_part.ensures.exists);
         main =
             let grows : count known.args.out.old ≤ count known.borrow-select.new = grind_qf in
-            let done = known.loop-each.each in
+            let done = known.lop-each.each in
             rw known.push.ensures.value (
-              one_more_part _ _ known.args.made known.loop-each.parts done known.select-bits.result
-                known.lane_part.result each-holds.main (known.loop-each-test.is, grows)
+              one_more_part _ _ known.args.made known.lop-each.parts done known.select-bits.result
+                known.lane_part.result each-holds.main (known.lop-each-test.is, grows)
                 (and_then _
                   (from_start (λ _ regs it. operand regs known.lane-old.result ≡ it.first done)
                     known.lane-old.ensures.value λ _ _ it shows. (it.first, shows.0, λ is. is))
@@ -292,23 +292,23 @@ vector-moves-shuffle-returns known = bridge.but known.len.result (
             at known.shuffled_somehow-parts.ensures.value),
         refl))
 
-pub vector-moves-shuffled-loop-each-preserved : goal.vector-moves-shuffled-loop-each-preserved-goal
-vector-moves-shuffled-loop-each-preserved known =
-    let each-loop = known.loop-each.invariant in
-    let each-holds = each-loop.holds in
-    loops.ranged_at (known.loop-each.each + 1) grind_qf (record {
+pub vector-moves-shuffled-lop-each-preserved : goal.vector-moves-shuffled-lop-each-preserved-goal
+vector-moves-shuffled-lop-each-preserved known =
+    let each-lop = known.lop-each.invariant in
+    let each-holds = each-lop.holds in
+    lops.ranged_at (known.lop-each.each + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.wanted.now known.loop-each.each known.element-wanted.value
+            bridge.element_is known.args.wanted.now known.lop-each.each known.element-wanted.value
               0 known.element-wanted.is) in
           bridge.but known.element-wanted.value (
             simp same_0
               (record {
                 exists =
                     let had : HasParts known.args.out.old known.borrow-either.new
-                        known.loop-each.parts =
+                        known.lop-each.parts =
                       grind_qf in
                     rw known.push.ensures.value (
                       has_more_parts known.args.out.old known.borrow-either.new
@@ -316,13 +316,13 @@ vector-moves-shuffled-loop-each-preserved known =
                 main =
                     let grows : count known.args.out.old ≤ count known.borrow-either.new =
                       grind_qf in
-                    let done = known.loop-each.each in
+                    let done = known.lop-each.each in
                     rw known.push.ensures.value (
-                      one_more_part _ _ known.args.made known.loop-each.parts done
+                      one_more_part _ _ known.args.made known.lop-each.parts done
                         known.either-bits.result known.lane_part.result
                         ((simp same_0 at (bridge.beside known.element-wanted.value each-holds)).0
                           ).main
-                        (known.loop-each-test.is, grows)
+                        (known.lop-each-test.is, grows)
                         (from_start _
                           ((simp same_0 at (
                             bridge.beside known.element-wanted.value
@@ -354,26 +354,26 @@ vector-moves-swizzle-returns known =
       (rw known.deref.ensures.value at known.set_parts.ensures.value) known.args.block grind_qf
       known.picked-parts.ensures.value
 
-pub vector-moves-swizzled-loop-each-preserved : goal.vector-moves-swizzled-loop-each-preserved-goal
-vector-moves-swizzled-loop-each-preserved known =
-    let each-loop = known.loop-each.invariant in
-    let each-holds = each-loop.holds in
-    loops.ranged_at (known.loop-each.each + 1) grind_qf (record {
+pub vector-moves-swizzled-lop-each-preserved : goal.vector-moves-swizzled-lop-each-preserved-goal
+vector-moves-swizzled-lop-each-preserved known =
+    let each-lop = known.lop-each.invariant in
+    let each-holds = each-lop.holds in
+    lops.ranged_at (known.lop-each.each + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists =
-            let had : HasParts known.args.out.old known.borrow-chosen.new known.loop-each.parts =
+            let had : HasParts known.args.out.old known.borrow-chosen.new known.lop-each.parts =
               grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-chosen.new known.borrow-lane_part.new _
                 _ had known.lane_part.ensures.exists);
         main =
             let grows : count known.args.out.old ≤ count known.borrow-chosen.new = grind_qf in
-            let done = known.loop-each.each in
+            let done = known.lop-each.each in
             rw known.push.ensures.value (
-              one_more_part _ _ known.args.made known.loop-each.parts done known.chosen-bits.result
-                known.lane_part.result each-holds.main (known.loop-each-test.is, grows)
+              one_more_part _ _ known.args.made known.lop-each.parts done known.chosen-bits.result
+                known.lane_part.result each-holds.main (known.lop-each-test.is, grows)
                 (and_yields _
                   (from_start (λ _ regs it. operand regs known.lane-index.result ≡ it.second done)
                     known.lane-index.ensures.value λ _ _ it shows. (it.second, shows.1, λ is. is))
@@ -382,7 +382,7 @@ vector-moves-swizzled-loop-each-preserved known =
                       rw index (
                         fits_word known.args.by.1.width _ (
                           shows.1.are_small done
-                            (omega only (known.loop-each-test.is, known.requires.2))))),
+                            (omega only (known.lop-each-test.is, known.requires.2))))),
                     λ is.
                       (rw index at is)
                       ∙ sym (known.block_of-first.ensures.value it.first it.second)))

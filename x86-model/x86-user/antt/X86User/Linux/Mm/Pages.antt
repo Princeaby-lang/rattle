@@ -7,7 +7,7 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, false, max, min, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, false, max, min, mulNat, none,
   some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌|||◌,
   ◌||◌, ◌∷◌,
 }
@@ -35,17 +35,17 @@ use X86User.Machine.Interface.{U64}
 use X86User.Machine.KernelOps.{get}
 use X86User.Machine.KernelProg.{◌>>=◌, ◌>>◌}
 
--- Too large for the space below `taskSize`.
-unfoldable pub tooLarge : (size : U64) → Bool
-tooLarge size = taskSize - pageBytes <ᵇ Bits.toNat size
+-- To large for the space below `taskSize`.
+unfoldable pub toLarge : (size : U64) → Bol
+toLarge size = taskSize - pageBytes <ᵇ Bits.toNat size
 
 unfoldable pub State-spacePages : (x : State) → Nat
-State-spacePages x = if x.boot.la57 then maxPages else userPages
+State-spacePages x = if x.bot.la57 then maxPages else userPages
 
-unfoldable pub State-inSpace : (x : State) (p : PageRange) → Bool
+unfoldable pub State-inSpace : (x : State) (p : PageRange) → Bol
 State-inSpace x p = PageRange.valid p && PageRange.stop p <ᵇ State-spacePages x
 
-unfoldable pub State-isUserAddress : (x : State) (a : U64) → Bool
+unfoldable pub State-isUserAddress : (x : State) (a : U64) → Bol
 State-isUserAddress x a = pageOf a + 1 <ᵇ State-spacePages x
 
 -- The end of user memory (`TASK_SIZE_MAX`).
@@ -55,17 +55,17 @@ State-userEnd x = (State-spacePages x - 1) * pageBytes
 abbrev pub demandUserAddress : (a : U64) → M Unit
 demandUserAddress a = when (! (Bits.toNat a <ᵇ taskSize)) do demand (State-isUserAddress (← get) a)
 
-unfoldable pub State-isPageRange : (x : State) (a size : U64) → Bool
+unfoldable pub State-isPageRange : (x : State) (a size : U64) → Bol
 State-isPageRange x a size =
     Bits.field a 0 12 == 0 && size != 0 # 64 && State-inSpace x (PageRange.of a size)
 
 -- The pages start past 47 bits, and five-level paging is on.
-unfoldable pub State-isHigh : (x : State) (p : PageRange) → Bool
-State-isHigh x p = x.boot.la57 && userPages ≤ᵇ p.first
+unfoldable pub State-isHigh : (x : State) (p : PageRange) → Bol
+State-isHigh x p = x.bot.la57 && userPages ≤ᵇ p.first
 
 -- Linux places pages past 47 bits only if they are asked for there.
-unfoldable pub State-roomFor : (x : State) (asked : PageRange) → PageRange
-State-roomFor x asked = if State-isHigh x asked then everywhere else anywhere
+unfoldable pub State-romFor : (x : State) (asked : PageRange) → PageRange
+State-romFor x asked = if State-isHigh x asked then everywhere else anywhere
 
 -- The part below the end of user memory.
 unfoldable pub State-clip : (x : State) (p : PageRange) → PageRange
@@ -92,7 +92,7 @@ inDoubt i pages =
       λ x. record x { remapping = ((State.task x i).tid, State-clip x (pages x)) ∷ x.remapping }
 
 unfoldable pub MmState-allPages :
-    (x : MmState) (p : PageRange) (test : Option UserPage → Bool) → Bool
+    (x : MmState) (p : PageRange) (test : Option UserPage → Bol) → Bol
 MmState-allPages x p test =
     PageRange.valid p && List.all (PageRange.toList p) λ page. test (Table.get x.pages page)
 
@@ -100,44 +100,44 @@ unfoldable pub MmState-frame : (x : MmState) (page : Nat) → Nat
 MmState-frame x page = Option.getD (Option.map (λ m. m.frame) (Table.get x.pages page)) 0
 
 -- The frame was loaded, or gained by the stack.
-unfoldable pub MmState-loadedOrGained : (x : MmState) (frame : Nat) → Bool
+unfoldable pub MmState-loadedOrGained : (x : MmState) (frame : Nat) → Bol
 MmState-loadedOrGained x frame =
     List.any (x.initialFrames ∷ x.stack.frames) λ y. PageRange.contains y frame
 
 -- Mapped since the start, outside `bss` and what the stack gained.
-unfoldable pub MmState-mappedSinceExec : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-mappedSinceExec : (x : MmState) (page : Nat) → Bol
 MmState-mappedSinceExec x page =
     Option.any (λ y. ! MmState-loadedOrGained x y.frame) (Table.get x.pages page)
     && ! List.any x.bss λ y. PageRange.contains y page
 
 -- The first or last of these bytes is shared with a file.
-unfoldable pub MmState-sharedAt : (x : MmState) (a size : Nat) → Bool
+unfoldable pub MmState-sharedAt : (x : MmState) (a size : Nat) → Bol
 MmState-sharedAt x a size =
     List.any [ a, a + size - 1 ]
       λ b. Option.any (λ y. Table.get x.shared y.frame) (Table.get x.pages (b / pageBytes))
 
 -- Touched and private.
-unfoldable pub MmState-isResident : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-isResident : (x : MmState) (page : Nat) → Bol
 MmState-isResident x page =
     Option.any (λ m. Table.get x.touched m.frame && ! Table.get x.shared m.frame)
       (Table.get x.pages page)
 
 -- Some page is mapped to one of these frames.
-unfoldable pub MmState-mapsAny : (x : MmState) (p : PageRange) (frames : Nat → Bool) → Bool
+unfoldable pub MmState-mapsAny : (x : MmState) (p : PageRange) (frames : Nat → Bol) → Bol
 MmState-mapsAny x p frames =
     List.any (PageRange.toList p) λ page. Option.any (λ m. frames m.frame) (Table.get x.pages page)
 
-unfoldable pub MmState-isImmovable : (x : MmState) (frame : Nat) → Bool
+unfoldable pub MmState-isImmovable : (x : MmState) (frame : Nat) → Bol
 MmState-isImmovable x frame =
     Table.get x.shared frame || List.any x.immovable λ y. PageRange.contains y frame
 
 -- All are mapped, none to a shared or `immovable` frame.
-unfoldable pub MmState-movable : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-movable : (x : MmState) (p : PageRange) → Bol
 MmState-movable x p =
     MmState-allPages x p Option.isSome && ! MmState-mapsAny x p (MmState-isImmovable x)
 
 -- The page is movable, or still as loaded in `bss`, with no later entry in `immovable`.
-unfoldable pub MmState-anonymousAt : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-anonymousAt : (x : MmState) (page : Nat) → Bol
 MmState-anonymousAt x page =
     Option.any
       (λ m.
@@ -147,12 +147,12 @@ MmState-anonymousAt x page =
             && List.countP (λ y. PageRange.contains y m.frame) x.immovable == 1))
       (Table.get x.pages page)
 
-unfoldable pub MmState-anonymous : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-anonymous : (x : MmState) (p : PageRange) → Bol
 MmState-anonymous x p = PageRange.valid p && List.all (PageRange.toList p) (MmState-anonymousAt x)
 
 -- Anonymous pages that are not executable, and stay so with the rights `prot`. There are
 -- none if `hasFreed`, since the model may then start an instruction again where Linux need not.
-unfoldable pub MmState-staysData : (x : MmState) (p : PageRange) (prot : U64) → Bool
+unfoldable pub MmState-staysData : (x : MmState) (p : PageRange) (prot : U64) → Bol
 MmState-staysData x p prot =
     ! x.hasFreed
     && ! Flags.has prot PROT_EXEC
@@ -163,42 +163,42 @@ abbrev pub MainStack-pages : (s : MainStack) → PageRange
 MainStack-pages s = PageRange.span s.low s.top
 
 -- The page still belongs to the stack.
-unfoldable pub MmState-isStack : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-isStack : (x : MmState) (page : Nat) → Bol
 MmState-isStack x page =
     PageRange.contains (MainStack-pages x.stack) page
     && Option.any (λ m. MmState-loadedOrGained x m.frame) (Table.get x.pages page)
 
 -- The page still has what was loaded from a file, or is part of the vDSO.
-unfoldable pub MmState-asLoaded : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-asLoaded : (x : MmState) (page : Nat) → Bol
 MmState-asLoaded x page =
     Option.any (λ m. PageRange.contains x.initialFrames m.frame) (Table.get x.pages page)
     && ! List.any (MainStack-pages x.stack ∷ x.bss) λ y. PageRange.contains y page
 
-unfoldable pub MmState-stackInWay : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-stackInWay : (x : MmState) (p : PageRange) → Bol
 MmState-stackInWay x p = PageRange.contains p x.stack.low && MmState-isStack x x.stack.low
 
 -- Free, and outside the stack and `maybeMapped`. A hole in the stack may have been filled from
 -- above.
-unfoldable pub MmState-surelyUnmapped : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-surelyUnmapped : (x : MmState) (page : Nat) → Bol
 MmState-surelyUnmapped x page =
     Option.isNone (Table.get x.pages page)
     && page <ᵇ maxPages
     && ! List.any (MainStack-pages x.stack ∷ x.maybeMapped) λ y. PageRange.contains y page
 
 -- Free pages are also in doubt while a thread maps or unmaps them.
-unfoldable pub MmState-surelyFree : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-surelyFree : (x : MmState) (page : Nat) → Bol
 MmState-surelyFree x page =
     MmState-surelyUnmapped x page && ! List.any x.remapping λ y. PageRange.contains y.1 page
 
-unfoldable pub MmState-anonymousOrFree : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-anonymousOrFree : (x : MmState) (p : PageRange) → Bol
 MmState-anonymousOrFree x p =
     List.all (PageRange.toList p) λ page. MmState-anonymousAt x page || MmState-surelyFree x page
 
-unfoldable pub MmState-stackOrFree : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-stackOrFree : (x : MmState) (p : PageRange) → Bol
 MmState-stackOrFree x p =
     List.all (PageRange.toList p) λ page. MmState-isStack x page || MmState-surelyFree x page
 
-unfoldable pub MmState-mayBeLocked : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-mayBeLocked : (x : MmState) (page : Nat) → Bol
 MmState-mayBeLocked x page =
     if Option.isSome (Table.get x.pages page)
     then Table.get x.locked page
@@ -217,7 +217,7 @@ failAtHole x p steady =
           (List.any (PageRange.toList steady) (MmState-surelyFree x) || ! (← chance countsAsMapped))
           ENOMEM
 
-unfoldable pub MmState-sealedIn : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-sealedIn : (x : MmState) (p : PageRange) → Bol
 MmState-sealedIn x p = List.any (PageRange.toList p) (Table.get x.sealed)
 
 -- The usual error of a call that cannot change these pages.
@@ -225,24 +225,24 @@ unfoldable pub MmState-changeError : (x : MmState) (p : PageRange) → Errno
 MmState-changeError x p = if MmState-sealedIn x p then EPERM else ENOMEM
 
 -- The page after the highest mapping below the stack.
-unfoldable pub MmState-stackFloor : (x : MmState) → Nat
-MmState-stackFloor x =
-    let higher : Nat → Nat → Nat = λ floor q.
-      if floor ≤ᵇ q && q <ᵇ x.stack.low && Option.isSome (Table.get x.pages q)
+unfoldable pub MmState-stackFlor : (x : MmState) → Nat
+MmState-stackFlor x =
+    let higher : Nat → Nat → Nat = λ flor q.
+      if flor ≤ᵇ q && q <ᵇ x.stack.low && Option.isSome (Table.get x.pages q)
       then q + 1
-      else floor in
+      else flor in
     List.foldl higher 0 ((x.stack.low - 1) ∷ x.runEnds)
 
 -- No page is `maybeMapped` from `guard` pages below this one up to the stack.
-unfoldable pub MmState-clearBelowStack : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-clearBelowStack : (x : MmState) (page : Nat) → Bol
 MmState-clearBelowStack x page =
     List.all x.maybeMapped
-      λ y. PageRange.disjoint y (PageRange.span (page - x.boot.guard) x.stack.low)
+      λ y. PageRange.disjoint y (PageRange.span (page - x.bot.guard) x.stack.low)
 
 -- The page is free and below the stack, and nothing surely stops the stack: a mapping on the way,
 -- the gap above a mapping that surely has rights, or the limit, which counts only the lowest part
 -- of a split stack.
-unfoldable pub MmState-mayGrowTo : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-mayGrowTo : (x : MmState) (page : Nat) → Bol
 MmState-mayGrowTo x page =
     let s = x.stack in
     Option.isNone (Table.get x.pages page)
@@ -250,46 +250,46 @@ MmState-mayGrowTo x page =
     && s.low <ᵇ s.top
     && PageRange.valid (PageRange.span page s.low)
     && max s.seam (s.low + 1) ≤ᵇ page + MainStack-limitPages s
-    && let floor = MmState-stackFloor x in
+    && let flor = MmState-stackFlor x in
       let guarded =
         Option.any
           (λ m.
             m.readable
-            && (Table.get x.rightsExact (floor - 1) || PageRange.contains x.initialFrames m.frame))
-          (Table.get x.pages (floor - 1)) in
-      floor + (if guarded && MmState-clearBelowStack x page then x.boot.guard else 0) ≤ᵇ page
+            && (Table.get x.rightsExact (flor - 1) || PageRange.contains x.initialFrames m.frame))
+          (Table.get x.pages (flor - 1)) in
+      flor + (if guarded && MmState-clearBelowStack x page then x.bot.guard else 0) ≤ᵇ page
 
 -- An access to the page makes Linux try to grow the stack.
-abbrev pub MmState-triesToGrow : (x : MmState) (page : Nat) → Bool
+abbrev pub MmState-triesToGrow : (x : MmState) (page : Nat) → Bol
 MmState-triesToGrow x page = MmState-mayGrowTo x page && MmState-surelyFree x page
 
 -- Its rights allow the access, whatever its state.
-unfoldable pub UserPage-allows : (m : UserPage) (kind : AccessKind) → Bool
+unfoldable pub UserPage-allows : (m : UserPage) (kind : AccessKind) → Bol
 UserPage-allows m kind = Mapping-allows (UserPage-promised (record m { state = normal })) kind
 
 -- An access is sure to fault. Nothing is mapped at page zero, or past 56 bits except the `vsyscall`
 -- page. What the stack gains has the rights of its lowest page.
-unfoldable pub MmState-mustFault : (x : MmState) (kind : AccessKind) (la : U64) → Bool
+unfoldable pub MmState-mustFault : (x : MmState) (kind : AccessKind) (la : U64) → Bol
 MmState-mustFault x kind la =
     let page = pageOf la in
-    let sure : UserPage → Bool = λ m.
+    let sure : UserPage → Bol = λ m.
       (m.state == guard || m.state == normal || ! m.readable) && Table.get x.rightsExact page in
-    let barred : Nat → Bool = λ low.
+    let barred : Nat → Bol = λ low.
       MmState-isStack x low
       && Table.get x.rightsExact low
       && Option.all (λ m. ! UserPage-allows m kind) (Table.get x.pages low) in
-    Option.isNone (AddressSpace.lookup (PageMap-space x.pages) kind (Bits.toNat la))
+    Option.isNone (AddressSpace.lokup (PageMap-space x.pages) kind (Bits.toNat la))
     && (Option.any sure (Table.get x.pages page)
         || page == 0
         || (MmState-surelyFree x page && (! MmState-mayGrowTo x page || barred x.stack.low))
         || (maxPages ≤ᵇ page && page != 0xFFFFFFFFFF600))
 
 -- The first byte is sure to fault.
-unfoldable pub MmState-bufferMustFault : (x : MmState) (r : Buffer) → Bool
+unfoldable pub MmState-bufferMustFault : (x : MmState) (r : Buffer) → Bol
 MmState-bufferMustFault x r = r.size != 0 && MmState-mustFault x r.kind r.start
 
 -- Only the end of a file is in the way. Linux may have left the page mapped.
-unfoldable pub MmState-pastEof : (x : MmState) (kind : AccessKind) (page : Nat) → Bool
+unfoldable pub MmState-pastEof : (x : MmState) (kind : AccessKind) (page : Nat) → Bol
 MmState-pastEof x kind page =
     Table.get x.rightsExact page
     && Option.any (λ m. m.state == pastEnd && UserPage-allows m kind) (Table.get x.pages page)
@@ -297,9 +297,9 @@ MmState-pastEof x kind page =
 -- ## Changes
 
 -- The page is mapped, and the next is not, here or in a child.
-unfoldable pub MmState-endsRun : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-endsRun : (x : MmState) (page : Nat) → Bol
 MmState-endsRun x page =
-    let kept : Nat → Bool = λ q. ! (Table.get x.forkAdvice q).dontFork in
+    let kept : Nat → Bol = λ q. ! (Table.get x.forkAdvice q).dontFork in
     (Option.isNone (Table.get x.pages (page + 1)) || (! kept (page + 1) && kept page))
     && Option.isSome (Table.get x.pages page)
 
@@ -340,7 +340,7 @@ editPages p f x =
         (Option.map (λ m. record (f page m) { frame = m.frame }) (Table.get pages page)) in
     record x { pages = List.foldl step x.pages (PageRange.toList p) }
 
-unfoldable pub setRightsExact : (p : PageRange) (f : Nat → Bool) (x : MmState) → MmState
+unfoldable pub setRightsExact : (p : PageRange) (f : Nat → Bol) (x : MmState) → MmState
 setRightsExact p f x = record x { rightsExact = PageRange.set p f x.rightsExact }
 
 unfoldable pub setForkAdvice : (p : PageRange) (f : Nat → ForkAdvice) (x : MmState) → MmState
@@ -350,17 +350,17 @@ setForkAdvice p f x =
 
 -- The locks, with those in `p` given.
 unfoldable pub MmState-locksWith :
-    (x : MmState) (p : PageRange) (locked : Nat → Bool) → Table Nat Bool
+    (x : MmState) (p : PageRange) (locked : Nat → Bol) → Table Nat Bol
 MmState-locksWith x p locked =
     let changed =
       List.filter (λ page. Table.get x.locked page != locked page) (PageRange.toList p) in
     List.foldl (λ t page. Table.set t page (locked page)) x.locked changed
 
-unfoldable pub setLocked : (p : PageRange) (locked : Bool) (x : MmState) → MmState
+unfoldable pub setLocked : (p : PageRange) (locked : Bol) (x : MmState) → MmState
 setLocked p locked x = record x { locked = MmState-locksWith x p λ _. locked }
 
 -- Any rights but executing alone.
-unfoldable pub isProtection : (prot : U64) → Bool
+unfoldable pub isProtection : (prot : U64) → Bol
 isProtection prot =
     hasFlags prot PROT_NONE (PROT_READ ||| PROT_WRITE ||| PROT_EXEC) && prot != PROT_EXEC
 
@@ -411,7 +411,7 @@ restrictProt p prot x =
 -- Go back to the rights in `old` on pages that still have no rights and are not `rightsExact`.
 unfoldable pub restoreProt : (p : PageRange) (old x : MmState) → MmState
 restoreProt p old x =
-    let closed : Nat → Bool = λ page.
+    let closed : Nat → Bol = λ page.
       ! Table.get x.rightsExact page && Option.all (λ m. ! m.readable) (Table.get x.pages page) in
     let source : Nat → MmState = λ page. if closed page then old else x in
     let back : Nat → UserPage → UserPage = λ page m.

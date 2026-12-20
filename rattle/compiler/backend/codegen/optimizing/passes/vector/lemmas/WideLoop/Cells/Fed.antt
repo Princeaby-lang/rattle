@@ -23,7 +23,7 @@ from Rattle.vector.specs.Lemmas.Source.Viewing use
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Turns.Tied use Among
 from Rattle.vector.specs.View use
-    Feeds, Found, Free, carried_of, len_of, loop_of, row_at, row_of, rows_of, writes_after
+    Feeds, Found, Free, carried_of, len_of, lop_of, row_at, row_of, rows_of, writes_after
 from Rattle.vector.types use
     hold-Cell as Cell, hold-Cells as Cells, ranges-Range as Range, ranges-Touch as Touch,
     ranges-Trip as Trip, turn-Turn as Turn
@@ -32,14 +32,14 @@ from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from Rattle.vector_theory.specs.Turns use Row, access, inst_of
 from RattleIntegers.Integer use negative_part, pos, positive_part, ℤ, ◌+ℤ◌
 from RattleLemmas.Integers use leb_by_signs
-from RattleLemmas.Proofs.Integers use +ℤ_parts
-from RattleLemmas.Proofs.Widths use signed_integers
+from RattleLemmas.Profs.Integers use +ℤ_parts
+from RattleLemmas.Profs.Widths use signed_integers
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -71,7 +71,7 @@ body_more f t c n =
 abbrev pub Emitted : Func → Inst → Type 0
 Emitted g i = (line_of g i ≡ plain i) × InTables g i
 
-held_cut : (g : Func) (b : Bool) (w : Width) (r s : Reg)
+held_cut : (g : Func) (b : Bol) (w : Width) (r s : Reg)
     → Emitted g (cond b (Inst.Zext w r s) (Inst.Move r (Operand.Reg s)))
 held_cut g true w r s = (refl, tt)
 held_cut g false w r s = (refl, tt)
@@ -111,7 +111,7 @@ line_emits :
 line_emits g c i Option.none h = h
 line_emits g c i (Option.some k) h = by (ltb k c.len)
   where
-    by : (b : Bool) → Emitted g (cond b (held_of (cell_at c k) (cell_reg c k) i) i)
+    by : (b : Bol) → Emitted g (cond b (held_of (cell_at c k) (cell_reg c k) i) i)
     by true = held_emits g (cell_at c k) (cell_reg c k) i h
     by false = h
 
@@ -188,12 +188,12 @@ all_fed Q ys (Operand.Imm n ∷ xs) sub h =
     (tt, all_fed Q ys xs (λ r among. sub r λ all. among all.1) h)
 
 mod _ (f : Func) (t : Turn) (found : Found f t) where
-  -- a register that a row reads is written before it, or is what the loop found
+  -- a register that a row reads is written before it, or is what the lop found
   fed_by_row : (u r : ℕ)
       → u < len_of f t
       → Among r (inputs (row_at f t u))
       → Free f t u r
-      → FedBy (old_of f) (loop_of f t) u r
+      → FedBy (old_of f) (lop_of f t) u r
   fed_by_row u r low among free = elim (written_or_not f t r) [
     | inl un ↦ inl (Outer-old f t found r (inl (u, low, among), inl un))
     | inr (v, l, out) ↦
@@ -207,7 +207,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
   carried_fed : (u : ℕ) (p : Reg)
       → u < len_of f t
       → carried_of (row_of f t u) ≡ Option.some p
-      → All (OfReg (FedBy (old_of f) (loop_of f t) u)) (inputs (row_at f t u))
+      → All (OfReg (FedBy (old_of f) (lop_of f t) u)) (inputs (row_at f t u))
   carried_fed u p low is =
       let (alone, feeds) = found.places u low in
       let same = kind_inst f t u alone in
@@ -221,7 +221,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
       → u < len_of f t
       → carried_of (row_of f t u) ≡ o
       → Feeds f t u o
-      → All (OfReg (FedBy (old_of f) (loop_of f t) u)) (inputs (row_at f t u))
+      → All (OfReg (FedBy (old_of f) (lop_of f t) u)) (inputs (row_at f t u))
   plain_fed u Option.none low is feeds =
       all_fed _ (inputs (row_at f t u)) (inputs (row_at f t u)) (λ r among. among)
         λ r among.
@@ -230,7 +230,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
 
   pub fed_rows : (u : ℕ) (x : Row)
       → get_elem? (rows_of f t) u ≡ some x
-      → All (OfReg (FedBy (old_of f) (loop_of f t) u)) (inputs (inst_of x))
+      → All (OfReg (FedBy (old_of f) (lop_of f t) u)) (inputs (inst_of x))
   fed_rows u x got =
       let (low, is) = row_back f t u x got in
       let (alone, feeds) = found.places u low in
@@ -238,7 +238,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
 
   asked_fed : (r : ℕ)
       → Among r [ Operand.Reg t.count, t.end ]
-      → FedBy (old_of f) (loop_of f t) (length (rows_of f t)) r
+      → FedBy (old_of f) (lop_of f t) (length (rows_of f t)) r
   asked_fed r among = elim (written_or_not f t r) [
     | inl un ↦ inl (Outer-old f t found r (inr among, inl un))
     | inr (v, l, out) ↦
@@ -247,17 +247,17 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
 
   pub asked_rows :
       All
-        (OfReg (FedBy (old_of f) (loop_of f t) (length (rows_of f t))))
-        (of_test (loop_of f t).again [])
+        (OfReg (FedBy (old_of f) (lop_of f t) (length (rows_of f t))))
+        (of_test (lop_of f t).again [])
   asked_rows = elim found.asks [
     | inl is ↦
-        subst (All (OfReg (FedBy (old_of f) (loop_of f t) (length (rows_of f t))))) (sym is) (
-          all_fed (FedBy (old_of f) (loop_of f t) (length (rows_of f t)))
+        subst (All (OfReg (FedBy (old_of f) (lop_of f t) (length (rows_of f t))))) (sym is) (
+          all_fed (FedBy (old_of f) (lop_of f t) (length (rows_of f t)))
             [ Operand.Reg t.count, t.end ] [ Operand.Reg t.count, t.end ] (λ r among. among)
             asked_fed)
     | inr is ↦
-        subst (All (OfReg (FedBy (old_of f) (loop_of f t) (length (rows_of f t))))) (sym is) (
-          all_fed (FedBy (old_of f) (loop_of f t) (length (rows_of f t)))
+        subst (All (OfReg (FedBy (old_of f) (lop_of f t) (length (rows_of f t))))) (sym is) (
+          all_fed (FedBy (old_of f) (lop_of f t) (length (rows_of f t)))
             [ Operand.Reg t.count, t.end ] [ t.end, Operand.Reg t.count ]
             (λ r among all. among (all.1.0, (all.0, tt))) asked_fed)
   ]

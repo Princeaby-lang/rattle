@@ -4,15 +4,15 @@
 -- Ways to open a heap's state, and to close it again.
 mod State {𝓁} where
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use below_out, cond_in, cond_out, each_put, each_take
-from Rattle.heap.crate.proofs.Laws.Lists {𝓁} use map_append
-pub from Rattle.heap.crate.proofs.Local.Books {𝓁} use IsSound, has_id, lent, page_queue
-from Rattle.heap.crate.proofs.Local.Books {𝓁} use
-    bin_is_small, books, books_admit, books_apart, books_countdown, books_delayed, books_drop,
-    books_id, books_leave, books_next, books_restate, books_sound, books_together, delayed_stack,
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use below_out, cond_in, cond_out, each_put, each_take
+from Rattle.heap.crate.profs.Laws.Lists {𝓁} use map_append
+pub from Rattle.heap.crate.profs.Local.Boks {𝓁} use IsSound, has_id, lent, page_queue
+from Rattle.heap.crate.profs.Local.Boks {𝓁} use
+    bin_is_small, boks, boks_admit, boks_apart, boks_countdown, boks_delayed, boks_drop,
+    boks_id, boks_leave, boks_next, boks_restate, boks_sound, boks_together, delayed_stack,
     finding_housed, first_segment, headers, ledger, lending_queue, lent_then, page_queues,
     permit_lives, returning_segment, unqueuing
-from Rattle.heap.crate.proofs.Local.Valid {𝓁} use
+from Rattle.heap.crate.profs.Local.Valid {𝓁} use
     Fits, fits_by_count, updated_back, updated_else, updated_here
 from Rattle.heap.specs.Basics use below, each, has_pointer, token
 from Rattle.heap.specs.Layout use Page, header_of, page_at
@@ -39,20 +39,20 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSep.Quantifiers use learned
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, assoc', assuming, comm, first, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_map, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
--- The next phase asks only that queue q is empty too.
+-- The next phase asks only that queue q is empty to.
 abbrev pub Follows : (phase next : Phase) (q : ℕ) → Type 0
 Follows phase next q =
     ((r : ℕ) → IsEmptied next r → IsEmptied phase r ⊎ (r ≡ q)) × (MayPark phase → MayPark next)
@@ -73,7 +73,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → mean (state_without H phase outside)
           ⊢ exists λ (pages : Pages). framed H phase outside pages ∗ owned H pages
     unfolding state_without framed owned
-    opening outside = for_each λ z. choosing _ z.0.pages (mono (there_is _ (z.0, z.1)) itself)
+    opening outside = for_each λ z. chosing _ z.0.pages (mono (there_is _ (z.0, z.1)) itself)
 
     pub closing : (outside : List Entry) (pages : Pages)
         → framed H phase outside pages ∗ owned H pages ⊢ mean (state_without H phase outside)
@@ -92,7 +92,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub naming_queues :
         mean (state H phase) ⊢ exists λ (pages : Pages). mean (state_with H phase pages)
-    naming_queues = opening [] ⨾ for_each λ pages. choosing _ pages (holding_in pages pages)
+    naming_queues = opening [] ⨾ for_each λ pages. chosing _ pages (holding_in pages pages)
 
     pub forgetting_queues : (pages : Pages) → mean (state_with H phase pages) ⊢ mean (state H phase)
     forgetting_queues pages = holding_out pages pages ⨾ closing [] pages
@@ -107,14 +107,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ give (small, updated_here pages q (P ∷ pages q))
 
     pub framed_apart : (outside : List Entry) (pages : Pages)
-        → framed H phase outside pages ⊢ page_queues H pages ∗ books H phase outside pages
-    unfolding framed page_queues books
+        → framed H phase outside pages ⊢ page_queues H pages ∗ boks H phase outside pages
+    unfolding framed page_queues boks
     framed_apart outside pages =
         for_each λ z. for_each λ sound. mono itself (there_is _ (z.0, z.1, sound))
 
     pub framed_together : (outside : List Entry) (pages : Pages)
-        → page_queues H pages ∗ books H phase outside pages ⊢ framed H phase outside pages
-    unfolding framed page_queues books
+        → page_queues H pages ∗ boks H phase outside pages ⊢ framed H phase outside pages
+    unfolding framed page_queues boks
     framed_together outside pages =
         comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ give z.2 ⨾ there_is _ (z.0, z.1)
 
@@ -192,7 +192,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   queued_blocks H q P =
       comm _ _ ⨾ mono (by_test (eqb q full)) itself ⨾ lent_then _ _ _ _ _ (comm _ _)
     where
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → let page = mean (cond b (full_page H P) (page_in P q)) in
             page ⊢ lent (mean (some_blocks P)) (mean (some_blocks P)) page
       by_test true =
@@ -210,12 +210,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let head = mean (has_pointer whole top z.0) in
               lent head head (mean (queue top (map link l)))
   queue_head link top [] = for_each_beside _ _ λ z.
-      choosing _ (z.0, inl (z.1, refl))
+      chosing _ (z.0, inl (z.1, refl))
         (mono itself (assuming _ _ _ (comm _ _ ⨾ mono (there_is _ z) itself)))
   queue_head link top (x ∷ rest) = for_each_beside _ _ λ z.
       learned _ (second _ ⨾ first _ ⨾ for_each λ _. points_place _ _ _ _)
       ⨾ for_each λ is_place.
-        choosing _ (z.0,
+        chosing _ (z.0,
             inr
               (x, rest, refl, z.1, omega (is_place.not_null, ap (λ (p : Pointer). p.address) z.1)))
           (mono itself (assuming _ _ _ (comm _ _ ⨾ mono (there_is _ z) itself)))
@@ -225,14 +225,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mod _ (H : Local) (phase : Phase) (outside : List Entry) where
     pub framed_sound : (pages : Pages) → framed H phase outside pages ⊢ truth (IsSound H)
     framed_sound pages =
-        framed_apart H phase outside pages ⨾ second _ ⨾ books_sound H phase pages outside
+        framed_apart H phase outside pages ⨾ second _ ⨾ boks_sound H phase pages outside
 
     pub framed_id : (pages : Pages)
         → framed H phase outside pages ⊢ lent (has_id H) (has_id H) (framed H phase outside pages)
     framed_id pages =
         framed_apart H phase outside pages
         ⨾ comm _ _
-        ⨾ mono (books_id H phase pages outside) itself
+        ⨾ mono (boks_id H phase pages outside) itself
         ⨾ lent_then _ _ _ _ _ (comm _ _ ⨾ framed_together H phase outside pages)
 
     pub framed_countdown : (pages : Pages)
@@ -241,7 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     framed_countdown pages =
         framed_apart H phase outside pages
         ⨾ comm _ _
-        ⨾ mono (books_countdown H phase pages outside) itself
+        ⨾ mono (boks_countdown H phase pages outside) itself
         ⨾ lent_then _ _ _ _ _ (comm _ _ ⨾ framed_together H phase outside pages)
 
     abbrev pub lodgings : Assertion
@@ -335,13 +335,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         opening H phase []
         ⨾ for_each λ pages. by do
           from [ "frame", "owned" ]
-          have [ "frame" ] [ "queues", "books" ] (framed_apart H phase [] pages)
-          n ← obtain "books" (books_delayed H phase pages)
-          have [ "books" ] [ "stack", "books" ] itself
-          have [ "books", "queues" ] [ "frame" ]
+          have [ "frame" ] [ "queues", "boks" ] (framed_apart H phase [] pages)
+          n ← obtain "boks" (boks_delayed H phase pages)
+          have [ "boks" ] [ "stack", "boks" ] itself
+          have [ "boks", "queues" ] [ "frame" ]
               (lent_then _ _ _ _ _ (comm _ _ ⨾ framed_together H phase [] pages))
           exact [ "stack", "frame", "owned" ]
-              (choosing _ n (mono itself (lent_then _ _ _ _ _ (closing H phase [] pages))))
+              (chosing _ n (mono itself (lent_then _ _ _ _ _ (closing H phase [] pages))))
 
     framed_next : (next : Phase) (pages : Pages)
         → ((q : ℕ) → IsEmptied next q → IsEmptied phase q ⊎ (pages q ≡ []))
@@ -350,7 +350,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     framed_next next pages emptied parks =
         mono
           (framed_apart H phase [] pages
-            ⨾ mono itself (books_next H phase pages next emptied parks)
+            ⨾ mono itself (boks_next H phase pages next emptied parks)
             ⨾ framed_together H next [] pages)
           itself
         ⨾ closing H next [] pages
@@ -377,7 +377,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "frame" ] [ "queue", "frame" ] (framed_queue q pages small)
       (p, is_head) ← obtain "queue" (queue_head page_at (first_page H q) (pages q))
       exact [ "queue", "frame", "owned" ] (
-          choosing _ p (
+          chosing _ p (
             lent_then _ _ _ _ _ (
               assoc' _ _ _ ⨾ mono (comm _ _ ⨾ applied _) itself ⨾ elim is_head [
                 | inl (is_null, is_empty) ↦
@@ -403,7 +403,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     reading_first_page q small =
         naming_queues H phase
         ⨾ for_each
-            λ pages. choosing _ pages (first_page_or phase q pages small (λ _ h. inl h, λ h. h))
+            λ pages. chosing _ pages (first_page_or phase q pages small (λ _ h. inl h, λ h. h))
 
     pub ignoring_first_page :
         (q : ℕ) (pages : Pages) (p : Pointer) → at_first_page phase q pages p ⊢ mean (state H phase)
@@ -428,19 +428,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     finding_page P i no_parking = by do
       begin [ "state", "logged", "permit" ]
       pages ← obtain "state" (opening H phase [])
-      have [ "state" ] [ "queues", "books", "owned" ]
+      have [ "state" ] [ "queues", "boks", "owned" ]
           (mono (framed_apart H phase [] pages) itself ⨾ assoc _ _ _)
-      update [ "books", "logged", "permit" ] [ "found" ]
+      update [ "boks", "logged", "permit" ] [ "found" ]
           (finding_housed H phase pages P _ (permit_lives P i))
       it ← obtain "found" itself
-      have [ "found" ] [ "books", "permit" ] itself
+      have [ "found" ] [ "boks", "permit" ] itself
       let (q, small, front, back, is) : (q : ℕ) × q ≤ full
               × (front back : List Page) × (pages q ≡ front ++ P ∷ back) =
           elim it [
             | inl may ↦ absurd (no_parking may)
             | inr z ↦ (z.0, z.1, z.2.0, z.2.1, z.2.2)
           ]
-      have [ "queues", "books" ] [ "frame" ] (framed_together H phase [] pages)
+      have [ "queues", "boks" ] [ "frame" ] (framed_together H phase [] pages)
       let at : Spot = record { queues = pages; front = front; back = back }
       have [ "frame", "owned" ] [ "found" ]
           (focusing H q P at small is phase ⨾ mono (there_is _ at) itself)
@@ -462,7 +462,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ mono
             (framed_apart H phase [] at.queues
               ⨾ mono (unqueuing H at.queues bin small at.front P at.back is)
-                  (books_leave H phase at.queues bin at.front P at.back less is may)
+                  (boks_leave H phase at.queues bin at.front P at.back less is may)
               ⨾ lent_then _ _ _ _ _ (framed_together H phase [] _))
             itself
         ⨾ lent_then _ _ _ _ _ (holding_in H phase _ _)
@@ -482,10 +482,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         opening H phase []
         ⨾ for_each λ pages. by do
           from [ "frame", "owned" ]
-          have [ "frame" ] [ "queues", "books" ] (framed_apart H phase [] pages)
-          l ← obtain "books" (books_apart H phase pages [] false)
-          have [ "books" ] [ "queue", "ledger" ] itself
-          exact [ "queue", "ledger", "queues", "owned" ] (choosing _ (pages, l) itself)
+          have [ "frame" ] [ "queues", "boks" ] (framed_apart H phase [] pages)
+          l ← obtain "boks" (boks_apart H phase pages [] false)
+          have [ "boks" ] [ "queue", "ledger" ] itself
+          exact [ "queue", "ledger", "queues", "owned" ] (chosing _ (pages, l) itself)
 
     pub unfilled_together : (outside : List Entry) (pages : Pages) (l : List Entry)
         → ledger H phase outside pages false l
@@ -494,13 +494,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ⊢ mean (state_without H phase outside)
     unfilled_together outside pages l =
         assoc' _ _ _
-        ⨾ mono (books_together H phase pages outside false l) itself
+        ⨾ mono (boks_together H phase pages outside false l) itself
         ⨾ rotate _ _ _
         ⨾ assoc' _ _ _
         ⨾ mono (framed_together H phase outside pages) itself
         ⨾ closing H phase outside pages
 
-    pub queuing_segment : (filled : Bool) (e : Entry) (pages : Pages)
+    pub queuing_segment : (filled : Bol) (e : Entry) (pages : Pages)
         → Fits filled e
         → framed H phase [ e ] pages
           ⊢ exists λ (members : List Pointer).
@@ -512,11 +512,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (framed H phase [] pages)
     queuing_segment filled e pages fits = by do
       from [ "frame" ]
-      have [ "frame" ] [ "queues", "books" ] (framed_apart H phase [ e ] pages)
-      l ← obtain "books" (books_apart H phase pages [ e ] filled)
-      have [ "books" ] [ "queue", "ledger" ] itself
+      have [ "frame" ] [ "queues", "boks" ] (framed_apart H phase [ e ] pages)
+      l ← obtain "boks" (boks_apart H phase pages [ e ] filled)
+      have [ "boks" ] [ "queue", "ledger" ] itself
       exact [ "queue", "queues", "ledger" ] (
-          choosing _ (headers l) (
+          chosing _ (headers l) (
             mono itself (
               assuming _ _ _ (
                 assoc _ _ _
@@ -524,7 +524,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     rotate _ _ _
                     ⨾ comm _ _
                     ⨾ mono (returning_segment H phase pages filled [] e l fits) itself
-                    ⨾ books_together H phase pages [] filled (e ∷ l))
+                    ⨾ boks_together H phase pages [] filled (e ∷ l))
                 ⨾ framed_together H phase [] pages))))
 
     pub putting_back : (e : Entry) (pages : Pages)
@@ -545,14 +545,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     dropping e pages =
         mono (framed_apart H phase [ e ] pages) itself
         ⨾ assoc _ _ _
-        ⨾ mono itself (books_drop H phase pages e)
+        ⨾ mono itself (boks_drop H phase pages e)
         ⨾ framed_together H phase [] pages
 
     pub restating : (e : Entry) (j : ℕ) (x : Status) (pages : Pages)
         → framed H phase [ e ] pages ⊢ framed H phase [ with_status e j x ] pages
     restating e j x pages =
         framed_apart H phase [ e ] pages
-        ⨾ mono itself (books_restate H phase pages e j x)
+        ⨾ mono itself (boks_restate H phase pages e j x)
         ⨾ framed_together H phase [ with_status e j x ] pages
 
     pub admitting : (e : Entry) → mean (state H phase) ⊢ mean (state_without H phase [ e ])
@@ -561,7 +561,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ for_each λ pages.
           mono
             (framed_apart H phase [] pages
-              ⨾ mono itself (books_admit H phase pages e)
+              ⨾ mono itself (boks_admit H phase pages e)
               ⨾ framed_together H phase [ e ] pages)
             itself
           ⨾ closing H phase [ e ] pages

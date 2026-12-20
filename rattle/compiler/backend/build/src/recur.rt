@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Turns recursion into loops, in each function.
+//! Turns recursion into lops, in each function.
 
 ghost { from Rattle.recurred.specs.Recurred use IsPassedOver, IsReplaced };
 ghost { from RattleMirOptimizer.Operands use EachBy };
@@ -9,31 +9,31 @@ ghost { from RattleMirOptimizer.Operands use EachBy };
 use base::ItemId;
 use codegen::{Named, Unit};
 use mir::{PackedDeclaration, PackedFunction};
-use pool::Pool;
+use pol::Pol;
 
-pub(crate) fn crates(units: &[Unit], pool: &Pool) -> Vec<Unit>
+pub(crate) fn crates(units: &[Unit], pol: &Pol) -> Vec<Unit>
     ensures { EachBy IsPassedOver units.now result }
 {
     let mut all = Vec::with_capacity(units.len());
     for it in units {
-        all.push(unit(it, pool));
+        all.push(unit(it, pol));
     }
     all
 }
 
-pub(crate) fn unit(unit: &Unit, pool: &Pool) -> Unit
+pub(crate) fn unit(unit: &Unit, pol: &Pol) -> Unit
     ensures { IsPassedOver unit.now result }
 {
     Unit::new(
-        functions(unit.functions(), pool),
+        functions(unit.functions(), pol),
         copies(unit.declarations()),
     )
 }
 
-fn functions(functions: &[Named<PackedFunction>], pool: &Pool) -> Vec<Named<PackedFunction>>
+fn functions(functions: &[Named<PackedFunction>], pol: &Pol) -> Vec<Named<PackedFunction>>
     ensures { EachBy IsReplaced functions.now result }
 {
-    pool.map(
+    pol.map(
         functions,
         |named: &Named<PackedFunction>| -> Named<PackedFunction>
             ensures { IsReplaced named.now result }

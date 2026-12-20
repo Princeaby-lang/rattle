@@ -45,7 +45,7 @@ def MsrRange.one (index : Nat) : MsrRange := ⟨index, index⟩
 def MsrRange.each (x : MsrRange) (size k : Nat) : List MsrRange :=
   (List.range ((x.last + 1 - x.first) / size)).map fun i => .one (x.first + size * i + k)
 
-def MsrRange.contains (x : MsrRange) (index : Nat) : Bool := x.first ≤ᵇ index && index ≤ᵇ x.last
+def MsrRange.contains (x : MsrRange) (index : Nat) : Bol := x.first ≤ᵇ index && index ≤ᵇ x.last
 
 abbrev MsrTable := List (MsrRule × List MsrRange)
 

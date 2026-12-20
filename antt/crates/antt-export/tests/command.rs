@@ -20,13 +20,13 @@ fn export_program() -> std::path::PathBuf {
 const GOOD: &str = "a : Type 1\na = Type 0\n";
 const REFUSED: &str = "a : Type 0\na = Type 0\n";
 
-/// A fresh directory for one test, with a file `good`, a file `refused` and a file `third`.
+/// A fresh directory for one test, with a file `god`, a file `refused` and a file `third`.
 fn directory(test: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("antt-export-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a temporary directory");
     for (name, text) in [
-        ("good", GOOD),
+        ("god", GOOD),
         ("refused", REFUSED),
         ("third", "not to be touched"),
     ] {
@@ -47,7 +47,7 @@ fn run(dir: &Path, args: &[&str]) -> (i32, String) {
 /// The files that were there before are as they were.
 fn untouched(dir: &Path, what: &str) {
     for (name, text) in [
-        ("good", GOOD),
+        ("god", GOOD),
         ("refused", REFUSED),
         ("third", "not to be touched"),
     ] {
@@ -73,7 +73,7 @@ fn written(dir: &Path, what: &str) {
         "{what}: {build}"
     );
     assert!(
-        made_by.contains("files: good; no cache;"),
+        made_by.contains("files: god; no cache;"),
         "{what}: {made_by}"
     );
     assert!(
@@ -84,7 +84,7 @@ fn written(dir: &Path, what: &str) {
 
 /// THE COMMAND REPLACES NOTHING BUT ITS OWN OUTPUT. Whatever stands at OUT or at OUT.partial and is no
 /// regular file that begins as an export does is refused, before anything is read, and stays as it
-/// was: a file that is read, however it is spelled; any other file, an empty one too, and one that
+/// was: a file that is read, however it is spelled; any other file, an empty one to, and one that
 /// begins as an export does for a while; a symbolic link, wherever it leads, be it to an export; a
 /// hard link to an input; a directory; a socket.
 ///
@@ -100,17 +100,17 @@ fn nothing_is_replaced_that_the_command_did_not_write() {
     );
     let folder: Make = |_, at| std::fs::create_dir(at);
     let empty: Make = |_, at| std::fs::write(at, "");
-    // (an export's first 8 bytes and other words; its first 25 bytes, one short of what is looked at)
+    // (an export's first 8 bytes and other words; its first 25 bytes, one short of what is loked at)
     let alike: Make =
         |_, at| std::fs::write(at, b"\x13\0\0\0\0\0\0\0other words, and more of them");
     let short: Make = |_, at| std::fs::write(at, b"\x13\0\0\0\0\0\0\0antt stored items");
     let socket: Make = |_, at| std::os::unix::net::UnixListener::bind(at).map(|_| ());
-    let (status, said) = run(&dir, &["-o", "older", "good"]);
+    let (status, said) = run(&dir, &["-o", "older", "god"]);
     assert_eq!(status, 0, "{said}");
     let older = std::fs::read(dir.join("older")).expect("written");
     for (what, make, to, at) in [
-        ("a symbolic link to the input", soft, "good", "out.partial"),
-        ("a hard link to the input", hard, "good", "out.partial"),
+        ("a symbolic link to the input", soft, "god", "out.partial"),
+        ("a hard link to the input", hard, "god", "out.partial"),
         (
             "a symbolic link to a third file",
             soft,
@@ -119,8 +119,8 @@ fn nothing_is_replaced_that_the_command_did_not_write() {
         ),
         ("a link to nothing", soft, "nothing", "out.partial"),
         ("a directory", folder, "", "out.partial"),
-        ("a symbolic link to the input", soft, "good", "out"),
-        ("a hard link to the input", hard, "good", "out"),
+        ("a symbolic link to the input", soft, "god", "out"),
+        ("a hard link to the input", hard, "god", "out"),
         ("a symbolic link to a third file", soft, "third", "out"),
         ("a link to nothing", soft, "nothing", "out"),
         ("a directory", folder, "", "out"),
@@ -150,7 +150,7 @@ fn nothing_is_replaced_that_the_command_did_not_write() {
         let before = std::fs::symlink_metadata(dir.join(at))
             .expect("there")
             .file_type();
-        let (status, said) = run(&dir, &["-o", "out", "good"]);
+        let (status, said) = run(&dir, &["-o", "out", "god"]);
         assert_eq!(status, 2, "{what}: {said}");
         assert!(
             said.contains(&format!("{at} is there already")),
@@ -185,17 +185,17 @@ fn nothing_is_replaced_that_the_command_did_not_write() {
     std::fs::write(dir.join("in.partial"), GOOD).expect("writable");
     std::fs::create_dir(dir.join("sub")).expect("a directory");
     symlink(&dir, dir.join("here")).expect("a link to the directory");
-    let absolute = dir.join("good");
+    let absolute = dir.join("god");
     for args in [
-        ["-o", "good", "good"],
-        ["-o", "./good", "good"],
-        ["-o", "good", "./good"],
-        ["-o", absolute.to_str().expect("UTF-8"), "good"],
-        ["-o", "sub/../good", "good"],
-        ["-o", "here/good", "good"],
+        ["-o", "god", "god"],
+        ["-o", "./god", "god"],
+        ["-o", "god", "./god"],
+        ["-o", absolute.to_str().expect("UTF-8"), "god"],
+        ["-o", "sub/../god", "god"],
+        ["-o", "here/god", "god"],
         ["-o", "in", "in.partial"],
-        ["-o", "third", "good"],
-        // (the look comes before anything is read: the input would be refused, or is not there)
+        ["-o", "third", "god"],
+        // (the lok comes before anything is read: the input would be refused, or is not there)
         ["-o", "third", "refused"],
         ["-o", "third", "missing"],
     ] {
@@ -219,13 +219,13 @@ fn nothing_is_replaced_that_the_command_did_not_write() {
 #[test]
 fn its_own_output_is_replaced() {
     let dir = directory("its-own");
-    let (status, said) = run(&dir, &["-o", "out", "good"]);
+    let (status, said) = run(&dir, &["-o", "out", "god"]);
     assert_eq!(status, 0, "{said}");
     written(&dir, "the first run");
     let whole = std::fs::read(dir.join("out")).expect("written");
     for left in [&whole[..26], &whole[..40], &whole[..]] {
         std::fs::write(dir.join("out.partial"), left).expect("writable");
-        let (status, said) = run(&dir, &["-o", "out", "good"]);
+        let (status, said) = run(&dir, &["-o", "out", "god"]);
         assert_eq!(status, 0, "{} bytes were left: {said}", left.len());
         written(&dir, "a later run");
         assert!(std::fs::read(dir.join("out")).expect("written") == whole);
@@ -239,26 +239,26 @@ fn its_own_output_is_replaced() {
 #[test]
 fn the_exit_statuses_are_as_the_page_says() {
     let dir = directory("statuses");
-    let (status, said) = run(&dir, &["-o", "out", "good"]);
+    let (status, said) = run(&dir, &["-o", "out", "god"]);
     assert_eq!(status, 0, "{said}");
     let older = std::fs::read(dir.join("out")).expect("written");
-    let (status, said) = run(&dir, &["-o", "out", "good", "refused"]);
+    let (status, said) = run(&dir, &["-o", "out", "god", "refused"]);
     assert_eq!(status, 1, "{said}");
     assert!(
         said.contains("out is not written: refused: refused:"),
         "{said}"
     );
     for (args, word) in [
-        (&["good"][..], "no -o OUT"),
+        (&["god"][..], "no -o OUT"),
         (&["-o", "out"][..], "nothing to check"),
         (&["-o", "out", "missing"][..], "missing"),
-        (&["-o", "-x", "good"][..], "looks like a flag"),
+        (&["-o", "-x", "god"][..], "loks like a flag"),
         (
-            &["-o", "antt-project.json", "good"][..],
+            &["-o", "antt-project.json", "god"][..],
             "a project file's name",
         ),
         (
-            &["-o", "out", "--step-limit", "x", "good"][..],
+            &["-o", "out", "--step-limit", "x", "god"][..],
             "whole number",
         ),
     ] {
@@ -288,7 +288,7 @@ fn a_full_arena_is_said_in_words() {
         .map(|k| format!("d{k} : (x{k} : Type 0) → Type 1\nd{k} = λ x{k}. Type 0\n"))
         .collect();
     std::fs::write(dir.join("many"), text).expect("writable");
-    let (status, said) = run(&dir, &["-o", "out", "good"]);
+    let (status, said) = run(&dir, &["-o", "out", "god"]);
     assert_eq!(status, 0, "{said}");
     let older = std::fs::read(dir.join("out")).expect("written");
     let out = (Command::new("sh").current_dir(&dir))
@@ -311,16 +311,16 @@ fn a_full_arena_is_said_in_words() {
     std::fs::remove_dir_all(dir).expect("removable");
 }
 
-/// Under an address-space limit with no room for the working thread's 1 GiB stack, the command says so and ends with
+/// Under an address-space limit with no rom for the working thread's 1 GiB stack, the command says so and ends with
 /// status 3, and an older OUT stays. (The input is named otherwise under the limit, so that a new OUT would have other bytes.)
 #[test]
-fn no_room_for_the_working_thread_is_said_in_words() {
+fn no_rom_for_the_working_thread_is_said_in_words() {
     let dir = directory("stack");
-    let (status, said) = run(&dir, &["-o", "out", "good"]);
+    let (status, said) = run(&dir, &["-o", "out", "god"]);
     assert_eq!(status, 0, "{said}");
     let older = std::fs::read(dir.join("out")).expect("written");
     let out = (Command::new("sh").current_dir(&dir))
-        .args(["-c", "ulimit -v 1000000; exec \"$0\" -o out ./good"])
+        .args(["-c", "ulimit -v 1000000; exec \"$0\" -o out ./god"])
         .arg(export_program())
         .output()
         .expect("a shell");
@@ -341,8 +341,8 @@ fn no_room_for_the_working_thread_is_said_in_words() {
 }
 
 /// A project in `dir/p`. Its libraries: `holed` (a definition whose body is a hole), `one` (two modules,
-/// the second importing the first), `base` (a module with a good declaration and a holed one), `app`
-/// (which depends on `base` and uses the good one), `empty` (no module), `odd` (a module, and a file
+/// the second importing the first), `base` (a module with a god declaration and a holed one), `app`
+/// (which depends on `base` and uses the god one), `empty` (no module), `odd` (a module, and a file
 /// that is none), `onlyodd` (such a file alone), `many` (eleven holed modules), `linked` (its module is
 /// a link that leads out of the project), `far` (in another tree, under a project file of its own),
 /// `uses-far` (which depends on it) and `given` (an axiom, and a definition over it).
@@ -396,19 +396,19 @@ fn project(dir: &Path) {
             "p/given/G.antt",
             "axiom pub given : Type 1\n\npub over : Type 1\nover = given\n",
         ),
-        // (a good module, and a file whose name no import could write)
-        ("p/odd/Good.antt", "good : Type 1\ngood = Type 0\n"),
-        ("p/odd/a.b.antt", "good : Type 1\ngood = Type 0\n"),
-        ("p/onlyodd/a.b.antt", "good : Type 1\ngood = Type 0\n"),
+        // (a god module, and a file whose name no import could write)
+        ("p/odd/God.antt", "god : Type 1\ngod = Type 0\n"),
+        ("p/odd/a.b.antt", "god : Type 1\ngod = Type 0\n"),
+        ("p/onlyodd/a.b.antt", "god : Type 1\ngod = Type 0\n"),
         // (a library in another tree, which a project file of its own governs)
         ("far/antt-project.json", r#"{ "name": "far" }"#),
-        ("far/src/F.antt", "pub good : Type 1\ngood = Type 0\n"),
+        ("far/src/F.antt", "pub god : Type 1\ngod = Type 0\n"),
         (
             "p/uses-far/W.antt",
-            "from far.F use good\n\nabbrev pub mine : Type 1\nmine = good\n",
+            "from far.F use god\n\nabbrev pub mine : Type 1\nmine = god\n",
         ),
         // (what the one module of `linked` leads to)
-        ("outside/Real.antt", "good : Type 1\ngood = Type 0\n"),
+        ("outside/Real.antt", "god : Type 1\ngod = Type 0\n"),
         ("p/holed/Later.antt", "later : Type 1\nlater = ?\n"),
         (
             "p/src/Nat.antt",
@@ -420,11 +420,11 @@ fn project(dir: &Path) {
         ),
         (
             "p/base/M.antt",
-            "pub good : Type 1\ngood = Type 0\n\nlater : Type 1\nlater = ?\n",
+            "pub god : Type 1\ngod = Type 0\n\nlater : Type 1\nlater = ?\n",
         ),
         (
             "p/app/U.antt",
-            "from base.M use good\n\nabbrev pub mine : Type 1\nmine = good\n",
+            "from base.M use god\n\nabbrev pub mine : Type 1\nmine = god\n",
         ),
     ] {
         let file = dir.join(file);
@@ -445,8 +445,8 @@ fn project(dir: &Path) {
 
 /// Every file of the project and of what it reads elsewhere, with what it holds.
 fn sources(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
-    let roots = ["p", "far", "outside"].map(|d| dir.join(d));
-    let (mut dirs, mut files) = (roots.to_vec(), Vec::new());
+    let rots = ["p", "far", "outside"].map(|d| dir.join(d));
+    let (mut dirs, mut files) = (rots.to_vec(), Vec::new());
     while let Some(d) = dirs.pop() {
         for e in std::fs::read_dir(d).expect("a directory") {
             let p = e.expect("an entry").path();
@@ -492,20 +492,20 @@ fn natives_go_by_the_flag() {
     assert!(lines.contains(&"native nat operation Prim.Native.Nat.◌+◌"));
     let mut bound = lines[1..].iter().filter_map(|line| line.rsplit(' ').next());
     assert!(bound.all(|name| read.names.iter().any(|n| n == name)));
-    assert_eq!(run(&dir, &["-o", "core", "--natives", "good"]).0, 2);
+    assert_eq!(run(&dir, &["-o", "core", "--natives", "god"]).0, 2);
     let (_, said) = run(&dir, &["-o", "o", "--natives", "n/antt-project.json"]);
-    assert!(said.contains("is no library's source root"), "{said}");
+    assert!(said.contains("is no library's source rot"), "{said}");
     let (_, said) = run(&dir, &["-o", "o", "n\nunfoldable x"]);
     assert!(said.contains("control character"), "{said}");
     std::fs::remove_dir_all(dir).expect("removable");
 }
 
-/// The header ends with a line for each sealed constant that is marked `unfoldable` and each `pub` bundle, a dependency's too.
+/// The header ends with a line for each sealed constant that is marked `unfoldable` and each `pub` bundle, a dependency's to.
 #[test]
 fn the_header_names_what_is_unfoldable() {
     let dir = directory("unfoldable");
     project(&dir);
-    let text = "unfoldable pub good : Type 1\ngood = Type 0\n\npub shut : Type 1\nshut = Type 0\n\n\
+    let text = "unfoldable pub god : Type 1\ngod = Type 0\n\npub shut : Type 1\nshut = Type 0\n\n\
         pub unfolding all = shut\n\nunfolding own = shut\n";
     tree::write(dir.join("far/src/F.antt"), text).expect("writable");
     assert_eq!(run(&dir, &["-o", "out", "p/uses-far"]), (0, String::new()));
@@ -513,7 +513,7 @@ fn the_header_names_what_is_unfoldable() {
     let of_far = (made_by.lines().skip(1)).filter(|line| !line.starts_with("unfoldable Prim."));
     assert_eq!(
         Vec::from_iter(of_far),
-        ["unfoldable far.F.all", "unfoldable far.F.good"]
+        ["unfoldable far.F.all", "unfoldable far.F.god"]
     );
     std::fs::remove_dir_all(dir).expect("removable");
 }
@@ -524,7 +524,7 @@ fn a_part_has_the_marks_of_signatures() {
     let dir = directory("part");
     project(&dir);
     let text = "pub data L (A : Type 0) : A → Type 0 where\n  at : {a : A} → A → L A a\n\n\
-                pub id : {A : Type 0} → A → A\nid a = a\n\npub good : Type 1\ngood = Type 0\n";
+                pub id : {A : Type 0} → A → A\nid a = a\n\npub god : Type 1\ngod = Type 0\n";
     tree::write(dir.join("far/src/F.antt"), text).expect("writable");
     for _ in 0..2 {
         let flags = ["-o", "out", "--part", "far/src"];
@@ -534,39 +534,39 @@ fn a_part_has_the_marks_of_signatures() {
     let (build, made_by) = common::reader::header(&bytes);
     let part = common::reader::read_a_part(&bytes, &build, &made_by);
     assert!(!part.admissions.contains(&4));
-    let marks = ["far.F.L", "far.F.id", "far.F.good"].map(|name| &part.said[name].1[..]);
+    let marks = ["far.F.L", "far.F.id", "far.F.god"].map(|name| &part.said[name].1[..]);
     let data = [2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0];
     assert_eq!(marks, [&data[..], &[2, 0, 0, 0, 1, 0], &[]]);
     std::fs::remove_dir_all(dir).expect("removable");
 }
 
-/// A directory that is a library's source root: the library is elaborated from source, in one
+/// A directory that is a library's source rot: the library is elaborated from source, in one
 /// session, and what the kernel then holds is written: the kernel's prelude, the elaborator's, and
 /// the library's items under their modules' names. A second run writes the same bytes; by another
-/// spelling of the root, the same items and other words in the header. Nothing is written beside
+/// spelling of the rot, the same items and other words in the header. Nothing is written beside
 /// OUT.
 ///
 /// This fails if the command stops taking a library, takes another than the one named, writes a
 /// session that a reader of the page does not take, or leaves something in the project's tree (a
 /// cache, say).
 #[test]
-fn a_library_is_given_by_its_source_root() {
+fn a_library_is_given_by_its_source_rot() {
     let dir = directory("library");
     project(&dir);
     let before = sources(&dir);
-    for (out, root) in [
+    for (out, rot) in [
         ("out", "p/src"),
         ("again", "p/src"),
         ("spelled", "./p/../p/src/"),
     ] {
-        let (status, said) = run(&dir, &["-o", out, root]);
-        assert_eq!(status, 0, "{root}: {said}");
+        let (status, said) = run(&dir, &["-o", out, rot]);
+        assert_eq!(status, 0, "{rot}: {said}");
     }
     let (first, made_by) = read(&dir, "out");
     assert!(!first.clean && assumed(&first) == BUILT_IN_AXIOMS);
     assert!(
         made_by.contains("the library one,")
-            // (the root, `Nat`, `App`, which holds a `mod` line alone, and `App.Two`)
+            // (the rot, `Nat`, `App`, which holds a `mod` line alone, and `App.Two`)
             && made_by.contains("modules of its own: 4; of its dependencies: 0;"),
         "{made_by}"
     );
@@ -611,7 +611,7 @@ fn a_dependencys_modules_are_in_the_file() {
     assert_eq!(status, 0, "{said}");
     let (read, made_by) = read(&dir, "out");
     assert!(!read.clean && assumed(&read) == BUILT_IN_AXIOMS);
-    for name in ["far.F.good", "uses-far.W.mine"] {
+    for name in ["far.F.god", "uses-far.W.mine"] {
         assert!(
             read.names.iter().any(|n| n == name),
             "no {name} among {:?}",
@@ -619,7 +619,7 @@ fn a_dependencys_modules_are_in_the_file() {
         );
     }
     assert!(
-        // (the root and `W`; of `far`, the one module that `W` uses: a `mod` line loads nothing)
+        // (the rot and `W`; of `far`, the one module that `W` uses: a `mod` line loads nothing)
         made_by.contains("modules of its own: 2; of its dependencies: 1;"),
         "{made_by}"
     );
@@ -627,7 +627,7 @@ fn a_dependencys_modules_are_in_the_file() {
 }
 
 /// An axiom is no refusal (docs/export-format.md, "What a session rests on"): the library is written, the header says that the
-/// session is not clean, and the axiom has the admission 2, and nothing else but the built-in axioms. So too for a core file that declares one.
+/// session is not clean, and the axiom has the admission 2, and nothing else but the built-in axioms. So to for a core file that declares one.
 #[test]
 fn a_session_with_an_axiom_is_written_and_says_so() {
     let dir = directory("axiom");
@@ -666,7 +666,7 @@ fn a_session_with_an_axiom_is_written_and_says_so() {
     std::fs::remove_dir_all(dir).expect("removable");
 }
 
-/// What is no library's source root, a library that is not admitted in full, or an OUT among what the
+/// What is no library's source rot, a library that is not admitted in full, or an OUT among what the
 /// run reads, is said in words; nothing is written, and the project's tree stays as it was.
 #[test]
 fn a_directory_that_cannot_be_exported_is_said_in_words() {
@@ -679,24 +679,24 @@ fn a_directory_that_cannot_be_exported_is_said_in_words() {
         (
             &["-o", "out", "p"][..],
             2,
-            &["is no library's source root", "(one)", "(holed)"][..],
+            &["is no library's source rot", "(one)", "(holed)"][..],
         ),
         (
             &["-o", "out", "p/antt-project.json"][..],
             2,
-            &["is no library's source root", "(one)"][..],
+            &["is no library's source rot", "(one)"][..],
         ),
         (
             &["-o", "out", "p/src/App"][..],
             2,
-            &["is no library's source root"][..],
+            &["is no library's source rot"][..],
         ),
         (
-            &["-o", "out", "p/src", "good"][..],
+            &["-o", "out", "p/src", "god"][..],
             2,
             &["is given alone"][..],
         ),
-        // a NEW file among the sources: under SRC, or under another library's root. What is there
+        // a NEW file among the sources: under SRC, or under another library's rot. What is there
         // already: a dependency's module; the project file
         (
             &["-o", "p/src/out", "p/src"][..],
@@ -772,7 +772,7 @@ fn a_directory_that_cannot_be_exported_is_said_in_words() {
                 "The modules with errors: one.Nat, one.App.Two.",
             ][..],
         ),
-        // (the library's own module is good; it uses the good declaration of a dependency's
+        // (the library's own module is god; it uses the god declaration of a dependency's
         // module that also has a hole)
         (
             &["-o", "out", "p/app"][..],

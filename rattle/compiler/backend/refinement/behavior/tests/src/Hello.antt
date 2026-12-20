@@ -23,11 +23,11 @@ from RattleMachine.Machine use
 from RattleMachine.Thread use
     Caller, Computation, Thread, ThreadStep, at_node, calls, new_thread, reserves, returns
 from RattleTrees.Node use Node, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from native.Bool use leb
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use leb
 from native.List use get_or
-from std.Bool use cond, false, false≢true, true
+from std.Bol use cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use some
@@ -38,7 +38,7 @@ abbrev write : SystemCall
 write = record {
   header = λ _. record { start = null; size = 0 };
   list = λ _ _. record { start = null; size = 0 };
-  footprint = λ _ _ _. some (record { arguments = []; sent = []; filled = [] });
+  fotprint = λ _ _ _. some (record { arguments = []; sent = []; filled = [] });
   accepts = λ _. true;
   exits = false;
   allows = λ _ _. true;
@@ -112,7 +112,7 @@ thread_at time =
     get_or [ new_thread main, at_node (reserving_frame one_write) [ pure ],
         at_node (reserving_table one_write) [ pure ], at_node (making_call one_write) [ pure ],
         at_node (op (inl (on_world (await_reply one_write.opened))) λ _. pure success) [ pure ],
-        at_node (root (pure success)) [ pure ] ]
+        at_node (rot (pure success)) [ pure ] ]
       time (at_node (ret success) [])
 
 abbrev state_at : (time : ℕ) → State
@@ -121,14 +121,14 @@ state_at time =
     running [ thread_at time ] (world_with (cond (leb time 3) [] (cond (leb time 4) asked wrote)))
 
 arrives : {before : Thread} (top : Node (Op ⊕ Call) Value Computation) (callers : List Caller)
-    → ThreadStep hello.program before (at_node (root (node top)) callers)
+    → ThreadStep hello.program before (at_node (rot (node top)) callers)
     → ThreadStep hello.program before (at_node top callers)
 arrives {before} top callers =
-    subst (λ own. ThreadStep hello.program before (at_node own callers)) (root-node top)
+    subst (λ own. ThreadStep hello.program before (at_node own callers)) (rot-node top)
 
 leaves : ThreadStep hello.program (thread_at 5) (thread_at 6)
 leaves =
-    let same : root (pure {E = Op ⊕ Call} success) ≡ ret success = root-node _ in
+    let same : rot (pure {E = Op ⊕ Call} success) ≡ ret success = rot-node _ in
     subst⁻¹ (λ top. ThreadStep hello.program (at_node top [ pure ]) (thread_at 6)) same
       (arrives (ret success) [] (returns success pure []))
 

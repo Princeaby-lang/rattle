@@ -10,7 +10,7 @@ from RattleAssertions.Shares use Share, whole
 from RattleLanguage.Options use is_some
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer, ptr
-from RattleOwnership.Atom {𝓁} use has_remainder, has_room
+from RattleOwnership.Atom {𝓁} use has_remainder, has_rom
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, fshared_fields, name_at, name_count
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Formula {𝓁} use fatom, fborrow, ffractured, fholds, fshared, ftrue, pinned_at
@@ -21,7 +21,7 @@ from RattleOwnership.Meaning {𝓁} use holds, mean, shared
 from RattleOwnership.Model use Model, left_of, number, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, a_witness, args, concrete_of, datum
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Place {𝓁} use rom
 from RattleOwnership.Place.OwnTags {𝓁} use TagIsApart
 from RattleOwnership.Place.Pin {𝓁} use PinMut, ffield_place, ffield_places, pinned_place
 from RattleOwnership.References use variant_number
@@ -35,14 +35,14 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Niches {𝓁} use remainder_place
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Operands {𝓁} use present
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, comm, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.PinFields {𝓁} use PinsFields
+from RattleStatements.Profs.PinFields {𝓁} use PinsFields
 from RattleTypes.Builtin.Niches {𝓁} use lend_with_niche, variant_of_remainder
 from RattleTypes.Builtin.Pinned {𝓁} use as_variant
 from RattleTypes.Builtin.Shared {𝓁} use some_twice
@@ -67,11 +67,11 @@ from RattleTyping.Loans {𝓁} use
     Atoms, IsPresent, Loans, a_break, a_guard, clean, has, in_variant, marks, with_marks,
     without_ended
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Holder {𝓁} use holding_in, holding_present, settled_here
-from RattleTyping.Proofs.Loans {𝓁} use not_both, without_here
+from RattleTyping.Profs.Holder {𝓁} use holding_in, holding_present, settled_here
+from RattleTyping.Profs.Loans {𝓁} use not_both, without_here
 from RattleTyping.Values {𝓁} use Later, Scope, ends_as_itself, promise, with_its_model
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -110,12 +110,12 @@ pin_field_form T p = record {
         fgiven (has a_guard (marks L) ≡ false) ((leaf_form (pinned_cell T p)).apart E scope L m)
     | inr _ ↦
         fgiven ((has a_break (marks L) ≡ true) × (has a_guard (marks L) ≡ true))
-          (fatom (has_room (concrete_of T) p))
+          (fatom (has_rom (concrete_of T) p))
   ];
 }
 
 mod _ ⦃D : Declarations⦄ where
-  abbrev pub pinned_cells : (fields : Name) (is_pin : ℕ → Bool) (address : ℕ → Pointer) → Cell
+  abbrev pub pinned_cells : (fields : Name) (is_pin : ℕ → Bol) (address : ℕ → Pointer) → Cell
   pinned_cells (args T rest) is_pin address =
       pair_cell (cond (is_pin 0) (pinned_cell T (address 0)) (in_memory T (address 0)))
         (pinned_cells rest (λ i. is_pin (suc i)) λ i. address (suc i))
@@ -192,7 +192,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → has a_guard (marks L) ≡ false
         → holding_apart (leaf_form (pinned_cell T p)) E scope L v
           ⊢ holding_apart (pin_field_form T p) E scope L v
-    still_there _ _ _ _ e = for_each λ m. choosing _ (inl m) (mono (give e) itself)
+    still_there _ _ _ _ e = for_each λ m. chosing _ (inl m) (mono (give e) itself)
 
     pub pin_field : Holder ϝ (pin_field_form T p)
     pin_field =
@@ -222,7 +222,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ▸ H.tidy E σ scope L m in_use may
                 ▸ entailed
                     (still_there (without_ended E) scope L (λ _. m) (without_here may.unguarded).0)
-            | inr v ↦ λ _ _. entailed (choosing _ (inr v) (ends_as_itself v))
+            | inr v ↦ λ _ _. entailed (chosing _ (inr v) (ends_as_itself v))
           ];
           returns = λ E scope L. elim [
             | inl m ↦ λ intact. for_each λ _. H.returns E scope L m intact
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           settle = λ E σ scope L. elim [
             | inl m ↦ λ _ _.
                 entailed
-                  (with_its_model m ⨾ mono (choosing _ (inl m) (ends_as_itself λ _. m)) itself)
+                  (with_its_model m ⨾ mono (chosing _ (inl m) (ends_as_itself λ _. m)) itself)
             | inr _ ↦ λ _ settled.
                 entailed
                   (for_each λ e. absurd (not_both ((settled_here L settled).is_kept e.0) e.1))
@@ -248,17 +248,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         }
 
     pub as_dropped : (E : Atoms) (scope : Scope) (v : Later)
-        → room (concrete_of T) p ⊢ holding (pin_field_form T p) E scope dropped_in_place v
+        → rom (concrete_of T) p ⊢ holding (pin_field_form T p) E scope dropped_in_place v
     as_dropped E scope v =
         give (refl, refl) ⨾ holding_in pin_field E scope dropped_in_place (in_parts (inr v))
 
-    pub dropped_room : (E : Atoms) (σ : Token) (scope : Scope) (L : Loans) (v : Later)
+    pub dropped_rom : (E : Atoms) (σ : Token) (scope : Scope) (L : Loans) (v : Later)
         → IsPresent L
         → has a_guard (marks L) ≡ true
-        → Steps E σ (holding (pin_field_form T p) E scope L v) (room (concrete_of T) p)
-    dropped_room E σ scope L v present is_dropped =
+        → Steps E σ (holding (pin_field_form T p) E scope L v) (rom (concrete_of T) p)
+    dropped_rom E σ scope L v present is_dropped =
         let each : (z : Model ⊎ Later)
-            → mean ((pin_field_form T p).apart E scope L z) ⊢ room (concrete_of T) p =
+            → mean ((pin_field_form T p).apart E scope L z) ⊢ rom (concrete_of T) p =
           elim [
             | inl _ ↦ for_each λ e. absurd (not_both e is_dropped)
             | inr _ ↦ for_each λ _. itself
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- ---- A struct or an enum
 
-  to_cells : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  to_cells : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → IsListOf fields m
       → mean (ffield_places fields is_pin m address)
         ⊢ mean ((pinned_cells fields is_pin address).full m)
@@ -288,7 +288,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ give h.0
   to_cells _ _ _ _ h = give h
 
-  of_cells : (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+  of_cells : (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → mean ((pinned_cells fields is_pin address).full m)
         ⊢ given (IsListOf fields m) (mean (ffield_places fields is_pin m address))
   of_cells (args T rest) is_pin m address = by do
@@ -307,7 +307,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   of_cells _ _ _ _ = itself
 
   shared_cells :
-      (α : Lifetime) (fields : Name) (is_pin : ℕ → Bool) (m : Model) (address : ℕ → Pointer)
+      (α : Lifetime) (fields : Name) (is_pin : ℕ → Bol) (m : Model) (address : ℕ → Pointer)
       → mean ((pinned_cells fields is_pin address).lent α m)
         ⊢ given (IsListOf fields m) (mean (fshared_fields α fields m address))
   shared_cells α (args T rest) is_pin m address = by do
@@ -342,7 +342,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ for_each_beside _ _ λ found. comm _ _ ⨾ fractured_included α β Φ ⨾ give found;
       }
 
-  pub pinned_laws : ⦃B : HasBuiltins⦄ (d : Datatype) (is_pin : ℕ → ℕ → Bool)
+  pub pinned_laws : ⦃B : HasBuiltins⦄ (d : Datatype) (is_pin : ℕ → ℕ → Bol)
       → IsDeclared d
       → PinsFields d.name d.variants is_pin d.IsValid
       → (p : Pointer)
@@ -370,7 +370,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           found ← learn [ "shell" ] (remainder_place c whole p k)
           exact [ "valid", "shell", "fields" ] (
               mono itself (
-                choosing _ (k, right_of m, sym is.1) (mono (give (is.0, found, is_apart)) itself)));
+                chosing _ (k, right_of m, sym is.1) (mono (give (is.0, found, is_apart)) itself)));
         put_together = λ k y. by do
           from [ "valid", "shell", "fields" ]
           let fields = name_at d.variants k

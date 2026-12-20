@@ -36,7 +36,7 @@ use wide_low::{Func, Inst, Loc};
 #[derive(Clone, Copy)]
 pub enum Seen {
     Never,
-    In { block: Label, live: bool },
+    In { block: Label, live: bol },
 }
 
 /// The tables that the walk over a block works in, made once and reused for each function.
@@ -48,12 +48,12 @@ pub struct Tables {
     /// The registers that the code for the current instruction reads.
     pub reads: [mid::Reg; READS],
     pub nreads: usize,
-    /// `reads` ran out of room, so the pass refuses the function.
-    pub full: bool,
+    /// `reads` ran out of rom, so the pass refuses the function.
+    pub full: bol,
     pub list: Regs,
-    /// A float that a loop wants in both halves goes by `moved_in_twice`, and a short lane is
+    /// A float that a lop wants in both halves goes by `moved_in_twice`, and a short lane is
     /// repeated from memory. It steers choices alone.
-    pub spreads_floats: bool,
+    pub spreads_floats: bol,
 }
 
 /// A call or a return reads the most, and `mid_func::shape::fits` bounds those by `MAX_WORDS`.
@@ -62,7 +62,7 @@ const READS: usize = MAX_WORDS + 16;
 
 impl Tables {
     /// Whether the register's value is dead after the current instruction.
-    pub fn dies(&self, block: Label, r: mid::Reg) -> bool
+    pub fn dies(&self, block: Label, r: mid::Reg) -> bol
         requires {
             TablesSized self.now
             × (r.id < REGS)
@@ -98,7 +98,7 @@ pub struct Cx<'a, S, Op, Cond> {
     pub out: &'a mut Func<Op, Cond>,
     pub s: &'a mut Tables,
     pub block: Label,
-    /// How many loops the block is nested in. It steers choices, and no proof rests on it.
+    /// How many lops the block is nested in. It steers choices, and no prof rests on it.
     pub depth: u8,
     /// The rows of `f.insts` where the block starts and of the current instruction, which is the
     /// block's end for its terminator.
@@ -345,7 +345,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
 }
 
 /// Whether the registers are the two words of one vector register.
-pub fn are_mates(f: &mid::Func, low: mid::Reg, high: mid::Reg) -> bool
+pub fn are_mates(f: &mid::Func, low: mid::Reg, high: mid::Reg) -> bol
     requires { MidGrown.Sized f.now × (low.id < REGS) × (high.id < REGS) }
     ensures { T result → Mates f.now low high }
 {

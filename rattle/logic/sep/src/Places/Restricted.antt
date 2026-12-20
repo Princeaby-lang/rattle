@@ -16,10 +16,10 @@ from RattleLanguage.Layout.Scalars use
     Niche, if_outside, in_niche, int_layout, is_byte, niche, restricted
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout, decode_aggregate
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Bytes use Agree, read_written_number, same_number
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Layouts use is_proper_within
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl, fits-from_bits, to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Bytes use Agree, read_written_number, same_number
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Layouts use is_proper_within
+from RattleLanguage.Profs.Value use eqb_IntTy_refl, fits-from_bits, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, Repr, TypeDefinition, default_repr, u8
 from RattleLanguage.Target use Endianness, big_endian, int_align, little_endian
 from RattleLanguage.Types use Concrete, Declarations, GenericArgs, instance_of, variants_of
@@ -37,12 +37,12 @@ from RattleSep.Places.Runs {𝓁} use ap_at
 from RattleSep.Places.Typing use
     defined_variants, has_layout_if, int_typed, layout_found, layout_is, same_type_itself,
     stored_are_bytes, stored_decodes, typed_by
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
+from RattleSpecs.Profs.SepAssertion {𝓁} use along
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
 from RattleTriples.Memory {𝓁} use Machine, bytes_at
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -53,10 +53,10 @@ pub record ValidRange : Type 0 where
   pub first : ℕ
   pub last : ℕ
 
-abbrev pub has_bits : ValidRange → ℕ → Bool
+abbrev pub has_bits : ValidRange → ℕ → Bol
 has_bits valid bits = leb valid.first bits && leb bits valid.last
 
-abbrev pub has_number : ValidRange → ℤ → Bool
+abbrev pub has_number : ValidRange → ℤ → Bol
 has_number valid n = fits valid.type n && has_bits valid (to_bits valid.type n)
 
 abbrev pub only_valid : ValidRange → Repr
@@ -69,14 +69,14 @@ abbrev pub unwrapped : Value → ℤ
 unwrapped (aggregate _ _ (next_value (int _ n) _)) = n
 unwrapped _ = ℤ.pos 0
 
-both_hold : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+both_hold : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_hold true _ h = (refl, h)
 both_hold false _ h = absurd (cc only h)
 
 kept_by_padding : (size : ℕ) (b : Bytes) → Agree size (overwrite (range 0 size) b λ _. uninit) b
 kept_by_padding size b i below =
     let inside : in_range (range 0 size) i ≡ true = grind_qf only below in
-    ap (λ (t : Bool). elim t as (λ _. Byte) [ true ↦ b (i - 0) | false ↦ uninit ]) inside
+    ap (λ (t : Bol). elim t as (λ _. Byte) [ true ↦ b (i - 0) | false ↦ uninit ]) inside
     ∙ ap_at {x = i - 0} {y = i} b omega
 
 abbrev bytes_in : IntTy → ℕ
@@ -170,7 +170,7 @@ mod _ ⦃D : Declarations⦄ where
       restricted D.target (only_valid valid).valid (aggregate_layout D.target c shape)
 
   record Wraps (c : Concrete) (valid : ValidRange) (layout : Layout) : Type 0 where
-    pub hides : Bool
+    pub hides : Bol
     pub is : hiding hides (wrapper c valid (own_shape valid)) ≡ layout
     pub has_shape : shape_of D c ≡ some (own_shape valid)
     pub ordered : valid.first ≤ valid.last
@@ -227,7 +227,7 @@ mod _ ⦃D : Declarations⦄ where
                 0 [ record { offset = offset; layout = number } ]
                 (ap (λ (s : Shape). get_elem? s.variants 0) is_proposed)).0 in
             let at_start : offset ≡ 0 =
-              no_room offset (bytes_in valid.type) shape.size inside.0 size_is in
+              no_rom offset (bytes_in valid.type) shape.size inside.0 size_is in
             let is_own : shape ≡ own_shape valid = is_proposed ∙ λ j.
             wrapper_shape valid ((ap (λ (s : Shape). s.size) (sym is_proposed) ∙ size_is) j)
               (at_start j) in
@@ -252,8 +252,8 @@ mod _ ⦃D : Declarations⦄ where
                         repr_is e);
             })
     where
-      no_room : (offset size whole : ℕ) → offset + size ≤ whole → whole ≡ size → offset ≡ 0
-      no_room offset size whole a b = omega
+      no_rom : (offset size whole : ℕ) → offset + size ≤ whole → whole ≡ size → offset ≡ 0
+      no_rom offset size whole a b = omega
 
       no_offset : (a offset : ℕ) → offset ≡ 0 → a ≡ a + offset
       no_offset a offset e = omega
@@ -374,7 +374,7 @@ mod _ ⦃D : Declarations⦄ where
         HasLayout c → (n : ℤ) → has_number valid n ≡ true → HasType c (wrapped c valid n)
     restricted_typed h n inside =
         let ty = valid.type in
-        let (does_fit, in_range_too) =
+        let (does_fit, in_range_to) =
           both_hold (fits ty n) (has_bits valid (to_bits ty n)) inside in
         let digits = number_bytes D.target.endianness (bytes_in ty) (to_bits ty n) no_provenance in
         let padded = λ (b : Bytes). overwrite (range 0 (bytes_in ty)) b λ _. uninit in
@@ -382,7 +382,7 @@ mod _ ⦃D : Declarations⦄ where
         let reads =
           read_written_number D.target.endianness (bytes_in ty) (to_bits ty n) no_provenance
             (padded digits) small (kept_by_padding (bytes_in ty) digits) in
-        let encoding = λ (is_own is_number : Bool).
+        let encoding = λ (is_own is_number : Bol).
           bind
             (cond is_own (bind (bind (only_if is_number digits) λ b. some (padded b)) λ b. some b)
               none)
@@ -390,10 +390,10 @@ mod _ ⦃D : Declarations⦄ where
         typed_by 0 h (
           ap (λ (l : Layout). l.encode 0 (wrapped c valid n)) (sym (wraps c valid it h).is)
           ∙ ap_at {x = (RattleLanguage.Types.same_type c c, eqb_IntTy ty ty && fits ty n)}
-              {y = (true, true)} (λ (t : Bool × Bool). encoding t.0 t.1)
+              {y = (true, true)} (λ (t : Bol × Bol). encoding t.0 t.1)
               (λ j. (same_type_itself c j, eqb_IntTy_refl ty j && does_fit j))
           ∙ tested h (padded digits) (to_bits ty n) reads small
-          ∙ ap (λ t. only_if t (padded digits)) in_range_too)
+          ∙ ap (λ t. only_if t (padded digits)) in_range_to)
 
     -- ---- Its places
 
@@ -460,8 +460,8 @@ mod _ ⦃D : Declarations⦄ where
       pub points_number :
           points c q p (wrapped c valid n) ⊢ points (int_type valid.type) q p (int valid.type n)
       unfolding points
-      points_number = for_each λ b. for_each λ whole. choosing _ b (
-          choosing _ (as_its_number n b whole)
+      points_number = for_each λ b. for_each λ whole. chosing _ b (
+          chosing _ (as_its_number n b whole)
             (along (λ size. bytes_at q p size b) (restricted_size whole.place.has_layout)))
 
       pub number_points :
@@ -469,6 +469,6 @@ mod _ ⦃D : Declarations⦄ where
           → has_number valid n ≡ true
           → points (int_type valid.type) q p (int valid.type n) ⊢ points c q p (wrapped c valid n)
       unfolding points
-      number_points place inside = for_each λ b. for_each λ part. choosing _ b (
-          choosing _ (as_restricted place n inside b part)
+      number_points place inside = for_each λ b. for_each λ part. chosing _ b (
+          chosing _ (as_restricted place n inside b part)
             (along (λ size. bytes_at q p size b) (sym (restricted_size place.has_layout))))

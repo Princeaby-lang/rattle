@@ -8,7 +8,7 @@ from Rattle.codegen.specs.Lemmas.Joining use every_last
 from Rattle.core.specs.Traits.Clone use all_equal, same
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
 from Rattle.mir_optimizer.specs.Lemmas.Lists use take_next
 from Rattle.mir_optimizer.specs.Lemmas.OnJobs.Results use
@@ -16,10 +16,10 @@ from Rattle.mir_optimizer.specs.Lemmas.OnJobs.Results use
 from Rattle.mir_optimizer.specs.Lemmas.OnJobs.Rewriting use is_rewrite
 from Rattle.mir_optimizer.specs.Valid.Jobs use IsValidJobs
 from Rattle.std_lemmas.specs.Maps use contains
-from RattleLemmas.Proofs.Rules use bounds as rules, common_steps, elements
-from native.Bool use eqb, eqb as nat_eq
+from RattleLemmas.Profs.Rules use bounds as rules, common_steps, elements
+from native.Bol use eqb, eqb as nat_eq
 from native.List use take
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.List use [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -33,16 +33,16 @@ waves-output-add_exposed-returns known = elim known.after-match-description.bran
   | inr way ↦ grind_qf
 ]
 
-pub waves-output-gather-loop-done-init : goal.waves-output-gather-loop-done-init-goal
-waves-output-gather-loop-done-init known =
+pub waves-output-gather-lop-done-init : goal.waves-output-gather-lop-done-init-goal
+waves-output-gather-lop-done-init known =
     rw (known.new.ensures.value, known.new-2.ensures.value)
       (was_in known.arrange.ensures.value, gathers_none _)
 
-pub waves-output-gather-loop-done-preserved : goal.waves-output-gather-loop-done-preserved-goal
-waves-output-gather-loop-done-preserved known =
-    let (among, gathers) = known.loop-done.invariant in
+pub waves-output-gather-lop-done-preserved : goal.waves-output-gather-lop-done-preserved-goal
+waves-output-gather-lop-done-preserved known =
+    let (among, gathers) = known.lop-done.invariant in
     let it = known.in-Some.field-0 in
-    let is_last : known.loop-done.done ≡ known.borrow-pop.new ++ [ it ] =
+    let is_last : known.lop-done.done ≡ known.borrow-pop.new ++ [ it ] =
       rw known.in-Some.is at (bridge.popped _ known.pop.ensures.last known.pop.ensures.rest) in
     let (has_last, has_rest, _) = popped known.borrow-pop.new it is_last in
     (λ other listed. among other (has_rest other listed),
@@ -50,56 +50,56 @@ waves-output-gather-loop-done-preserved known =
         (gathers_next it known.new-in-Some.result (among it has_last)
           (rw known.new-in-Some.ensures.value (refl, refl)) gathers))
 
-pub waves-output-ids_of-loop-index-preserved : goal.waves-output-ids_of-loop-index-preserved-goal
-waves-output-ids_of-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub waves-output-ids_of-lop-index-preserved : goal.waves-output-ids_of-lop-index-preserved-goal
+waves-output-ids_of-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ id.
           let item = known.at.result.now in
           let adds : contains nat_eq known.borrow-insert.new id
-              ≡ contains nat_eq known.loop-index.ids id || eqb item.id id =
+              ≡ contains nat_eq known.lop-index.ids id || eqb item.id id =
             grind (rules,
-              bridge.added known.loop-index.ids known.borrow-insert.new known.to_bits.result
+              bridge.added known.lop-index.ids known.borrow-insert.new known.to_bits.result
                 (known.insert.ensures.value bridge.default_hasher).1,
-              bridge.added known.loop-index.ids known.borrow-insert.new known.to_bits.result
+              bridge.added known.lop-index.ids known.borrow-insert.new known.to_bits.result
                 (known.insert.ensures.value bridge.default_hasher).1) in
-          rw (take_next known.args.items.now known.loop-index.index known.at.ensures.value,
-              has_id-pushed (take known.loop-index.index known.args.items.now) item id)
+          rw (take_next known.args.items.now known.lop-index.index known.at.ensures.value,
+              has_id-pushed (take known.lop-index.index known.args.items.now) item id)
             (adds ∙ ap (λ has. has || eqb item.id id) (index-holds id));
     })
 
 pub waves-output-ids_of-returns : goal.waves-output-ids_of-returns-goal
 waves-output-ids_of-returns known = grind (usual, common_steps)
 
-pub waves-output-leave_out-loop-ids-preserved : goal.waves-output-leave_out-loop-ids-preserved-goal
-waves-output-leave_out-loop-ids-preserved known = elim known.if-insert.branch [
+pub waves-output-leave_out-lop-ids-preserved : goal.waves-output-leave_out-lop-ids-preserved-goal
+waves-output-leave_out-lop-ids-preserved known = elim known.if-insert.branch [
   | inl way ↦ rw way.others-is (
       rw way.push.ensures.value (
         leaves_next _ _ _ known.in-Some.field-0 [ known.in-Some.field-0 ]
           (rw known.in-Some.is at (bridge.popped _ known.pop.ensures.last known.pop.ensures.rest))
           (λ id has. grind_qf only (has,
-            (bridge.added known.loop-ids.known known.borrow-insert.new known.to_bits.result
+            (bridge.added known.lop-ids.known known.borrow-insert.new known.to_bits.result
                 (known.insert.ensures.value bridge.default_hasher).1).0
               id,
             known.to_bits.ensures.value))
-          (inr (inl refl)) known.loop-ids.invariant))
+          (inr (inl refl)) known.lop-ids.invariant))
   | inr way ↦ rw way.others-is (
-      subst (LeavingOut _ _ _ _) (append-nil known.loop-ids.others) (
+      subst (LeavingOut _ _ _ _) (append-nil known.lop-ids.others) (
         leaves_next _ _ _ known.in-Some.field-0 []
           (rw known.in-Some.is at (bridge.popped _ known.pop.ensures.last known.pop.ensures.rest))
           (λ id has. grind_qf only (has,
-            (bridge.added known.loop-ids.known known.borrow-insert.new known.to_bits.result
+            (bridge.added known.lop-ids.known known.borrow-insert.new known.to_bits.result
                 (known.insert.ensures.value bridge.default_hasher).1).0
               id,
             known.to_bits.ensures.value))
           (inl (
             grind_qf only (way.if-insert.is, ((known.insert).ensures.value bridge.default_hasher).0,
-              bridge.contained known.loop-ids.known known.to_bits.result refl,
+              bridge.contained known.lop-ids.known known.to_bits.result refl,
               known.to_bits.ensures.value)))
-          known.loop-ids.invariant))
+          known.lop-ids.invariant))
 ]
 
 pub waves-output-rewrite_from-returns-clause-rewrite :

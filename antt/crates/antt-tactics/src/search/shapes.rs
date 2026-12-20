@@ -4,7 +4,7 @@
 //! Rules that a goal's own shape gives: the constructor of a record type, and the congruence of a constructor.
 
 use super::fit::Built;
-use super::proof::Head;
+use super::prof::Head;
 use super::seeker::Seeker;
 use crate::fields;
 use crate::tc::Tc;
@@ -16,7 +16,7 @@ pub(super) fn constructor(tc: &mut Tc, cx: Cx, head: Val) -> Option<Built> {
     let (at, types, labels) = tc.m.record_fields(head)?;
     let fields = Vec::from_iter((0..types.len() as u32).rev().map(|x| tc.m.out().var(x)));
     let value = tc.mk(Node::Rec(labels, &fields));
-    // (nobody looks at what the telescope ends in)
+    // (nobody loks at what the telescope ends in)
     let level = tc.m.level_nat(0);
     let end = tc.mk(Node::Type(level));
     let telescope = tc.m.out().pis(types, end);
@@ -29,16 +29,16 @@ pub(super) fn constructor(tc: &mut Tc, cx: Cx, head: Val) -> Option<Built> {
     Some((Head::Body(value), telescope, premise.into()))
 }
 
-fn has_no_private_field(tc: &mut Tc, head: Val) -> bool {
+fn has_no_private_field(tc: &mut Tc, head: Val) -> bol {
     fields::declared_record(tc.m, head).is_none_or(|r| fields::private_field(tc, r).is_none())
 }
 
-fn names_no_field(tc: &Tc, types: &[Tm]) -> bool {
+fn names_no_field(tc: &Tc, types: &[Tm]) -> bol {
     (types.iter().zip(0..)).all(|(&ty, before)| !tc.m.terms.mentions(ty, 0, before))
 }
 
 /// All fields are premises of the constructor.
-pub(super) fn goes_by_fields(tc: &mut Tc, cx: Cx, head: Val) -> bool {
+pub(super) fn goes_by_fields(tc: &mut Tc, cx: Cx, head: Val) -> bol {
     let plain = has_no_private_field(tc, head)
         && (tc.m.record_fields(head)).is_some_and(|it| names_no_field(tc, it.1));
     plain || constructor(tc, cx, head).is_some_and(|it| !it.2.contains(&false))

@@ -16,19 +16,19 @@ from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Options use bind, traverse
 from RattleLanguage.Syntax use
     Body, Function, FunctionRef, Generics, Impl, Local, Term, Ty, VectorOp, abort, add, assign,
-    binary, bool, call, constant, copy, deref, from_table, function, impl_term, int, masked_store,
+    binary, bol, call, constant, copy, deref, from_table, function, impl_term, int, masked_store,
     maybe_nan, method, part_term, raw_pointer, reinterpret, return, simd, skip, strict, table_part,
     true_lanes, truncating_cast, type_overflow, u16, u64, u8, unit, user_abort, ◌⨾◌
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, no_args, scalar, simd_of, to_args, witness_of
 from RattleLanguage.Value use
-    Value, aggregate, bool, float, int, maybe_nan, to_table, to_values, unit
+    Value, aggregate, bol, float, int, maybe_nan, to_table, to_values, unit
 from RattleLanguageTests.Layouts use declarations
-from RattleTrees.Node use Node, choose, fault, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-bind, root-node
-from RattleTrees.Tree use Tree, node, pure, root
+from RattleTrees.Node use Node, chose, fault, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-bind, rot-node
+from RattleTrees.Tree use Tree, node, pure, rot
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -75,13 +75,13 @@ first_operation _ = none
 
 -- The tree doesn't depend on what function 7 is, or on whether it exists.
 a_call_is_an_operation :
-    first_operation (root (tree_of (call 0 (function 7 []) [ copy 0 ] ⨾ add_one) 3))
+    first_operation (rot (tree_of (call 0 (function 7 []) [ copy 0 ] ⨾ add_one) 3))
     ≡ some (inr (call (record { id = 7; generic_args = [] }) [ number 3 ] (scalar (int u8))))
-a_call_is_an_operation = simp (pure-bind, root-bind, root-node)
+a_call_is_an_operation = simp (pure-bind, rot-bind, rot-node)
 
 so_is_an_abort :
-    first_operation (root (tree_of (abort user_abort ⨾ add_one) 3)) ≡ some (inl (abort user_abort))
-so_is_an_abort = simp (pure-bind, root-bind, root-node)
+    first_operation (rot (tree_of (abort user_abort ⨾ add_one) 3)) ≡ some (inl (abort user_abort))
+so_is_an_abort = simp (pure-bind, rot-bind, rot-node)
 
 -- `impl<T: Tr> Tr for W<T>`, whose `Drop` supertrait is made from `T`'s.
 abbrev pub impls : List Impl
@@ -115,7 +115,7 @@ abbrev calling : FunctionRef → (depth : ℕ) → Option (Op ⊕ Call).Operatio
 calling target depth =
     let known_items = record (declarations x86_64) { impls = get_elem? impls } in
     let table = Value.ptr (record { address = 1; provenance = to_table 1 (nested depth) }) in
-    first_operation (root (
+    first_operation (rot (
       run_statement (record { declarations = known_items; environment = [] }) [ unit ]
         (call 0 target []) λ _. some table))
 
@@ -124,20 +124,20 @@ drop_it = method (table_part (copy 1) 0) 1 0 []
 
 a_shallow_dyn_is_dropped :
     calling drop_it 3 ≡ some (inr (call (record { id = 7; generic_args = [] }) [] (scalar unit)))
-a_shallow_dyn_is_dropped = simp (pure-bind, root-bind, root-node)
+a_shallow_dyn_is_dropped = simp (pure-bind, rot-bind, rot-node)
 
 a_deep_one_aborts : calling drop_it 130 ≡ some (inl (abort type_overflow))
-a_deep_one_aborts = simp (root-bind, root-node)
+a_deep_one_aborts = simp (rot-bind, rot-node)
 
 so_does_its_own_method :
     calling (method (from_table (copy 1)) 0 0 []) 130 ≡ some (inl (abort type_overflow))
-so_does_its_own_method = simp (root-bind, root-node)
+so_does_its_own_method = simp (rot-bind, rot-node)
 
 -- The machine's tests always make the first choice, so these try another.
 a_chosen_nan_comes_out :
     bind {B = Value}
       (with_bits (maybe_nan binary32 none))
-      (elim [ choose ω next ↦ next 0x7f800001 | _ ↦ none ])
+      (elim [ chose ω next ↦ next 0x7f800001 | _ ↦ none ])
     ≡ some (float binary32 0x7f800001)
 a_chosen_nan_comes_out = refl
 
@@ -165,7 +165,7 @@ abbrev two_nans : Local → Option Value
 two_nans local =
     let pair =
       λ (ty : Ty) (lane : Value). aggregate (simd_of (scalar ty) 2) 0 (to_values [ lane, lane ]) in
-    get_elem? [ pair (maybe_nan binary32) (maybe_nan binary32 none), pair bool (bool true) ] local
+    get_elem? [ pair (maybe_nan binary32) (maybe_nan binary32 none), pair bol (bol true) ] local
 
 abbrev planned : Ty → VectorOp → Option Plan
 planned ty = plan_for no_generics two_nans ty 0xffc000027f800001

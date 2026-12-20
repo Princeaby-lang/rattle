@@ -28,7 +28,7 @@ fn function(words: u64, body: &mut BodyBuf) -> PackedFunction {
             parameter_count: 0,
             terms: terms.as_list(),
         },
-        parameters: List::new(&[Ty::NonNull, Ty::Bool]),
+        parameters: List::new(&[Ty::NonNull, Ty::Bol]),
         result: Ty::Unit,
         variables: List::new(&[Ty::Unit, ARRAY]),
         entry: Entry::Start,
@@ -85,13 +85,13 @@ fn mover(words: u64, times: u32) -> PackedFunction {
     function(words, &mut body)
 }
 
-fn looping(callee: usize) -> PackedFunction {
+fn loping(callee: usize) -> PackedFunction {
     let (mut turn, mut leave) = (BodyBuf::new(), BodyBuf::new());
     let (mut block, mut body) = (BodyBuf::new(), BodyBuf::new());
     leave.push(&Statement::Exit(1));
     call(&mut turn, callee);
     turn.push_cond(Copy(1), &mut leave, &mut BodyBuf::new());
-    block.push_loop(&mut turn);
+    block.push_lop(&mut turn);
     body.push_block(&mut block);
     function(1, &mut body)
 }
@@ -123,7 +123,7 @@ fn left_on<'s, 'a>(shelf: &'s Shelf<'a>, order: &[usize]) -> Vec<Vec<u64>> {
 }
 
 fn left_from<'a>(library: &'a Library<'a, 'a>, order: &[usize]) -> Vec<Vec<u64>> {
-    let mut session = Session::new(ItemId::root("app"), library, Policy::new(DEFAULT_FUEL));
+    let mut session = Session::new(ItemId::rot("app"), library, Policy::new(DEFAULT_FUEL));
     let mut all = Vec::new();
     for &index in order {
         all.push(written(&mut session, index));
@@ -148,7 +148,7 @@ fn callees_in(function: &PackedFunction) -> Vec<u64> {
                 Statement::Call(_, FunctionRef::Function(callee, _), _) => {
                     callees.push(callee.to_bits());
                 }
-                Statement::Block(inner) | Statement::Loop(inner) => bodies.push(inner),
+                Statement::Block(inner) | Statement::Lop(inner) => bodies.push(inner),
                 Statement::Cond(_, on_true, on_false) => {
                     bodies.push(on_true);
                     bodies.push(on_false);
@@ -161,15 +161,15 @@ fn callees_in(function: &PackedFunction) -> Vec<u64> {
 }
 
 #[test]
-fn a_loop_takes_a_longer_leaf() {
-    let leaf = [caller(5, &[]), caller(1, &[0, 0, 0, 0]), looping(1)];
+fn a_lop_takes_a_longer_leaf() {
+    let leaf = [caller(5, &[]), caller(1, &[0, 0, 0, 0]), loping(1)];
     assert_eq!(left_in(&leaf, Hint::Unmarked, &[2]), vec![vec![]]);
-    let other = [through_pointer(5), caller(1, &[0, 0, 0, 0]), looping(1)];
+    let other = [through_pointer(5), caller(1, &[0, 0, 0, 0]), loping(1)];
     assert_eq!(left_in(&other, Hint::Unmarked, &[2]), vec![vec![1]]);
 }
 
 #[test]
-fn a_large_caller_takes_a_marked_callee_outside_loops() {
+fn a_large_caller_takes_a_marked_callee_outside_lops() {
     let functions = [through_pointer(19), through_pointer(1), caller(60, &[0, 1])];
     assert_eq!(left_in(&functions, Hint::Inline, &[2]), vec![vec![]]);
     assert_eq!(left_in(&functions, Hint::Unmarked, &[2]), vec![vec![0]]);
@@ -181,7 +181,7 @@ fn the_largest_member_of_a_cycle_takes_the_others() {
         caller(1, &[1]),
         caller(9, &[2]),
         caller(1, &[0]),
-        looping(0),
+        loping(0),
     ];
     let (last, first) = (vec![1], vec![0]);
     for start in 0..4 {
@@ -191,7 +191,7 @@ fn the_largest_member_of_a_cycle_takes_the_others() {
 }
 
 #[test]
-fn a_cycle_inside_a_cycle_is_broken_too() {
+fn a_cycle_inside_a_cycle_is_broken_to() {
     let cycles = [caller(12, &[1]), caller(9, &[0, 2]), caller(1, &[1])];
     for start in 0..3 {
         let found = left_in(&cycles, Hint::Unmarked, &[start, 1]);
@@ -201,8 +201,8 @@ fn a_cycle_inside_a_cycle_is_broken_too() {
 
 #[test]
 fn a_large_value_counts_once() {
-    let functions = [mover(32, 3), looping(0)];
+    let functions = [mover(32, 3), loping(0)];
     assert_eq!(left_in(&functions, Hint::Unmarked, &[1]), vec![vec![]]);
-    let functions = [mover(1000, 1), looping(0)];
+    let functions = [mover(1000, 1), loping(0)];
     assert_eq!(left_in(&functions, Hint::Unmarked, &[1]), vec![vec![0]]);
 }

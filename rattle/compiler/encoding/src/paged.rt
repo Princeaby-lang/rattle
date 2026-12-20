@@ -4,7 +4,7 @@
 //! Records that are found by a key, and read a page at a time.
 //!
 //! A file has the pages, and then a [`Finder`], which a reader takes whole. Each page is checked when it
-//! is read. A finder that its checksum passes may still be forged, so every number in it is checked too.
+//! is read. A finder that its checksum passes may still be forged, so every number in it is checked to.
 
 ghost { from Rattle.encoding.specs.Keys use NeverFall };
 ghost { use Rattle.encoding.specs.Paged as spec };
@@ -78,7 +78,7 @@ pub struct Pages {
 }
 
 #[derive(Clone, Copy)]
-pub enum Lookup<'a> {
+pub enum Lokup<'a> {
     Found(&'a [[u8; 8]]),
     /// It is in this page.
     Unread(usize),
@@ -98,7 +98,7 @@ impl Writer {
         }
     }
 
-    /// It fails if there are too many pages.
+    /// It fails if there are to many pages.
     pub fn add(&mut self, words: &[u64]) -> Option<Place>
         ensures adds { IfSome result λ place. spec.HasAdded self.new place words.now }
         ensures keeps { spec.Keeps self.old self.new }
@@ -139,7 +139,7 @@ impl Writer {
     }
 
     /// Gives the pages and their finder.
-    pub fn finish(self, keeps_extras: bool) -> (Vec<u8>, Stored)
+    pub fn finish(self, keeps_extras: bol) -> (Vec<u8>, Stored)
         ensures records {
             (place : ℕ) (words : List ℕ)
             → spec.HasAdded self place words
@@ -219,7 +219,7 @@ fn sorted(mut order: Vec<u128>) -> Vec<u128>
 fn in_order(
     order: &[u128],
     rows: &[(u64, u64)],
-    keeps_extras: bool,
+    keeps_extras: bol,
 ) -> (Vec<u64>, Vec<u64>, Vec<u64>)
     requires { spec.IsOrderOf rows.now order.now }
     ensures keys { result.0 ≡ spec.keys_in order.now }
@@ -380,7 +380,7 @@ impl Finder {
         repeated
     }
 
-    /// The keys that the other has too.
+    /// The keys that the other has to.
     pub fn shared_with(&self, other: &Finder) -> Vec<u64>
         ensures {
             NeverFall self.now.keys.keys
@@ -421,19 +421,19 @@ impl Pages {
         }
     }
 
-    /// Room for the bytes of a run, which [`Self::add`] then checks.
-    pub fn room(&mut self, len: usize) -> Option<&mut [u8]>
+    /// Rom for the bytes of a run, which [`Self::add`] then checks.
+    pub fn rom(&mut self, len: usize) -> Option<&mut [u8]>
         ensures mirrors {
             (file table : List ℕ) → spec.Mirrors file table self.old → spec.Mirrors file table self.new
         }
-        ensures room { IfSome result λ it. drop self.new.checked self.new.bytes ≡ it.new }
+        ensures rom { IfSome result λ it. drop self.new.checked self.new.bytes ≡ it.new }
     {
         self.bytes
             .resize_with_copies(self.checked.checked_add(len)?, 0);
         Some(self.bytes.split_at_mut_checked(self.checked)?.1)
     }
 
-    /// The room has the pages from `first` up to `end`. It fails if one is damaged.
+    /// The rom has the pages from `first` up to `end`. It fails if one is damaged.
     pub fn add(&mut self, finder: &Finder, first: usize, end: usize) -> Option<()>
         ensures {
             (file : List ℕ)
@@ -449,7 +449,7 @@ impl Pages {
         Some(())
     }
 
-    /// The room starts with this page.
+    /// The rom starts with this page.
     fn add_page(&mut self, finder: &Finder, page: usize) -> Option<()>
         ensures {
             (file : List ℕ) (end : ℕ)
@@ -479,7 +479,7 @@ impl Pages {
     }
 
     #[inline]
-    pub fn record(&self, place: Place) -> Lookup<'_>
+    pub fn record(&self, place: Place) -> Lokup<'_>
         ensures {
             (file table words : List ℕ)
             → spec.Mirrors file table self.now
@@ -489,25 +489,25 @@ impl Pages {
     {
         let page = place as usize / PAGE_WORDS;
         match self.starts.get(page) {
-            Some(&UNREAD) => Lookup::Unread(page),
+            Some(&UNREAD) => Lokup::Unread(page),
             Some(&start) => self.record_at(start as usize + place as usize % PAGE_WORDS),
-            None => Lookup::Damaged,
+            None => Lokup::Damaged,
         }
     }
 
-    fn record_at(&self, at: usize) -> Lookup<'_>
+    fn record_at(&self, at: usize) -> Lokup<'_>
         ensures {
             (words : List ℕ) → spec.IsAt (words_in self.now.bytes) at words → spec.Gives result words
         }
     {
         let rows = self.bytes.as_chunks::<8>().0;
         if at >= rows.len() {
-            return Lookup::Damaged;
+            return Lokup::Damaged;
         }
         let (len, (_, rest)) = (word_in(rows, at), rows.split_at(at + 1));
         match rest.split_at_checked(len as usize) {
-            Some((record, _)) => Lookup::Found(record),
-            None => Lookup::Damaged,
+            Some((record, _)) => Lokup::Found(record),
+            None => Lokup::Damaged,
         }
     }
 

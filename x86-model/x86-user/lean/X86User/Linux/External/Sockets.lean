@@ -9,7 +9,7 @@ public import X86User.Linux.External.Marshal
 @[expose] public section
 namespace X86.User.Linux
 
-/-- Linux reads how much room there is for the sender's address after it has stored the data. -/
+/-- Linux reads how much rom there is for the sender's address after it has stored the data. -/
 def recvfrom (args : List U64) (world : M U64) : M U64 := do
   let buffer : Buffer := ⟨args.getD 1 0#64, argNat args 2, .write⟩
   let apart := disjointFrom (args.getD 5 0#64) 4 buffer && !(← get).sharedAt (argNat args 5) 4
@@ -21,7 +21,7 @@ def listInterfaces (i : Nat) (fd command a : U64) : M U64 := do
   external i .ioctl [fd, command, u64At (← pinRead a 16) 8, a]
 
 /-- The size of the buffer, which starts with the question. -/
-def ethtoolBytes (buffer : U64) : M Nat := do
+def ethtolBytes (buffer : U64) : M Nat := do
   let question ← pinReadU32 buffer
   if question == ETHTOOL_GLINKSETTINGS then
     return 48 + 12 * (Bits.ofBytes 8 (← pinRead (buffer + 15#64) 1)).toNat
@@ -31,11 +31,11 @@ def ethtoolBytes (buffer : U64) : M Nat := do
     orUnmodelled ([(ETHTOOL_GSET, 44), (ETHTOOL_GDRVINFO, 196), (ETHTOOL_GWOL, 20),
       (ETHTOOL_GLINK, 8), (ETHTOOL_GRINGPARAM, 36), (ETHTOOL_GTSO, 8), (ETHTOOL_GUFO, 8),
       (ETHTOOL_GGSO, 8), (ETHTOOL_GFLAGS, 8), (ETHTOOL_GGRO, 8), (ETHTOOL_GRXRINGS, 192),
-      (ETHTOOL_GCHANNELS, 36), (ETHTOOL_GET_TS_INFO, 44)].lookup question)
+      (ETHTOOL_GCHANNELS, 36), (ETHTOOL_GET_TS_INFO, 44)].lokup question)
 
-def ethtool (i : Nat) (fd command a : U64) : M U64 := do
+def ethtol (i : Nat) (fd command a : U64) : M U64 := do
   let buffer := u64At (← pinRead a 40) 16
-  external i .ioctl [fd, command, buffer, a, Bits.ofNat 64 (← ethtoolBytes buffer)]
+  external i .ioctl [fd, command, buffer, a, Bits.ofNat 64 (← ethtolBytes buffer)]
 
 /-- The number of instructions at `a` is followed by their address. -/
 def attachFilter (i : Nat) (a : U64) (args : List U64) : M U64 := do
@@ -91,7 +91,7 @@ abbrev noMessages : U64 := ~~~0#64
 def emptyBatch (i : Nat) (call : Sysno) (fd flags : U64) (last : List U64) : M U64 :=
   returnZero (void (external i call ([fd, 0#64, 0#64, flags, 0#64, 0#64, 0#64, 0#64] ++ last)))
 
-def noTimeLeft (limit : U64) : M Bool :=
+def noTimeLeft (limit : U64) : M Bol :=
   if limit == 0#64 then pure false else do return (← pinRead limit 16).all (· == 0#8)
 
 /-- Each header is followed by the number of bytes received. -/

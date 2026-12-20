@@ -34,7 +34,7 @@ from RattleLanguage.Bytes use in_range
 from RattleLanguage.Syntax use Ty, u8
 from RattleLanguage.Target use Target, address_space, bits32, bits64
 from RattleLanguage.Types use Concrete, Declarations, a_const, instantiate, no_args, witness_of
-from RattleLanguage.Value use Callee, Pointer, Value, bool, fits, int, ptr
+from RattleLanguage.Value use Callee, Pointer, Value, bol, fits, int, ptr
 from RattleOwnership.Alive {𝓁} use dead
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, Scalar
 from RattleOwnership.Formula {𝓁} use Row, ftrue
@@ -44,8 +44,8 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Meaning {𝓁} use own, place, shared
 from RattleOwnership.Model use Model, listed, nil, number
 from RattleOwnership.Name {𝓁} use Name, a_witness, concrete_of, datum, region
-from RattleOwnership.Place {𝓁} use points, room
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Place {𝓁} use points, rom
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -53,13 +53,13 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use HasType, int_type, pointer_of, unit_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Places.Typing use is_int, is_non_null
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Accesses {𝓁} use releasing, reserving, storing
 from RattleSep.Statements.Effects {𝓁} use pointing_to_table
 from RattleSep.Statements.Known use Known, known_parts, nothing_known, to_depth
-from RattleSep.Statements.Scalars use typed_bool
+from RattleSep.Statements.Scalars use typed_bol
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting, typing
 from RattleSep.Statements.Symbolic use by_impl
 from RattleSpecs.Bounds {𝓁} use Satisfied
@@ -68,19 +68,19 @@ from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
 from RattleSpecs.Markers {𝓁} use Markers, builtin_impls
 from RattleSpecs.Objects {𝓁} use wide_pointer
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use entailed, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_in, scalar_out, scalar_place_in
 from RattleTypes.Builtin.Shared {𝓁} use lend_shared, shared_back
 from RattleTypes.Lifetime use ⊑_meet, ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime
 from RattleTypes.Rules.Ownership {𝓁} use pack
 from RattleTypes.Setting {𝓁} use lender
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -102,7 +102,7 @@ pub data AppDeclares ⦃D : Declarations⦄ : Callee → Row → Type (𝓁 + 1)
   search_down_declared : AppDeclares (callee 341 []) (row_of (byte_contract 0))
   nested_declared : AppDeclares (callee 342 []) (row_of (byte_contract 1))
   cast_byte_declared : AppDeclares (callee 343 []) (row_of (byte_contract 1))
-  cast_bool_declared : AppDeclares (callee 344 []) (row_of (byte_contract 9))
+  cast_bol_declared : AppDeclares (callee 344 []) (row_of (byte_contract 9))
 
 abbrev pub app_exports : Exports
 app_exports = record no_exports {
@@ -113,7 +113,7 @@ app_exports = record no_exports {
     (333, impl_for 22 Ty.unit [ (333, []) ]),
     (334, impl_for 23 (Ty.int u8) [ (334, []) ]),
     (335, impl_for any_trait (Ty.int u8) []),
-    (336, impl_for any_trait Ty.bool []),
+    (336, impl_for any_trait Ty.bol []),
   ];
   specs = one_triple_each AppDeclares;
 }
@@ -128,7 +128,7 @@ app = crate app_exports [
   (341, search_code 331 2 1 0),
   (342, nested_code),
   (343, cast_code (Ty.int u8) 335),
-  (344, cast_code Ty.bool 336),
+  (344, cast_code Ty.bol 336),
 ]
 
 not_negative : (k : ℤ) → fits u8 k ≡ true → (n : ℕ) × (k ≡ pos n)
@@ -143,10 +143,10 @@ two_fits target =
         | bits64 ↦ refl
       ]
 
-same_order : (m n : ℕ) → ◌≡◌ {A = Value} (bool (leb m n)) (bool (leb_ℤ (pos m) (pos n)))
-same_order m n = let e : leb m n ≡ leb (m + 0) (n + 0) = grind in ap bool e
+same_order : (m n : ℕ) → ◌≡◌ {A = Value} (bol (leb m n)) (bol (leb_ℤ (pos m) (pos n)))
+same_order m n = let e : leb m n ≡ leb (m + 0) (n + 0) = grind in ap bol e
 
-not_true : (b : Bool) → (b ≡ true → false ≡ true) → false ≡ b
+not_true : (b : Bol) → (b ≡ true → false ≡ true) → false ≡ b
 not_true true h = h refl
 not_true false _ = refl
 
@@ -182,7 +182,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           assigning refl
           returning refl
           leaving [ "pre" ] refl
-              (give (sym (λ i. bool (ascending (x.2 i) (y.2 i))) ∙ same_order x.0 y.0))
+              (give (sym (λ i. bol (ascending (x.2 i) (y.2 i))) ∙ same_order x.0 y.0))
 
   down_meets : Implements (le_code 1 0) [] (row_of (le_contract Byte descending))
   down_meets =
@@ -197,7 +197,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           assigning refl
           returning refl
           leaving [ "pre" ] refl
-              (give (sym (λ i. bool (descending (x.2 i) (y.2 i))) ∙ same_order y.0 x.0))
+              (give (sym (λ i. bol (descending (x.2 i) (y.2 i))) ∙ same_order y.0 x.0))
 
   ring_of_two : (p : Pointer) (le : Order) (a b : ℕ)
       → le (number a) (number b) ≡ true
@@ -213,7 +213,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
         add_emp ⨾ mono (scalar_in _ x) (add_emp ⨾ mono (scalar_in _ y) itself) in
       alone
       ⨾ mono itself (
-          choosing _ ((x, (y, tt)), refl, (sorted, tt)) items
+          chosing _ ((x, (y, tt)), refl, (sorted, tt)) items
           ⨾ pack (listed [ number a, number b ])
               (ring_value (the_impl 332) (int_type u8) 2 (x, (y, tt)))
               (library.defines {id = 320} refl) (ring_of (the_impl 332) 2)
@@ -259,9 +259,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           answer ← obtain "ring" itself
           typed ← typing 3 refl
           _ ← obtain "ring" itself
-          releasing "ring" "block" refl (mono (first _ ⨾ points_room _ _ _) itself)
+          releasing "ring" "block" refl (mono (first _ ⨾ points_rom _ _ _) itself)
           rewriting 3 refl
-              (sym (ap bool (sym (answer.1 (refl, (refl, tt)))) ∙ sym (typed_bool typed)))
+              (sym (ap bol (sym (answer.1 (refl, (refl, tt)))) ∙ sym (typed_bol typed)))
           assigning refl
           returning refl
           leaving [] refl (give refl)
@@ -285,9 +285,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           answer ← obtain "ring" itself
           typed ← typing 3 refl
           _ ← obtain "ring" itself
-          releasing "ring" "block" refl (mono (first _ ⨾ points_room _ _ _) itself)
+          releasing "ring" "block" refl (mono (first _ ⨾ points_rom _ _ _) itself)
           rewriting 3 refl
-              (sym (ap bool (not_true _ λ is_true. (answer.0 is_true).0) ∙ sym (typed_bool typed)))
+              (sym (ap bol (not_true _ λ is_true. (answer.0 is_true).0) ∙ sym (typed_bol typed)))
           assigning refl
           returning refl
           leaving [] refl (give refl)
@@ -313,10 +313,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           returning refl
           leaving [ "answer" ] refl itself
 
-  room_back : (κ : Lifetime) (p : Pointer) (T : Name) (m : Model)
-      → lender 0 κ (flent_place T whole m p) ∗ dead κ ⇛ room (concrete_of T) p ∗ dead κ
-  room_back κ p T m =
-      shared_back emp κ T m p ▸ entailed (mono (for_each λ v. first _ ⨾ points_room _ _ _) itself)
+  rom_back : (κ : Lifetime) (p : Pointer) (T : Name) (m : Model)
+      → lender 0 κ (flent_place T whole m p) ∗ dead κ ⇛ rom (concrete_of T) p ∗ dead κ
+  rom_back κ p T m =
+      shared_back emp κ T m p ▸ entailed (mono (for_each λ v. first _ ⨾ points_rom _ _ _) itself)
 
   as_show :
       (β : Lifetime) (T : Name) (x : Model) (depth : ℕ) (p : Pointer) (table : Value) (w : Concrete)
@@ -381,9 +381,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
             invoking_by _ _ (by_impl refl) show (tt, β, b) [ "b" ] "answer" refl
               (⊑_meet ⊑_refl ⊑_refl) offers partial_covers.fold alone
         update [ "alive" ] [ "alive", "dead" ] (end_lifetime atom τ)
-        update [ "x lent", "dead" ] [ "x", "dead" ] (room_back _ _ Byte nil)
-        update [ "a lent", "dead" ] [ "a", "dead" ] (room_back _ _ (DynShow β) nil)
-        update [ "b lent", "dead" ] [ "b", "_" ] (room_back _ _ (DynShow β) (number 1))
+        update [ "x lent", "dead" ] [ "x", "dead" ] (rom_back _ _ Byte nil)
+        update [ "a lent", "dead" ] [ "a", "dead" ] (rom_back _ _ (DynShow β) nil)
+        update [ "b lent", "dead" ] [ "b", "_" ] (rom_back _ _ (DynShow β) (number 1))
         releasing "b" "b block" refl itself
         releasing "a" "a block" refl itself
         releasing "x" "x block" refl itself
@@ -402,8 +402,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
     named = (refl, refl, record { lower = refl });
   }
 
-  bool_is_any : AnyFor K (the_impl 336) (Scalar Ty.bool)
-  bool_is_any = record {
+  bol_is_any : AnyFor K (the_impl 336) (Scalar Ty.bol)
+  bol_is_any = record {
     is_any = is_any_impl 336 _ _ (this.has_impls 336 _ refl) has_any;
     self = known_parts in_view (the_impl 336) 0 _ refl;
     named = (refl, refl, record { lower = refl });
@@ -462,16 +462,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           result_typed ← typing 5 refl
           update [ "alive" ] [ "alive", "dead" ] (end_lifetime atom τ)
           update [ "x lent", "dead" ] [ "x", "dead" ]
-              (room_back _ _ (Scalar (Ty.int u8)) (number 1))
-          update [ "default lent", "dead" ] [ "default", "_" ] (room_back _ _ Byte (number 9))
+              (rom_back _ _ (Scalar (Ty.int u8)) (number 1))
+          update [ "default lent", "dead" ] [ "default", "_" ] (rom_back _ _ Byte (number 9))
           releasing "default" "default block" refl itself
           releasing "x" "x block" refl itself
           returning refl
           leaving [] refl (give (sym (byte_is 1 result_typed model)))
 
-  cast_bool_meets : Implements (cast_code Ty.bool 336) [] (row_of (byte_contract 9))
-  cast_bool_meets =
-      implementing (cast_code Ty.bool 336) [] (byte_contract 9) in_view refl refl λ _ τ t _ offers.
+  cast_bol_meets : Implements (cast_code Ty.bol 336) [] (row_of (byte_contract 9))
+  cast_bol_meets =
+      implementing (cast_code Ty.bol 336) [] (byte_contract 9) in_view refl refl λ _ τ t _ offers.
         do
           let instance calm : t.owes ≡ [] = offers.0
           x ← reserving "x" "x block" refl
@@ -485,14 +485,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           update [ "alive" ] [ "alive" ] (begin_lifetime _ _)
           atom ← obtain "alive" itself
           let κ = atom ∷ τ.lifetime
-          update [ "x" ] [ "x", "x lent" ] (lend_shared _ _ _ κ (Scalar Ty.bool))
+          update [ "x" ] [ "x", "x lent" ] (lend_shared _ _ _ κ (Scalar Ty.bol))
           update [ "default" ] [ "default", "default lent" ] (lend_shared _ _ _ κ Byte)
           found ←
               invoking _ _ (declares library (downcast_declared κ Byte (the_impl 335) byte_is_any))
                 (the_impl 336, number 1, number 9, _, default) [ "x", "default" ] "found" refl
                 ⊑_refl offers partial_covers.fold
                 (mono
-                  (as_any κ Ty.bool (number 1) x (ptr table.0) (the_impl 336) table.1 bool_is_any)
+                  (as_any κ Ty.bol (number 1) x (ptr table.0) (the_impl 336) table.1 bol_is_any)
                   itself)
           typed ← typing 4 refl
           let is_pointer = is_non_null typed
@@ -505,8 +505,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
           model ← learn [ "result" ] (scalar_out _ _ _)
           result_typed ← typing 5 refl
           update [ "alive" ] [ "alive", "dead" ] (end_lifetime atom τ)
-          update [ "x lent", "dead" ] [ "x", "dead" ] (room_back _ _ (Scalar Ty.bool) (number 1))
-          update [ "default lent", "dead" ] [ "default", "_" ] (room_back _ _ Byte (number 9))
+          update [ "x lent", "dead" ] [ "x", "dead" ] (rom_back _ _ (Scalar Ty.bol) (number 1))
+          update [ "default lent", "dead" ] [ "default", "_" ] (rom_back _ _ Byte (number 9))
           releasing "default" "default block" refl itself
           releasing "x" "x block" refl itself
           returning refl
@@ -523,4 +523,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers)
   app_proved _ _ search_down_declared = search_down_meets
   app_proved _ _ nested_declared = nested_meets
   app_proved _ _ cast_byte_declared = cast_byte_meets
-  app_proved _ _ cast_bool_declared = cast_bool_meets
+  app_proved _ _ cast_bol_declared = cast_bol_meets

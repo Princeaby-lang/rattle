@@ -6,19 +6,19 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Init.{
-  Bool, Nat, Option, [], addNat, eqBits, eqBool, none, some, true, !◌, if◌then◌else◌, ◌#◌, ◌&&&◌,
+  Bol, Nat, Option, [], addNat, eqBits, eqBol, none, some, true, !◌, if◌then◌else◌, ◌#◌, ◌&&&◌,
   ◌&&◌, ◌+++◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 
 -- The bits of RFLAGS that ordinary instructions compute and test.
 pub record Flags : Type 0 where
-  pub cf : Bool
-  pub pf : Bool
-  pub af : Bool
-  pub zf : Bool
-  pub sf : Bool
-  pub of : Bool
-  pub df : Bool
+  pub cf : Bol
+  pub pf : Bol
+  pub af : Bol
+  pub zf : Bol
+  pub sf : Bol
+  pub of : Bol
+  pub df : Bol
 
 unfoldable pub Flags-toBits : (f : Flags) → Bits 64
 Flags-toBits f =
@@ -39,7 +39,7 @@ Flags-ofBits x = record {
 pub data Flag : Type 0 where
   cf pf af zf sf of : Flag
 
-unfoldable pub Flags-get : (f : Flags) → Flag → Bool
+unfoldable pub Flags-get : (f : Flags) → Flag → Bol
 Flags-get f cf = f.cf
 Flags-get f pf = f.pf
 Flags-get f af = f.af
@@ -47,7 +47,7 @@ Flags-get f zf = f.zf
 Flags-get f sf = f.sf
 Flags-get f of = f.of
 
-unfoldable pub Flags-set : (f : Flags) (b : Bool) → Flag → Flags
+unfoldable pub Flags-set : (f : Flags) (b : Bol) → Flag → Flags
 Flags-set f b cf = record f { cf = b }
 Flags-set f b pf = record f { pf = b }
 Flags-set f b af = record f { af = b }
@@ -56,20 +56,20 @@ Flags-set f b sf = record f { sf = b }
 Flags-set f b of = record f { of = b }
 
 -- Set `flag` to `b` and clear the other arithmetic flags.
-unfoldable pub Flags-only : (flag : Flag) (b : Bool) (f : Flags) → Flags
+unfoldable pub Flags-only : (flag : Flag) (b : Bol) (f : Flags) → Flags
 Flags-only flag b f = Flags-set (record (Flags-ofBits (0 # 64)) { df = f.df }) b flag
 
 -- The bits of RFLAGS that control traps, interrupts and checks. `ie` is IF.
 pub record SystemFlags : Type 0 where
-  pub tf : Bool
-  pub ie : Bool
-  pub nt : Bool
-  pub rf : Bool
-  pub vm : Bool
-  pub ac : Bool
-  pub vif : Bool
-  pub vip : Bool
-  pub id : Bool
+  pub tf : Bol
+  pub ie : Bol
+  pub nt : Bol
+  pub rf : Bol
+  pub vm : Bol
+  pub ac : Bol
+  pub vif : Bol
+  pub vip : Bol
+  pub id : Bol
   pub iopl : Bits 2
 
 unfoldable pub SystemFlags-toBits : (f : SystemFlags) → Bits 64
@@ -104,16 +104,16 @@ SystemFlags-ofBits x = record {
 
 -- Protection, paging and caching switches. SDM 3A 2.5, APM 2 3.1.1.
 pub record Cr0 : Type 0 where
-  pub pe : Bool
-  pub mp : Bool
-  pub em : Bool
-  pub ts : Bool
-  pub ne : Bool
-  pub wp : Bool
-  pub am : Bool
-  pub nw : Bool
-  pub cd : Bool
-  pub pg : Bool
+  pub pe : Bol
+  pub mp : Bol
+  pub em : Bol
+  pub ts : Bol
+  pub ne : Bol
+  pub wp : Bol
+  pub am : Bol
+  pub nw : Bol
+  pub cd : Bol
+  pub pg : Bol
   -- Unused bits that a write left set.
   pub spare : Bits 64
 
@@ -152,14 +152,14 @@ Cr0-ofBits x = record {
   spare = 0 # 64;
 }
 
--- The root of the page tables. `low` is the context identifier when CR4.PCIDE is set,
+-- The rot of the page tables. `low` is the context identifier when CR4.PCIDE is set,
 -- and holds cache controls otherwise. SDM 3A 5.5.2, APM 2 5.3.2.
 pub record Cr3 : Type 0 where
   pub low : Bits 12
   pub frame : Bits 40
   -- Addresses in the lower half carry a tag from bit 57 or 48.
-  pub lamU57 : Bool
-  pub lamU48 : Bool
+  pub lamU57 : Bol
+  pub lamU48 : Bol
 
 unfoldable pub Cr3-toBits : (c : Cr3) → Bits 64
 Cr3-toBits c =
@@ -178,34 +178,34 @@ Cr3-cacheBits c = Bits.slice c.low 3 2
 
 -- Switches for later extensions. SDM 3A 2.5, APM 2 3.1.3.
 pub record Cr4 : Type 0 where
-  pub vme : Bool
-  pub pvi : Bool
-  pub tsd : Bool
-  pub de : Bool
-  pub pse : Bool
-  pub pae : Bool
-  pub mce : Bool
-  pub pge : Bool
-  pub pce : Bool
-  pub osfxsr : Bool
-  pub osxmmexcpt : Bool
-  pub umip : Bool
-  pub la57 : Bool
-  pub vmxe : Bool
-  pub smxe : Bool
-  pub fsgsbase : Bool
-  pub pcide : Bool
-  pub osxsave : Bool
-  pub kl : Bool
-  pub smep : Bool
-  pub smap : Bool
-  pub pke : Bool
-  pub cet : Bool
-  pub pks : Bool
-  pub uintr : Bool
-  pub lass : Bool
-  pub lamSup : Bool
-  pub fred : Bool
+  pub vme : Bol
+  pub pvi : Bol
+  pub tsd : Bol
+  pub de : Bol
+  pub pse : Bol
+  pub pae : Bol
+  pub mce : Bol
+  pub pge : Bol
+  pub pce : Bol
+  pub osfxsr : Bol
+  pub osxmmexcpt : Bol
+  pub umip : Bol
+  pub la57 : Bol
+  pub vmxe : Bol
+  pub smxe : Bol
+  pub fsgsbase : Bol
+  pub pcide : Bol
+  pub osxsave : Bol
+  pub kl : Bol
+  pub smep : Bol
+  pub smap : Bol
+  pub pke : Bol
+  pub cet : Bol
+  pub pks : Bol
+  pub uintr : Bol
+  pub lass : Bol
+  pub lamSup : Bol
+  pub fred : Bol
 
 unfoldable pub Cr4-toBits : (c : Cr4) → Bits 64
 Cr4-toBits c = Bits.ofFlags 64 [
@@ -277,17 +277,17 @@ Cr4-linearBits c = if c.la57 then 57 else 48
 
 -- Switches for 64-bit mode and AMD's extensions. SDM 3A 2.2.1, APM 2 3.1.7.
 pub record Efer : Type 0 where
-  pub sce : Bool
-  pub lme : Bool
-  pub lma : Bool
-  pub nxe : Bool
-  pub svme : Bool
-  pub ffxsr : Bool
-  pub tce : Bool
-  pub intwb : Bool
-  pub uaie : Bool
-  pub aibrse : Bool
-  pub enhancedTlbi : Bool
+  pub sce : Bol
+  pub lme : Bol
+  pub lma : Bol
+  pub nxe : Bol
+  pub svme : Bol
+  pub ffxsr : Bol
+  pub tce : Bol
+  pub intwb : Bol
+  pub uaie : Bol
+  pub aibrse : Bol
+  pub enhancedTlbi : Bol
 
 unfoldable pub Efer-toBits : (c : Efer) → Bits 64
 Efer-toBits c = Bits.ofFlags 64 [
@@ -329,18 +329,18 @@ Efer-ofBits x = if Efer-toBits (Efer-known x) == x then some (Efer-known x) else
 
 -- Which groups of registers are enabled. SDM 3A 2.6.
 pub record Xcr0 : Type 0 where
-  pub x87 : Bool
-  pub sse : Bool
-  pub avx : Bool
-  pub bndregs : Bool
-  pub bndcsr : Bool
-  pub opmask : Bool
-  pub zmmHi256 : Bool
-  pub hi16Zmm : Bool
-  pub pkru : Bool
-  pub tilecfg : Bool
-  pub tiledata : Bool
-  pub apx : Bool
+  pub x87 : Bol
+  pub sse : Bol
+  pub avx : Bol
+  pub bndregs : Bol
+  pub bndcsr : Bol
+  pub opmask : Bol
+  pub zmmHi256 : Bol
+  pub hi16Zmm : Bol
+  pub pkru : Bol
+  pub tilecfg : Bol
+  pub tiledata : Bol
+  pub apx : Bol
 
 unfoldable pub Xcr0-toBits : (c : Xcr0) → Bits 64
 Xcr0-toBits c = Bits.ofFlags 64 [
@@ -376,7 +376,7 @@ Xcr0-ofBits x =
     } in
     if Xcr0-toBits c == x then some c else none
 
-unfoldable pub Xcr0-consistent : (x : Xcr0) → Bool
+unfoldable pub Xcr0-consistent : (x : Xcr0) → Bol
 Xcr0-consistent x =
     x.x87
     && (x.sse || ! x.avx)

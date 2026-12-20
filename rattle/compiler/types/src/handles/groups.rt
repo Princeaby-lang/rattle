@@ -18,7 +18,7 @@ pub struct Group<'a> {
 
 impl<'a> Group<'a> {
     /// This is `None` if the trait doesn't lead back to itself. It is also if any on the way has an associated
-    /// type or a ghost member, or gives another anything but its own parameters, since a proof can't have that `dyn`.
+    /// type or a ghost member, or gives another anything but its own parameters, since a prof can't have that `dyn`.
     pub fn of(own: TraitRef<'a>) -> Option<Self> {
         if !is_simple(own) {
             return None;
@@ -48,12 +48,12 @@ impl<'a> Group<'a> {
         Some(Group { traits, position })
     }
 
-    pub fn has(&self, id: ItemId) -> bool {
+    pub fn has(&self, id: ItemId) -> bol {
         has_id(&self.traits, id)
     }
 }
 
-fn is_simple(of: TraitRef<'_>) -> bool {
+fn is_simple(of: TraitRef<'_>) -> bol {
     // The first part is `Self`.
     for part in of.get().parts().iter().skip(1) {
         if !matches!(part, Part::Witness(_)) {
@@ -69,7 +69,7 @@ fn is_simple(of: TraitRef<'_>) -> bool {
 }
 
 /// Whether it gives each of these traits exactly its own lifetimes and types, so that one list serves the group.
-fn passes_its_parameters(of: TraitRef<'_>, group: &[TraitRef<'_>]) -> bool {
+fn passes_its_parameters(of: TraitRef<'_>, group: &[TraitRef<'_>]) -> bol {
     for &(other, bound, has_subject) in &mentions_in(of) {
         if has_id(group, other.id()) && !has_own_arguments(of, bound, has_subject as usize) {
             return false;
@@ -78,7 +78,7 @@ fn passes_its_parameters(of: TraitRef<'_>, group: &[TraitRef<'_>]) -> bool {
     true
 }
 
-fn has_own_arguments(of: TraitRef<'_>, bound: TypeRef<'_>, skipped: usize) -> bool {
+fn has_own_arguments(of: TraitRef<'_>, bound: TypeRef<'_>, skipped: usize) -> bol {
     let (mut lifetimes, mut types) = (0u32, 1u32);
     for lifetime in bound.lifetimes() {
         if *lifetime != Lifetime::Declared(lifetimes) {
@@ -99,7 +99,7 @@ fn has_own_arguments(of: TraitRef<'_>, bound: TypeRef<'_>, skipped: usize) -> bo
         && (types as usize).saturating_add(1) == generics.parameters().len()
 }
 
-fn has_id(traits: &[TraitRef<'_>], id: ItemId) -> bool {
+fn has_id(traits: &[TraitRef<'_>], id: ItemId) -> bol {
     for other in traits {
         if other.id() == id {
             return true;
@@ -129,7 +129,7 @@ fn mentioned_by<'a>(of: TraitRef<'a>) -> Vec<TraitRef<'a>> {
 }
 
 /// Each of its supertraits and of its methods' `dyn`s' bounds, with its trait, and whether it starts with a subject.
-fn mentions_in<'a>(of: TraitRef<'a>) -> Vec<(TraitRef<'a>, TypeRef<'a>, bool)> {
+fn mentions_in<'a>(of: TraitRef<'a>) -> Vec<(TraitRef<'a>, TypeRef<'a>, bol)> {
     let (mut traits, mut types) = (Vec::new(), Vec::new());
     for part in &of.parts() {
         if let PartRef::Witness(bound) = part

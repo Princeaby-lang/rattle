@@ -27,7 +27,7 @@ struct Cx {
     /// names the hypotheses that were put into it, which left the entries below `changed` as they were
     faces: Val,
     changed: u32,
-    /// how many entries there are but for the proofs at the end
+    /// how many entries there are but for the profs at the end
     below: u32,
 }
 
@@ -55,7 +55,7 @@ const BOUNDARY: &str = "BoundaryMismatch";
 const NO_TYPE: No = No("ExpectedType");
 
 /// For each entry of a telescope, whether a later one names it, or the text after them, which has the mask `after`.
-pub fn named_later(terms: &term::Terms, tele: &[Tm], mut after: u64) -> Vec<bool> {
+pub fn named_later(terms: &term::Terms, tele: &[Tm], mut after: u64) -> Vec<bol> {
     let mut named = vec![false; tele.len()];
     for (k, &t) in tele.iter().enumerate().rev() {
         named[k] = after & 1 == 1 || cfg!(antt_plain_way);
@@ -70,7 +70,7 @@ fn binder_for(terms: &term::Terms, dom: Tm) -> Binder {
     match terms.node(dom) {
         Node::Interval => Binder::Dim,
         Node::CofSort => Binder::Cof,
-        Node::PrfSort(phi) => Binder::Proof(phi),
+        Node::PrfSort(phi) => Binder::Prof(phi),
         _ => Binder::Term,
     }
 }
@@ -121,7 +121,7 @@ pub fn subtype(m: &mut Machine, ty: Tm) -> Res {
 }
 
 /// Whether `a` and `b` are equal as elements of `ty`, or else as types. Each side is typed first.
-pub fn equal(m: &mut Machine, a: Tm, b: Tm, ty: Option<Tm>) -> Res<bool> {
+pub fn equal(m: &mut Machine, a: Tm, b: Tm, ty: Option<Tm>) -> Res<bol> {
     let Some(ty) = ty else {
         m.type_or_pretype(EMPTY, a)?;
         m.type_or_pretype(EMPTY, b)?;
@@ -187,14 +187,14 @@ impl<'h> Machine<'h> {
         &mut self,
         cx: Cx,
         phi: Val,
-        reads: &[(Tm, bool)],
+        reads: &[(Tm, bol)],
         mut premise: impl FnMut(&mut Self, Cx, Subst) -> Res,
     ) -> Res {
         let (terms, top, clauses) = (self.terms, cx.env.top, self.clauses(phi));
-        let wide = |&(t, bound): &(Tm, bool)| match terms.flags(t) & term::FUZZY {
+        let wide = |&(t, bound): &(Tm, bol)| match terms.flags(t) & term::FUZZY {
             _ if cfg!(antt_plain_way) => top,
             0 => 0,
-            _ => terms.loose(t) as usize - usize::from(bound),
+            _ => terms.lose(t) as usize - usize::from(bound),
         };
         let all_from = top - reads.iter().map(wide).max().unwrap_or(0);
         let exact = reads
@@ -224,7 +224,7 @@ impl<'h> Machine<'h> {
             let mut inner = cx;
             inner.env.lv = self.subst_lv(cx.env.lv, s);
             if let Some(&(first, _)) = old.first() {
-                // (proofs do not count: they may be bound before or after)
+                // (profs do not count: they may be bound before or after)
                 let (mut before, below) = (cx.faces, Val::nat(cx.below.into()));
                 inner.faces = if s.dom == SYM {
                     // (a face of symbols alone goes by all that hold now, so one by one and together give one key)
@@ -252,7 +252,7 @@ impl<'h> Machine<'h> {
         &mut self,
         cx: Cx,
         phi: Tm,
-        reads: &[(Tm, bool)],
+        reads: &[(Tm, bol)],
         premise: impl FnMut(&mut Self, Cx, Subst) -> Res,
     ) -> Res {
         let phi = self.eval(cx.env, phi);
@@ -260,7 +260,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Goes past the hypothesis with which type and term begin, and on while each is a symbol: the context with their
-    /// proofs, their conjunction, and the rests of both.
+    /// profs, their conjunction, and the rests of both.
     fn hypotheses(&mut self, mut cx: Cx, mut ty: Tm, mut t: Tm) -> (Cx, Val, [Tm; 2]) {
         let (mut all, first) = (Val::TOP, ty);
         let symbol = |m: &Self, phi| matches!(m.terms.node(phi), Node::Sym(_));
@@ -268,7 +268,7 @@ impl<'h> Machine<'h> {
             && let Node::PrfSort(phi) = self.terms.node(a)
             && (ty == first || symbol(self, phi))
             && let Node::Lam(binder, body) = self.terms.node(t)
-            && binder == Binder::Proof(phi)
+            && binder == Binder::Prof(phi)
         {
             let face = self.eval(cx.env, phi);
             (all, ty, t) = (self.cof_and(all, face), b, body);
@@ -287,7 +287,7 @@ impl<'h> Machine<'h> {
         &mut self,
         cx: Cx,
         rows: &[[Tm; N]],
-        (bound, more): (bool, Tm),
+        (bound, more): (bol, Tm),
         mut premise: impl FnMut(&mut Self, Cx, Subst, [Tm; N], [Tm; N]) -> Res,
     ) -> Res {
         let faces = Vec::from_iter(rows.iter().map(|row| self.eval(cx.env, row[0])));
@@ -525,13 +525,13 @@ impl<'h> Machine<'h> {
     }
 
     /// `t` is an element of `ty`, a type or pretype, which is not checked if `known`. A binder that both begin with is gone under once.
-    fn definition(&mut self, mut cx: Cx, mut ty: Tm, mut t: Tm, known: bool) -> Res {
+    fn definition(&mut self, mut cx: Cx, mut ty: Tm, mut t: Tm, known: bol) -> Res {
         while let (Node::Pi(a, b), Node::Lam(binder, body)) =
             (self.terms.node(ty), self.terms.node(t))
             && binder == binder_for(self.terms, a)
             && !cfg!(antt_plain_way)
         {
-            if let Binder::Proof(_) = binder {
+            if let Binder::Prof(_) = binder {
                 self.meter.probe();
                 let (cx, phi, [b, body]) = self.hypotheses(cx, ty, t);
                 return self.under(cx, phi, &[(b, false), (body, false)], |m, cx, _| {
@@ -609,7 +609,7 @@ impl<'h> Machine<'h> {
             }
         };
         for &a in args {
-            let (dom, cod) = loop {
+            let (dom, cod) = lop {
                 if let Node::Pi(dom, cod) = self.terms.node(ty) {
                     break (dom, cod);
                 }
@@ -778,12 +778,12 @@ impl<'h> Machine<'h> {
     fn check_form(&mut self, mut cx: Cx, mut t: Tm, ty: Val) -> Res {
         let mark = self.sp;
         match self.terms.node(t) {
-            Node::Lam(Binder::Proof(written), body) => {
+            Node::Lam(Binder::Prof(written), body) => {
                 let ty = self.force(ty);
                 want(ty.tag() == Tag::Pi, "ExpectedFunction")?;
                 let dom = self.pi_dom(ty);
                 want(
-                    self.kind_of(dom) == Some(Kind::ProofSort),
+                    self.kind_of(dom) == Some(Kind::ProfSort),
                     "ExpectedFunction",
                 )?;
                 let written = self.eval(cx.env, written);
@@ -799,7 +799,7 @@ impl<'h> Machine<'h> {
                 while let (Node::Lam(binder, body), Node::Pi(dom, cod)) =
                     (self.terms.node(t), self.terms.node(pi))
                 {
-                    if let Binder::Proof(_) = binder {
+                    if let Binder::Prof(_) = binder {
                         break;
                     }
                     want(binder == binder_for(self.terms, dom), "ExpectedFunction")?;
@@ -867,7 +867,7 @@ impl<'h> Machine<'h> {
         terms: &[Tm],
         mut env: Env,
         tele: &[Tm],
-        named: &[bool],
+        named: &[bol],
     ) -> Res<Env> {
         assert!(terms.len() == tele.len());
         self.meter.words(tele.len());
@@ -963,7 +963,7 @@ impl<'h> Machine<'h> {
         let level = self.kan_type(cx, a)?;
         // (theory.md, section 5: the bound reaches this level, which no text writes)
         let writable = self.terms.level_constant(level) <= MAX_WRITTEN;
-        want(writable, "LevelTooLarge")?;
+        want(writable, "LevelToLarge")?;
         let universe = Val::imm(Imm::Type, level.0);
         self.tubes(cx, r, universe, rows, a)?;
         let mark = self.sp;
@@ -993,7 +993,7 @@ impl<'h> Machine<'h> {
         Ok(match terms.node(t) {
             Node::Ext(n, family, faces) => {
                 let own =
-                    |f: &[Tm; 2]| terms.loose(f[0]) <= n && terms.flags(f[0]) & term::SYM == 0;
+                    |f: &[Tm; 2]| terms.lose(f[0]) <= n && terms.flags(f[0]) & term::SYM == 0;
                 want(faces.iter().all(own), "ExtBoundaryScope")?;
                 let cx = self.assume_dims(cx, n);
                 let level = self.kan_type(cx, family)?;
@@ -1297,7 +1297,7 @@ impl<'h> Machine<'h> {
     }
 
     /// S11: what is derived from the declaration is well typed, and each eliminator computes as its rules say, on
-    /// the faces of a constructor too.
+    /// the faces of a constructor to.
     pub(crate) fn derived(&mut self, d: DataId) -> Res {
         let (data, mut cx) = (self.data_decl(d), EMPTY);
         for (sort, info) in (0..).zip(&data.info().sorts) {

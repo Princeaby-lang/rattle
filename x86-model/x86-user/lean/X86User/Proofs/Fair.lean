@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Schedule
-public import X86User.Proofs.Lent
-public import X86User.Proofs.Interp
+public import X86.Profs.Schedule
+public import X86User.Profs.Lent
+public import X86User.Profs.Interp
 public import X86User.Theorems
 
 /-! The fair run goes to the given state. It then serves threads, queues and the world in turn. -/
@@ -214,7 +214,7 @@ theorem stays {pins rest} (empty : s.mem.buffer.get (.processor i) = [])
     (next : Stays isa h K W start O i pins rest) : Leads isa h K W start O s := by
   have go {p} := next.silent (p := p) e empty
   have size {x : Buffer} {space b} (granted : (x.accessible space && true && b) = true) :=
-    Buffer.size_loc (Bool.and_eq_true_iff.1 (Bool.and_eq_true_iff.1 granted).1).1
+    Buffer.size_loc (Bol.and_eq_true_iff.1 (Bol.and_eq_true_iff.1 granted).1).1
   have meet {y p w} (x : KernelStep h K (s.seenBy K i) i pins rest (some y) p) heard :=
     next (t := ⟨p, w, _⟩) x (.sync (.kernel e x (unfenced empty)) heard)
   cases rest with
@@ -233,13 +233,13 @@ theorem stays {pins rest} (empty : s.mem.buffer.get (.processor i) = [])
     | fail | unmodelled => exact .covered safe e nofun
   | ask q k =>
     cases q with
-    | choose => exact .covered safe e fun ⟨⟨_, allowed⟩, _⟩ => go (.answer (.choose allowed))
+    | chose => exact .covered safe e fun ⟨⟨_, allowed⟩, _⟩ => go (.answer (.chose allowed))
     | scanNonzero => exact go (.answer .scanNonzero)
     | getModify => exact go (.answer .getModify)
     | pinRead => exact go (.answer .pinRead)
     | peek => exact go (.answer .peek)
     | pin => exact go (.answer .pin)
-    | pinLoose => exact go (.answer (.pinLoose []))
+    | pinLose => exact go (.answer (.pinLose []))
     | unpin => exact go (.answer .unpin)
     | load =>
       exact .covered safe e fun granted => go (.answer (.load (serves_load empty

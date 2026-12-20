@@ -34,7 +34,7 @@ const ROWS: &[(&str, &str)] = &[
         "-- no operators\n+ : ℕ\n+ = zero\n\ninfixl 6 ◌+◌\n◌+◌ : ℕ → ℕ → ℕ\n◌+◌ a b = a\n\nt : ℕ\nt = +\n",
         r#"{"added":[{"form":"noted-by-the-scope-checker","note":{"form":"the-part-hides-a-name","name":"+ = scratch.T.+"}}],"awaited":false,"code":"operand-missing-before-a-name-part","part":"+"}"#,
     ),
-    // (one constructor: the item too)
+    // (one constructor: the item to)
     (
         "-- no operators\ndata A : Type 0 where\n  ⊕ : A\n\ninfixl 6 ◌⊕◌\n◌⊕◌ : ℕ → ℕ → ℕ\n◌⊕◌ a b = a\n\nt : A\nt = ⊕\n",
         r#"{"added":[{"form":"noted-by-the-scope-checker","note":{"form":"the-part-hides-a-name","name":"⊕ = scratch.T.⊕"}}],"awaited":false,"code":"operand-missing-before-a-name-part","part":"⊕"}"#,
@@ -161,7 +161,7 @@ const ROWS: &[(&str, &str)] = &[
     ),
     (
         "infix 3 ◌⊢◌\n◌⊢◌ : ℕ → ℕ → ℕ\n◌⊢◌ a b = a\n\ninfix 3 ◌⊢◌!\n◌⊢◌! : ℕ → ℕ → ℕ\n◌⊢◌! a b = a\n\nt : ℕ\nt = zero ⊢ zero ! !\n",
-        r#"{"code":"expression-on-the-left-binds-looser","fixity":{"assoc":{"form":"left"},"level":9},"level_on_the_left":3}"#,
+        r#"{"code":"expression-on-the-left-binds-loser","fixity":{"assoc":{"form":"left"},"level":9},"level_on_the_left":3}"#,
     ),
     (
         "t : ℕ\nt = zero ≟ zero ≟ zero\n",
@@ -185,7 +185,7 @@ const ROWS: &[(&str, &str)] = &[
     ),
     (
         "t : ℕ\nt = zero * ~ zero\n",
-        r#"{"code":"looser-prefix-operator-as-an-operand","least_level":8,"level":1,"operator":"~◌"}"#,
+        r#"{"code":"loser-prefix-operator-as-an-operand","least_level":8,"level":1,"operator":"~◌"}"#,
     ),
     (
         "t : ℕ\nt = +◌\n",
@@ -193,7 +193,7 @@ const ROWS: &[(&str, &str)] = &[
     ),
     (
         "t : ℕ\nt = zero * ◌+ zero\n",
-        r#"{"code":"looser-section-as-an-operand","least_level":8,"level":6,"operator":"◌+◌"}"#,
+        r#"{"code":"loser-section-as-an-operand","least_level":8,"level":6,"operator":"◌+◌"}"#,
     ),
     (
         "t : ℕ\nt = zero + {x = zero}\n",
@@ -241,7 +241,7 @@ const SAYS: &[&str] = &[
     "`◌⊕◌` is used as an operator but no fixity for it is in scope; declare one in its `mod _` block (`infixl 20 ◌⊕◌`, say, among the block's declarations) or apply it prefix (`◌⊕◌ x y`)",
     "`◌⊕◌` is used as an operator but no fixity for it is in scope; declare one among the record's fields (`infixl 20 ◌⊕◌`, say) or apply it prefix (`◌⊕◌ x y`)",
     "`◌⊕◌` is used as an operator but no fixity for it is in scope; an `open` or `use` line brought it without one: declare one among the declarations of that line's block (`infixl 20 ◌⊕◌`, say) or apply it prefix (`◌⊕◌ x y`)",
-    "the expression on the left binds looser than this operator takes; parenthesize it",
+    "the expression on the left binds loser than this operator takes; parenthesize it",
     "non-associative operators of one level side by side; parenthesize",
     "operators of one precedence level whose associativity does not let them stand side by side (left with right, either with non; a prefix operator's operand admits only right-associative operators of its level); parenthesize",
     "a section of `if◌then◌else◌` may fill only its first or last argument place from the context; write a λ for this one",

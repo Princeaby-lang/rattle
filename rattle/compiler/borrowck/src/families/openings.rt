@@ -25,7 +25,7 @@ use crate::witnesses::promises::origin_of;
 use crate::witnesses::{Evidence, Source};
 use types::Family;
 
-/// A witness or one of its parts, at distinct origins that the caller doesn't choose.
+/// A witness or one of its parts, at distinct origins that the caller doesn't chose.
 #[derive(Drop)]
 struct Opening {
     of: OriginId,
@@ -132,7 +132,7 @@ pub fn general_promise(
 
 /// Whether `longer` starts with an unknown associated type at the origins of the witness's `for<..>`.
 /// Nothing is assumed of just that type, since a binding can tie them to lifetimes outside the range.
-pub fn starts_opened(relations: &Relations, witness: EvidenceId, longer: Regions) -> bool
+pub fn starts_opened(relations: &Relations, witness: EvidenceId, longer: Regions) -> bol
     requires { longer.end ≤ relations.now.tables.regions }
 {
     let Some((_, arguments)) = first_type(relations, longer) else {
@@ -141,7 +141,7 @@ pub fn starts_opened(relations: &Relations, witness: EvidenceId, longer: Regions
     relations.openings.witnesses.contains(&witness) && !are_callers(&relations.tables, arguments)
 }
 
-fn has_clause(scope: &Scope<'_>, family: Family<'_>) -> bool
+fn has_clause(scope: &Scope<'_>, family: Family<'_>) -> bol
     requires { IsFamilyOf (reach scope.now) family }
 {
     for &bound in scope.clauses(family) {
@@ -152,7 +152,7 @@ fn has_clause(scope: &Scope<'_>, family: Family<'_>) -> bool
     false
 }
 
-fn is_general(relations: &Relations, ty: &Opening) -> bool {
+fn is_general(relations: &Relations, ty: &Opening) -> bol {
     ty.origins.is_empty()
         || relations
             .openings
@@ -161,13 +161,13 @@ fn is_general(relations: &Relations, ty: &Opening) -> bool {
             .any(|it| is_within(relations, ty, it))
 }
 
-fn has_only_own_clauses(relations: &Relations, ty: &Opening) -> bool {
+fn has_only_own_clauses(relations: &Relations, ty: &Opening) -> bol {
     let named = &relations.openings.conditional;
     named.iter().all(|it| matches!(it, Some(family) if is_within(relations, ty, family)))
 }
 
 /// Whether it is the other or a part of it, at the same origins.
-fn is_within(relations: &Relations, ty: &Opening, other: &Opening) -> bool {
+fn is_within(relations: &Relations, ty: &Opening, other: &Opening) -> bol {
     ty.origins == other.origins && (ty.of == other.of || relations.is_part_of(ty.of, other.of))
 }
 
@@ -193,17 +193,17 @@ fn opened_subject(
     (binds_all(&bound, &subject) && !narrows(tables, &bound, &subject)).then_some(subject)
 }
 
-fn binds(bound: &Evidence, origin: OriginId) -> bool {
+fn binds(bound: &Evidence, origin: OriginId) -> bol {
     bound.of.binder.offset_of(origin).is_some()
 }
 
-fn binds_all(bound: &Evidence, ty: &Opening) -> bool {
+fn binds_all(bound: &Evidence, ty: &Opening) -> bol {
     ty.origins.iter().all(|&origin| binds(bound, origin))
 }
 
 /// Whether the bound's types imply something that may fail at some of the type's lifetimes. Any other
 /// lifetime that it binds may be as short as they need.
-fn narrows(tables: &Tables, bound: &Evidence, ty: &Opening) -> bool
+fn narrows(tables: &Tables, bound: &Evidence, ty: &Opening) -> bol
     requires { bound.now.opened.end ≤ tables.now.opened }
 {
     let mut implied = bound.opened;

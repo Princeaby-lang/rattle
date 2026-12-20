@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Gives each wanted local its part, as far as there is room.
+//! Gives each wanted local its part, as far as there is rom.
 
 ghost { from Rattle.mir_optimizer.specs.Traversal.Bodies.Typing use AreTyped };
 ghost { from Rattle.mir_optimizer.specs.Locals.Keeping use IsPassedOver, OpenBelow };
@@ -12,7 +12,7 @@ ghost {
 };
 ghost { from Rattle.mir_optimizer.specs.Terms use IsTypeBelow, KeepsItems, Learns, count_of };
 ghost { from RattleDenotation.Context use Context };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLemmas.Options use IfSome, MatchOption };
 ghost { from RattleLemmas.Tests use IsTrue };
 ghost { from native.List use get_elem? as slice_get };
@@ -51,7 +51,7 @@ pub struct Opening {
 
 impl Plan {
     pub fn new(
-        wanted: &Table<bool>,
+        wanted: &Table<bol>,
         most_bytes: u64,
         most_locals: u32,
         opened: &mut Table<Opening>,
@@ -79,14 +79,14 @@ impl Plan {
             × AreTyped (count_of terms.new) locals.new
         }
     {
-        let mut types = Table::with_room(locals.len());
+        let mut types = Table::with_rom(locals.len());
         extend(&mut types, locals, 0);
         let mut parts = Vec::with_capacity(types.len() as usize);
         let mut shapes = Vec::new();
         for local in 0..types.len() {
             let ty = types.item(local);
-            let has_room = locals.len() < most_locals;
-            let is_chosen = wanted.item(local) & has_room;
+            let has_rom = locals.len() < most_locals;
+            let is_chosen = wanted.item(local) & has_rom;
             let shape = shape_of(ty, is_chosen, most_bytes, &mut shapes, terms);
             add_part(&mut parts, shapes.as_slice(), ty, shape, locals);
         }
@@ -202,7 +202,7 @@ fn drop_if_lacking(parts: &mut Vec<Option<Part>>, opening: Opening)
     }
 }
 
-fn can_open(parts: &[Option<Part>], opening: Opening) -> bool
+fn can_open(parts: &[Option<Part>], opening: Opening) -> bol
     requires { opening.local < length parts.now }
     ensures { IsTrue result → CanOpen parts.now opening }
 {
@@ -215,7 +215,7 @@ fn can_open(parts: &[Option<Part>], opening: Opening) -> bool
 /// The shape's place in the list, which has each type once.
 fn shape_of(
     ty: Ty,
-    is_chosen: bool,
+    is_chosen: bol,
     most_bytes: u64,
     shapes: &mut Vec<Shape>,
     terms: &mut Terms<'_>,
@@ -254,7 +254,7 @@ fn shape_of(
     Some(index)
 }
 
-fn is_larger(ty: Ty, most_bytes: u64, terms: &mut Terms<'_>) -> bool
+fn is_larger(ty: Ty, most_bytes: u64, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ _. ⊤ }
     ensures items { KeepsItems terms.old terms.new }
@@ -264,7 +264,7 @@ fn is_larger(ty: Ty, most_bytes: u64, terms: &mut Terms<'_>) -> bool
 
 /// Each field gets its own parts, which later runs split again, so nested enums multiply them. The
 /// heaviest field doesn't count, since it meets this test by itself.
-fn multiplies(ty: Ty, terms: &mut Terms<'_>) -> bool
+fn multiplies(ty: Ty, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ _. ⊤ }
     ensures items { KeepsItems terms.old terms.new }
@@ -376,7 +376,7 @@ fn variant_types(ty: Ty, variant: u32, terms: &mut Terms<'_>) -> Option<Table<Ty
     Some(row)
 }
 
-fn is_small(ty: Ty, variant_count: u32, terms: &Terms<'_>) -> bool
+fn is_small(ty: Ty, variant_count: u32, terms: &Terms<'_>) -> bol
     requires typed { IsTypeBelow (count_of terms.now) ty }
     requires count { 0 < variant_count }
 {

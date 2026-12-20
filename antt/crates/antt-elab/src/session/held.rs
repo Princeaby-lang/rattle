@@ -5,7 +5,7 @@
 //! ([`Globals::hand_apart`]) and a part of the table that is never set aside, so no text sees another. The session waits on a thread of its own.
 
 use super::*;
-use crate::project::Looked;
+use crate::project::Loked;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,7 +14,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 /// For the checks of one text after another by an editor or `antt info` ([`crate::ide::Surface::holding`], [`crate::fillings::answer_in`]). It holds the session of the last one, with its memory, and checks as a new session would.
 pub struct Held {
     open: RefCell<Option<Open>>,
-    watches: bool,
+    watches: bol,
     /// how many sessions it has opened
     #[cfg(test)]
     pub(crate) opened: Cell<usize>,
@@ -25,7 +25,7 @@ type Of = (PathBuf, Located, String, Vec<u8>);
 
 struct Open {
     of: Of,
-    looked: Looked,
+    loked: Loked,
     asks: Option<Sender<Ask>>,
     made: Receiver<Made>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -39,7 +39,7 @@ impl Drop for Open {
 }
 
 /// The options, whether the editor keeps the session, and what the text gathers.
-type Asked = (CheckOptions, bool, Gather);
+type Asked = (CheckOptions, bol, Gather);
 type Ask = (Arc<str>, Asked);
 
 enum Made {
@@ -54,21 +54,21 @@ pub(super) struct More {
     made: Sender<Made>,
     opts: crate::appended::Appended<CheckOptions>,
     /// whether this attempt makes the text apart
-    pub may: Cell<bool>,
+    pub may: Cell<bol>,
     /// whether files may change between two texts
-    pub watches: bool,
+    pub watches: bol,
     pub built_in: RefCell<Map<Site, String>>,
     /// how many nodes the arena had when the first text was handed over
     nodes: Cell<Option<usize>>,
 }
 
 impl More {
-    pub(super) fn has_handed_over(&self) -> bool {
+    pub(super) fn has_handed_over(&self) -> bol {
         self.nodes.get().is_some()
     }
 
-    /// `false`: a new session may have the room that `own` lacked.
-    pub(super) fn had_room(&self, own: &ModuleReport) -> bool {
+    /// `false`: a new session may have the rom that `own` lacked.
+    pub(super) fn had_rom(&self, own: &ModuleReport) -> bol {
         let mut errors = (own.decls.iter().flat_map(|it| &it.errors)).chain(&own.stopped);
         use Limit::{Arena, Ids, Memory, Stack};
         let shared = |it| matches!(it, Some(Ids | Arena | Memory | Stack));
@@ -86,7 +86,7 @@ impl More {
         let first = self.nodes.get().unwrap_or(nodes);
         self.nodes.set(Some(first));
         let seen = told.for_the_editor.take()?;
-        let made = of_the_root(made, module).for_the_editor(&told.text.borrow(), seen);
+        let made = of_the_rot(made, module).for_the_editor(&told.text.borrow(), seen);
         let serves = nodes <= 2 * first && made.all_caught().is_empty();
         self.made.send(Made::Apart(made)).ok()?;
         let (src, (opts, kept, gather)) = serves.then(|| self.asks.recv().ok())??;
@@ -152,9 +152,9 @@ fn loads_by(opts: &CheckOptions) -> Option<Vec<u8>> {
         return None;
     };
     let rest = format!("{cache:?} {axioms:?} {by_statement}").into_bytes();
-    // (under a limit the arena and the thread's stack would take the room of other sessions)
-    let room = antt_text::pool::limit_on_stacks().is_none();
-    (room && cache_below.is_empty() && passes.is_empty())
+    // (under a limit the arena and the thread's stack would take the rom of other sessions)
+    let rom = antt_text::pol::limit_on_stacks().is_none();
+    (rom && cache_below.is_empty() && passes.is_empty())
         .then(|| [key_prefix_under(opts, false), rest].concat())
 }
 
@@ -167,7 +167,7 @@ fn found_by(module: &str, resolve: &Resolve<'_>) -> String {
 
 impl Held {
     /// `watches`: files may change between two checks, so all that the session has read is read again before each.
-    pub fn new(watches: bool) -> Held {
+    pub fn new(watches: bol) -> Held {
         Held {
             open: RefCell::default(),
             watches,
@@ -176,12 +176,12 @@ impl Held {
         }
     }
 
-    /// As a check by need of `src`, with the resolver that `said` gives. `looked` is told where the session looked for files. `None`: the caller is to open a session itself.
+    /// As a check by need of `src`, with the resolver that `said` gives. `loked` is told where the session loked for files. `None`: the caller is to open a session itself.
     pub(crate) fn check(
         &self,
         (path, src): (&Path, &str),
         (module, resolve): (&str, &mut Resolve<'_>),
-        (said, looked): (&Located, &Looked),
+        (said, loked): (&Located, &Loked),
         asked: &Asked,
     ) -> Option<Result<Checked, SessionRefused>> {
         let (limits, plugins) = (asked.0.limits, resolve.plugins());
@@ -199,7 +199,7 @@ impl Held {
             let new = open.insert(self.opens(of, ask())?);
             new.made.recv().ok()
         })?;
-        (open.iter()).for_each(|it| looked.absorb(&it.looked));
+        (open.iter()).for_each(|it| loked.absorb(&it.loked));
         let made = match made {
             Made::Apart(it) => Ok(it),
             Made::Over(it) => {
@@ -217,8 +217,8 @@ impl Held {
         #[cfg(test)]
         self.opened.update(|it| it + 1);
         let ((asks, asked), (answers, made)) = (channel(), channel());
-        let (looked, watches) = (Looked::noted(), self.watches);
-        let ((path, said, found, _), noted) = (of.clone(), looked.clone());
+        let (loked, watches) = (Loked::noted(), self.watches);
+        let ((path, said, found, _), noted) = (of.clone(), loked.clone());
         let (src, (opts, kept, gather)) = ask;
         let like = opts.limits.stack;
         let bytes = like.is_limited().then(|| like.bytes());
@@ -251,7 +251,7 @@ impl Held {
         Some(Open {
             thread: Some(thread.spawn(session).ok()?),
             of,
-            looked,
+            loked,
             asks: Some(asks),
             made,
         })

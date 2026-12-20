@@ -22,7 +22,7 @@ from RattleLemmas.Processor use set_flags
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Words use low_part
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -30,12 +30,12 @@ from std.Path use ◌≡◌
 
 -- ---- which flags are read: CF, ZF, SF, and the rest, which are OF and PF
 pub record Reads : Type 0 where
-  pub carry : Bool
-  pub zero : Bool
-  pub sign : Bool
-  pub rest : Bool
+  pub carry : Bol
+  pub zero : Bol
+  pub sign : Bol
+  pub rest : Bol
 
-abbrev pub these : Bool → Bool → Bool → Bool → Reads
+abbrev pub these : Bol → Bol → Bol → Bol → Reads
 these c z s r = record { carry = c; zero = z; sign = s; rest = r }
 
 abbrev pub nothing : Reads
@@ -189,10 +189,10 @@ pub data Known : Type 0 where
   compared : Width → ℕ → Side → Known  -- they are those of cmp a, b
   -- ZF and SF are those of test r, r, and so are the others if the first is set. If the second is,
   -- at 32 bits the register has zeros above them
-  tested : Width → ℕ → Bool → Bool → Known
+  tested : Width → ℕ → Bol → Bol → Known
   copied : ℕ → ℕ → Known  -- the two registers hold the same
-  subtracted : Width → ℕ → ℕ → ℕ → Known  -- r took a - b
-  added : Width → ℕ → ℕ → ℕ → Known  -- r took a + b
+  subtracted : Width → ℕ → ℕ → ℕ → Known  -- r tok a - b
+  added : Width → ℕ → ℕ → ℕ → Known  -- r tok a + b
   held : ℕ → Known  -- CF is the low bit of r
   raised : ℕ → ℕ → Known  -- the same, and the second register holds 0
 
@@ -205,7 +205,7 @@ Compares w a b t =
     t.flags ≡ alu_flags AluOp.Cmp 0 (width w) (low_part (width w) (t.gpr a))
       (low_part (width w) (side_of t b))
 
-abbrev pub Tests : Width → ℕ → Bool → Bool → Regs → Type 0
+abbrev pub Tests : Width → ℕ → Bol → Bol → Regs → Type 0
 Tests w r wholly written t =
     (t.flags.zf ≡ (logic_flags (width w) (low_part (width w) (t.gpr r))).zf)
     × (t.flags.sf ≡ (logic_flags (width w) (low_part (width w) (t.gpr r))).sf)

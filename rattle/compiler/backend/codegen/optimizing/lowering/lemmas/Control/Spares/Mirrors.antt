@@ -5,14 +5,14 @@
 
 from Prim.Native.Nat use ℕ
 from Rattle.to_mid.specs.Internal.Slots use
-    Fixed, cedes_in, is_away_in, is_root_of, is_rooted_in, is_shared_in, is_spare_in, mirror_in,
+    Fixed, cedes_in, is_away_in, is_rot_of, is_roted_in, is_shared_in, is_spare_in, mirror_in,
     stays_in
 from Rattle.to_mid.types use shared-spots-Spot as Spot
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Options use is_some
 from native.List use get_or
-from std.Bool use false, false≢true, not, true, ◌&&◌
+from std.Bol use false, false≢true, not, true, ◌&&◌
 from std.Option use
     Option, Option as prelude-Option, none, none as None, some, some as Some, some-injective
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -28,7 +28,7 @@ is_found none never = absurd (false≢true never)
 mod _ (basis : Fixed) where
   abbrev IsPair : (spare pointer : ℕ) → Type 0
   IsPair spare pointer =
-      (is_root_of basis pointer spare ≡ true)
+      (is_rot_of basis pointer spare ≡ true)
       × (is_shared_in basis spare ≡ true)
       × (stays_in basis.homes spare ≡ false)
 
@@ -40,7 +40,7 @@ mod _ (basis : Fixed) where
           → IsPair spare pointer
       by_entry (Some own) found =
           by_test
-            (is_root_of basis own spare
+            (is_rot_of basis own spare
               && is_shared_in basis spare
               && not (stays_in basis.homes spare))
             (λ holds.
@@ -50,12 +50,12 @@ mod _ (basis : Fixed) where
 
   pub mirror_parts : (spare pointer : ℕ)
       → mirror_in basis spare ≡ some pointer
-      → (is_rooted_in basis pointer ≡ true)
+      → (is_roted_in basis pointer ≡ true)
         × (is_shared_in basis spare ≡ true)
         × (stays_in basis.homes spare ≡ false)
   mirror_parts spare pointer is_it =
-      let (is_root, is_shared, is_late) = is_pair spare pointer is_it in
-      (grind_qf only is_root, is_shared, is_late)
+      let (is_rot, is_shared, is_late) = is_pair spare pointer is_it in
+      (grind_qf only is_rot, is_shared, is_late)
 
   pub spare_is_shared :
       (spare : ℕ) → is_spare_in basis spare ≡ true → is_shared_in basis spare ≡ true
@@ -69,7 +69,7 @@ mod _ (basis : Fixed) where
   one_spare pointer spare other first second = by_entry _ refl
     where
       by_entry :
-          (entry : prelude-Option ℕ) → get_or basis.roots pointer None ≡ entry → other ≡ spare
+          (entry : prelude-Option ℕ) → get_or basis.rots pointer None ≡ entry → other ≡ spare
       by_entry (Some _) found = grind_qf only (rw found at (is_pair spare pointer first).0,
           rw found at (is_pair other pointer second).0)
       by_entry None found = absurd (false≢true (rw found at (is_pair spare pointer first).0))
@@ -100,7 +100,7 @@ mod _ (basis : Fixed) where
       by_entry None found = absurd (cc only (rw found at is_it))
 
   pub is_unmirrored : (pointer : ℕ)
-      → is_rooted_in basis pointer ≡ false
+      → is_roted_in basis pointer ≡ false
       → (spare : ℕ) → ¬ (mirror_in basis spare ≡ some pointer)
   is_unmirrored pointer plain spare is_it =
       false≢true (sym plain ∙ (mirror_parts spare pointer is_it).0)

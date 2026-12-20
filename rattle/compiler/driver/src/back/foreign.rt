@@ -13,7 +13,7 @@ use codegen::Named;
 use limits::HEADERS_PER_TASK;
 use mir::PackedFunction;
 use parallel::Reached;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use types::Tested;
 
@@ -38,13 +38,13 @@ impl ForeignHeaders {
         spare: &SpareTested<'_>,
         imported: &Imported,
         mut ids: Vec<ItemId>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Self {
         Reached::with_capacity(0).keep_new(&mut ids);
         ids.retain(|id| context.batch_with(*id).is_none());
 
         let tasks = parallel::pieces(&ids, HEADERS_PER_TASK);
-        let found = pool.map(&tasks, |task| lower_all(context, spare, imported, task));
+        let found = pol.map(&tasks, |task| lower_all(context, spare, imported, task));
         let mut lowered = HashMap::with_capacity(ids.len());
         for (id, header) in parallel::concat(found) {
             lowered.insert(id, header);

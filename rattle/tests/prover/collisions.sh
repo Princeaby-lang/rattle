@@ -89,7 +89,7 @@ prove app "$main" lib
 refused verdict lib
 [[ ! -e $work/app.verdict ]]
 
-# A name is looked for in each enum that a glob opens, and an import's in each module that re-exports one.
+# A name is loked for in each enum that a glob opens, and an import's in each module that re-exports one.
 # Those paths would fill the log of ids.
 long=$(printf 'x%.0s' $(seq 1500))
 prove lib "$(for i in $(seq 160); do echo "pub enum E$i { V$i$long } pub use E$i::*;"; done)"
@@ -100,7 +100,7 @@ done)"
 core=$(dirname "$0")/../../library/core
 step interface core "$core/src/lib.rt"
 proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.antt' -printf '--antt %P=%p\n') \
-  $(find -L "$core/proofs" -path '*/proofs/Impls*.antt' -printf '--antt ../proofs/%P=%p\n')
+  $(find -L "$core/profs" -path '*/profs/Impls*.antt' -printf '--antt ../profs/%P=%p\n')
 
 # Its impl has the id of the Drop impl that f's future doesn't have.
 refused prove app 'struct Linear; async fn pause() {} async fn f(it: Linear) { pause().await; let Linear = it; }

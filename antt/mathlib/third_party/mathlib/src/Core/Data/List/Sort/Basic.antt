@@ -12,7 +12,7 @@ from mathlib.Base.Codes use ℕ_coded
 from mathlib.Base.Std.Pairs use PSigma
 from mathlib.Core.Core use InvImage
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, DecidableLe, List-coded, Nat-dec_le, decide, dite, if◌then◌else◌, ⟮◌∶◌，◌⟯
+    Bol-decidable_eq, DecidableLe, List-coded, Nat-dec_le, decide, dite, if◌then◌else◌, ⟮◌∶◌，◌⟯
 from mathlib.Core.SizeOf use List-has_size_of, default-size_of, size_of_default
 from mathlib.Core.Wf use
     Prod-well_founded_relation, WellFoundedRelation-rel, inv_image, size_of_wf_rel
@@ -20,7 +20,7 @@ use mathlib.Core.Wf.Prod
 use mathlib.Core.Wf.WellFounded
 use mathlib.Core.Wf.WellFoundedRelation
 from mathlib.Prelude.Base use
-    Bool, Coded, Le, List, Subtype, false, in_eq, in_refl, out_eq, refl, true, Σ_coded, ℕ, ℕ#, ◌+◌,
+    Bol, Coded, Le, List, Subtype, false, in_eq, in_refl, out_eq, refl, true, Σ_coded, ℕ, ℕ#, ◌+◌,
     ◌/◌, ◌<ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌
 from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
@@ -35,7 +35,7 @@ mod Nat where
 
 pub mod List where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    unfoldable pub merge-unary : (le : α → α → Bool) (x : PSigma λ (_ : List α). List α) → List α
+    unfoldable pub merge-unary : (le : α → α → Bol) (x : PSigma λ (_ : List α). List α) → List α
     unfolding default-size_of
     merge-unary le x =
         let instance iα = size_of_default α in
@@ -81,14 +81,14 @@ pub mod List where
     --
     -- If both input lists are sorted according to `le`, then the resulting list is also sorted
     -- according to `le`.
-    unfoldable pub merge_by : (xs ys : List α) (le : α → α → Bool) → List α
+    unfoldable pub merge_by : (xs ys : List α) (le : α → α → Bol) → List α
     merge_by xs ys le = merge-unary le (xs, ys)
 
-    pub nil-merge : {le : α → α → Bool} (ys : List α) → merge_by [] ys le ≡ ys
+    pub nil-merge : {le : α → α → Bol} (ys : List α) → merge_by [] ys le ≡ ys
     unfolding merge_by merge-unary
     nil-merge ys = rw WellFounded.fix-eq refl
 
-    pub merge_right : {le : α → α → Bool} (xs : List α) → merge_by xs [] le ≡ xs
+    pub merge_right : {le : α → α → Bol} (xs : List α) → merge_by xs [] le ≡ xs
     unfolding merge_by merge-unary
     merge_right [] = nil-merge []
     merge_right (x ∷ xs) = rw WellFounded.fix-eq refl
@@ -123,12 +123,12 @@ pub mod List where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     mod _ (a b : α) (xs : List α) where
       pub merge_sort-unary-decreasing_snd :
-          (le : α → α → Bool)
+          (le : α → α → Bol)
           (this : length (MergeSort.split_in_two (a ∷ b ∷ xs, in_refl)).1.0
             ≐ (length xs + 1 + 1) / 2)
           → InvImage
               (λ (x₁ x₂ : ℕ). x₁ <ᵖ x₂)
-              (λ (x : PSigma λ (_ : List α). α → α → Bool). length x.0)
+              (λ (x : PSigma λ (_ : List α). α → α → Bol). length x.0)
               ((MergeSort.split_in_two (a ∷ b ∷ xs, in_refl)).1.0, le)
               (a ∷ b ∷ xs, le)
       merge_sort-unary-decreasing_snd le this = rw (out_eq this) (omega nat_arith)
@@ -142,23 +142,23 @@ pub mod List where
       merge_sort-unary-length-split-fst = (MergeSort.split_in_two (a ∷ b ∷ xs, in_refl)).0.1
 
       pub merge_sort-unary-decreasing_fst :
-          (le : α → α → Bool)
+          (le : α → α → Bol)
           (this : length (MergeSort.split_in_two (a ∷ b ∷ xs, in_refl)).0.0
             ≐ (length xs + 1 + 1 + 1) / 2)
           → InvImage
               (λ (x₁ x₂ : ℕ). x₁ <ᵖ x₂)
-              (λ (x : PSigma λ (_ : List α). α → α → Bool). length x.0)
+              (λ (x : PSigma λ (_ : List α). α → α → Bol). length x.0)
               ((MergeSort.split_in_two (a ∷ b ∷ xs, in_refl)).0.0, le)
               (a ∷ b ∷ xs, le)
       merge_sort-unary-decreasing_fst le this = rw (out_eq this) (omega nat_arith)
 
-    unfoldable pub merge_sort-unary : (x : PSigma λ (_ : List α). α → α → Bool) → List α
+    unfoldable pub merge_sort-unary : (x : PSigma λ (_ : List α). α → α → Bol) → List α
     merge_sort-unary x =
         WellFounded.Nat.fix (λ x. length x.0)
           (λ x a.
             (elim x.0
                 as (λ x''.
-                  ((y : PSigma λ (_ : List α). α → α → Bool)
+                  ((y : PSigma λ (_ : List α). α → α → Bol)
                     → InvImage ◌<ᵖ◌ (λ x. length x.0) y (x'', x.1)
                     → List α)
                   → List α) [
@@ -166,7 +166,7 @@ pub mod List where
                     | head ∷ tail ↦
                         elim tail
                           as (λ x''.
-                            ((y : PSigma λ (_ : List α). α → α → Bool)
+                            ((y : PSigma λ (_ : List α). α → α → Bol)
                               → InvImage ◌<ᵖ◌ (λ x. length x.0) y (head ∷ x'', x.1)
                               → List α)
                             → List α) [
@@ -197,7 +197,7 @@ pub mod List where
     -- A stable merge sort.
     --
     -- This function is a simplified implementation that's designed to be easy to reason about.
-    unfoldable pub merge_sort_by : (xs : List α) (le : α → α → Bool) → List α
+    unfoldable pub merge_sort_by : (xs : List α) (le : α → α → Bol) → List α
     merge_sort_by xs le = merge_sort-unary (xs, le)
 
   -- `merge_sort_by` with `≤`.
@@ -205,18 +205,18 @@ pub mod List where
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃dle : DecidableLe α⦄ (xs : List α) → List α
   merge_sort xs = merge_sort_by xs λ a b. decide (a ≤ᵖ b)
 
-  -- Given an ordering relation `le : α → α → Bool`, construct the lexicographic ordering on
+  -- Given an ordering relation `le : α → α → Bol`, construct the lexicographic ordering on
   -- `α × ℕ`. which first compares the first components using `le`, but if these are equivalent (in
   -- the sense `le a.0 b.0 && le b.0 a.0`) then compares the second components using `≤`.
   --
   -- This function is only used in stating the stability properties of `merge_sort`.
-  unfoldable pub zip_idx_le {ℓ} : {α : Type ℓ} (le : α → α → Bool) → α × ℕ → (b : α × ℕ) → Bool
+  unfoldable pub zip_idx_le {ℓ} : {α : Type ℓ} (le : α → α → Bol) → α × ℕ → (b : α × ℕ) → Bol
   zip_idx_le le a b =
       if le a.0 b.0 ≡ᵖ true then if le b.0 a.0 ≡ᵖ true then decide (a.1 ≤ᵖ b.1) else true else false
 
   abbrev pub merge_sort-unary-step {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (xs : List α) (le : α → α → Bool)
-      → ((y : PSigma λ (_ : List α). α → α → Bool)
+      {α : Type ℓ} ⦃cα : Coded α⦄ (xs : List α) (le : α → α → Bol)
+      → ((y : PSigma λ (_ : List α). α → α → Bol)
           → InvImage ◌<ᵖ◌ (λ x. length x.0) y (xs, le)
           → List α)
       → List α

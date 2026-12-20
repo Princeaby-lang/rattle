@@ -21,14 +21,14 @@
 //!          | app '→' term
 //!          | app
 //! app    ::= ('the' proj proj | proj) proj* | 'Type' latom     (left-associative application)
-//!          | 'Ext' '(' name+ '.' term ')' '[' faces ']'        (the binders scope over the faces too)
+//!          | 'Ext' '(' name+ '.' term ')' '[' faces ']'        (the binders scope over the faces to)
 //!          | 'PathP' '(' name '.' term ')' proj proj | 'Path' proj proj proj | 'Sub' proj '[' cof '↦' term ']'
 //!          | ('coe' proj proj '(' name '.' term ')' proj | 'hcom' proj proj proj '[' faces ']' proj
 //!            | 'in_s' proj | 'out_s' proj
 //!            | 'V' proj proj proj proj | 'vin' proj proj proj proj | 'vproj' proj proj proj
 //!            | 'box' proj proj '[' [cof '↦' '(' name '.' term ')' proj ('|' …)*] ']' proj
 //!            | 'cap' proj proj '[' faces ']' proj) proj*
-//!          | app '@' atom+                                   (extension application; looser than application)
+//!          | app '@' atom+                                   (extension application; loser than application)
 //! proj   ::= atom ('.f')*
 //! atom   ::= name | name '{' level (',' level)* '}' | '?' | '(' term ')' | 'elim' name ['{' levels '}']
 //!          | '𝕀' | '0' | '1' | '𝔽' | '⊤' | '⊥' | '*' | '[' cof ']' | '[' (cof '↦' term) ('|' cof '↦' term)* ']' | '[' ']'
@@ -38,7 +38,7 @@
 //! ```
 //!
 //! `{` after a name begins level arguments unless the next two tokens are `name :` (a record type
-//! being passed as an argument), which two tokens of lookahead decide.
+//! being passed as an argument), which two tokens of lokahead decide.
 //!
 //! Parentheses leave a node in the tree at two places, where what is read goes by them ([`Raw::Paren`]): before a projection's dot, and round the head of an application.
 
@@ -58,7 +58,7 @@ pub struct Parser<'s> {
     /// End of this block, for "unexpected end" positions.
     end: usize,
     /// Inside `let x : A = …`'s type: `=` ends the type rather than forming an equation.
-    no_eq: bool,
+    no_eq: bol,
     /// The budget of the thread this parser runs on. The descent is as deep as the term's
     /// nesting, so `term`, `atom` and `level` — between them on every cycle of the grammar —
     /// probe it and refuse, with a located [`FrontErrorKind::ResourceLimit`] error, a term nested
@@ -152,7 +152,7 @@ impl<'s> Parser<'s> {
     /// `stack` field). Cold: the probe's hot path is one compare in the caller.
     #[cold]
     #[inline(never)]
-    fn too_deep(&self, off: usize) -> FrontError {
+    fn to_deep(&self, off: usize) -> FrontError {
         FrontError {
             kind: FrontErrorKind::ResourceLimit,
             limit: Some(antt_terms::store::Resource::Stack),
@@ -189,7 +189,7 @@ impl<'s> Parser<'s> {
         t
     }
 
-    fn eat(&mut self, t: &Tok) -> bool {
+    fn eat(&mut self, t: &Tok) -> bol {
         if self.peek() == Some(t) {
             self.pos += 1;
             true
@@ -497,7 +497,7 @@ impl<'s> Parser<'s> {
     fn term(&mut self) -> PResult<Raw> {
         let start = self.here();
         if self.stack.exhausted() {
-            return Err(self.too_deep(start));
+            return Err(self.to_deep(start));
         }
         let binds = matches!(self.peek(), Some(Tok::Lambda | Tok::LAngle | Tok::KwLet));
         if binds || self.is_pi_binder() {
@@ -525,7 +525,7 @@ impl<'s> Parser<'s> {
         match self.peek() {
             Some(Tok::Lambda) => {
                 self.pos += 1;
-                // λ [φ]. t — over a proof of φ
+                // λ [φ]. t — over a prof of φ
                 if self.eat(&Tok::LBrack) {
                     let phi = self.bracketed(|p| p.cof())?;
                     self.expect(&Tok::RBrack, "closing `λ [φ]`")?;
@@ -540,7 +540,7 @@ impl<'s> Parser<'s> {
                 }
                 // binders: x, or (i j : 𝕀), or (φ : 𝔽)
                 let mut binders: Vec<(BinderSort, String, Span)> = Vec::new();
-                loop {
+                lop {
                     match self.peek() {
                         Some(Tok::Ident(_)) => {
                             let (x, s) = self.name("as a λ binder")?;
@@ -763,7 +763,7 @@ impl<'s> Parser<'s> {
 
     /// At `(`: is this `( name+ : ` — a Π binder or a named `×` component — rather than a
     /// parenthesized term?
-    fn is_pi_binder(&self) -> bool {
+    fn is_pi_binder(&self) -> bol {
         if self.peek() != Some(&Tok::LParen) {
             return false;
         }
@@ -865,7 +865,7 @@ impl<'s> Parser<'s> {
         if self.eat(&Tok::RBrack) {
             return Ok(out);
         }
-        loop {
+        lop {
             let phi = self.cof()?;
             self.expect(&Tok::MapsTo, "after a face's cofibration (`φ ↦ …`)")?;
             let t = body(self)?;
@@ -881,7 +881,7 @@ impl<'s> Parser<'s> {
     fn app(&mut self) -> PResult<Raw> {
         let start = self.here();
         if self.stack.exhausted() {
-            return Err(self.too_deep(start));
+            return Err(self.to_deep(start));
         }
         if !self.starts_atom() {
             return self.app_of_a_keyword(start);
@@ -1257,7 +1257,7 @@ impl<'s> Parser<'s> {
         f
     }
 
-    /// `e @ r …`, after the `@`. It binds looser than application, as in cubical Agda's `p x i`. Every atom after `@` is
+    /// `e @ r …`, after the `@`. It binds loser than application, as in cubical Agda's `p x i`. Every atom after `@` is
     /// a dimension, and nothing is written after them.
     #[inline(never)]
     fn at_dimensions(&mut self, e: PResult<Raw>, start: usize) -> PResult<Raw> {
@@ -1286,7 +1286,7 @@ impl<'s> Parser<'s> {
             .map_or(self.end, |(_, s)| s.end)
     }
 
-    fn starts_atom(&self) -> bool {
+    fn starts_atom(&self) -> bol {
         matches!(
             self.peek(),
             Some(
@@ -1319,13 +1319,13 @@ impl<'s> Parser<'s> {
     fn proj_rest(
         &mut self,
         t: PResult<Raw>,
-        mut in_parentheses: bool,
+        mut in_parentheses: bol,
         start: usize,
     ) -> PResult<Raw> {
         let mut t = t?;
         // (level arguments stand after the one label that follows a name, `X.c {ℓ̄}`. Elsewhere a `{` begins an argument, a record type)
         let mut after_a_name = !in_parentheses && matches!(t, Raw::Var(..));
-        loop {
+        lop {
             match self.peek() {
                 Some(Tok::Proj(f)) => {
                     let f = f.clone();
@@ -1359,7 +1359,7 @@ impl<'s> Parser<'s> {
 
     /// Whether level arguments `{ℓ, …}` follow: a `{` not followed by `name :` (a record type)
     /// nor by `}` (`{}` is the zero-field record type; level arguments are at least one).
-    fn level_args_follow(&self) -> bool {
+    fn level_args_follow(&self) -> bol {
         self.peek() == Some(&Tok::LBrace)
             && self.peek_at(1) != Some(&Tok::RBrace)
             && !(matches!(self.peek_at(1), Some(Tok::Ident(_) | Tok::Num(_)))
@@ -1389,9 +1389,9 @@ impl<'s> Parser<'s> {
 
     fn atom(&mut self) -> PResult<Raw> {
         let start = self.here();
-        // probed here too: `[ φ ]` nests atom → cof → atom without passing `term`
+        // probed here to: `[ φ ]` nests atom → cof → atom without passing `term`
         if self.stack.exhausted() {
-            return Err(self.too_deep(start));
+            return Err(self.to_deep(start));
         }
         if !self.eat(&Tok::LParen) {
             return self.atom_with_no_parenthesis(start);
@@ -1424,7 +1424,7 @@ impl<'s> Parser<'s> {
                 s.start,
                 format!("the number {n} is not a term (only the interval's endpoints 0 and 1 are)"),
             )),
-            // [ φ ] — the proof type — or [ φ ↦ t | … ] — a partial element by cases
+            // [ φ ] — the prof type — or [ φ ↦ t | … ] — a partial element by cases
             Some((Tok::LBrack, _)) => self.bracketed(|p| p.bracket_atom(start)),
             Some((Tok::Reserved(w), _)) if w == "elim" => {
                 let (x, _) = self.name("after `elim` (the sort to eliminate)")?;
@@ -1449,7 +1449,7 @@ impl<'s> Parser<'s> {
                 // `{}` is the zero-field record type (a unit type with η, core.md)
                 let mut fields = Vec::new();
                 if self.peek() != Some(&Tok::RBrace) {
-                    loop {
+                    lop {
                         let (f, _) = self.field_name()?;
                         self.expect(
                             &Tok::Colon,
@@ -1475,7 +1475,7 @@ impl<'s> Parser<'s> {
                 // `record {}` is the empty tuple, the zero-field record type's element
                 let mut fields = Vec::new();
                 if self.peek() != Some(&Tok::RBrace) {
-                    loop {
+                    lop {
                         let (f, _) = self.field_name()?;
                         self.expect(
                             &Tok::Eq,
@@ -1558,7 +1558,7 @@ impl<'s> Parser<'s> {
     fn level(&mut self) -> PResult<RawLevel> {
         // a parenthesized level nests level → level_atom → level
         if self.stack.exhausted() {
-            return Err(self.too_deep(self.here()));
+            return Err(self.to_deep(self.here()));
         }
         let mut l = self.level_atom()?;
         if self.eat(&Tok::Plus) {

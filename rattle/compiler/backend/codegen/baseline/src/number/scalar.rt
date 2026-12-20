@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Operators and casts on integers and Booleans. The left operand and the result are in `rax`.
+//! Operators and casts on integers and Boleans. The left operand and the result are in `rax`.
 
 ghost { from Rattle.mir.specs.Meaning use binary_op_of, operand_of, unary_op_of };
 ghost { from Rattle.x64_backend.specs.Emits use Adds, Agrees, Emits };
@@ -30,14 +30,14 @@ impl Scalar {
         ensures { result ≡ shared.scalar_width (scalar_from self) }
     {
         match self {
-            Scalar::Bool | Scalar::Int(IntTy::U8 | IntTy::I8) => Width::Bits8,
+            Scalar::Bol | Scalar::Int(IntTy::U8 | IntTy::I8) => Width::Bits8,
             Scalar::Int(IntTy::U16 | IntTy::I16) => Width::Bits16,
             Scalar::Int(IntTy::U32 | IntTy::I32) | Scalar::Float(Format::Binary32) => Width::Bits32,
             Scalar::Int(_) | Scalar::Float(Format::Binary64) => Width::Bits64,
         }
     }
 
-    pub fn is_signed(self) -> bool
+    pub fn is_signed(self) -> bol
         ensures { result ≡ shared.has_sign (scalar_from self) }
     {
         matches!(
@@ -103,7 +103,7 @@ impl<'a> Codegen<'a> {
         match (op, scalar) {
             (_, Scalar::Float(format)) => self.float_unary(op, format)?,
             (UnaryOp::Neg, Scalar::Int(_)) => self.emit(Imul(Rax, Imm(-1))),
-            (UnaryOp::Not, Scalar::Bool) => self.emit(Alu(AluOp::Xor, Rax, Imm(1))),
+            (UnaryOp::Not, Scalar::Bol) => self.emit(Alu(AluOp::Xor, Rax, Imm(1))),
             (UnaryOp::Not, Scalar::Int(_)) => {
                 self.emit(Alu(AluOp::Xor, Rax, Imm(-1)));
                 self.extend(scalar);
@@ -122,7 +122,7 @@ impl<'a> Codegen<'a> {
     {
         match scalar {
             Scalar::Float(format) => self.float_binary(op, format, right)?,
-            Scalar::Bool | Scalar::Int(_) => self.any_word_binary(op, scalar, right)?,
+            Scalar::Bol | Scalar::Int(_) => self.any_word_binary(op, scalar, right)?,
         }
         Ok(())
     }
@@ -188,7 +188,7 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    fn word_operator(&mut self, op: BinaryOp, signed: bool, right: Source)
+    fn word_operator(&mut self, op: BinaryOp, signed: bol, right: Source)
         requires { spec.is_common (binary_op_of op) ≡ true }
         ensures { Adds self.old self.new (spec.WordOperator signed right (binary_op_of op)) }
     {
@@ -220,7 +220,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Leaves the quotient in `rax` and the remainder in `rdx`.
-    pub fn divide(&mut self, signed: bool, right: Source)
+    pub fn divide(&mut self, signed: bol, right: Source)
         ensures { Adds self.old self.new (spec.Divide signed right) }
     {
         self.emit(Mov(Rcx, right));
@@ -268,14 +268,14 @@ impl<'a> Codegen<'a> {
     }
 }
 
-fn is_scalar(repr: Repr) -> bool
+fn is_scalar(repr: Repr) -> bol
     ensures { result ≡ shared.is_scalar (repr_from repr) }
 {
     matches!(repr, Repr::Scalar(_))
 }
 
 /// Any other operator's result is already in range, or is undefined.
-fn may_wrap(op: BinaryOp) -> bool
+fn may_wrap(op: BinaryOp) -> bol
     ensures { result ≡ spec.may_wrap (binary_op_of op) }
 {
     match op {
@@ -287,7 +287,7 @@ fn may_wrap(op: BinaryOp) -> bool
 }
 
 /// The other operators are in `integer.rt`.
-fn is_common(op: BinaryOp) -> bool
+fn is_common(op: BinaryOp) -> bol
     ensures compiled { IsTrue result → spec.IsCompiled (binary_op_of op) }
     ensures is { result ≡ spec.is_common (binary_op_of op) }
 {

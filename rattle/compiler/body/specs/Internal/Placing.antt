@@ -10,7 +10,7 @@ from Rattle.body.types use
     place-Place as Place, place-Step as Step
 from Rattle.types.types use table-Ty as Ty
 from native.List use get_elem?, length
-from std.Bool use false
+from std.Bol use false
 from std.List use List
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -18,14 +18,14 @@ from std.Path use ◌≡◌
 pub record Placing : Type 0 where
   pub declarations : List Declaration
   pub places : List Entry
-  pub roots : List Place
+  pub rots : List Place
   pub flagged : List Place
 
 abbrev pub placing : Stored → Placing
 placing it = record {
   declarations = it.declarations;
   places = it.places;
-  roots = it.roots;
+  rots = it.rots;
   flagged = it.flagged;
 }
 
@@ -33,8 +33,8 @@ abbrev pub place_at : ℕ → Place
 place_at index = record { field-0 = index }
 
 abbrev pub fresh : Variable → Ty → (from : Option (Place × Step)) (earlier : Option Place) → Entry
-fresh root ty from earlier = record {
-  root = root;
+fresh rot ty from earlier = record {
+  rot = rot;
   ty = ty;
   from = from;
   last_child = None;
@@ -68,17 +68,17 @@ mod _ (places : List Entry) where
   FindsNone parent step = HasEntry parent.field-0 λ above. ListsNone above.last_child parent step
 
 mod _ (it : Placing) where
-  pub record IsVariable (place : ℕ) (root : Variable) (ty : Ty) : Type 0 where
-    pub is_root : get_elem? it.roots root.field-0 ≡ Some (place_at place)
+  pub record IsVariable (place : ℕ) (rot : Variable) (ty : Ty) : Type 0 where
+    pub is_rot : get_elem? it.rots rot.field-0 ≡ Some (place_at place)
     pub declared : Declaration
-    pub is_declared : get_elem? it.declarations root.field-0 ≡ Some declared
+    pub is_declared : get_elem? it.declarations rot.field-0 ≡ Some declared
     pub has_type : declared.ty ≡ ty
 
-  pub record IsChild (place : ℕ) (root : Variable) (parent : Place) (step : Step) : Type 0 where
+  pub record IsChild (place : ℕ) (rot : Variable) (parent : Place) (step : Step) : Type 0 where
     pub is_later : parent.field-0 < place
     pub above : Entry
     pub has_parent : get_elem? it.places parent.field-0 ≡ Some above
-    pub same_root : above.root ≡ root
+    pub same_rot : above.rot ≡ rot
     -- So `find` misses no place.
     pub is_listed : IsListed it.places above.last_child place
     pub is_first : (earlier : ℕ) (other : Entry)
@@ -87,13 +87,13 @@ mod _ (it : Placing) where
         → is_reached_by parent step other ≡ false
 
   abbrev pub IsPlace : (place : ℕ) → Variable → Ty → (from : Option (Place × Step)) → Type 0
-  IsPlace place root ty None = IsVariable place root ty
-  IsPlace place root _ (Some (parent, step)) = IsChild place root parent step
+  IsPlace place rot ty None = IsVariable place rot ty
+  IsPlace place rot _ (Some (parent, step)) = IsChild place rot parent step
 
-  abbrev pub IsRoot : (variable : ℕ) → Place → Type 0
-  IsRoot variable place =
+  abbrev pub IsRot : (variable : ℕ) → Place → Type 0
+  IsRot variable place =
       HasEntry it.places place.field-0
-        λ entry. (entry.root.field-0 ≡ variable) × (entry.from ≡ None)
+        λ entry. (entry.rot.field-0 ≡ variable) × (entry.from ≡ None)
 
   abbrev pub IsFlagged : (flag : ℕ) → Place → Type 0
   IsFlagged flag place = HasEntry it.places place.field-0 λ entry. entry.flag ≡ Some flag
@@ -101,11 +101,11 @@ mod _ (it : Placing) where
   pub record HasPlaces : Type 0 where
     pub places : (place : ℕ) (entry : Entry)
         → get_elem? it.places place ≡ Some entry
-        → IsPlace place entry.root entry.ty entry.from
-    pub roots : (variable : ℕ) (place : Place)
-        → get_elem? it.roots variable ≡ Some place
-        → IsRoot variable place
-    pub root_count : length it.roots ≡ length it.declarations
+        → IsPlace place entry.rot entry.ty entry.from
+    pub rots : (variable : ℕ) (place : Place)
+        → get_elem? it.rots variable ≡ Some place
+        → IsRot variable place
+    pub rot_count : length it.rots ≡ length it.declarations
     pub flags : (place : ℕ) (entry : Entry) (flag : ℕ)
         → get_elem? it.places place ≡ Some entry
         → entry.flag ≡ Some flag
@@ -114,10 +114,10 @@ mod _ (it : Placing) where
         (flag : ℕ) (place : Place) → get_elem? it.flagged flag ≡ Some place → IsFlagged flag place
 
 -- Whatever is declared and flagged, what held of the old places holds of the new ones.
-abbrev pub KeepsPlaces : (roots : List Place) (old new : List Entry) → Type 0
-KeepsPlaces roots old new =
+abbrev pub KeepsPlaces : (rots : List Place) (old new : List Entry) → Type 0
+KeepsPlaces rots old new =
     (declarations : List Declaration) (flagged : List Place)
     → HasPlaces
-        (record { declarations = declarations; places = old; roots = roots; flagged = flagged })
+        (record { declarations = declarations; places = old; rots = rots; flagged = flagged })
     → HasPlaces
-        (record { declarations = declarations; places = new; roots = roots; flagged = flagged })
+        (record { declarations = declarations; places = new; rots = rots; flagged = flagged })

@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86User.Proofs.Tactic
-public import X86Demo.ProofInfra.Proofs.Cycle
+public import X86User.Profs.Tactic
+public import X86Demo.ProfInfra.Profs.Cycle
 
 /-! Rules for some register and jump instructions. -/
 

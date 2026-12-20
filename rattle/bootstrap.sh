@@ -11,14 +11,14 @@
 #   Stage 4 is the same at O3, which stage 3 builds. A checked-in profile guides it; nothing is measured.
 #   Stage 5 is that again, which stage 4 builds. The two have to be equal, byte for byte.
 #
-# Given a compiler, as in `./bootstrap.sh build/rattle`, it has that build stage 1, which is much faster.
+# Given a compiler, as in `./botstrap.sh build/rattle`, it has that build stage 1, which is much faster.
 # That compiler is then trusted, and no stage has a theorem.
 
 set -euo pipefail
 
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
-source bootstrap/steps.sh
+source botstrap/steps.sh
 
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle
@@ -31,20 +31,20 @@ echo "Stage 0"
 # With a compiler given, antt has little to do, so it isn't worth optimizing fully.
 build_antt ${given:+--config profile.release.lto=false --config profile.release.codegen-units=16}
 generate_sources
-bootstrap/mounts/generate.sh
+botstrap/mounts/generate.sh
 
 echo "Stage 1"
 if [ "$given" ]; then
-  compile "$given" build/stage1 compiler/cli/bootstrap
-  link "$given" build/stage1 bootstrap
+  compile "$given" build/stage1 compiler/cli/botstrap
+  link "$given" build/stage1 botstrap
 else
-  compile_with_antt build/stage1/bootstrap
+  compile_with_antt build/stage1/botstrap
 fi
 
 echo "Stage 2"
-compile_with_prover build/stage1/bootstrap build/stage2
+compile_with_prover build/stage1/botstrap build/stage2
 build_image
-link build/stage1/bootstrap build/stage2 rattle --image $image
+link build/stage1/botstrap build/stage2 rattle --image $image
 
 echo "Stage 3"
 optimize build/stage2/rattle build/stage3

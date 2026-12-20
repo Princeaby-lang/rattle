@@ -13,11 +13,11 @@ from RattleReference.Elaboration.Calls use poll_ty
 from RattleReference.Elaboration.Control use bind_place
 from RattleReference.Elaboration.Jumps use in_block, in_new
 from RattleReference.Elaboration.Places use
-    Place, Use, empties, root_key, same_place, source_variable
+    Place, Use, empties, rot_key, same_place, source_variable
 from RattleReference.Elaboration.Temporaries use Elaborator, as_temporary_scope, ordinary
 from RattleReference.Elaboration.Uses use stands_for
 from RattleReference.Prelude use
-    Bool, List, Option, [], any, count_from, distinct, done, false, filter, filter_map, flat_map,
+    Bol, List, Option, [], any, count_from, distinct, done, false, filter, filter_map, flat_map,
     for_each, get, is_some, length, modify, no_fuel, none, not, numbered, only_if, pure, reverse,
     same_list, skip, some, starting_from, suc, true, try_map, zero, zip, ℕ, if◌then◌else◌, ◌&&◌,
     ◌++◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌∷◌
@@ -56,9 +56,9 @@ until_stable (suc fuel) plan draft = do
   let next : Draft = record {
     variables = reverse latest.output.variables;
     moves = moves;
-    moves_by_root = index_by (λ (it : Place × Use). root_key it.0) moves;
+    moves_by_rot = index_by (λ (it : Place × Use). rot_key it.0) moves;
   }
-  let is_stable : Bool = elim draft [
+  let is_stable : Bol = elim draft [
     | some last ↦
         same_list (λ a b. same_place a.0 b.0) last.moves next.moves
         && same_list (λ a b. same a.type b.type) last.variables next.variables
@@ -74,9 +74,9 @@ build_then plan finish = do
 
 abbrev each_once : (seen : Trie Code.Place) → List Code.Place → List Code.Place
 each_once _ [] = []
-each_once seen (first ∷ rest) = elim (any (Moves.same_place first) (at seen (Code.root_of first))) [
+each_once seen (first ∷ rest) = elim (any (Moves.same_place first) (at seen (Code.rot_of first))) [
   | true ↦ each_once seen rest
-  | false ↦ first ∷ each_once (change (first ∷◌) seen (Code.root_of first)) rest
+  | false ↦ first ∷ each_once (change (first ∷◌) seen (Code.rot_of first)) rest
 ]
 
 abbrev finish_function : FunctionPlan → Build Code.Function

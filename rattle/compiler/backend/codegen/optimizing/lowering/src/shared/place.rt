@@ -19,7 +19,7 @@ ghost {
 };
 ghost {
   from Rattle.to_mid.specs.Internal.Shared.Tables.Terms use
-    FindsAddress, FindsRoot, FindsValue, LaysOut, Locates
+    FindsAddress, FindsRot, FindsValue, LaysOut, Locates
 };
 ghost { from Rattle.to_mid.specs.Internal.Slots use word_for };
 ghost { from Rattle.x64_backend.specs.Thunks use is_named_in, names_type };
@@ -46,7 +46,7 @@ pub struct Located {
     pub own: Word,
     pub term: TermIndex,
     /// Whether the type is known to be a struct or an enum.
-    pub is_named: bool,
+    pub is_named: bol,
 }
 
 fn load_asked(out: &mut Builder, whole: Located, slot: Result<i32, Error>) -> Word
@@ -139,17 +139,17 @@ fn skip(
 fn follow(
     out: &mut Builder,
     slots: &mut Slots,
-    root: Located,
+    rot: Located,
     mut projections: List<'_, Projection>,
 ) -> (Word, Vec<(u32, u32)>)
-    requires { HasOpen out.old root × HasSoMany out.old (greatest named_by_step projections) }
+    requires { HasOpen out.old rot × HasSoMany out.old (greatest named_by_step projections) }
     ensures value {
-        Follows out.old out.new root slots.new projections result.1 result.0
+        Follows out.old out.new rot slots.new projections result.1 result.0
     }
     ensures more { AreMore slots.old slots.new }
     ensures exists { Makes out.old out.new result.0 }
 {
-    let (mut pointer, mut path, mut moving) = (root.pointer, Vec::new(), 0);
+    let (mut pointer, mut path, mut moving) = (rot.pointer, Vec::new(), 0);
     while let Some(projection) = projections.next() {
         match projection {
             Projection::Field(variant, index) => {
@@ -158,9 +158,9 @@ fn follow(
             }
             Projection::Element(index) => {
                 path.push((0, 0));
-                pointer = skip(out, slots, root, &path, pointer, index);
+                pointer = skip(out, slots, rot, &path, pointer, index);
             }
-            Projection::Further(count) => pointer = skip(out, slots, root, &path, pointer, count),
+            Projection::Further(count) => pointer = skip(out, slots, rot, &path, pointer, count),
             Projection::Unaligned => {}
         }
     }
@@ -168,12 +168,12 @@ fn follow(
     if moving == 0 {
         return (pointer, path);
     }
-    let distance = offset(out, slots, root, &path[..moving]);
+    let distance = offset(out, slots, rot, &path[..moving]);
     (out.whole(BinOp::Add, pointer, distance), path)
 }
 
 /// With `is_accessed`, the code aborts if the place's type has no layout, as MIR does.
-pub(super) fn address<level l>(pass: &mut Lowering<'_>, place: Place<'_>, is_accessed: bool) -> Addr
+pub(super) fn address<level l>(pass: &mut Lowering<'_>, place: Place<'_>, is_accessed: bol) -> Addr
 where
     l >= 1,
     logic l
@@ -181,15 +181,15 @@ where
     ensures value { FindsAddress pass.old pass.new place is_accessed result }
     ensures exists { Stays pass.old pass.new × HasAddress pass.new.out result }
 {
-    if let Some(root) = pass.layouts.shape(place.ty) {
-        return match address::locate(&mut pass.out, pass.layouts, root, place) {
+    if let Some(rot) = pass.layouts.shape(place.ty) {
+        return match address::locate(&mut pass.out, pass.layouts, rot, place) {
             Some(found) => found.0,
             None => address::nowhere(&mut pass.out, Declined::IllTyped),
         };
     }
     if is_accessed || needs_layout(place.projections.clone()) {
-        let root = root_of(pass, &place);
-        let (pointer, _) = follow(&mut pass.out, &mut pass.slots, root, place.projections);
+        let rot = rot_of(pass, &place);
+        let (pointer, _) = follow(&mut pass.out, &mut pass.slots, rot, place.projections);
         return point_at(&mut pass.out, pointer);
     }
     let pointer = pass.word(place.pointer);
@@ -216,21 +216,21 @@ where
         Stays pass.old pass.new × Has pass.new.out result.0 × Has pass.new.out result.1
     }
 {
-    let root = root_of(pass, &place);
-    let (pointer, path) = follow(&mut pass.out, &mut pass.slots, root, place.projections);
+    let rot = rot_of(pass, &place);
+    let (pointer, path) = follow(&mut pass.out, &mut pass.slots, rot, place.projections);
     (
         pointer,
-        type_at(&mut pass.out, &mut pass.slots, root, &path),
+        type_at(&mut pass.out, &mut pass.slots, rot, &path),
     )
 }
 
-fn root_of<level l>(pass: &mut Lowering<'_>, place: &Place<'_>) -> Located
+fn rot_of<level l>(pass: &mut Lowering<'_>, place: &Place<'_>) -> Located
 where
     l >= 1,
     logic l
     requires exist { IsSet_ pass.old × Knows pass.old (named_by_place place.now) }
     requires open { is_open_in pass.old.layouts.now place.now.ty ≡ true }
-    ensures value { FindsRoot pass.old pass.new place.now result }
+    ensures value { FindsRot pass.old pass.new place.now result }
     ensures exists { Stays pass.old pass.new × HasOpen pass.new.out result }
 {
     let Some(term) = open_term(pass.layouts, place.ty) else {
@@ -278,7 +278,7 @@ where
     table
 }
 
-fn is_named(generics: &Generics<'_>, term: TermIndex) -> bool
+fn is_named(generics: &Generics<'_>, term: TermIndex) -> bol
     ensures { result ≡ names_type generics.now term }
 {
     if term < generics.parameter_count {
@@ -287,7 +287,7 @@ fn is_named(generics: &Generics<'_>, term: TermIndex) -> bool
     is_named_at(generics.terms.clone(), term - generics.parameter_count)
 }
 
-fn is_named_at(terms: List<'_, Term<'_>>, index: u32) -> bool
+fn is_named_at(terms: List<'_, Term<'_>>, index: u32) -> bol
     ensures { result ≡ is_named_in terms index }
 {
     let mut ahead = index;
@@ -300,13 +300,13 @@ fn is_named_at(terms: List<'_, Term<'_>>, index: u32) -> bool
     false
 }
 
-fn is_named_term(term: Term<'_>) -> bool
+fn is_named_term(term: Term<'_>) -> bol
     ensures { result ≡ is_named_in [ term ] 0 }
 {
     matches!(term, Term::Named(..))
 }
 
-fn needs_layout(mut projections: List<'_, Projection>) -> bool
+fn needs_layout(mut projections: List<'_, Projection>) -> bol
     ensures { result ≡ any_moves projections }
 {
     while let Some(projection) = projections.next() {
@@ -317,7 +317,7 @@ fn needs_layout(mut projections: List<'_, Projection>) -> bool
     false
 }
 
-fn moves(projection: Projection) -> bool
+fn moves(projection: Projection) -> bol
     ensures { result ≡ moves projection }
 {
     !matches!(projection, Projection::Unaligned)

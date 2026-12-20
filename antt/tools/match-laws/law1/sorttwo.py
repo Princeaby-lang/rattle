@@ -7,7 +7,7 @@
   TWO TEXTS     the two members' clauses are not one text (1.5: another text)
   NOT ONE TYPE  the identity from the one whole type to the other is refused (binders differ, or the group is one by name alone)
   K3            one text, one type, and the spellings differ ONLY beneath a formal V, hcom, box, cap, vin, vproj, at places where one of them names an OWN binder of the declaration (the nearest that a walk over text comes to
-                "spells a variable that a step removes", where a witness is wanted; a part over Γ or closed terms alone is no excuse); or they differ elsewhere too, but the hybrid with the admitted member's spelling at
+                "spells a variable that a step removes", where a witness is wanted; a part over Γ or closed terms alone is no excuse); or they differ elsewhere to, but the hybrid with the admitted member's spelling at
                 those places is ADMITTED: the refusal needs them: nothing is claimed there yet (1.3)
   PLAIN         one text, one type, no such place; or the hybrid (whose type is one with the admitted member's: a control) is refused with the member's own kind: A FAILURE OF LAW 1's VERDICT HALF
   UNSETTLED     mixed, and no hybrid could be written (a mutual block), or its control fails, or it is refused with another kind, or a report is missing; UNREAD: a signature that mkconv's reader does not read
@@ -27,14 +27,14 @@ except ImportError:  # run by its path
     from sets import SETS
 
 ORDER = ["PLAIN", "UNSETTLED", "UNREAD", "K3", "LIMIT", "TWO TEXTS", "NOT ONE TYPE"]
-root, label = sys.argv[1:3]
+rot, label = sys.argv[1:3]
 tot = collections.Counter()
 kinds = collections.Counter()
 how = collections.Counter()
 rows = []
 print("%-6s %6s " % ("set", "two") + " ".join("%12s" % o for o in ORDER))
 for s in sys.argv[3:] or SETS:
-    R = os.path.join(root, "%s.conv.%s" % (s, label))
+    R = os.path.join(rot, "%s.conv.%s" % (s, label))
     G = collections.defaultdict(list)
     for d in sorted(os.listdir(R)) if os.path.isdir(R) else []:
         p = os.path.join(R, d, "two-index.json")
@@ -97,6 +97,6 @@ print(
     "antt's kinds at the PLAIN members: "
     + ", ".join("%s %d" % kv for kv in kinds.most_common(10))
 )
-with open(os.path.join(root, "two-%s.tsv" % label), "w") as o:
+with open(os.path.join(rot, "two-%s.tsv" % label), "w") as o:
     for r in rows:
         o.write("\t".join(r) + "\n")

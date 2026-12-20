@@ -36,7 +36,7 @@ impl<'a> Builder<'a> {
         ty: &Type<'a>,
         constants: &[Constant<'a>],
     ) -> Result<Reading<'a>, Unsupported> {
-        let (x, mut keys, mut proofs) = (self.exprs, Vec::new(), Vec::new());
+        let (x, mut keys, mut profs) = (self.exprs, Vec::new(), Vec::new());
         let (mir, named) = (
             self.import(&within.declared().mir(), &[]),
             self.named_in(within.mir()),
@@ -46,11 +46,11 @@ impl<'a> Builder<'a> {
             if !keys.contains(&code.pointed) {
                 keys.push(code.pointed);
                 let finds = self.show_code(claims, (code.function, &code.arguments), ty)?;
-                proofs.push(x.pair(x.refl(), finds));
+                profs.push(x.pair(x.refl(), finds));
             }
         }
 
-        let (all, each) = (x.list(&keys), x.nested(&proofs, x.unit()));
+        let (all, each) = (x.list(&keys), x.nested(&profs, x.unit()));
         Ok(Reading {
             reader: x.call("code_reader", &[all]),
             law: x.call(
@@ -78,15 +78,15 @@ impl<'a> Builder<'a> {
         let within = self.import(&declared.mir(), &[]);
         let named = self.named_in(mir);
 
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for pointer in pointers {
             let code = self.instance_in(&pointer.value, (within, &named))?;
             let ty = self.pointer_to(&code, &pointer.types)?;
             let finds = self.show_code(claims, (code.function, &code.arguments), &ty)?;
             let rule = x.call("owns_code", &[self.own_givens(), x.refl()]);
-            proofs.push(x.apply(rule, &[self.type_name(&ty), code.pointed, finds]));
+            profs.push(x.apply(rule, &[self.type_name(&ty), code.pointed, finds]));
         }
-        Ok(x.nested(&proofs, x.unit()))
+        Ok(x.nested(&profs, x.unit()))
     }
 
     fn id_mark(&self, function: Callable<'a>) -> Expr<'a> {
@@ -115,7 +115,7 @@ impl<'a> Builder<'a> {
 
     /// A function picks the contracts of the pointers in its promoted values, as it does for those that it
     /// makes. A static that is an item has the default ones.
-    pub(crate) fn choose_for_promoted(
+    pub(crate) fn chose_for_promoted(
         &mut self,
         id: ItemId,
         borrow: Variable<'a>,
@@ -127,7 +127,7 @@ impl<'a> Builder<'a> {
         let mut pending = vec![self.plain_type(self.function.declaration(borrow).ty)];
         while let Some(ty) = pending.pop() {
             if let Head::Function { .. } = ty.head {
-                self.choose_contract(&ty)?;
+                self.chose_contract(&ty)?;
             } else {
                 pending.extend_from_slice(&ty.parts);
             }

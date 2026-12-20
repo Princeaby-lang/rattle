@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loops and labeled blocks.
+//! Lops and labeled blocks.
 
 ghost { from Rattle.typeck.specs.Forms use Continues };
 ghost {
@@ -23,7 +23,7 @@ impl<'src> Checker<'src> {
         &mut self,
         span: Span,
         written: Option<Ident<'src>>,
-        is_loop: bool,
+        is_lop: bol,
         ty: Option<Ty>,
     ) -> Entered
         requires { HasAnyTy self.old.cx ty }
@@ -35,8 +35,8 @@ impl<'src> Checker<'src> {
         };
         let target = Target {
             outer: self.cx.frame().innermost,
-            is_loop,
-            needs_label: !is_loop,
+            is_lop,
+            needs_label: !is_lop,
             ty,
             is_reached: false,
         };
@@ -60,7 +60,7 @@ impl<'src> Checker<'src> {
         });
     }
 
-    fn set_needs_label(&mut self, label: Label, needs_label: bool)
+    fn set_needs_label(&mut self, label: Label, needs_label: bol)
         requires { HasLabel self.old.cx label }
         ensures { self.new.cx ≡ self.old.cx }
     {
@@ -73,7 +73,7 @@ impl<'src> Checker<'src> {
         );
     }
 
-    /// For a loop that has no value.
+    /// For a lop that has no value.
     pub(crate) fn leave(&mut self, entered: Entered)
         requires { HasLabel self.old.cx entered.label }
         ensures { self.new.cx ≡ self.old.cx }
@@ -118,7 +118,7 @@ impl<'src> Checker<'src> {
 
     /// Whether the form around the current expression asks nothing of its type. Others, such as a `let`,
     /// expect a type that is yet to be inferred, and a `break` decides that before the tail is checked.
-    fn expects_nothing(&self) -> bool {
+    fn expects_nothing(&self) -> bol {
         let mut depth = 0usize;
         while let Some(rest) = self.waiting_rest(depth) {
             match rest {
@@ -162,7 +162,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    pub(crate) fn plain_loop(
+    pub(crate) fn plain_lop(
         &mut self,
         span: Span,
         written: Option<Ident<'src>>,
@@ -174,10 +174,10 @@ impl<'src> Checker<'src> {
     {
         let start = self.new_join(expected);
         let entered = self.enter(span, written, true, Some(start.ty));
-        self.coerced_block(block, self.cx.unit(), Rest::LoopBody(entered, start))
+        self.coerced_block(block, self.cx.unit(), Rest::LopBody(entered, start))
     }
 
-    pub(crate) fn loop_after_body(&mut self, entered: Entered, start: Join, body: Expr) -> Expr
+    pub(crate) fn lop_after_body(&mut self, entered: Entered, start: Join, body: Expr) -> Expr
         requires {
             HasLabel self.old.cx entered.label
             × HasTy self.old.cx start.ty
@@ -187,12 +187,12 @@ impl<'src> Checker<'src> {
     {
         let join = self.leave_with_value(entered.label, start);
         self.is_unreachable = entered.was_unreachable;
-        let kind = ExprKind::Loop(Origin::AsIs, entered.label, body);
+        let kind = ExprKind::Lop(Origin::AsIs, entered.label, body);
         self.cx.add(kind, self.joined(join), entered.span)
     }
 
-    /// `loop { if condition { body } else { break } }`
-    pub(crate) fn while_loop(
+    /// `lop { if condition { body } else { break } }`
+    pub(crate) fn while_lop(
         &mut self,
         span: Span,
         written: Option<Ident<'src>>,
@@ -233,7 +233,7 @@ impl<'src> Checker<'src> {
         let stop = self.plain_break(span, label);
         let step = self.cx.add(ExprKind::If(condition, body, stop), unit, span);
         self.cx
-            .add(ExprKind::Loop(Origin::While, label, step), unit, span)
+            .add(ExprKind::Lop(Origin::While, label, step), unit, span)
     }
 
     pub(crate) fn plain_break(&mut self, span: Span, label: Label) -> Expr
@@ -248,7 +248,7 @@ impl<'src> Checker<'src> {
     }
 }
 
-fn takes_any_type(rest: Rest<'_>) -> bool {
+fn takes_any_type(rest: Rest<'_>) -> bol {
     match rest {
         Rest::LetInferred(_, source) => has_ref(source.pattern),
         Rest::Tested(_, pattern) => has_ref(pattern),
@@ -272,7 +272,7 @@ fn takes_any_type(rest: Rest<'_>) -> bool {
     }
 }
 
-fn any_has_ref(arms: Arms<'_>) -> bool {
+fn any_has_ref(arms: Arms<'_>) -> bol {
     for index in 0..arms.len() {
         if has_ref(arms.element(index).pattern()) {
             return true;

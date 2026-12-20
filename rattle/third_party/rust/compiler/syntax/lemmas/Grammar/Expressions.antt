@@ -17,7 +17,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Calculus use
     Gives, after, braced_antt, by_steps, comma, each, eat, expect, group, hints, item_text, keep,
     keep_word, node, optional, optional_token, same_steps, token, ◌>>◌, ◌⇒◌, ◌∣◌
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Compound use called, close, marked, with_next
-from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Loops use chained
+from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Lops use chained
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Single use
     absent, fail, nothing, skip, skip_byte, skip_hints
 from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
@@ -26,7 +26,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Endings use Context, as_a, as_a_block, a
 from Rattle.syntax.specs.Lemmas.Grammar.Types use
     alternative, binary, block_like, borrow_access, const_or_mut, expression, path, pattern,
     result_type, segment, ty
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     at, at_list_end, at_word, closure_is_second, holds, non, second_is, starts_braced_call, ◌and◌,
     ◌or◌
 use Rattle.syntax.specs.Notation as N
@@ -38,13 +38,13 @@ from Rattle.syntax.specs.TheConstants use
 from Rattle.syntax.types use
     And, AndAnd, Arrow, Async, Await, Bang, Break, CloseBrace, CloseBracket, CloseFragment,
     CloseParen, Colon, ColonColon, Comma, Const, Continue, Do, Dot, DotDot, Else, Eq, FatArrow, For,
-    Ghost, Identifier, If, In, Let, Lifetime, Loop, Match, Minus, Move, Mut, Number, OpenBlockLike,
+    Ghost, Identifier, If, In, Let, Lifetime, Lop, Match, Minus, Move, Mut, Number, OpenBlockLike,
     OpenBrace, OpenBracket, OpenExpression, OpenParen, Or, OrOr, Pound, Question, Quoted, Return,
     Semicolon, Star, Underscore, Unsafe, While, form-Form as Form, token-TokenKind as TokenKind
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
 from RattleLemmas.Text use codes
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true
 
 abbrev pub annotation : Rule
 annotation = optional Colon ty
@@ -121,18 +121,18 @@ suffixes start =
 abbrev pub no_suffix : Rule
 no_suffix = at Dot or at Question or at OpenBracket or at OpenParen ⇒ fail ∣ nothing
 
-abbrev pub optional_operand : (lowest : ℕ) (structs : Bool) → Rule
+abbrev pub optional_operand : (lowest : ℕ) (structs : Bol) → Rule
 optional_operand lowest structs =
     at_expression_end or non (holds structs) and at OpenBrace ⇒ absent ∣ binary lowest structs
 
-abbrev pub range : (start : Mark) (structs : Bool) → Rule
+abbrev pub range : (start : Mark) (structs : Bol) → Rule
 range start structs =
     keep
     >> optional_operand (RANGE + 1) structs
     >> close start Form.Range
     >> (at_operator ASSIGNMENT ⇒ fail ∣ nothing)
 
-abbrev pub operator : (start : Mark) (structs : Bool) → Rule
+abbrev pub operator : (start : Mark) (structs : Bol) → Rule
 operator start structs = with_next λ kind.
     let tightness = precedence kind in
     holds (leb CAST tightness) ⇒ skip >> ty >> close start Form.Cast >> no_suffix
@@ -143,17 +143,17 @@ operator start structs = with_next λ kind.
       >> (at_second_comparison tightness ⇒ fail ∣ nothing)
 
 pub operators_step :
-    (start : Mark) (structs : Bool) → Extends (operator start structs) (G.operator structs)
+    (start : Mark) (structs : Bol) → Extends (operator start structs) (G.operator structs)
 unfolding G.operator
 operators_step start structs cx left text also = grind_qf
 
-pub operators_grow : (start : Mark) (lowest : ℕ) (structs : Bool)
+pub operators_grow : (start : Mark) (lowest : ℕ) (structs : Bol)
     → Grows (non (at_operator lowest)) (operator start structs) (ltb 0 lowest)
 unfolding part_fits
 operators_grow start lowest structs left text guard goes fit =
     (λ is_1. grind_qf, λ not_1. (λ is_2. grind_qf, λ not_2. grind_qf))
 
-abbrev pub operators : (start : Mark) (lowest : ℕ) (structs : Bool) → Rule
+abbrev pub operators : (start : Mark) (lowest : ℕ) (structs : Bol) → Rule
 operators start lowest structs =
     chained (non (at_operator lowest)) (operator start structs) (G.operator structs)
       (operators_step start structs) (ltb 0 lowest) (operators_grow start lowest structs)
@@ -312,7 +312,7 @@ arm_list = node Form.List (expect OpenBrace >> arms >> expect CloseBrace)
 abbrev labeled_steps : Rule
 labeled_steps = marked λ start.
     (at Lifetime ⇒ keep >> expect Colon ∣ absent)
-    >> (after Loop (block >> close start Form.Loop)
+    >> (after Lop (block >> close start Form.Lop)
         ∣ after While (condition >> block >> close start Form.While)
         ∣ after For (pattern >> expect In >> condition >> block >> close start Form.For)
         ∣ block >> close start Form.Labeled)
@@ -368,32 +368,32 @@ pub any_block_like_makes : (cx : Context) → Makes (M.any_block_like cx.deeper)
 unfolding same_steps M.any_block_like M.if_else M.condition M.arm_list
 any_block_like_makes = by_fitting any_block_like_steps (one_of Sort.expr) any_block_like_fitting
 
-abbrev borrow_steps : (structs : Bool) → Rule
+abbrev borrow_steps : (structs : Bol) → Rule
 borrow_steps structs = marked λ start.
     skip_byte
     >> (at_word (codes "raw") and (second_is Const or second_is Mut)
           ⇒ skip >> const_or_mut >> binary PREFIX structs >> close start Form.RawBorrow
         ∣ borrow_access >> binary PREFIX structs >> close start Form.Borrow)
 
-borrow_gives : (structs : Bool) → Gives (borrow_steps structs) as_an_expr (G.borrow structs)
+borrow_gives : (structs : Bol) → Gives (borrow_steps structs) as_an_expr (G.borrow structs)
 unfolding G.borrow
 borrow_gives structs cx text = grind_qf
 
-pub borrow_agrees : (structs : Bool) → Agrees (M.borrow structs) as_an_expr (G.borrow structs)
+pub borrow_agrees : (structs : Bol) → Agrees (M.borrow structs) as_an_expr (G.borrow structs)
 unfolding same_steps M.borrow M.const_or_mut M.borrow_access M.access
 borrow_agrees structs =
     by_steps (borrow_steps structs) as_an_expr (G.borrow structs) (borrow_gives structs)
 
-borrow_fitting : (structs : Bool) → Fitting (borrow_steps structs) (one_of Sort.expr)
+borrow_fitting : (structs : Bol) → Fitting (borrow_steps structs) (one_of Sort.expr)
 unfolding part_fits
 borrow_fitting structs text before = grind_qf
 
 pub borrow_makes :
-    (structs : Bool) (cx : Context) → Makes (M.borrow structs cx.deeper) (one_of Sort.expr)
+    (structs : Bol) (cx : Context) → Makes (M.borrow structs cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.borrow M.const_or_mut M.borrow_access M.access
 borrow_makes structs = by_fitting (borrow_steps structs) (one_of Sort.expr) (borrow_fitting structs)
 
-abbrev pub borrow : (structs : Bool) → Rule
+abbrev pub borrow : (structs : Bol) → Rule
 borrow structs =
     called (M.borrow structs) as_an_expr (G.borrow structs) (borrow_agrees structs)
       (one_of Sort.expr) (borrow_makes structs)
@@ -451,7 +451,7 @@ field_value_list = node Form.List field_values
 abbrev struct_base : Rule
 struct_base = at DotDot and second_is CloseBrace ⇒ expression ∣ optional DotDot expression
 
-abbrev path_expression_steps : (structs : Bool) → Rule
+abbrev path_expression_steps : (structs : Bol) → Rule
 path_expression_steps structs = marked λ start.
     path false
     >> (after Bang (group >> close start Form.Macro)
@@ -464,29 +464,29 @@ path_expression_steps structs = marked λ start.
         ∣ nothing)
 
 path_expression_gives :
-    (structs : Bool) → Gives (path_expression_steps structs) as_an_expr (G.path_expr structs)
+    (structs : Bol) → Gives (path_expression_steps structs) as_an_expr (G.path_expr structs)
 unfolding G.path_expr
 path_expression_gives structs cx text = grind_qf
 
 pub path_expression_agrees :
-    (structs : Bool) → Agrees (M.path_expression structs) as_an_expr (G.path_expr structs)
+    (structs : Bol) → Agrees (M.path_expression structs) as_an_expr (G.path_expr structs)
 unfolding same_steps M.path_expression M.expression M.field_value_list
 path_expression_agrees structs =
     by_steps (path_expression_steps structs) as_an_expr (G.path_expr structs)
       (path_expression_gives structs)
 
 path_expression_fitting :
-    (structs : Bool) → Fitting (path_expression_steps structs) (one_of Sort.expr)
+    (structs : Bol) → Fitting (path_expression_steps structs) (one_of Sort.expr)
 unfolding part_fits
 path_expression_fitting structs text before = grind_qf
 
 pub path_expression_makes :
-    (structs : Bool) (cx : Context) → Makes (M.path_expression structs cx.deeper) (one_of Sort.expr)
+    (structs : Bol) (cx : Context) → Makes (M.path_expression structs cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.path_expression M.expression M.field_value_list
 path_expression_makes structs =
     by_fitting (path_expression_steps structs) (one_of Sort.expr) (path_expression_fitting structs)
 
-abbrev pub path_expression : (structs : Bool) → Rule
+abbrev pub path_expression : (structs : Bol) → Rule
 path_expression structs =
     called (M.path_expression structs) as_an_expr (G.path_expr structs)
       (path_expression_agrees structs) (one_of Sort.expr) (path_expression_makes structs)
@@ -627,41 +627,41 @@ clause_list =
     called M.clause_list (as_many Sort.clause) G.clauses clause_list_agrees (one_list Sort.clause)
       clause_list_makes
 
-abbrev closure_steps : (structs : Bool) → Rule
+abbrev closure_steps : (structs : Bol) → Rule
 closure_steps structs = node Form.Closure (
     optional_token Move
     >> closure_parameter_list
     >> (at Arrow or at_clause ⇒ result_type >> clause_list >> block
         ∣ absent >> absent >> binary ASSIGNMENT structs))
 
-closure_gives : (structs : Bool) → Gives (closure_steps structs) as_an_expr (G.closure structs)
+closure_gives : (structs : Bol) → Gives (closure_steps structs) as_an_expr (G.closure structs)
 unfolding G.closure
 closure_gives structs cx text = grind_qf
 
-pub closure_agrees : (structs : Bool) → Agrees (M.closure structs) as_an_expr (G.closure structs)
+pub closure_agrees : (structs : Bol) → Agrees (M.closure structs) as_an_expr (G.closure structs)
 unfolding same_steps M.closure M.closure_parameter_list M.result_type
 closure_agrees structs =
     by_steps (closure_steps structs) as_an_expr (G.closure structs) (closure_gives structs)
 
-closure_fitting : (structs : Bool) → Fitting (closure_steps structs) (one_of Sort.expr)
+closure_fitting : (structs : Bol) → Fitting (closure_steps structs) (one_of Sort.expr)
 unfolding part_fits
 closure_fitting structs text before = grind_qf
 
 pub closure_makes :
-    (structs : Bool) (cx : Context) → Makes (M.closure structs cx.deeper) (one_of Sort.expr)
+    (structs : Bol) (cx : Context) → Makes (M.closure structs cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.closure M.closure_parameter_list M.result_type
 closure_makes structs =
     by_fitting (closure_steps structs) (one_of Sort.expr) (closure_fitting structs)
 
-abbrev pub closure : (structs : Bool) → Rule
+abbrev pub closure : (structs : Bol) → Rule
 closure structs =
     called (M.closure structs) as_an_expr (G.closure structs) (closure_agrees structs)
       (one_of Sort.expr) (closure_makes structs)
 
-abbrev pub hinted_closure : (structs : Bool) → Rule
+abbrev pub hinted_closure : (structs : Bol) → Rule
 hinted_closure structs = skip_hints true >> (at Or or at OrOr or at Move ⇒ closure structs ∣ fail)
 
-abbrev keyword_expression_steps : (structs : Bool) → Rule
+abbrev keyword_expression_steps : (structs : Bol) → Rule
 keyword_expression_steps structs =
     at Return ⇒ node Form.Return (skip >> optional_operand ASSIGNMENT true)
     ∣ at Break
@@ -677,36 +677,36 @@ keyword_expression_steps structs =
     ∣ fail
 
 keyword_expression_gives :
-    (structs : Bool) → Gives (keyword_expression_steps structs) as_an_expr (G.keyword_expr structs)
+    (structs : Bol) → Gives (keyword_expression_steps structs) as_an_expr (G.keyword_expr structs)
 unfolding G.keyword_expr
 keyword_expression_gives structs cx text = grind_qf
 
 pub keyword_expression_agrees :
-    (structs : Bool) → Agrees (M.keyword_expression structs) as_an_expr (G.keyword_expr structs)
+    (structs : Bol) → Agrees (M.keyword_expression structs) as_an_expr (G.keyword_expr structs)
 unfolding same_steps M.keyword_expression M.optional_operand
 keyword_expression_agrees structs =
     by_steps (keyword_expression_steps structs) as_an_expr (G.keyword_expr structs)
       (keyword_expression_gives structs)
 
 keyword_expression_fitting :
-    (structs : Bool) → Fitting (keyword_expression_steps structs) (one_of Sort.expr)
+    (structs : Bol) → Fitting (keyword_expression_steps structs) (one_of Sort.expr)
 unfolding part_fits
 keyword_expression_fitting structs text before =
     (λ is_1. grind_qf, λ not_1. (λ is_2. grind_qf, λ not_2. (λ is_3. grind_qf, λ not_3. grind_qf)))
 
-pub keyword_expression_makes : (structs : Bool) (cx : Context)
+pub keyword_expression_makes : (structs : Bol) (cx : Context)
     → Makes (M.keyword_expression structs cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.keyword_expression M.optional_operand
 keyword_expression_makes structs =
     by_fitting (keyword_expression_steps structs) (one_of Sort.expr)
       (keyword_expression_fitting structs)
 
-abbrev pub keyword_expression : (structs : Bool) → Rule
+abbrev pub keyword_expression : (structs : Bol) → Rule
 keyword_expression structs =
     called (M.keyword_expression structs) as_an_expr (G.keyword_expr structs)
       (keyword_expression_agrees structs) (one_of Sort.expr) (keyword_expression_makes structs)
 
-abbrev primary_steps : (structs : Bool) → Rule
+abbrev primary_steps : (structs : Bol) → Rule
 primary_steps structs =
     at_prove ⇒ prove
     ∣ at_path ⇒ path_expression structs
@@ -718,60 +718,60 @@ primary_steps structs =
     ∣ after OpenExpression (expression >> expect CloseFragment)
     ∣ keyword_expression structs
 
-primary_gives : (structs : Bool) → Gives (primary_steps structs) as_an_expr (G.primary structs)
+primary_gives : (structs : Bol) → Gives (primary_steps structs) as_an_expr (G.primary structs)
 unfolding G.primary
 primary_gives structs cx text = grind_qf
 
-pub primary_agrees : (structs : Bool) → Agrees (M.primary structs) as_an_expr (G.primary structs)
+pub primary_agrees : (structs : Bol) → Agrees (M.primary structs) as_an_expr (G.primary structs)
 unfolding same_steps M.primary M.prove M.tuple M.expression M.array
 primary_agrees structs =
     by_steps (primary_steps structs) as_an_expr (G.primary structs) (primary_gives structs)
 
-primary_fitting : (structs : Bool) → Fitting (primary_steps structs) (one_of Sort.expr)
+primary_fitting : (structs : Bol) → Fitting (primary_steps structs) (one_of Sort.expr)
 unfolding part_fits
 primary_fitting structs text before = grind_qf
 
 pub primary_makes :
-    (structs : Bool) (cx : Context) → Makes (M.primary structs cx.deeper) (one_of Sort.expr)
+    (structs : Bol) (cx : Context) → Makes (M.primary structs cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.primary M.prove M.tuple M.expression M.array
 primary_makes structs =
     by_fitting (primary_steps structs) (one_of Sort.expr) (primary_fitting structs)
 
-abbrev pub primary : (structs : Bool) → Rule
+abbrev pub primary : (structs : Bol) → Rule
 primary structs =
     called (M.primary structs) as_an_expr (G.primary structs) (primary_agrees structs)
       (one_of Sort.expr) (primary_makes structs)
 
-abbrev unary_steps : (structs : Bool) → Rule
+abbrev unary_steps : (structs : Bol) → Rule
 unary_steps structs =
     at Minus or at Bang or at Star ⇒ node Form.Unary (keep >> binary PREFIX structs)
     ∣ at And or at AndAnd ⇒ borrow structs
     ∣ at_range ⇒ marked (λ start. absent >> range start structs)
     ∣ marked λ start. primary structs >> suffixes start
 
-unary_gives : (structs : Bool) → Gives (unary_steps structs) as_an_expr (G.unary structs)
+unary_gives : (structs : Bol) → Gives (unary_steps structs) as_an_expr (G.unary structs)
 unfolding G.unary
 unary_gives structs cx text = grind_qf
 
-pub unary_agrees : (structs : Bool) → Agrees (M.unary structs) as_an_expr (G.unary structs)
+pub unary_agrees : (structs : Bol) → Agrees (M.unary structs) as_an_expr (G.unary structs)
 unfolding same_steps M.unary M.range M.optional_operand M.suffix M.member M.segment M.name
     M.segment_arguments M.type_list M.result_type M.generic_argument_list M.angle_comma
     M.closing_angle M.expression_list M.expression
 unary_agrees structs =
     by_steps (unary_steps structs) as_an_expr (G.unary structs) (unary_gives structs)
 
-unary_fitting : (structs : Bool) → Fitting (unary_steps structs) (one_of Sort.expr)
+unary_fitting : (structs : Bol) → Fitting (unary_steps structs) (one_of Sort.expr)
 unfolding part_fits
 unary_fitting structs text before = grind_qf
 
 pub unary_makes :
-    (structs : Bool) (cx : Context) → Makes (M.unary structs cx.deeper) (one_of Sort.expr)
+    (structs : Bol) (cx : Context) → Makes (M.unary structs cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.unary M.range M.optional_operand M.suffix M.member M.segment M.name
     M.segment_arguments M.type_list M.result_type M.generic_argument_list M.angle_comma
     M.closing_angle M.expression_list M.expression
 unary_makes structs = by_fitting (unary_steps structs) (one_of Sort.expr) (unary_fitting structs)
 
-abbrev pub unary : (structs : Bool) → Rule
+abbrev pub unary : (structs : Bol) → Rule
 unary structs =
     called (M.unary structs) as_an_expr (G.unary structs) (unary_agrees structs) (one_of Sort.expr)
       (unary_makes structs)

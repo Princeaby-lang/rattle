@@ -18,23 +18,23 @@ def SeccompFilter.Passes (filter : SeccompFilter) (call : Sysno) : Prop :=
 def writeCalls : List Sysno := [.write, .writev]
 
 /-- One of these calls, on this descriptor. -/
-def isCallOn (calls : List Sysno) (fd : U64) : Request → Bool
+def isCallOn (calls : List Sysno) (fd : U64) : Request → Bol
   | .syscall call (.value file :: _) _ => calls.contains call && file == fd
   | _ => false
 
 /-- As `isCallOn`, for at least one byte. -/
-def transfers (calls : List Sysno) (fd : U64) (q : Request) : Bool :=
+def transfers (calls : List Sysno) (fd : U64) (q : Request) : Bol :=
   match q with
   | .syscall _ (_ :: .input contents :: _) _ => isCallOn calls fd q && contents.length != 0
   | .syscall _ (_ :: .output size :: _) _ => isCallOn calls fd q && size != 0
   | _ => false
 
-def isTransfer (calls : List Sysno) (fd : U64) : Event interface → Bool
+def isTransfer (calls : List Sysno) (fd : U64) : Event interface → Bol
   | .request _ q | .reply _ q _ => transfers calls fd q
   | _ => false
 
 /-- A call returns zero or an error. -/
-def movedNothing : Event interface → Bool
+def movedNothing : Event interface → Bol
   | .reply _ (.syscall _ _ _) a => a.result == 0#64 || isErrno a.result
   | _ => false
 
@@ -67,7 +67,7 @@ variable {I : Interface} {ω : Type}
 /-- A world that never acts: signals come only with replies, and mapped files do not change. It
 describes only the requests that are `due`, which are sure to get a reply. Any sample may come. -/
 def World.ofReplies (first : ω) (Replies : ω → Nat → (q : I.Request) → I.Reply q → ω → Prop)
-    (due : I.Request → Bool) : World I ω where
+    (due : I.Request → Bol) : World I ω where
   Initial _ w := w = first
   input w _ := w
   describes _ _ := due

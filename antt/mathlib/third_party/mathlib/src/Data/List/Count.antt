@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Counting in lists
@@ -17,7 +17,7 @@ from mathlib.Core.SimpLemmas use beq-eq-false_iff_neᵖ
 from mathlib.Instances.Parts.Base use basics, decidables, lists
 use mathlib.Logic.Function.Defs.Injective
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, by_em, eqv, false, fun_ext, iff_by, in_and, in_eq, obtain, out_eq,
+    Bol, Coded, El, List, ap, by_em, eqv, false, fun_ext, iff_by, in_and, in_eq, obtain, out_eq,
     refl, subst, suppose_not, sym, true, ∃, ∃ᵖ, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌,
     ◌≡◌, ◌⬝₀, ◌⬝₁
 from std.List use [], ◌∷◌
@@ -48,7 +48,7 @@ mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use sub
 
 pub mod List where
-  pub count_p-lt-length_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {p : α → Bool}
+  pub count_p-lt-length_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {p : α → Bol}
       → count_p p l < length l ↔ ∃ λ (a : α). a ∈ l × p a ≡ false
   count_p-lt-length_iff {p} =
       (λ h. suppose_not λ n.
@@ -58,14 +58,14 @@ pub mod List where
           Nat.lt_iff_le-and-ne.1
             (count_p-le-length, λ q. tf (sym (count_p-eq-length.0 q a h.0) ∙ h.1)))
     where
-      bt : (b : Bool) → (b ≡ false → ⊥) → b ≡ true
+      bt : (b : Bol) → (b ≡ false → ⊥) → b ≡ true
       bt true _ = refl
       bt false k = absurd (k refl)
 
       tf : true ≡ false → ⊥
       tf q = subst (λ b. elim b [ true ↦ Unit | false ↦ ⊥ ]) q tt
 
-  count_p-lt-length_iffᵖ {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {p : α → Bool}
+  count_p-lt-length_iffᵖ {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {p : α → Bol}
       → count_p p l <ᵖ length l ≡ ∃ᵖ λ (a : α). a ∈ᵖ l ∧ᵖ p a ≡ᵖ false
   count_p-lt-length_iffᵖ {l} {p} = eqv (count_p-lt-length_iff {l = l} {p = p})
 
@@ -76,7 +76,7 @@ pub mod List where
   count-lt-length_iff = iff_by (simp (beq-eq-false_iff_neᵖ, count_p-lt-length_iffᵖ))
 
   pub count_p-erase {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ (p : α → Bool) (l : List α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ (p : α → Bol) (l : List α)
       (a : α)
       → count_p p (erase l a) ≡ count_p p l - (if a ∈ᵖ l ∧ᵖ p a ≡ᵖ true then 1 else 0)
   unfolding Nat.sub
@@ -97,7 +97,7 @@ pub mod List where
 
   pub count_p-diff {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ {l₁ l₂ : List α}
-      (hl : l₂ <+~ l₁) (p : α → Bool)
+      (hl : l₂ <+~ l₁) (p : α → Bol)
       → count_p p (diff l₁ l₂) ≡ count_p p l₁ - count_p p l₂
   count_p-diff {l₁} {l₂} hl p = sym (
       Nat.sub-eq_of_eq-add {b = count_p p l₂} (

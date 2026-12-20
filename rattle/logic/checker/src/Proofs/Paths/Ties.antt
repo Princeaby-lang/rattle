@@ -5,14 +5,14 @@
 mod Ties {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleChecker.Places {𝓁} use same_guard
-from RattleChecker.Proofs.Paths.Footprints {𝓁} use
+from RattleChecker.Profs.Paths.Fotprints {𝓁} use
     Within, fits_narrowed, grafted_within, within_tested, within_trans
-from RattleChecker.Proofs.Tests {𝓁} use
+from RattleChecker.Profs.Tests {𝓁} use
     Listed, by_truth, is_itself, never_both, passed, region_is, same_number
 from RattleChecker.Rules.Cases {𝓁} use
     case_fits, fits_a_case, has_flags, meets_tie, same_exact, split_each, split_on, tells_more,
     tie_fits
-from RattleChecker.Rules.Damage {𝓁} use Footprint, grafted, narrowed, with_each_damage
+from RattleChecker.Rules.Damage {𝓁} use Fotprint, grafted, narrowed, with_each_damage
 from RattleChecker.Rules.Flags {𝓁} use
     for_each_flag, found_as, has_a_value, has_flag, settled_by, tie_on, with_clear, with_flag,
     without_flag, without_tie
@@ -22,9 +22,9 @@ from RattleLanguage.Options use is_some
 from RattleTyping.Loans {𝓁} use
     Atoms, Fits, Key, Loans, behind, below, has_key, left, marks, node, only, right, with_exact,
     without_key
-from RattleTyping.Proofs.Loans {𝓁} use FitsByComputing, each_of, fits_computed, fits_trans, one_of
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from RattleTyping.Profs.Loans {𝓁} use FitsByComputing, each_of, fits_computed, fits_trans, one_of
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -32,7 +32,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- That a flag has a value.
 abbrev pub Flags : Type 1
-Flags = ℕ × Bool → Type 0
+Flags = ℕ × Bol → Type 0
 
 abbrev pub IsTied : Flags → (damage : Loans) → Tie → Type 0
 IsTied Has damage t =
@@ -47,18 +47,18 @@ AreTied Has damage (t ∷ rest) = IsTied Has damage t × AreTied Has damage rest
 
 -- The case is true of a variable with these loans.
 pub record Describes (Has : Flags) (loans : Loans) (c : Case) : Type 0 where
-  pub flags : (flag : ℕ × Bool) → has_flag c.flags flag ≡ true → Has flag
+  pub flags : (flag : ℕ × Bol) → has_flag c.flags flag ≡ true → Has flag
   pub ties : AreTied Has loans c.ties
   pub fits : (E : Atoms) → Fits E loans E c.loans
 
 -- ---- Lists of flags
 
-pub same_truth : (a b : Bool) → cond a b (not b) ≡ true → a ≡ b
+pub same_truth : (a b : Bol) → cond a b (not b) ≡ true → a ≡ b
 same_truth true _ e = sym e
 same_truth false true e = e
 same_truth false false _ = refl
 
-flag_kept : (actual stated : List (ℕ × Bool)) (flag : ℕ × Bool)
+flag_kept : (actual stated : List (ℕ × Bol)) (flag : ℕ × Bol)
     → Passes (has_flags actual stated)
     → has_flag stated flag ≡ true
     → has_flag actual flag ≡ true
@@ -74,7 +74,7 @@ flag_kept actual (it ∷ rest) flag each e =
       | inr later ↦ flag_kept actual rest flag each.1 later
     ]
 
-other_flag : (flag : ℕ) (all : List (ℕ × Bool)) (other : ℕ × Bool)
+other_flag : (flag : ℕ) (all : List (ℕ × Bol)) (other : ℕ × Bol)
     → has_flag (without_flag flag all) other ≡ true
     → (eqb other.0 flag ≡ false) × (has_flag all other ≡ true)
 other_flag flag [] other = never_both refl
@@ -126,8 +126,8 @@ for_key test (it ∷ rest) key each e = elim (one_of (eqb key it) (has_key rest 
   | inr later ↦ for_key test rest key each.1 later
 ]
 
-for_flag : (test : ℕ → Test) (all : List (ℕ × Bool)) (flag : ℕ × Bool)
-    → Passes (for_every (λ (it : ℕ × Bool). test it.0) all)
+for_flag : (test : ℕ → Test) (all : List (ℕ × Bol)) (flag : ℕ × Bol)
+    → Passes (for_every (λ (it : ℕ × Bol). test it.0) all)
     → has_flag all flag ≡ true
     → Passes (test flag.0)
 for_flag _ [] _ _ e = never_both refl e
@@ -150,7 +150,7 @@ mod _ (Has : Flags) (K : Loans) where
   ties_within (_ ∷ rest) less (inr h, later) =
       (inr (h.0, within_trans less h.1, h.2), ties_within rest less later)
 
-  pub ties_grafted : (it : Footprint) (L : Loans) (all : List Tie)
+  pub ties_grafted : (it : Fotprint) (L : Loans) (all : List Tie)
       → AreTied Has K all
       → AreTied Has (grafted it L K) (with_each_damage (grafted it L) all)
   ties_grafted _ _ [] _ = tt
@@ -159,7 +159,7 @@ mod _ (Has : Flags) (K : Loans) where
       (inr (h.0, grafted_within it L h.1, h.2), ties_grafted it L rest later)
 
   pub ties_moved : (Still : Flags) (all : List Tie)
-      → ((flag : ℕ × Bool) → Has flag → Still flag)
+      → ((flag : ℕ × Bol) → Has flag → Still flag)
       → AreTied Has K all
       → AreTied Still K all
   ties_moved _ [] _ _ = tt
@@ -171,7 +171,7 @@ mod _ (Has : Flags) (K : Loans) where
 
 -- Only the flags that a case speaks of have to stay as they are.
 mod _ (Has Still : Flags) (test : ℕ → Test)
-    (stays : (flag : ℕ × Bool) → Passes (test flag.0) → Has flag → Still flag) where
+    (stays : (flag : ℕ × Bol) → Passes (test flag.0) → Has flag → Still flag) where
   ties_kept : (K : Loans) (all : List Tie)
       → Passes (for_every (λ (t : Tie). test t.flag & for_every test t.excluded) all)
       → AreTied Has K all
@@ -186,16 +186,16 @@ mod _ (Has Still : Flags) (test : ℕ → Test)
 
   pub flags_kept : (c : Case) (K : Loans)
       → Passes (for_each_flag test c)
-      → ((flag : ℕ × Bool) → has_flag c.flags flag ≡ true → Has flag)
+      → ((flag : ℕ × Bol) → has_flag c.flags flag ≡ true → Has flag)
       → AreTied Has K c.ties
-      → ((flag : ℕ × Bool) → has_flag c.flags flag ≡ true → Still flag) × AreTied Still K c.ties
+      → ((flag : ℕ × Bol) → has_flag c.flags flag ≡ true → Still flag) × AreTied Still K c.ties
   flags_kept c K each flags ties =
       (λ flag e. stays flag (for_flag test c.flags flag each.0 e) (flags flag e),
         ties_kept K c.ties each.1 ties)
 
 -- One flag gets a value.
 mod _ (Has Now : Flags) (flag : ℕ)
-    (others : (other : ℕ × Bool) → eqb other.0 flag ≡ false → Has other → Now other) where
+    (others : (other : ℕ × Bol) → eqb other.0 flag ≡ false → Has other → Now other) where
   other_ties :
       (K : Loans) (all : List Tie) → AreTied Has K all → AreTied Now K (without_tie flag all)
   other_ties _ [] _ = tt
@@ -214,7 +214,7 @@ mod _ (Has Now : Flags) (flag : ℕ)
               (inr (others (t.flag, true) differs h.0, h.1, is_clear), remaining)
         ]
 
-  pub describes_set : {A : Loans} (b : Bool) (c : Case)
+  pub describes_set : {A : Loans} (b : Bol) (c : Case)
       → Now (flag, b)
       → Describes Has A c
       → Describes Now A (with_flag flag b c)
@@ -261,7 +261,7 @@ mod _ (Has : Flags) (A : Loans) where
   describes_settled : (t : Tie) (c : Case)
       → IsTied Has A t
       → Describes Has A c
-      → (b : Bool) × Describes Has A (settled_by (some t) b c)
+      → (b : Bol) × Describes Has A (settled_by (some t) b c)
         × (has_flag (settled_by (some t) b c).flags (t.flag, b) ≡ true)
   describes_settled t c (inl h) it = (false,
       describes_set Has Has t.flag (λ _ _ other. other) false c h it, grind only (is_itself t.flag))
@@ -280,12 +280,12 @@ mod _ (Has : Flags) (A : Loans) where
   -- One of the flag's values is the one that it has.
   pub describes_found : (flag : ℕ) (c : Case)
       → Describes Has A c
-      → (b : Bool) × Describes Has A (found_as flag b c)
+      → (b : Bol) × Describes Has A (found_as flag b c)
         × (has_a_value flag c ≡ true → has_flag (found_as flag b c).flags (flag, b) ≡ true)
   describes_found flag c it =
-      let is_known = λ (b : Bool). has_flag c.flags (flag, b) in
+      let is_known = λ (b : Bol). has_flag c.flags (flag, b) in
       let Found = λ (o : Option Tie).
-        (b : Bool) × Describes Has A (settled_by o b c)
+        (b : Bol) × Describes Has A (settled_by o b c)
         × ((is_some o || (is_known true || is_known false)) ≡ true
             → has_flag (settled_by o b c).flags (flag, b) ≡ true) in
       elim (tie_on flag c.ties) as (λ o. IsTiedTo flag o → Found o) [
@@ -312,7 +312,7 @@ mod _ (Has : Flags) (A : Loans) where
       let both = split_on rest (found_as t.flag true c) if_clear in
       let first = after_split rest (found_as t.flag true c) if_clear in
       let second = after_split rest (found_as t.flag false c) later in
-      let one_way : (b : Bool) → Describes Has A (found_as t.flag b c) → OneDescribes both = elim [
+      let one_way : (b : Bol) → Describes Has A (found_as t.flag b c) → OneDescribes both = elim [
         | true ↦ λ it. first (inl it)
         | false ↦ λ it. first (inr (second (inl it)))
       ] in

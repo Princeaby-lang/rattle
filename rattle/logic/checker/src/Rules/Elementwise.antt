@@ -5,7 +5,7 @@
 mod Elementwise {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌
 from RattleChecker.Places {𝓁} use
-    Access, Spot, are_present, has_elements, has_field, is_present, is_sequence, marking, root_spot
+    Access, Spot, are_present, has_elements, has_field, is_present, is_sequence, marking, rot_spot
 from RattleChecker.Rules {𝓁} use Rule, access_rule, behind_slice
 from RattleChecker.Steps {𝓁} use Inward, State, Where, each_one, its_field, of_struct
 from RattleChecker.Tables {𝓁} use
@@ -14,9 +14,9 @@ from RattleChecker.Tests use Test, equal, is, isn't, ◌&◌
 from RattleTyping.Loans {𝓁} use Loans, a_break, has, in_variant, marks, on_contents, on_field
 from RattleTyping.Rules.Elements.Indices {𝓁} use element_loans, on_elements
 from RattleTyping.Rules.Marks {𝓁} use with_broken
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use none
 
@@ -25,18 +25,18 @@ mended [] = with_broken false
 mended (each_one ∷ rest) = on_elements (mended rest)
 mended (its_field i ∷ rest) = on_field 0 i (mended rest)
 
-abbrev pub may_mend : (is_goal : Bool) → List Inward → Loans → Test
+abbrev pub may_mend : (is_goal : Bol) → List Inward → Loans → Test
 may_mend is_goal [] L = is_present L & is (is_goal || not (has a_break (marks L)))
 may_mend is_goal (each_one ∷ rest) L = has_elements L & may_mend is_goal rest (element_loans L)
 may_mend is_goal (its_field i ∷ rest) L =
     (is_present L & are_present i (in_variant 0 L))
     & may_mend is_goal rest (in_variant i (in_variant 0 L))
 
-abbrev pub to_array : (is_slice : Bool) → Access → Access
+abbrev pub to_array : (is_slice : Bol) → Access → Access
 to_array false access = access
 to_array true access = behind_slice access
 
-abbrev pub mending : (is_goal : Bool) → List Inward → Access
+abbrev pub mending : (is_goal : Bol) → List Inward → Access
 mending is_goal inward = marking (may_mend is_goal (each_one ∷ inward)) (mended (each_one ∷ inward))
 
 -- An access to the reference that a `&mut [T]`'s words stand for, as one to the slice.
@@ -59,11 +59,11 @@ mod _ (P : Tables) where
   leads_to type (its_field i ∷ rest) from =
       has_field P (of_struct i) from & leads_to type rest (field_scheme P from 0 i).type
 
-  abbrev pub is_sequence_at : State → (is_slice : Bool) → Where → Spot → Test
-  is_sequence_at s is_slice w = is_sequence P (entered_region P (root_spot P s w).kind) is_slice
+  abbrev pub is_sequence_at : State → (is_slice : Bol) → Where → Spot → Test
+  is_sequence_at s is_slice w = is_sequence P (entered_region P (rot_spot P s w).kind) is_slice
 
   abbrev pub in_each_rule :
-      (is_goal : Bool) (type : ℕ) (is_slice : Bool) → Where → List Inward → State → Rule
+      (is_goal : Bol) (type : ℕ) (is_slice : Bol) → Where → List Inward → State → Rule
   in_each_rule is_goal type is_slice w inward s =
       access_rule P (to_array is_slice (mending is_goal inward)) w
         (λ t.

@@ -27,7 +27,7 @@ from RattleFunction.Processor use Cpu
 from RattleLemmas.Memory use Permission
 from RattleLemmas.Processor use at, set_high
 from native.List use length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use []
 from std.Logic use inl
 from std.Option use Option, some
@@ -57,7 +57,7 @@ mod _ (it : Setup) where
         → Tracks it registers first bytes core
         → Tracks it registers first bytes (record core { perm = permissions })
     tracks_under _ tracks = record {
-      room = tracks.room;
+      rom = tracks.rom;
       agrees = tracks.agrees;
       has_rsp = tracks.has_rsp;
       reserved = tracks.reserved;
@@ -69,7 +69,7 @@ mod _ (it : Setup) where
     abbrev pub IsAt : (item : ℕ) → Cpu Registers → Type 0
     IsAt item cpu = (core : Core) × Tracks it registers first bytes core × Stands it item core cpu
 
-    mod _ (readable writable : ℕ → Bool) (cpu : Cpu Registers) where
+    mod _ (readable writable : ℕ → Bol) (cpu : Cpu Registers) where
       pub passes_label : (i : ℕ) {label : Label}
           → Item_at it.items i (Item.Here label)
           → IsAt i cpu
@@ -78,7 +78,7 @@ mod _ (it : Setup) where
           let (here, lines) = item_is_at it i _ item in
           let (may_switch, checked, based) = it.rewritten.fits i _ item in
           runs_then
-            (switches it readable writable tracks.room core tracks.agrees.fits _ 0 cpu (suc i)
+            (switches it readable writable tracks.rom core tracks.agrees.fits _ 0 cpu (suc i)
               stands.level stands.is_known.may_be_bare
               (λ is_checked. stands.is_known.is_above_limit (checked is_checked))
               (base_stays it based (sets_nothing it i _ item refl) (λ _ _. refl) stands.has_base)
@@ -103,7 +103,7 @@ mod _ (it : Setup) where
       moves_by _ to effect core new from flowing (other, same) tracks stands ran still =
           runs_then
             (runs_effect it readable writable _ (address_at it to) 0 _ cpu
-              (raised_fits it stands.level core tracks.room tracks.agrees.fits) stands.is_shown
+              (raised_fits it stands.level core tracks.rom tracks.agrees.fits) stands.is_shown
               effect (raised it stands.level new) from (ran stands.level))
             λ _ _ _ (moved, there). Runs.arrives (moved, (new, still,
               record {

@@ -3,11 +3,11 @@
 
 //! A weeping fig, a trailing vine and the trees outside.
 
-use crate::room::set::{Coat, Set, heading, lit, matte, shiny};
-use crate::room::texture::mottle;
-use crate::tools::curves::{hypot, ramp, steps};
-use crate::tools::random::Random;
-use crate::tools::vector::{UP, V, v};
+use crate::rom::set::{Coat, Set, heading, lit, matte, shiny};
+use crate::rom::texture::mottle;
+use crate::tols::curves::{hypot, ramp, steps};
+use crate::tols::random::Random;
+use crate::tols::vector::{UP, V, v};
 use std::f64::consts::TAU;
 
 const BARK: Coat = matte(v(54.0, 44.0, 32.0));
@@ -19,7 +19,7 @@ pub fn build(set: &mut Set) {
     trees(set);
 }
 
-fn fig(set: &mut Set, foot: V) {
+fn fig(set: &mut Set, fot: V) {
     let pot = [
         (150.0, 28.0),
         (138.0, 5.0),
@@ -31,7 +31,7 @@ fn fig(set: &mut Set, foot: V) {
         (160.0, 305.0),
         (0.0, 310.0),
     ];
-    set.lathe(foot, &pot, 6.0, |p| {
+    set.lathe(fot, &pot, 6.0, |p| {
         let clay = v(76.0, 34.0, 20.0).fade(
             v(100.0, 82.0, 66.0),
             0.15 + 0.5 * mottle(v(p.x, 2.5 * p.y, p.z), 130.0),
@@ -42,8 +42,8 @@ fn fig(set: &mut Set, foot: V) {
             clay
         })
     });
-    branch(set, foot + UP * 300.0, v(0.0, 1.0, 0.06), 0);
-    branch(set, foot + v(20.0, 200.0, 20.0), v(0.1, 1.0, 0.1), 0);
+    branch(set, fot + UP * 300.0, v(0.0, 1.0, 0.06), 0);
+    branch(set, fot + v(20.0, 200.0, 20.0), v(0.1, 1.0, 0.1), 0);
 }
 
 fn vine(set: &mut Set, crown: V) {

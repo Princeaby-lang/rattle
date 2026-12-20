@@ -194,7 +194,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Data.Set.Image.Subtype use range-coe-Subtype
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Algebra.Defs use algebra_map
 
 pub mod PiToModule {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ ⦃ftι : Fintype ι⦄ {M : Type κ} ⦃cM : Coded M⦄
@@ -379,10 +379,10 @@ pub mod Matrix where
 
       pub algebra_map : (r : R)
           → Represents b
-              (⟦ Root.algebra_map R (Matrix ι ι R) ⟧ r)
-              (⟦ Root.algebra_map R (Module.End R M) ⟧ r)
+              (⟦ Rot.algebra_map R (Matrix ι ι R) ⟧ r)
+              (⟦ Rot.algebra_map R (Module.End R M) ⟧ r)
       algebra_map r =
-          subst (Represents b (⟦ Root.algebra_map R (Matrix ι ι R) ⟧ r))
+          subst (Represents b (⟦ Rot.algebra_map R (Matrix ι ι R) ⟧ r))
             (sym (Algebra.algebra_map-eq-smul-one r))
             (subst (λ X. Represents b X (r • 𝟙)) (sym (Algebra.algebra_map-eq-smul-one r))
               (smul one r))
@@ -424,7 +424,7 @@ pub mod Matrix where
     pub is_representation-to_end-commutes : (hb : Submodule.span R (Set.range b) ≐ ⊤)
         → El (
             ∀ᵖ λ (r : R).
-              Exists.choose
+              Exists.chose
                 {p = Representsᵖ b
                   (⟦ algebra_map R
                       (↥ is_representation)
@@ -441,7 +441,7 @@ pub mod Matrix where
     unfolding is_representation
     is_representation-to_end-commutes hb = in_all λ r. in_eq (
         Represents.eq (dec hb)
-          (Exists.choose_spec
+          (Exists.chose_spec
             {p = Representsᵖ b
               (⟦ algebra_map R (↥ is_representation) ⦃sA = _⦄
                   ⦃i = Subalgebra.algebra is_representation⦄ ⟧
@@ -460,7 +460,7 @@ pub mod Matrix where
       to_ring_hom = record {
         to_monoid_hom = record {
           to_one_hom = record {
-            to_fun = λ A. Exists.choose A.1;
+            to_fun = λ A. Exists.chose A.1;
             map_one'' = in_eq (Represents.eq (dec hb) (spec _) Represents.one);
           };
           map_mul'' =
@@ -473,15 +473,15 @@ pub mod Matrix where
       commutes'' = is_representation-to_end-commutes hb;
     }
       where
-        spec : (A : ↥ is_representation) → El (Representsᵖ b A.0 (Exists.choose A.1))
-        spec A = Exists.choose_spec A.1
+        spec : (A : ↥ is_representation) → El (Representsᵖ b A.0 (Exists.chose A.1))
+        spec A = Exists.chose_spec A.1
 
     pub is_representation-to_end-Represents :
         (hb : Submodule.span R (Set.range b) ≐ ⊤) (A : ↥ is_representation)
         → Represents b A.0 (⟦ is_representation-to_end hb ⟧ A)
-    unfolding Classical.choose DFunLike.coe is_representation is_representation-to_end Set.Unwrapᵖ
+    unfolding Classical.chose DFunLike.coe is_representation is_representation-to_end Set.Unwrapᵖ
         SetLike.coe ∃ᵖ ◌∈ᵖ◌
-    is_representation-to_end-Represents hb A = Exists.choose_spec {p = Representsᵖ b A.0} (dec A.1)
+    is_representation-to_end-Represents hb A = Exists.chose_spec {p = Representsᵖ b A.0} (dec A.1)
 
     pub is_representation-eq-to_end_of_Represents :
         (hb : Submodule.span R (Set.range b) ≐ ⊤) (A : ↥ is_representation) {f : Module.End R M}
@@ -490,7 +490,7 @@ pub mod Matrix where
     unfolding DFunLike.coe is_representation is_representation-to_end Set SetLike.coe ◌∈ᵖ◌
     is_representation-eq-to_end_of_Represents hb A h =
         Represents.eq (out_eq hb)
-          (Classical.choose_spec {p = λ g. Representsᵖ b A.0 g}
+          (Classical.chose_spec {p = λ g. Representsᵖ b A.0 g}
             (dec (is_representation-to_end-exists_Represents A)))
           h
 
@@ -503,7 +503,7 @@ pub mod Matrix where
         ◌≤ᵖ◌
     is_representation-to_end_exists_mem-Ideal hb f I hI = ∣ ((A, in_ex f r),
         (is_representation-eq-to_end_of_Represents hb (A, in_ex f r) r,
-        λ i j. dec (⟦ Classical.choose (t (b j)) ⟧ i).1)) ∣₁
+        λ i j. dec (⟦ Classical.chose (t (b j)) ⟧ i).1)) ∣₁
       where
         t : (x : M) → ⟦ f ⟧ x ∈ LinearMap.range ⦃mM = _⦄ ⦃modRM = _⦄ (Ideal.finsupp_total ι M I b)
         t =
@@ -512,13 +512,13 @@ pub mod Matrix where
                 λ x. dec (hI ⬝ ⟦ f ⟧ x ⬝ LinearMap.mem-range_self f x))
 
         A : Matrix ι ι R
-        A = λ i j. (⟦ Classical.choose (t (b j)) ⟧ i).0
+        A = λ i j. (⟦ Classical.chose (t (b j)) ⟧ i).0
 
         r : Represents b A f
         r = Represents.iff'.1 λ j.
             subst (λ x. x ≡ ⟦ f ⟧ (b j))
-              (Ideal.finsupp_total_apply_eq_of_Fintype I (Classical.choose (t (b j))))
-              (dec (Classical.choose_spec (t (b j))))
+              (Ideal.finsupp_total_apply_eq_of_Fintype I (Classical.chose (t (b j))))
+              (dec (Classical.chose_spec (t (b j))))
 
     pub is_representation-to_end-Surjective :
         (hb : Submodule.span R (Set.range b) ≐ ⊤) → Surjective ⟦ is_representation-to_end hb ⟧

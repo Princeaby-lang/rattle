@@ -255,7 +255,7 @@ mod Set where
   pub from mathlib.Data.Set.Operations.Set use
       mem-image, mem-image_of_mem, mem-range_self, mem-sdiff
   pub from mathlib.Data.Set.Subsingleton.Set use Subsingleton, not-Subsingleton_iff
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       insert-sdiff-singleton_comm, insert-sdiff_self_of_not_mem, mem_of_mem-sdiff,
       not_mem_of_mem-sdiff, sdiff-singleton-eq_self, union-sdiff_left, union-sdiff_self
   unfoldable pub from mathlib.Data.Set.Defs.Set use
@@ -287,7 +287,7 @@ mod Subtype where
   pub from mathlib.Data.Set.Image.Subtype use range-coe-Subtype
   pub from mathlib.Data.Subtype.Subtype use val-Injective
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert
 
 mod _ {ℓ κ μ} (k : Type ℓ) ⦃ck : Coded k⦄ (V : Type κ) ⦃cV : Coded V⦄ {P : Type μ} ⦃cP : Coded P⦄
@@ -841,12 +841,12 @@ pub mod AffineIndependent where
       → AffineIndependent k V (p ∘ ⟦ f ⟧)
   comp-Embedding {k} ⦃modkV⦄ {ι} {ι2} f {p} ha = fold λ fs w hw hs i0 hi0.
       let w' : ι → k =
-        λ i. diteᶜ (∃ᵖ λ (i2 : ι2). ⟦ f ⟧ i2 ≡ᵖ i) (λ h. w (Exists.choose h)) λ _. 𝟘 in
+        λ i. diteᶜ (∃ᵖ λ (i2 : ι2). ⟦ f ⟧ i2 ≡ᵖ i) (λ h. w (Exists.chose h)) λ _. 𝟘 in
       let hw' : (i2 : ι2) → w' (⟦ f ⟧ i2) ≡ w i2 = λ i2.
         let h : ∃ λ (i : ι2). ⟦ f ⟧ i ≡ ⟦ f ⟧ i2 = ∣ (i2, refl) ∣₁ in
         rw (dite-eq_left (enc h),
-          Injective.unfold (Embedding.injective f) (Exists.choose (enc h)) i2
-            (dec (Exists.choose_spec (enc h)))) in
+          Injective.unfold (Embedding.injective f) (Exists.chose (enc h)) i2
+            (dec (Exists.chose_spec (enc h)))) in
       sym (hw' i0)
       ∙ «unfold» ha (Finset.map f fs) w' (rw Finset.sum-map (ap (Finset.sum fs) (fun_ext hw') ∙ hw))
           (rw (Finset.weighted_vsub-map fs f w' p) (
@@ -867,12 +867,12 @@ pub mod AffineIndependent where
     pub range : AffineIndependent k V λ (x : ↥ (Set.range p)). x.0
     unfolding DFunLike.coe Set Set.range ◌∈ᵖ◌
     range =
-        let hf : (x : ↥ Set.range p) → p (Exists.choose x.1) ≡ x.0 =
-          λ x. dec (Exists.choose_spec x.1) in
+        let hf : (x : ↥ Set.range p) → p (Exists.chose x.1) ≡ x.0 =
+          λ x. dec (Exists.chose_spec x.1) in
         simp
           (λ (x : Subtype λ (x : P). x ∈ᵖ Set.range p).
             let a : x.0 ≡ (p
-                    ∘ ⟦ Embedding.mk (λ (x : ↥ Set.range p). Exists.choose x.1)
+                    ∘ ⟦ Embedding.mk (λ (x : ↥ Set.range p). Exists.chose x.1)
                         (Injective.fold
                           λ x₁ x₂ he. Subtype.ext (rw (← hf x₁, ← hf x₂) (ap p he))) ⟧)
                   x =
@@ -880,7 +880,7 @@ pub mod AffineIndependent where
             a)
           (comp-Embedding
             (record {
-              to_fun = λ x. Exists.choose x.1;
+              to_fun = λ x. Exists.chose x.1;
               inj'' = Injective.fold λ x₁ x₂ he. Subtype.ext (rw (← hf x₁, ← hf x₂) (ap p he));
             })
             ha)
@@ -1444,7 +1444,7 @@ pub mod AffineIndependent where
         Set.ext
           λ i. Iff.trans (Iff.symm (rw e at (mem-affine_span_iff i s₁))) (mem-affine_span_iff i s₂)
 
-    -- An auxiliary lemma for the proof of `AffineIndependent.vector_span-image-eq_iff`.
+    -- An auxiliary lemma for the prof of `AffineIndependent.vector_span-image-eq_iff`.
     vector_span-image-ne_of_mem_of_not_mem_of_not-Subsingleton :
         {s₁ s₂ : Set ι} {i : ι} (his₁ : i ∈ s₁) (his₂ : i ∉ s₂) (h₁ : ¬ Set.Subsingleton s₁)
         → vector_span k {V = V} (p '' s₁) ≢ vector_span k (p '' s₂)
@@ -1844,7 +1844,7 @@ pub mod AffineIndepOn where
       ⦃rk : DivisionRing k⦄ ⦃gV : AddCommGroup V⦄ ⦃modkV : Module k V⦄ ⦃atVP : AddTorsor V P⦄ where
     pub id-insert :
         {s : Set P} {q : P} (hs : AffineIndepOn k V id s) (hq : q ∉ affine_span k {V = V} s)
-        → AffineIndepOn k V id (Root.insert q s)
+        → AffineIndepOn k V id (Rot.insert q s)
     id-insert {s} {q} hs hq =
         or_elim (Set.eq-empty-or-Nonempty s)
           (λ h. rw (h, insert-empty-eq {β = Set P} q) (singleton k id q))
@@ -1861,7 +1861,7 @@ pub mod AffineIndepOn where
     pub insert {ν} :
         {ι : Type ν} ⦃cι : Coded ι⦄ {s : Set ι} {x : ι} {p : ι → P} (hs : AffineIndepOn k V p s)
         (hx : p x ∉ affine_span k {V = V} (p '' s))
-        → AffineIndepOn k V p (Root.insert x s)
+        → AffineIndepOn k V p (Rot.insert x s)
     insert {s} {x} {p} hs hx =
         let hx' : p x ∉ p '' s = λ q. hx (mem-affine_span k q) in
         (iff_image ((InjOn.insert λ q. hx' (Set.mem-image_of_mem p q)).1 (inj_on hs, hx'))).1
@@ -1886,7 +1886,7 @@ pub mod AffineIndepOn where
       {k : Type ℓ} ⦃ck : Coded k⦄ {V : Type κ} ⦃cV : Coded V⦄ {P : Type μ} ⦃cP : Coded P⦄
       ⦃rk : DivisionRing k⦄ ⦃gV : AddCommGroup V⦄ ⦃modkV : Module k V⦄ ⦃atVP : AddTorsor V P⦄
       {ι : Type ν} ⦃cι : Coded ι⦄ {s : Set ι} {x : ι} {p : ι → P} (h : AffineIndepOn k V p s)
-      → p x ∉ affine_span k {V = V} (p '' s) ↔ AffineIndepOn k V p (Root.insert x s) × x ∉ s
+      → p x ∉ affine_span k {V = V} (p '' s) ↔ AffineIndepOn k V p (Rot.insert x s) × x ∉ s
   not_mem-affine_span_iff {k} {s} {x} {p} h =
       (λ hn.
           let hxs : x ∉ s =

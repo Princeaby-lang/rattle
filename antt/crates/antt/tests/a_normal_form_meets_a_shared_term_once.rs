@@ -50,7 +50,7 @@ same : R → R\nsame x = x\n"
         let checked = antt_elab::session::check_file(&text, stack);
         assert!(checked.accepted(), "{text}");
         for name in ["own", "shut", "by_cases", "same"] {
-            let kept = checked.normal_form_keeping_proofs(name, (1 << 12, false));
+            let kept = checked.normal_form_keeping_profs(name, (1 << 12, false));
             assert!(kept.is_ok(), "{name}");
         }
     })
@@ -107,16 +107,16 @@ cut : Char → String\ncut c = mixed 32768 c\n";
             let it = checked.normal_form(name).expect("a normal form");
             assert!(it == format!("{front}{long}"), "{name}");
         }
-        let kept = |name, most| checked.normal_form_keeping_proofs(name, (most, false));
+        let kept = |name, most| checked.normal_form_keeping_profs(name, (most, false));
         let beside = kept("beside", 1 << 20).expect("a normal form").0;
         assert!(beside == format!("λ x. ({long}, λ i. 0)"));
         assert!(kept("cut", 1 << 10).expect("a beginning").0.len() < 1 << 12);
     })
 }
 
-/// A proof that no limit would serve stays as it is written, wherever it stands in data.
+/// A prof that no limit would serve stays as it is written, wherever it stands in data.
 #[test]
-fn a_dear_proof_is_not_computed() {
+fn a_dear_prof_is_not_computed() {
     antt_terms::with_large_stack(|stack| {
         use antt_elab::session::{CheckOptions, check_file_with};
         let many = format!("{}(s z){}", "(twice ".repeat(60), ")".repeat(60));
@@ -138,7 +138,7 @@ bound : (Path N z z → N) → N\nbound f = f (same many)\n"
         options.limits = options.limits.with_max_steps(1_000_000);
         let checked = check_file_with(&text, options);
         for name in ["path", "function", "field", "argument", "bound"] {
-            let kept = checked.normal_form_keeping_proofs(name, (1 << 12, true));
+            let kept = checked.normal_form_keeping_profs(name, (1 << 12, true));
             let (text, _) = kept.unwrap_or_else(|e| panic!("{name}: {}", e.message));
             assert!(text.contains(" many"), "{name}: {text}");
         }
@@ -160,7 +160,7 @@ v : Path N z z × V {n}\nv = (same z, mk {n})\n"
         );
         let checked = antt_elab::session::check_file(&text, stack);
         for whole in [false, true] {
-            let read = checked.normal_form_keeping_proofs("v", (1 << 12, whole));
+            let read = checked.normal_form_keeping_profs("v", (1 << 12, whole));
             let read = read.expect("a print").0;
             assert!(read.len() <= 1 << 12 && read.contains("same z"), "{read}");
             assert_eq!(read.matches("vs").count(), 1 << 9);
@@ -168,7 +168,7 @@ v : Path N z z × V {n}\nv = (same z, mk {n})\n"
     })
 }
 
-/// A cut text ends at an argument that is left out and too large for a cut copy, so all is read. If that meets a limit, there is still a beginning.
+/// A cut text ends at an argument that is left out and to large for a cut copy, so all is read. If that meets a limit, there is still a beginning.
 #[test]
 fn a_text_that_ends_early_has_a_beginning() {
     antt_terms::with_large_stack(|stack| {
@@ -191,10 +191,10 @@ short : N\nshort = of (ax x) (ax y)\n"
         options.limits = options.limits.with_max_steps(1_000_000);
         let checked = check_file_with(&text, options);
         let most = 1 << 14;
-        let read = |name, whole| checked.normal_form_keeping_proofs(name, (most, whole));
+        let read = |name, whole| checked.normal_form_keeping_profs(name, (most, whole));
         let (long, left) = read("long", false).expect("a beginning");
         assert!(long.len() > most && long.starts_with("(same z, of (ax x) (node "));
-        assert!(left == Left::AtALimit { proofs: true } && read("long", true).is_err());
+        assert!(left == Left::AtALimit { profs: true } && read("long", true).is_err());
         assert_eq!(read("short", false).expect("a print").0, "of (ax x) (ax y)");
     })
 }
@@ -224,7 +224,7 @@ twice : N → N\ntwice z = z\ntwice (s n) = s (s (twice n))\n
 deep : N\ndeep = {n}\n"
         );
         let checked = antt_elab::session::check_file(&text, stack);
-        let read = checked.normal_form_keeping_proofs("deep", (1 << 20, true));
+        let read = checked.normal_form_keeping_profs("deep", (1 << 20, true));
         assert_eq!(read.expect("a print").0.matches('s').count(), 1 << 18);
     })
 }

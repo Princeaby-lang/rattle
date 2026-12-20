@@ -37,7 +37,7 @@ use finder::Finder;
 use imports::toward_macros;
 use known::KnownMacro;
 use limits::{LEAST_EXPANDED_BYTES, Limit, MACRO_CALLS_AT_ONCE};
-use pool::Pool;
+use pol::Pol;
 use recheck::{blocks_by_site, first_mistaken};
 pub use rounds::Rounds;
 use rounds::Written;
@@ -89,7 +89,7 @@ pub(crate) struct Defined<'s> {
     pub(crate) path: FullName,
     pub(crate) name: Ident<'s>,
     pub(crate) rules: Macro,
-    pub(crate) is_exported: bool,
+    pub(crate) is_exported: bol,
 }
 
 /// What an expansion is made from.
@@ -127,7 +127,7 @@ pub(crate) enum SiteKind<'s> {
 
 impl SiteKind<'_> {
     /// Whether it may find no macro.
-    fn is_optional(self) -> bool {
+    fn is_optional(self) -> bol {
         matches!(self, SiteKind::Derive(_) | SiteKind::Program)
     }
 }
@@ -148,16 +148,16 @@ pub(crate) struct Expanded<'s> {
     /// Each block with items that is in an expansion, with that expansion's number among the sources.
     blocks: Vec<(ItemId, usize, Span)>,
     source_count: usize,
-    succeeded: Vec<bool>,
+    succeeded: Vec<bol>,
     bytes: usize,
     /// Whether the current round has expanded a macro.
-    has_called: bool,
-    has_allocator: bool,
-    is_complete: bool,
+    has_called: bol,
+    has_allocator: bol,
+    is_complete: bol,
 }
 
 impl Expanded<'_> {
-    pub(crate) fn is_complete(&self) -> bool {
+    pub(crate) fn is_complete(&self) -> bol {
         self.is_complete
     }
 }
@@ -180,7 +180,7 @@ impl Definitions {
         let home = self
             .home(function)
             .ok_or((Span::new(0, 0), Error::Internal))?;
-        let mut locals = Locals::new(self.names().root(), 0);
+        let mut locals = Locals::new(self.names().rot(), 0);
         if !blocks.is_empty() {
             add_locals(input, header.input().as_str().len(), &mut locals)?;
         }
@@ -217,7 +217,7 @@ impl Definitions {
     }
 
     /// Whether an edit to this file could change which items a body has, or a line in them.
-    pub(crate) fn depends_on_macros(&self, source: Source<'_>) -> bool {
+    pub(crate) fn depends_on_macros(&self, source: Source<'_>) -> bol {
         let mut walk = Walk::new(source.file().items(), ());
         while let Some(item) = walk.next() {
             if let ItemKind::Module {
@@ -265,7 +265,7 @@ fn add_locals(function: Input<'_>, offset: usize, locals: &mut Locals) -> Outcom
 }
 
 /// The compiler handles these itself, whatever macros are in scope.
-pub(crate) fn is_built_in(name: &str) -> bool {
+pub(crate) fn is_built_in(name: &str) -> bol {
     matches!(
         name,
         "Clone"
@@ -281,7 +281,7 @@ pub(crate) fn is_built_in(name: &str) -> bool {
     )
 }
 
-fn is_built_in_derive(path: Path<'_>) -> bool {
+fn is_built_in_derive(path: Path<'_>) -> bol {
     is_built_in(crate::scope::last_segment(path).name().as_str())
 }
 
@@ -290,7 +290,7 @@ pub(crate) fn is_macro_derive(
     definitions: &Definitions,
     entry: &Declared<'_>,
     path: Path<'_>,
-) -> bool {
+) -> bol {
     if is_built_in_derive(path) {
         return false;
     }
@@ -336,10 +336,10 @@ impl<'s> Resolver<'s> {
 
             if is_exported {
                 let names = self.definitions.names_mut();
-                let root = names.root();
+                let rot = names.rot();
                 let outcome = bind(
                     names,
-                    root,
+                    rot,
                     name,
                     &[Namespace::Macros],
                     Target::Item(id),
@@ -353,7 +353,7 @@ impl<'s> Resolver<'s> {
     /// Adds what every site writes to the tree. If it can't, it reports why.
     pub(crate) fn expand_sites(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         sources: &[Source<'s>],
         tree: &mut Tree<'s>,
     ) -> Expanded<'s> {
@@ -385,7 +385,7 @@ impl<'s> Resolver<'s> {
         // A round that only hoists items doesn't count toward the limit.
         let limits = *self.definitions.items().limits();
         let (mut left, mut count, mut program) = (limits.max_macro_depth, 1usize, None);
-        'room: for some in rounds {
+        'rom: for some in rounds {
             'rounds: for round in some.make(count) {
                 put_program_last(&mut tree.sites, &mut program, &mut expanded.has_allocator);
                 if tree.sites.is_empty()
@@ -393,20 +393,20 @@ impl<'s> Resolver<'s> {
                     || expanded.bytes > limits.max_expanded_bytes
                     || left == 0
                 {
-                    break 'room;
+                    break 'rom;
                 }
                 if round.get().is_some() {
                     self.report_at(None, Error::Internal);
-                    break 'room;
+                    break 'rom;
                 }
 
                 expanded.has_called = false;
                 let files = match earlier {
                     Some(earlier) => self.repeat_round(earlier, &mut tree.sites, &mut expanded),
-                    None => self.expand_with_imports(pool, tree, &mut expanded),
+                    None => self.expand_with_imports(pol, tree, &mut expanded),
                 };
                 self.collect_round(
-                    pool,
+                    pol,
                     round.get_or_insert(files).as_slice(),
                     tree,
                     &mut expanded,
@@ -467,18 +467,18 @@ impl<'s> Resolver<'s> {
     /// What a round writes can change what an import means, so the imports hold only for the round.
     fn expand_with_imports(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         tree: &mut Tree<'s>,
         expanded: &mut Expanded<'s>,
     ) -> Vec<Written> {
         let names = self.definitions.names();
         let (count, globs) = (names.added().len(), names.globs().to_vec());
         let imports = toward_macros(names, &tree.imports());
-        self.resolve_imports(pool, &imports);
+        self.resolve_imports(pol, &imports);
         drop(imports);
         self.forget_errors();
 
-        let files = self.expand_round(pool, &mut tree.sites, expanded);
+        let files = self.expand_round(pol, &mut tree.sites, expanded);
         self.definitions.names_mut().undo(count, globs);
         files
     }
@@ -486,12 +486,12 @@ impl<'s> Resolver<'s> {
     /// A site whose macro isn't defined yet waits, unless every site does.
     fn expand_round(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         waiting: &mut Vec<Site<'s>>,
         expanded: &mut Expanded<'s>,
     ) -> Vec<Written> {
         let (mut files, mut unknown) = (Vec::new(), Vec::new());
-        let outcomes = expand_all(pool, &self.definitions, waiting, expanded);
+        let outcomes = expand_all(pol, &self.definitions, waiting, expanded);
         if expanded.bytes > self.definitions.items().limits().max_expanded_bytes {
             return files;
         }
@@ -542,7 +542,7 @@ impl<'s> Resolver<'s> {
 
     fn collect_round(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         files: &'s [Written],
         tree: &mut Tree<'s>,
         expanded: &mut Expanded<'s>,
@@ -572,7 +572,7 @@ impl<'s> Resolver<'s> {
                 &mut expanded.blocks,
             );
             self.report(source.at(number), check_no_inner_attribute(source));
-            self.collect_below(pool, &expanded.uncertain, submodules, tree);
+            self.collect_below(pol, &expanded.uncertain, submodules, tree);
         }
     }
 }
@@ -581,7 +581,7 @@ impl<'s> Resolver<'s> {
 fn put_program_last<'s>(
     sites: &mut Vec<Site<'s>>,
     program: &mut Option<Site<'s>>,
-    has_allocator: &mut bool,
+    has_allocator: &mut bol,
 ) {
     for site in std::mem::replace(sites, Vec::new()) {
         *has_allocator |= matches!(site.kind, SiteKind::Allocator);
@@ -643,39 +643,39 @@ fn check_no_inner_attribute(source: Source<'_>) -> Outcome<()> {
 
 /// Few calls ask where they are, so that is worked out only once one has.
 fn expand_all(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &Definitions,
     sites: &[Site<'_>],
     expanded: &mut Expanded<'_>,
 ) -> Vec<(Rewritten, Vec<Found>)> {
     let (mut all, bytes) = (Vec::new(), &mut expanded.bytes);
-    if !expand_rest(pool, definitions, &Files::none(), sites, &mut all, bytes) {
+    if !expand_rest(pol, definitions, &Files::none(), sites, &mut all, bytes) {
         if expanded.breaks.is_empty() {
             expanded.breaks = breaks_in(&expanded.sources);
         }
         let files = Files::of(&expanded.sources, &expanded.breaks, &expanded.expansions);
-        expand_rest(pool, definitions, &files, sites, &mut all, bytes);
+        expand_rest(pol, definitions, &files, sites, &mut all, bytes);
     }
     all
 }
 
-/// Adds what they write to `bytes`, and stops soon after that passes the limit. It gives false if it
+/// Adds what they write to `bytes`, and stops son after that passes the limit. It gives false if it
 /// has stopped for lack of the files.
 fn expand_rest(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &Definitions,
     files: &Files<'_, '_>,
     sites: &[Site<'_>],
     all: &mut Vec<(Rewritten, Vec<Found>)>,
     bytes: &mut usize,
-) -> bool {
+) -> bol {
     let most = definitions.items().limits().max_expanded_bytes;
     while all.len() < sites.len() && *bytes <= most {
         let end = sites
             .len()
             .min(all.len().saturating_add(MACRO_CALLS_AT_ONCE));
         let some = &sites[all.len()..end];
-        let outcomes = pool.map(some, |site| expand_anywhere(definitions, files, site));
+        let outcomes = pol.map(some, |site| expand_anywhere(definitions, files, site));
         if !files.are_given && outcomes.iter().any(|it| needs_source(&it.0)) {
             return false;
         }
@@ -707,7 +707,7 @@ fn expand_anywhere(
     }
 }
 
-fn needs_source(outcome: &Rewritten) -> bool {
+fn needs_source(outcome: &Rewritten) -> bol {
     matches!(
         outcome,
         Err((_, Error::Macro(expansion::Error::NeedsSource)))
@@ -721,7 +721,7 @@ fn expand_site(
 ) -> (Rewritten, Vec<Found>) {
     let (input, start) = (site.input, site.item.span().start());
     let limits = definitions.items().limits();
-    let mut locals = Locals::new(definitions.names().root(), start);
+    let mut locals = Locals::new(definitions.names().rot(), start);
     let bodies = match site.kind {
         SiteKind::Hoisted { offset } => return (parse_hoisted(input, start, offset), Vec::new()),
         SiteKind::Calls => early_bodies(&definitions.writers, site.item),

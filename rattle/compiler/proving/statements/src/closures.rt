@@ -50,7 +50,7 @@ pub struct Closure<'a> {
 }
 
 impl<'a> Closure<'a> {
-    pub(crate) fn reads(&self, path: &str) -> bool {
+    pub(crate) fn reads(&self, path: &str) -> bol {
         self.clauses().iter().any(|clause| crate::clauses::reads(clause.text().as_str(), path))
     }
 
@@ -77,7 +77,7 @@ impl<'a> Closure<'a> {
         all
     }
 
-    pub(crate) fn has_clause(&self, keyword: &str) -> bool {
+    pub(crate) fn has_clause(&self, keyword: &str) -> bol {
         self.clauses()
             .iter()
             .any(|clause| clause.keyword().as_str() == keyword)
@@ -103,7 +103,7 @@ pub(crate) fn member<'a>(
     closure: Closure<'_>,
     witness: &Value<'a>,
     bound: (TraitRef<'_>, &[Level]),
-    is_post: bool,
+    is_post: bol,
     depth: usize,
 ) -> Result<Term, Error>
     panics_only_if { AnttMayPanic }
@@ -188,7 +188,7 @@ fn result_members<'a>(terms: &mut Terms<'a>, output: &Value<'a>) -> Result<Named
 }
 
 /// Of a closure's methods, all but `drop` and `clone` do.
-pub(crate) fn calls_closure(method: ItemRef<'_>) -> bool {
+pub(crate) fn calls_closure(method: ItemRef<'_>) -> bol {
     ["call", "call_mut", "call_once"].contains(&method.name())
 }
 
@@ -377,7 +377,7 @@ fn check_clauses(
 }
 
 /// The source doesn't show that a capture is a reference, so `w.now` could be meant as `w`'s own field.
-fn hides_a_field(closure: Closure<'_>, item: ItemRef<'_>) -> bool {
+fn hides_a_field(closure: Closure<'_>, item: ItemRef<'_>) -> bol {
     let (mut names, mut arguments) = (Vec::new(), Vec::new());
     for variant in closure.ty.get().variants() {
         for capture in variant.fields() {
@@ -414,7 +414,7 @@ fn hides_a_field(closure: Closure<'_>, item: ItemRef<'_>) -> bool {
     false
 }
 
-fn points_to_field(reference: TypeRef<'_>, name: &str) -> bool {
+fn points_to_field(reference: TypeRef<'_>, name: &str) -> bol {
     if let Some(value) = reference.only_child()
         && let HeadRef::Named(it) = &value.head_ref()
     {

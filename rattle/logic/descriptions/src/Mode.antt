@@ -11,7 +11,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from Prim.Native.String use String
 from RattleDenotation.Operations use Builtin, abort, on_world, system_call
 from RattleDescriptions.Calls use
-    Ambient, Floor, IsDeepEnough, Wanted, alive_for, needs_for, no_cost
+    Ambient, Flor, IsDeepEnough, Wanted, alive_for, needs_for, no_cost
 from RattleLanguage.Syntax use heap_overflow, user_abort
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Needs use Needs
@@ -20,7 +20,7 @@ from RattleSpecs.Termination use IsFree
 from RattleTriples.Measure use
     Cost, Depth, IsNoDeeper, Measure, above_all, above_both, unbounded, ◌⊏◌
 from RattleTriples.Obligations use Obligation
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, ◌⊎◌
 from std.Path use ◌≡◌
@@ -31,7 +31,7 @@ pub data ◌⪯◌ (m : Measure) : Measure → Type 0 where
   higher_measure : {n : Measure} → m ⊏ n → m ⪯ n
 
 -- Whoever has the second has the first.
-pub record IsBelow (low high : Floor) : Type 0 where
+pub record IsBelow (low high : Flor) : Type 0 where
   pub measure : low.measure ⪯ high.measure
   pub generic : (given : Measure) → low.generic given ⪯ high.generic given
   pub during : high.during ⊑ low.during
@@ -47,36 +47,36 @@ abbrev pub when_partial : Ambient
 when_partial = unbounded_with everything
 
 -- A triple that settles is called in debt, so it has the total triple's measure and level.
-abbrev pub ranked_as : (settles : Bool) → Wanted → Wanted
+abbrev pub ranked_as : (settles : Bol) → Wanted → Wanted
 ranked_as settles wanted = record wanted { is_total = cond settles true wanted.is_total }
 
-abbrev pub deep_if_settling : (settles : Bool) (rank : ℕ) (depth : Depth)
+abbrev pub deep_if_settling : (settles : Bol) (rank : ℕ) (depth : Depth)
     → IsDeepEnough rank depth
     → IsDeepEnough rank (cond settles unbounded depth)
 deep_if_settling true _ _ _ = λ _ _. tt
 deep_if_settling false _ _ deep = deep
 
-abbrev pub settling_floor : (settles : Bool) → Floor → Floor
-settling_floor settles floor = record floor {
-  alive = cond settles everything floor.alive;
-  depth = cond settles unbounded floor.depth;
-  is_deep = deep_if_settling settles floor.rank floor.depth floor.is_deep;
+abbrev pub settling_flor : (settles : Bol) → Flor → Flor
+settling_flor settles flor = record flor {
+  alive = cond settles everything flor.alive;
+  depth = cond settles unbounded flor.depth;
+  is_deep = deep_if_settling settles flor.rank flor.depth flor.is_deep;
 }
 
--- A triple that settles may run for good once its thread owes nothing, so no destructor calls it.
-abbrev pub needs_to_change : (settles : Bool) → Wanted → Floor → Needs
-needs_to_change settles wanted floor =
-    let needs = needs_for (ranked_as settles wanted) (settling_floor settles floor) in
+-- A triple that settles may run for god once its thread owes nothing, so no destructor calls it.
+abbrev pub needs_to_change : (settles : Bol) → Wanted → Flor → Needs
+needs_to_change settles wanted flor =
+    let needs = needs_for (ranked_as settles wanted) (settling_flor settles flor) in
     record needs {
       fold = record needs.fold { runs_on = settles };
-      alive = alive_for wanted.is_total (settling_floor settles floor);
+      alive = alive_for wanted.is_total (settling_flor settles flor);
     }
 
-abbrev pub IfSettling : (settles : Bool) → Type 0 → Type 0
+abbrev pub IfSettling : (settles : Bol) → Type 0 → Type 0
 IfSettling true P = P
 IfSettling false _ = Unit {0}
 
-abbrev pub SettlesInDebt : (settles : Bool) → List Obligation → Type 0
+abbrev pub SettlesInDebt : (settles : Bol) → List Obligation → Type 0
 SettlesInDebt settles owes = IfSettling settles (¬ (owes ≡ []))
 
 -- ---- What a call may do
@@ -85,7 +85,7 @@ SettlesInDebt settles owes = IfSettling settles (¬ (owes ≡ []))
 abbrev pub Effects : Type (𝓁 + 1)
 Effects = Builtin → Type 𝓁
 
-abbrev pub is_a_panic : Builtin → Bool
+abbrev pub is_a_panic : Builtin → Bol
 is_a_panic (abort user_abort) = true
 is_a_panic _ = false
 
@@ -167,9 +167,9 @@ pub data Relaxation : Type 0 where
   -- For those of a type that outlives a lifetime, so that a `dyn` can keep them that long.
   throughout : Lifetime → Relaxation
 
-abbrev pub relax : Relaxation → Floor → Floor
-relax at_any_time floor = record floor { during = [] }
-relax (throughout κ) floor = record floor { during = κ }
+abbrev pub relax : Relaxation → Flor → Flor
+relax at_any_time flor = record flor { during = [] }
+relax (throughout κ) flor = record flor { during = κ }
 
 abbrev pub times : ℕ → Cost → Cost
 times zero _ m = m
@@ -180,8 +180,8 @@ abbrev pub beyond : Cost → Cost
 beyond cost m = above_all λ count. times count cost m
 
 -- What a call itself needs doesn't depend on that cost.
-abbrev pub first_order : Floor → Floor
-first_order floor = record floor { generic = no_cost }
+abbrev pub first_order : Flor → Flor
+first_order flor = record flor { generic = no_cost }
 
 -- `callee` gives a callee's cost from that of its bounds' generic methods, and these nest it. A callee
 -- may be an impl's generic method, so its cost is the next one's argument.
@@ -204,12 +204,12 @@ rank_cost zero = λ generic m. above_both m (generic m)
 rank_cost (suc rank) = λ generic. beyond (any_nesting (rank_cost rank) generic)
 
 -- What a function of this rank needs, if this is what its bounds need.
-abbrev pub ranked_floor : (rank : ℕ) → Floor → Floor
-ranked_floor rank floor = record floor {
-  measure = rank_cost rank floor.generic floor.measure;
-  generic = rank_cost rank floor.generic;
+abbrev pub ranked_flor : (rank : ℕ) → Flor → Flor
+ranked_flor rank flor = record flor {
+  measure = rank_cost rank flor.generic flor.measure;
+  generic = rank_cost rank flor.generic;
 }
 
 -- A function of this rank can be called at `own`, if its bounds' methods can at `witnesses`.
-abbrev pub IsEnoughFor : (rank : ℕ) (raise : Floor → Floor) (witnesses own : Floor) → Type 0
+abbrev pub IsEnoughFor : (rank : ℕ) (raise : Flor → Flor) (witnesses own : Flor) → Type 0
 IsEnoughFor rank raise witnesses own = IsBelow (raise witnesses) own × IsDeepEnough rank own.depth

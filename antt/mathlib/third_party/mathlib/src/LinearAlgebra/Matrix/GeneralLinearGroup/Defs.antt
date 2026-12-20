@@ -108,7 +108,7 @@ from mathlib.Algebra.Ring.Hom.Defs use
 use mathlib.Algebra.Ring.Parity.Even
 use mathlib.Algebra.Ring.Pi.Pi
 from mathlib.Algebra.Ring.Units use Units-has_distrib_neg, Units-has_neg
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Encode use the
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
@@ -243,7 +243,7 @@ mod Units where
   unfoldable pub from mathlib.Algebra.Group.Units.Hom.Units use map
   unfoldable pub from mathlib.Algebra.Ring.Subring.Units.Units use pos_subgroup
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-one, map-mul, map-inv
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
   pub from mathlib.Algebra.Group.Monoid use one-mul
@@ -531,13 +531,13 @@ pub mod Gl where
     mod _ {κ μ} {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {S : Type μ} ⦃cS : Coded S⦄
         ⦃rS : CommRing S⦄ (f : R →+* S) where
       pub map-one : ⟦ map f ⟧ 𝟙 ≡ 𝟙
-      map-one = Root.map-one _
+      map-one = Rot.map-one _
 
       pub map-mul : (g h : Gl n R) → ⟦ map f ⟧ (g * h) ≡ ⟦ map f ⟧ g * ⟦ map f ⟧ h
-      map-mul g h = Root.map-mul _ _ _
+      map-mul g h = Rot.map-mul _ _ _
 
       pub map-inv : (g : Gl n R) → ⟦ map f ⟧ (g ⁻¹) ≡ (⟦ map f ⟧ g) ⁻¹
-      map-inv g = Root.map-inv _ _
+      map-inv g = Rot.map-inv _ _
 
       pub map-det : (g : Gl n R)
           → det· (⟦ map f ⟧ g) ≡ ⟦ Units.map (MonoidHom.of_class {M = R} {N = S} f) ⟧ (det· g)
@@ -548,10 +548,10 @@ pub mod Gl where
           ∙ ap (λ z. ⟦ f ⟧ z) (sym (val-det_apply g)))
 
       pub map-mul-map-inv : (g : Gl n R) → ⟦ map f ⟧ g * ⟦ map f ⟧ (g ⁻¹) ≡ 𝟙
-      map-mul-map-inv g = rw (Root.map-inv (map f) g) (mul-inv_cancel _)
+      map-mul-map-inv g = rw (Rot.map-inv (map f) g) (mul-inv_cancel _)
 
       pub map-inv-mul-map : (g : Gl n R) → ⟦ map f ⟧ (g ⁻¹) * ⟦ map f ⟧ g ≡ 𝟙
-      map-inv-mul-map g = rw (Root.map-inv (map f) g) (inv-mul_cancel (⟦ map f ⟧ g))
+      map-inv-mul-map g = rw (Rot.map-inv (map f) g) (inv-mul_cancel (⟦ map f ⟧ g))
 
       pub coe-map-mul-map-inv :
           (g : Gl n R) → Matrix.map g.val ⟦ f ⟧ *ₘ Matrix.map (g.val ⁻¹) ⟦ f ⟧ ≡ 𝟙
@@ -559,7 +559,7 @@ pub mod Gl where
           sym Matrix.map-mul
           ∙ ap (λ M. Matrix.map M ⟦ f ⟧)
               (Matrix.mul-nonsing_inv g.val (Matrix.is_units-det-Units g))
-          ∙ Matrix.map-one ⟦ f ⟧ (map-zero f) (Root.map-one f)
+          ∙ Matrix.map-one ⟦ f ⟧ (map-zero f) (Rot.map-one f)
 
       pub coe-map-inv-mul-map :
           (g : Gl n R) → Matrix.map (g.val ⁻¹) ⟦ f ⟧ *ₘ Matrix.map g.val ⟦ f ⟧ ≡ 𝟙
@@ -567,7 +567,7 @@ pub mod Gl where
           sym Matrix.map-mul
           ∙ ap (λ M. Matrix.map M ⟦ f ⟧)
               (Matrix.nonsing_inv-mul g.val (Matrix.is_units-det-Units g))
-          ∙ Matrix.map-one ⟦ f ⟧ (map-zero f) (Root.map-one f)
+          ∙ Matrix.map-one ⟦ f ⟧ (map-zero f) (Rot.map-one f)
 
       pub map-scalar : (u : R ˣ)
           → ⟦ map f ⟧ (⟦ scalar n {R = R} ⟧ u)
@@ -717,11 +717,11 @@ pub mod Matrix where
     pub kronecker {ℓ κ μ} :
         {n : Type ℓ} ⦃cn : Coded n⦄ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ {R : Type κ}
         ⦃cR : Coded R⦄ {m : Type μ} ⦃cm : Coded m⦄ ⦃sR : CommSemiring R⦄ ⦃ftm : Fintype m⦄
-        ⦃dm : DecidableEq m⦄ {x : Matrix n n R} {y : Matrix m m R} (hx : Root.IsUnit x)
-        (hy : Root.IsUnit y)
-        → Root.IsUnit (x ⊗ᴷ y)
+        ⦃dm : DecidableEq m⦄ {x : Matrix n n R} {y : Matrix m m R} (hx : Rot.IsUnit x)
+        (hy : Rot.IsUnit y)
+        → Rot.IsUnit (x ⊗ᴷ y)
     unfolding Gl.kronecker mathlib.Algebra.Group.Units.Defs.IsUnit.unit Units.copy
-    kronecker hx hy = Units.is_unit (Gl.kronecker (Root.IsUnit.unit hx) (Root.IsUnit.unit hy))
+    kronecker hx hy = Units.is_unit (Gl.kronecker (Rot.IsUnit.unit hx) (Rot.IsUnit.unit hy))
 
   -- This is the subgroup of `n` by `n` matrices with entries over a linear ordered ring and
   -- positive determinant.
@@ -754,7 +754,7 @@ pub mod Matrix where
           neg = λ g. (- g.0,
               unfold DFunLike.coe Gl.det gl_pos Set SetLike.coe Subgroup.comap Units.pos_subgroup
                   ◌∈ᵖ◌ in
-                rw (det-neg, Even.neg-one-pow {α = R} hn.out', Root.one-mul {M = R} _) g.1);
+                rw (det-neg, Even.neg-one-pow {α = R} hn.out', Rot.one-mul {M = R} _) g.1);
         }
 
     mod _ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ ⦃rR : CommRing R⦄ ⦃oR : LinearOrder R⦄

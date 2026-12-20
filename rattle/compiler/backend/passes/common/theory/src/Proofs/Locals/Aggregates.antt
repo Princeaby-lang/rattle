@@ -17,7 +17,7 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, elements, encode_fields, encode_variant,
     tags_differ
 from RattleLanguage.Options use bind, is_some, only_if, pair_up, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Repr, unit
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
@@ -25,14 +25,14 @@ from RattleLanguage.Types use
     same_type, scalar, simd_of, variants_of
 from RattleLanguage.Value use Value, Values, aggregate, from_values, next_value, no_values, width
 from RattleMirOptimizer.Operands use EachBy, both_empty, both_next
-from RattleMirOptimizer.Proofs.Locals.Numbers use is_of
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Numbers use is_of
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_bind, at_most_first, at_most_none, at_most_refl, at_most_rest
-from RattleMirOptimizer.Proofs.Locals.Places use get_elem?-repeat
+from RattleMirOptimizer.Profs.Locals.Places use get_elem?-repeat
 from RattleMirOptimizer.Propagate use type_of_field
 from RattleMirOptimizer.Split use has_parts
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -40,7 +40,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub some_of_is_some :
     {A : Type 0} (found : Option A) → is_some found ≡ true → (a : A) × (found ≡ some a)
 some_of_is_some (some a) _ = (a, refl)
-some_of_is_some none h = absurd (std.Bool.false≢true h)
+some_of_is_some none h = absurd (std.Bol.false≢true h)
 
 mod _ {A B : Type 0} where
   pub each_of_traverse : (f : A → Option B) (list : List A) (results : List B)
@@ -308,7 +308,7 @@ made_of_parts declarations depth (array_of element count) layout _ found =
       has_fields = both_next (all_placed inner 0 count) both_empty;
       encodes = λ value bytes h. (bytes, ap (λ (it : Layout). it.encode 0 value) same ∙ h);
     }
-made_of_parts _ _ _ _ wrong _ = absurd (std.Bool.false≢true wrong)
+made_of_parts _ _ _ _ wrong _ = absurd (std.Bol.false≢true wrong)
 
 pub record IsOf (declarations : Declarations) (ty : Concrete) (value : Value) : Type 0 where
   pub is_typed : is_of declarations value (some ty) ≡ true
@@ -325,12 +325,12 @@ pub record Opened (declarations : Declarations) (ty : Concrete) (variants : List
 same_type_is_equal : (a b : Concrete) → same_type a b ≡ true → a ≡ b
 same_type_is_equal a b =
     elim (compare_concrete a b)
-      as (λ it. elim it as (λ _. Bool) [ yes _ ↦ true | no _ ↦ false ] ≡ true → a ≡ b) [
+      as (λ it. elim it as (λ _. Bol) [ yes _ ↦ true | no _ ↦ false ] ≡ true → a ≡ b) [
         | yes same ↦ λ _. same
-        | no _ ↦ λ h. absurd (std.Bool.false≢true h)
+        | no _ ↦ λ h. absurd (std.Bol.false≢true h)
       ]
 
-guarded : {A : Type 0} (test : Bool) (found : Option A) (a : A)
+guarded : {A : Type 0} (test : Bol) (found : Option A) (a : A)
     → cond test found none ≡ some a
     → (test ≡ true) × (found ≡ some a)
 guarded true _ _ h = (refl, h)
@@ -435,7 +435,7 @@ mod _ (declarations : Declarations) (own : Concrete) (variant : ℕ) (values : V
                 λ layout. layout.encode 0 (aggregate own variant values))
             ≡ true
           → simd_of lane count ≡ own
-      by_shape none h = absurd (std.Bool.false≢true h)
+      by_shape none h = absurd (std.Bol.false≢true h)
       by_shape (some shape) h =
           let ty = simd_of lane count in
           let inner = encode_variant declarations.target ty shape 0 variant values in
@@ -452,10 +452,10 @@ mod _ (declarations : Declarations) (own : Concrete) (variant : ℕ) (values : V
                 λ layout. layout.encode 0 (aggregate own variant values))
             ≡ true
           → ⊥
-      by_layout none h = std.Bool.false≢true h
-      by_layout (some _) h = std.Bool.false≢true h
-  aggregate_type (scalar unit) typed = absurd (std.Bool.false≢true typed.is_typed)
-  aggregate_type _ typed = absurd (std.Bool.false≢true typed.is_typed)
+      by_layout none h = std.Bol.false≢true h
+      by_layout (some _) h = std.Bol.false≢true h
+  aggregate_type (scalar unit) typed = absurd (std.Bol.false≢true typed.is_typed)
+  aggregate_type _ typed = absurd (std.Bol.false≢true typed.is_typed)
 
 pub record IsLaidOut (declarations : Declarations) (ty : Concrete) : Type 0 where
   pub layout : Layout

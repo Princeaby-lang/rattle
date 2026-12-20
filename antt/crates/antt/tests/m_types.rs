@@ -52,8 +52,8 @@ const MODULES: [Module; 10] = [
         not_admitted: &[("out-hold-refl", "TypeMismatch")],
     },
     Module {
-        name: "LooksInside",
-        text: include_str!("m_types/LooksInside.antt"),
+        name: "LoksInside",
+        text: include_str!("m_types/LoksInside.antt"),
         stopped: None,
         declarations: 2,
         not_admitted: &[("unfolds", "Scope"), ("reads", "ExpectedRecord")],
@@ -97,7 +97,7 @@ const MODULES: [Module; 10] = [
 
 #[test]
 fn clients_go_by_the_interface_alone_and_the_controls_are_refused() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
@@ -108,7 +108,7 @@ fn clients_go_by_the_interface_alone_and_the_controls_are_refused() {
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let project = format!(
         r#"{{ "name": "scratch", "mounts": {{ "std": "{}" }} }}"#,
-        root.join("lib").display(),
+        rot.join("lib").display(),
     );
     std::fs::write(dir.join("antt-project.json"), project).unwrap();
     let mods: String = (MODULES.iter())

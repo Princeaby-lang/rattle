@@ -74,7 +74,7 @@ pub fn find(g: &G, kind: u8, id: u64) -> T {
 pub fn item(m: &mut M, g: &G, kind: u8, id: u64) -> T {
     let row = find(g, kind, id);
     want(!is_none(row), UNKNOWN_DEFINITION);
-    advice::door::read(&mut m.adv, kind, id);
+    advice::dor::read(&mut m.adv, kind, id);
     row
 }
 
@@ -111,7 +111,7 @@ pub fn body_text(m: &mut M, g: &G, cx: T, c: T) -> T {
         return none();
     }
     let it = entry(m, g, c);
-    if advice::door::opens(&mut m.adv, cx, c, it) {
+    if advice::dor::opens(&mut m.adv, cx, c, it) {
         kid(it, 1)
     } else {
         none()

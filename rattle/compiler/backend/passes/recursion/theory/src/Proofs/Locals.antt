@@ -8,19 +8,19 @@ from RattleDenotation.Context use Context, has_type, have_types
 from RattleDenotation.Denotation use only_first, with_terms, write
 from RattleDenotation.Expressions use Locals, holds_of, update
 from RattleLanguage.Options use any, bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
 from RattleLanguage.Syntax use Local, Term, Ty
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Copying.Agreement use update-other, update-same
-from RattleMirOptimizer.Proofs.Renaming use Kept, unchanged, was_faulty
+from RattleMirOptimizer.Profs.Copying.Agreement use update-other, update-same
+from RattleMirOptimizer.Profs.Renaming use Kept, unchanged, was_faulty
 from RattleRecursion.Owed use Join, compare_types, is_same_type, type_of
-from RattleRecursion.Proofs.Joins use same_word_type
-from RattleRecursion.Proofs.Setup use Agree, AgreeAmong, Case, Within, types
+from RattleRecursion.Profs.Joins use same_word_type
+from RattleRecursion.Profs.Setup use Agree, AgreeAmong, Case, Within, types
 from RattleRecursion.Turning use can_join, is_gatherer
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use get_elem?, get_elem?-eq-none, length, length-append
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -28,15 +28,15 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub same_type_lem : (a b : Ty) → is_same_type a b ≡ true → a ≡ b
 same_type_lem a b =
     elim (compare_types a b)
-      as (λ it. elim it as (λ _. Bool) [ yes _ ↦ true | no _ ↦ false ] ≡ true → a ≡ b) [
+      as (λ it. elim it as (λ _. Bol) [ yes _ ↦ true | no _ ↦ false ] ≡ true → a ≡ b) [
         | yes same ↦ λ _. same
         | no _ ↦ λ never. absurd (false≢true never)
       ]
 
-pub both_hold : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both_hold : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_hold a b p = grind_qf
 
-pub found_holding : {A : Type 0} (it : Option A) (test : A → Bool)
+pub found_holding : {A : Type 0} (it : Option A) (test : A → Bol)
     → holds_of it test ≡ true
     → (a : A) × (it ≡ some a) × (test a ≡ true)
 found_holding (some a) _ p = (a, refl, p)
@@ -87,7 +87,7 @@ pub at_update : (P : Option Value → Type 0) (locals : Locals) (x y : Local) (v
     → P (update locals x value y)
 at_update P locals x y value same other = by_test (eqb y x) refl
   where
-    by_test : (b : Bool) → eqb y x ≡ b → P (cond b (some value) (locals y))
+    by_test : (b : Bol) → eqb y x ≡ b → P (cond b (some value) (locals y))
     by_test true p = same ((eqb-eq-true_iff y x).0 p)
     by_test false p = other ((eqb-eq-false_iff y x).0 p)
 
@@ -111,7 +111,7 @@ mod _ (c : Case) where
         own_type = found ∙ λ i. some (sym (same_type_lem _ ty same) i);
       }
     where
-      not_true : (b : Bool) → not b ≡ true → b ≡ false
+      not_true : (b : Bol) → not b ≡ true → b ≡ false
       not_true b p = grind_qf
 
   pub is_not_gatherer : (it : Join) (x : Local)
@@ -188,7 +188,7 @@ mod _ (c : Case) where
         inner locals x below =
             λ i. cond ((ltb-eq-true_iff x outer).1 (omega only (below, enough)) i) (locals x) none
 
-        carried : (x : Local) (b : Bool) → Kept (cond b (old x) none) (cond b (new x) none)
+        carried : (x : Local) (b : Bol) → Kept (cond b (old x) none) (cond b (new x) none)
         carried x true = h.carries x
         carried _ false = unchanged refl
 
@@ -234,7 +234,7 @@ mod _ (c : Case) where
           (agree ty found typed))
     where
       carried :
-          (y : Local) (b : Bool) → Kept (cond b (some value) (old y)) (cond b (some value) (new y))
+          (y : Local) (b : Bol) → Kept (cond b (some value) (old y)) (cond b (some value) (new y))
       carried _ true = unchanged refl
       carried y false = h.carries y
 

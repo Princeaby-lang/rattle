@@ -12,35 +12,35 @@ from Rattle.specializer_rules.specs.Lemmas.Folding.Words use
 from RattleDenotation.Context use Action, Context, concrete, has_type
 from RattleDenotation.Expressions use Locals, evaluate, read_as, scalar_value
 from RattleIntegers.Integer use eqb_ℤ, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 from RattleLanguage.Operators use binary_value, int_binary, int_result, is_shift, quotient
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, fits_iff, from_bits-to_bits, to_bits-lt
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, fits_iff, from_bits-to_bits, to_bits-lt
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Operand, Rvalue, Ty, UnaryOp, add, any_nan, binary, bit_and, bit_or,
-    bit_xor, bool, cast, constant, div, int, mul, neg, rem, saturating, shl, shr, strict, sub,
+    bit_xor, bol, cast, constant, div, int, mul, neg, rem, saturating, shl, shr, strict, sub,
     truncating_cast, u8, unary, wrapping
 from RattleLanguage.Types use Concrete, scalar
-from RattleLanguage.Value use Value, bool, eqb_IntTy, fits, from_bits, int, width
+from RattleLanguage.Value use Value, bol, eqb_IntTy, fits, from_bits, int, width
 from RattleMirOptimizer.Folding use
-    Computes, IsScalar, Scalar, a_bool, an_int, compared, computes_add, computes_and, computes_div,
+    Computes, IsScalar, Scalar, a_bol, an_int, compared, computes_add, computes_and, computes_div,
     computes_mul, computes_or, computes_rem, computes_shl, computes_shr, computes_sub, computes_xor,
     scalar_of
-from RattleMirOptimizer.Proofs.Locals.Bits use
-    bool_constant, computes_int, flag, with_bool, with_int
-from RattleMirOptimizer.Proofs.Locals.Folding use
+from RattleMirOptimizer.Profs.Locals.Bits use
+    bol_constant, computes_int, flag, with_bol, with_int
+from RattleMirOptimizer.Profs.Locals.Folding use
     arithmetic_folds, by_operands, cast_folds, comparison_folds, complement_folds, negation_folds,
     truncation_folds
-from RattleMirOptimizer.Proofs.Locals.Numbers use
+from RattleMirOptimizer.Profs.Locals.Numbers use
     HasBits, constant_bits, int_constant, int_of_type, is_of
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_equal, at_most_first, at_most_none, at_most_refl, at_most_trans
 from RattleMirOptimizer.Propagate use FoldsTo
 from native.Bits use bit_and-le_left
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.Nat use zero-add
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -56,7 +56,7 @@ in_any_mode wrapping ty n is_small =
 in_any_mode saturating _ _ is_small = at_most_equal (rw is_small)
 in_any_mode any_nan _ _ _ = at_most_none
 
-unless : {A : Type 0} (test : Bool) {less more : Option A}
+unless : {A : Type 0} (test : Bol) {less more : Option A}
     → (test ≡ true → AtMost less more)
     → AtMost (cond test less none) more
 unless true h = h refl
@@ -156,7 +156,7 @@ mod _ (context : Context) where
 
   abbrev IsOf : Scalar → Value → Type 0
   IsOf it value =
-      ((x : Bool) × (value ≡ bool x) × (it.count ≡ 2))
+      ((x : Bol) × (value ≡ bol x) × (it.count ≡ 2))
       ⊎ ((own : IntTy) × (x : ℤ) × (value ≡ int own x) × (it.count ≡ 2 ^ width own))
 
   of_kind : (ty : Ty) (value : Value) (own : Option Concrete) (it : Scalar)
@@ -166,12 +166,12 @@ mod _ (context : Context) where
       → IsOf it value
   of_kind ty value _ _ (an_int own _) is_int typed =
       let (x, is_x, _) = int_of_type context ty own is_int value typed in inr (own, x, is_x, refl)
-  of_kind _ value _ _ a_bool is_bool typed =
-      as_flag value (sym (ap (is_of context.declarations value) is_bool) ∙ typed)
+  of_kind _ value _ _ a_bol is_bol typed =
+      as_flag value (sym (ap (is_of context.declarations value) is_bol) ∙ typed)
     where
       as_flag :
-          (it : Value) → is_of context.declarations it (some (scalar bool)) ≡ true → IsOf flag it
-      as_flag (bool x) _ = inl (x, refl, refl)
+          (it : Value) → is_of context.declarations it (some (scalar bol)) ≡ true → IsOf flag it
+      as_flag (bol x) _ = inl (x, refl, refl)
       as_flag _ never = absurd (false≢true never)
 
   bits_are_small : (it : Scalar) (value : Value) (bits : ℕ)
@@ -190,7 +190,7 @@ mod _ (context : Context) where
       → binary_value operator left right ≡ some result
       → IsOf it right
   right_is_of _ operator _ right result _ (inl (x, is_x, count)) found =
-      elim (with_bool operator x right) [
+      elim (with_bol operator x right) [
         | inl (y, is_y) ↦ inl (y, is_y, count)
         | inr faults ↦ absurd (
             none-ne-some result
@@ -210,7 +210,7 @@ mod _ (context : Context) where
               (sym faults ∙ ap (λ v. binary_value operator v right) (sym is_x) ∙ found))
       ]
     where
-      passes : (test : Bool) (it : Option Value) → cond test it none ≡ some result → test ≡ true
+      passes : (test : Bol) (it : Option Value) → cond test it none ≡ some result → test ≡ true
       passes true _ _ = refl
       passes false _ never = absurd (none-ne-some result never)
 
@@ -302,7 +302,7 @@ mod _ (context : Context) where
         → FoldsTo context (binary operator ty a (constant right b)) a
     left_is_kept operator a right b keeps =
         by_operands context operator ty right a a b (λ _. Unit) it kind tt
-          (λ _ x _ reads _ _. (x, on_bools x (eqb b 1) operator keeps, reads))
+          (λ _ x _ reads _ _. (x, on_bols x (eqb b 1) operator keeps, reads))
           λ _ own other x y _ is_small _ reads has _. (int own x,
             unless (is_shift operator || eqb_IntTy own other) λ _.
               subst (λ n. AtMost (int_binary operator own x n) (some (int own x)))
@@ -310,21 +310,21 @@ mod _ (context : Context) where
                 (kept_left operator own x b keeps is_small),
             reads, refl)
       where
-        on_bools : (x y : Bool) (o : BinaryOp)
+        on_bols : (x y : Bol) (o : BinaryOp)
             → keeps_left o b ≡ true
-            → AtMost (binary_value o (bool x) (bool y)) (some (bool x))
-        on_bools _ _ (add _) _ = at_most_none
-        on_bools _ _ (sub _) _ = at_most_none
-        on_bools _ _ (mul _) _ = at_most_none
-        on_bools _ _ (div _) _ = at_most_none
-        on_bools _ _ _ never = absurd (false≢true never)
+            → AtMost (binary_value o (bol x) (bol y)) (some (bol x))
+        on_bols _ _ (add _) _ = at_most_none
+        on_bols _ _ (sub _) _ = at_most_none
+        on_bols _ _ (mul _) _ = at_most_none
+        on_bols _ _ (div _) _ = at_most_none
+        on_bols _ _ _ never = absurd (false≢true never)
 
     mod _ (left right : Ty) (a b : ℕ) where
-      pub order_folds : (operator : BinaryOp) (holds : Bool)
+      pub order_folds : (operator : BinaryOp) (holds : Bol)
           → compared operator (flipped it a) (flipped it b) ≡ some holds
           → FoldsTo context
               (binary operator ty (constant left a) (constant right b))
-              (constant bool (cond holds 1 0))
+              (constant bol (cond holds 1 0))
       order_folds operator holds found =
           folds_where (operands_are_small operator left right a b) λ (first, second).
             comparison_folds context ty it kind operator left right a b holds (
@@ -348,7 +348,7 @@ mod _ (context : Context) where
             (constant ty bits)
 
       -- A quotient or a remainder, in any mode.
-      division_folds : (is_quotient : Bool) (mode : Mode) (bits : ℕ)
+      division_folds : (is_quotient : Bol) (mode : Mode) (bits : ℕ)
           → it.sign ≡ 0
           → Computes it a b (cond is_quotient (div strict) (rem strict)) bits
           → bits < it.count
@@ -359,8 +359,8 @@ mod _ (context : Context) where
             (constant ty bits) b
             (λ s. (s.sign ≡ 0) × Computes s a b exactly bits × (bits < s.count)) it kind
             (unsigned, computes, bound)
-            (λ _ x is_bool _ _ p. (eqb bits 1, on_bools is_quotient x (eqb b 1) _,
-              bool_constant context ty is_bool bits p.2))
+            (λ _ x is_bol _ _ p. (eqb bits 1, on_bols is_quotient x (eqb b 1) _,
+              bol_constant context ty is_bol bits p.2))
             λ _ own other x y is_narrow is_small is_int reads has p. (int own (from_bits own bits),
               at_most_trans (on_ints is_quotient own other x y p.0 is_small has.1) (
                 computes_int own is_narrow x is_small other y b
@@ -369,10 +369,10 @@ mod _ (context : Context) where
                   has p.2),
               int_constant context ty own is_int bits p.2, refl)
         where
-          on_bools : (which x y : Bool) (more : Option Value)
-              → AtMost (binary_value (cond which (div mode) (rem mode)) (bool x) (bool y)) more
-          on_bools true _ _ _ = at_most_none
-          on_bools false _ _ _ = at_most_none
+          on_bols : (which x y : Bol) (more : Option Value)
+              → AtMost (binary_value (cond which (div mode) (rem mode)) (bol x) (bol y)) more
+          on_bols true _ _ _ = at_most_none
+          on_bols false _ _ _ = at_most_none
 
           same_types : (f : Option Value → Option Value) (own other : IntTy) (x y : ℤ)
               → (AtMost (quotient mode own x y) (quotient strict own x y)
@@ -390,7 +390,7 @@ mod _ (context : Context) where
                     (ap (λ t. fits t y) (eq_of_eqb_IntTy own other same) ∙ second)))
                 (at_most_equal (ap (λ t. cond t (f (quotient strict own x y)) none) (sym same)))
 
-          on_ints : (which : Bool) (own other : IntTy) (x y : ℤ)
+          on_ints : (which : Bol) (own other : IntTy) (x y : ℤ)
               → (scalar_of own).sign ≡ 0
               → fits own x ≡ true
               → fits other y ≡ true
@@ -419,7 +419,7 @@ mod _ (context : Context) where
           at_bits ty (masked_small kind n is_small)
             (arithmetic_folds context ty it kind operator left right a b n computes is_small)
 
-      tested : (operator : BinaryOp) (test : Bool) (n bits : ℕ)
+      tested : (operator : BinaryOp) (test : Bol) (n bits : ℕ)
           → only_if test n ≡ some bits
           → (test ≡ true → Folds operator (masked it n))
           → Folds operator (masked it bits)

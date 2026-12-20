@@ -14,7 +14,7 @@ from Rattle.flat.specs.Open use
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, data-Lowerer as Lowerer
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, target_is_bound
-from Rattle.flat_ir.specs.Program use Binds, Program, is_jump_to, is_loop, kind_at, nothing, op_at
+from Rattle.flat_ir.specs.Program use Binds, Program, is_jump_to, is_lop, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Reading.Jumping use IsMarker, at_dead, idles_dead
 from Rattle.flat_rules.specs.Reading.Known use Exits, Run, reader_of
@@ -25,9 +25,9 @@ from Rattle.o3_tracking.specs.Shared.Loans use Loans
 from RattleDenotation.Denotation use Flow
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, at_end, is_below, or_is
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -73,16 +73,16 @@ mod _ (it : Run) where
       ((from, refl, inr (dropped, inr (omega only later, rw shift is_label))), suc from, later,
         is_inside it.program (suc from) λ idle. cc only (is_label, idle))
 
-  -- What is known outlasts every label, and the loops from `bound` on.
+  -- What is known outlasts every label, and the lops from `bound` on.
   pub record Survives (scope : Scope) (bound : ℕ) : Type 0 where
     pub over : (at : ℕ)
         → at < length it.program.ops
-        → (kind_at it.program at ≡ Kind.Loop → bound ≤ at)
+        → (kind_at it.program at ≡ Kind.Lop → bound ≤ at)
         → IsMarker it (kind_at it.program at)
         → Idles (reader_of it) scope (some at) (some (suc at))
     pub lands : (at : ℕ)
         → at < length it.program.ops
-        → (kind_at it.program at ≡ Kind.Loop → bound ≤ at)
+        → (kind_at it.program at ≡ Kind.Lop → bound ≤ at)
         → Lands (reader_of it) scope (suc at) (some (suc at))
 
   pub survives_later : {scope : Scope} {bound : ℕ} (later : ℕ)
@@ -90,8 +90,8 @@ mod _ (it : Run) where
       → Survives scope bound
       → Survives scope later
   survives_later _ more survives = record {
-    over = λ at inside inner. survives.over at inside λ is_loop. omega only (more, inner is_loop);
-    lands = λ at inside inner. survives.lands at inside λ is_loop. omega only (more, inner is_loop);
+    over = λ at inside inner. survives.over at inside λ is_lop. omega only (more, inner is_lop);
+    lands = λ at inside inner. survives.lands at inside λ is_lop. omega only (more, inner is_lop);
   }
 
   pub exits_nowhere : (code : Option ℕ) → ¬ (Exits it 0 code)
@@ -150,7 +150,7 @@ mod _ (it : Run) where
         → Idles (reader_of it) scope (code_of l) (code_of (with_builder l b))
     idles_by_binding label binds = by_reach l.b.is_reached refl
       where
-        by_reach : (was : Bool)
+        by_reach : (was : Bol)
             → l.b.is_reached ≡ was
             → Idles (reader_of it) scope (code_of l) (code_of (with_builder l b))
         by_reach false is_dead = rw is_dead (idles_dead it scope _)
@@ -202,9 +202,9 @@ same_code l _ _ adds = ap (λ (own : Builder). code_of (with_builder l own)) add
 
 mod _ (it : Run) (l : Lowerer) (b : Builder) (label : ℕ) (binds : BindsHere l.b b label)
     (is_end : IsEnd b it.program) where
-  -- No jump lands just after the start of another loop.
-  abbrev pub lands_after : Kind → Bool
-  lands_after Kind.Loop = false
+  -- No jump lands just after the start of another lop.
+  abbrev pub lands_after : Kind → Bol
+  lands_after Kind.Lop = false
   lands_after _ = b.is_reached
 
   abbrev pub landing_here : ℕ
@@ -219,28 +219,28 @@ mod _ (it : Run) (l : Lowerer) (b : Builder) (label : ℕ) (binds : BindsHere l.
       let inside = jump_is_inside l.b label from jumps in
       let by_kind : (kind : Kind)
           → kind_at it.program (count b - 1) ≡ kind
-          → ¬ (kind ≡ Kind.Loop)
+          → ¬ (kind ≡ Kind.Lop)
           → Reaches it.program label from landing_here =
         elim [
-          | Kind.Loop ↦ λ _ other. absurd (other refl)
+          | Kind.Lop ↦ λ _ other. absurd (other refl)
           | _ ↦ λ same _. rw (same, is_reached) reaches
         ] in
-      by_kind _ refl λ is_loop. elim reaches [
+      by_kind _ refl λ is_lop. elim reaches [
         | inl (at, is_jump, aims, next) ↦
             let last : count b - 1 ≡ at = omega only next in
             let bound = target_is_bound it.program from label at aims in
             by_test (ltb from at)
               (λ ahead. cc only ((label_fields label (op_at it.program at) (rw ahead at bound)).0,
-                rw last at is_loop))
+                rw last at is_lop))
               λ back.
                 let here : from ≡ at =
                   grind_qf only (back, inside, next, binds.builds.follows.is_longer) in
-                false≢true (rw (here, rw last at is_loop) at is_jump)
+                false≢true (rw (here, rw last at is_lop) at is_jump)
         | inr (idle, inl next) ↦
-            let last : count b - 1 ≡ from = omega only next in cc only (idle, rw last at is_loop)
+            let last : count b - 1 ≡ from = omega only next in cc only (idle, rw last at is_lop)
         | inr (_, inr (next, is_label)) ↦
             let last : count b - 1 ≡ suc from = omega only next in
-            cc only (is_label, rw last at is_loop)
+            cc only (is_label, rw last at is_lop)
       ]
 
   pub lands_here : {scope : Scope}
@@ -256,7 +256,7 @@ mod _ (it : Run) (l : Lowerer) (b : Builder) (label : ℕ) (binds : BindsHere l.
               scope
               (cond (lands_after kind) position 0)
               (cond b.is_reached (some position) none)
-      by_kind Kind.Loop _ _ _ = lands_nowhere it scope _
+      by_kind Kind.Lop _ _ _ = lands_nowhere it scope _
       by_kind _ zero _ _ =
           by_test b.is_reached (λ is. rw is (lands_nowhere it scope _))
             λ is. rw is (lands_nowhere it scope _)
@@ -268,21 +268,21 @@ mod _ (it : Run) (l : Lowerer) (b : Builder) (label : ℕ) (binds : BindsHere l.
                 absurd (cc only (never, rw last at other))))
             λ is. rw is (lands_nowhere it scope _)
 
--- ## Loops
+-- ## Lops
 
-pub extends_by_loop : (l : Lowerer) (top : Builder) (start : ℕ) {Promise : Program → Type 0}
+pub extends_by_lop : (l : Lowerer) (top : Builder) (start : ℕ) {Promise : Program → Type 0}
     → start < 2 ^ 32
-    → Adds l.b top (marker Kind.Loop start) Promise
+    → Adds l.b top (marker Kind.Lop start) Promise
     → Extends l (with_builder l top)
-extends_by_loop l top start small starts =
+extends_by_lop l top start small starts =
     extends_by _ l top starts.header starts.builds.follows
-      (λ fine. starts.fine fine (marker_may_follow l.b start fine Kind.Loop (refl, refl) small),
+      (λ fine. starts.fine fine (marker_may_follow l.b start fine Kind.Lop (refl, refl) small),
         idle_after_one l.b top _ starts.pushes (λ never. cc only never, λ never. cc only never))
 
--- A jump to a loop's label goes to its top.
+-- A jump to a lop's label goes to its top.
 pub reaches_top : (b : Builder) (whole : Program) (label start from : ℕ)
     → IsEnd b whole
-    → get_elem? whole.ops start ≡ some (marker Kind.Loop label)
+    → get_elem? whole.ops start ≡ some (marker Kind.Lop label)
     → is_jump_to label (op_at (program_of b) from) ≡ true
     → suc from < count b
     → Reaches whole label from (suc start)
@@ -298,6 +298,6 @@ reaches_top b whole label start from is_end starts jumps early =
     let bound = target_is_bound whole from label to aims in
     let binds : Binds whole to label =
       by_test (ltb from to) (λ ahead. inl (rw ahead at bound)) λ back. inr (rw back at bound) in
-    let is_top : is_loop label (op_at whole start) ≡ true =
+    let is_top : is_lop label (op_at whole start) ≡ true =
       rw (or_is whole.ops start nothing starts) grind_qf in
     inl (to, is_jump, aims, ap suc (is_end.is_shaped.binds_once label start to (inr is_top) binds))

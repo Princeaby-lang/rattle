@@ -6,12 +6,12 @@
 from mathlib.Algebra.Arithmetic.NatPrelude use
     has_add as Nat-has_add, has_div as Nat-has_div, has_le as Nat-has_le, has_lt as Nat-has_lt,
     has_mul as Nat-has_mul, has_sub as Nat-has_sub
-from mathlib.Base.Data use Bool-coded, ℕ_coded
+from mathlib.Base.Data use Bol-coded, ℕ_coded
 from mathlib.Base.Std.Pairs use PSigma
 from mathlib.Core.Core use InvImage, dite-eq_left, dite-eq_right
 from mathlib.Core.Prelude use Nat-dec_lt, dite
 from mathlib.Prelude.Base use
-    Bool, El, El-coded, El-encodes, El-mere, ap, by_em, dec, false, in_refl, out_eq, refl, suc,
+    Bol, El, El-coded, El-encodes, El-mere, ap, by_em, dec, false, in_refl, out_eq, refl, suc,
     suppose_not, true, zero, Σ_coded, ℕ, -◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌∙◌, ◌≐◌, ◌≡◌, ◌≤◌
 from mathlib.Solve.Omega use nat_arith
 pub mod Nat where
@@ -64,15 +64,15 @@ pub mod Nat where
         (add-one-le_iff {n = b} {m = avg a b}).0
           ((le-div_iff_mul-le zero-lt-two).1 (dec (omega nat_arith)))))
 
-  abbrev pub bisect-cases_bool {ℓ} :
-      (motive : Bool → Type ℓ) (x : Bool) (h₁ : x ≐ false → motive false)
+  abbrev pub bisect-cases_bol {ℓ} :
+      (motive : Bol → Type ℓ) (x : Bol) (h₁ : x ≐ false → motive false)
       (h₂ : x ≐ true → motive true)
       → motive x
-  bisect-cases_bool motive x h₁ h₂ =
+  bisect-cases_bol motive x h₁ h₂ =
       elim x as (λ x'. x ≐ x' → motive x') [ false ↦ h₁ | true ↦ h₂ ] in_refl
 
   abbrev pub bisect-unary-step :
-      {p : ℕ → Bool} (x x' : ℕ) (x'' : x < x') (x₃ : p x ≐ true) (x₄ : p x' ≐ false)
+      {p : ℕ → Bol} (x x' : ℕ) (x'' : x < x') (x₃ : p x ≐ true) (x₄ : p x' ≐ false)
       → ((y : PSigma λ (start : ℕ). PSigma λ (stop : ℕ).
             PSigma λ (_ : start < stop). PSigma λ (_ : p start ≐ true). p stop ≐ false)
           → InvImage ◌<ᵖ◌ (λ x. x.1.0 - x.0) y (x, (x', (x'', (x₃, x₄))))
@@ -83,13 +83,13 @@ pub mod Nat where
       let hmidstop : mid < stop = div-lt_of_lt-mul (omega only (nat_arith, h)) in
       dite (start <ᵖ mid)
         (λ hstartmid.
-          bisect-cases_bool (λ _. ℕ) (p mid)
+          bisect-cases_bol (λ _. ℕ) (p mid)
             (λ hmid. a (start, (mid, (hstartmid, (hstart, hmid)))) (omega nat_arith))
             λ hmid. a (mid, (stop, (hmidstop, (hmid, hstop)))) (omega nat_arith))
         λ _. mid
 
   unfoldable pub bisect-unary :
-      {p : ℕ → Bool}
+      {p : ℕ → Bol}
       (x : PSigma λ (start : ℕ).
         PSigma
           λ (stop : ℕ). PSigma λ (_ : start < stop). PSigma λ (_ : p start ≐ true). p stop ≐ false)
@@ -98,7 +98,7 @@ pub mod Nat where
       WellFounded.Nat.fix {motive = λ _. ℕ} (λ x. x.1.0 - x.0)
         (λ x. bisect-unary-step x.0 x.1.0 x.1.1.0 x.1.1.1.0 x.1.1.1.1) x
 
-  mod _ {start stop : ℕ} {p : ℕ → Bool} (h : start < stop) (hstart : p start ≐ true)
+  mod _ {start stop : ℕ} {p : ℕ → Bol} (h : start < stop) (hstart : p start ≐ true)
       (hstop : p stop ≐ false) where
     -- Given natural numbers `a < b` such that `p a ≡ true` and `p b ≡ false`, `bisect` finds a
     -- natural number a ≤ c < b such that `p c ≡ true` and `p (c + 1) ≡ false`.
@@ -109,10 +109,10 @@ pub mod Nat where
     unfolding bisect bisect-unary
     bisect-lt_stop = go _ start stop h hstart hstop (le_refl _)
       where
-        m : (P : ℕ → Type 0) (q : Bool) (h₁ : q ≐ false → ℕ) (h₂ : q ≐ true → ℕ)
+        m : (P : ℕ → Type 0) (q : Bol) (h₁ : q ≐ false → ℕ) (h₂ : q ≐ true → ℕ)
             → ((e : q ≐ false) → P (h₁ e))
             → ((e : q ≐ true) → P (h₂ e))
-            → P (bisect-cases_bool (λ _. ℕ) q h₁ h₂)
+            → P (bisect-cases_bol (λ _. ℕ) q h₁ h₂)
         m P false h₁ h₂ f g = f in_refl
         m P true h₁ h₂ f g = g in_refl
 
@@ -141,10 +141,10 @@ pub mod Nat where
     unfolding bisect bisect-unary
     start-le-bisect = go _ start stop h hstart hstop (le_refl _)
       where
-        m : (P : ℕ → Type 0) (q : Bool) (h₁ : q ≐ false → ℕ) (h₂ : q ≐ true → ℕ)
+        m : (P : ℕ → Type 0) (q : Bol) (h₁ : q ≐ false → ℕ) (h₂ : q ≐ true → ℕ)
             → ((e : q ≐ false) → P (h₁ e))
             → ((e : q ≐ true) → P (h₂ e))
-            → P (bisect-cases_bool (λ _. ℕ) q h₁ h₂)
+            → P (bisect-cases_bol (λ _. ℕ) q h₁ h₂)
         m P false h₁ h₂ f g = f in_refl
         m P true h₁ h₂ f g = g in_refl
 
@@ -171,10 +171,10 @@ pub mod Nat where
     unfolding bisect bisect-unary
     bisect-true = go (stop - start) start stop h hstart hstop (le_refl _)
       where
-        m : {b : Bool} {f : b ≐ false → ℕ} {g : b ≐ true → ℕ} (P : ℕ → Type 0)
+        m : {b : Bol} {f : b ≐ false → ℕ} {g : b ≐ true → ℕ} (P : ℕ → Type 0)
             → ((e : b ≐ false) → P (f e))
             → ((e : b ≐ true) → P (g e))
-            → P (bisect-cases_bool (λ _. ℕ) b f g)
+            → P (bisect-cases_bol (λ _. ℕ) b f g)
         m {b = false} P a c = a in_refl
         m {b = true} P a c = c in_refl
 
@@ -196,10 +196,10 @@ pub mod Nat where
     unfolding bisect bisect-unary
     bisect-add-one-false = go (stop - start) start stop h hstart hstop (omega nat_arith)
       where
-        m : {b : Bool} {f : b ≐ false → ℕ} {g : b ≐ true → ℕ} (P : ℕ → Type 0)
+        m : {b : Bol} {f : b ≐ false → ℕ} {g : b ≐ true → ℕ} (P : ℕ → Type 0)
             → ((e : b ≐ false) → P (f e))
             → ((e : b ≐ true) → P (g e))
-            → P (bisect-cases_bool (λ _. ℕ) b f g)
+            → P (bisect-cases_bol (λ _. ℕ) b f g)
         m {b = false} P a c = a in_refl
         m {b = true} P a c = c in_refl
 

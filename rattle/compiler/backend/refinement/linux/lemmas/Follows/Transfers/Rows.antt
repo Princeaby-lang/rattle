@@ -16,7 +16,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Choice use
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Effects use
     Showing, Verbs, has_places, if_fills, removed_at, returns_replaced, verbs_for, verbs_of
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
-    contents_of, has_room, is_a_name, is_as_fixed, is_known, is_null_word, kind_for, names_fit,
+    contents_of, has_rom, is_a_name, is_as_fixed, is_known, is_null_word, kind_for, names_fit,
     null_is_zero, paired_from, sizes_for, sizes_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Invoke use
     IsRow, bare_request, counted_inputs, first_inputs, invokes, is_a_path, is_above, is_bounded,
@@ -34,15 +34,15 @@ from Rattle.linux.specs.Lemmas.Operands use
     Operand, arguments_of, as_passed, as_resolved, by_nulls, counts_by, find_transfer, for_pairs,
     for_rows, has_its_address, has_its_forms, has_own_name, has_two_rows, if_passed, if_valid,
     is_apart, is_commanded, is_lendable, itself, kind_in, may_ask, operands_from, operands_of,
-    resolved, rooms_of, same_member, span, transfer_with, wide, with_command, with_tail
+    resolved, roms_of, same_member, span, transfer_with, wide, with_command, with_tail
 from Rattle.linux.specs.Observe use received_in, takes_list
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Options use all, any, find, is_some, only_if
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLemmas.Proofs.Tests use false_of_not
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLemmas.Profs.Tests use false_of_not
 from RattleLinux.Calls use command_index
-from RattleLinux.Proofs use
-    Row, call_of, call_table, kinds_of, mq_open, open_, openat, room_in, rows, sendto
+from RattleLinux.Profs use
+    Row, call_of, call_table, kinds_of, mq_open, open_, openat, rom_in, rows, sendto
 from RattleLinux.SystemCalls use
     call_name, command_of, has_command, is_joined, kinds_named, linux_calls, may_start, padded,
     passes_test, same_name, starts_with
@@ -72,11 +72,11 @@ from X86User.Linux.State use Scope-alone, State
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, leb, ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, leb, ltb
 use native.List as Lists
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, or-true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, or-true, true, ◌&&◌, ◌||◌
 from std.List use List, [], drop, map, take, ◌++◌, ◌∷◌
 use std.Option
 from std.Option use Option, none, some
@@ -100,23 +100,23 @@ abbrev mark_for : Row → ℕ × List ℕ
 mark_for row = cond (eqb row.number 23) (5, [ 0 ]) (command_index row.call, command_of row.name)
 
 -- The model has no rows for `rt_sigprocmask`, `getpid` and `gettid`.
-abbrev is_listed : Row → Bool
+abbrev is_listed : Row → Bol
 is_listed row = not (any (eqb row.number) [ 14, 39, 186 ])
 
 abbrev pub listed_for : Row → List Signature
 listed_for row = candidates (call_for row) (mark_for row).0 (mark_for row).1 (picks_for row)
 
 -- MIR's rows for `statmount` and `listmount` have a fixed size, and the model's don't.
-abbrev pub is_of_mounts : Row → Bool
+abbrev pub is_of_mounts : Row → Bol
 is_of_mounts row = any (eqb row.number) [ 457, 458 ]
 
-abbrev pub with_room : Signature → Signature
-with_room it = record it { params = Param.inStruct 128 ∷ List.drop 1 it.params }
+abbrev pub with_rom : Signature → Signature
+with_rom it = record it { params = Param.inStruct 128 ∷ List.drop 1 it.params }
 
 abbrev pub in_model : Row → List Signature
-in_model row = cond (is_of_mounts row) (map with_room (listed_for row)) (listed_for row)
+in_model row = cond (is_of_mounts row) (map with_rom (listed_for row)) (listed_for row)
 
-abbrev verdicts : Row → Signature → Sysno × Bool × Bool × Bool × Bool × Bool × Bool
+abbrev verdicts : Row → Signature → Sysno × Bol × Bol × Bol × Bol × Bol × Bol
 verdicts row it =
     let is_for = λ (call : Sysno). eqb (Sysno.number it.call) (Sysno.number call) in
     (it.call, is_for Sysno.sysinfo, is_for Sysno.getrlimit, List.contains it.raises Raise.sent,
@@ -124,7 +124,7 @@ verdicts row it =
       returns_replaced it.fds it.result)
 
 pub has_number : {row : Row} → row ∈ rows → Sysno.number (call_for row) ≡ row.number
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 has_number member = for_rows member (λ it. Sysno.number (call_for it)) (λ it. it.number) refl
 
 abbrev pub ServesWith :
@@ -150,28 +150,28 @@ mod _ (word : ℕ → U64) where
   abbrev paired : Signature → List (Param × U64)
   paired it = List.zip it.params (words_for it)
 
-  abbrev has_its_command : Row → Bool
+  abbrev has_its_command : Row → Bol
   has_its_command row = is_commanded (map low_half six_words) row
 
-  abbrev pub is_covered : Row → Bool
+  abbrev pub is_covered : Row → Bol
   is_covered row = has_its_command row && all_fit (tests_for row) six_words
 
-  abbrev has_its_mark : Row → Bool
+  abbrev has_its_mark : Row → Bol
   has_its_mark row =
       starts_with (mark_for row).1 (Lists.drop (mark_for row).0 (map low_half six_words))
 
-  abbrev pub is_picked : Row → Bool
+  abbrev pub is_picked : Row → Bol
   is_picked row = is_listed row && (has_its_mark row && all_fit (picks_for row) six_words)
 
-  abbrev rooms_by : (low : ℕ → ℕ) → Row → Bool
-  rooms_by low row = all (is_as_fixed (counts_by (kinds_of row) low λ i. toNat (word i))) row.params
+  abbrev roms_by : (low : ℕ → ℕ) → Row → Bol
+  roms_by low row = all (is_as_fixed (counts_by (kinds_of row) low λ i. toNat (word i))) row.params
 
-  abbrev pub have_room : Row → Bool
-  have_room = rooms_by λ i. low_half (word i)
+  abbrev pub have_rom : Row → Bol
+  have_rom = roms_by λ i. low_half (word i)
 
   -- Linux takes a row that is like MIR's.
-  abbrev pub is_usual : Row → Bool
-  is_usual row = not (is_of_mounts row) && (is_picked row && have_room row)
+  abbrev pub is_usual : Row → Bol
+  is_usual row = not (is_of_mounts row) && (is_picked row && have_rom row)
 
   mod _ (pins : List Buffer) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
       (wants : Transfer) where
@@ -200,12 +200,12 @@ mod _ (word : ℕ → U64) where
       let fits = all_fit (picks_for row) six_words in
       let both = (and_right (is_listed row) (has_its_mark row && fits) picked).1 in
       takes_a_row (call_for row) (mark_for row).0 (mark_for row).1 (picks_for row) six_words omega
-        ((unfold x86_user-specs-Proofs-Unfold-all in for_rows member ends is_listed refl)
+        ((unfold x86_user-specs-Profs-Unfold-all in for_rows member ends is_listed refl)
           ∙ (both_true (is_listed row) (has_its_mark row && fits) picked).0)
         ((both_true _ fits both).0) ((and_right (has_its_mark row) _ both).1)
 
   mod _ {row : Row} (member : row ∈ rows) (covered : is_covered row ≡ true) {found : Signature}
-      (taken : found ∈ in_model row) (rooms : have_room row ≡ true) where
+      (taken : found ∈ in_model row) (roms : have_rom row ≡ true) where
     for_both : {A : Type 0} (f g : Row → Signature → A)
         → map (λ it. map (f it) (in_model it)) rows ≡ map (λ it. map (g it) (in_model it)) rows
         → f row found ≡ g row found
@@ -214,7 +214,7 @@ mod _ (word : ℕ → U64) where
           (for_rows member (λ it. map (f it) (in_model it)) (λ it. map (g it) (in_model it)) same)
 
     is_plain : verdicts row found ≡ (call_for row, false, false, false, true, true, true)
-    unfolding x86_user-specs-Proofs-Unfold-all
+    unfolding x86_user-specs-Profs-Unfold-all
     is_plain = for_both verdicts (λ it _. (call_for it, false, false, false, true, true, true)) refl
 
     abbrev removed : (number : ℕ → ℕ) → Signature → List ℕ
@@ -232,16 +232,16 @@ mod _ (word : ℕ → U64) where
         removed (λ index. toNat (Param-truncate (word index) Param.int)) own, λ _ outputs. outputs)
 
     reads_alike : by_model row found ≡ by_index row found
-    unfolding x86_user-specs-Proofs-Unfold-all call_table
+    unfolding x86_user-specs-Profs-Unfold-all call_table
     reads_alike = for_both by_model by_index refl
 
-    has_its_rooms : all (has_room (words_for found)) found.params ≡ true
-    has_its_rooms =
-        (unfold x86_user-specs-Proofs-Unfold-all in
-          for_both (λ _ own. all (has_room (words_for own)) own.params)
-            (λ it _. rooms_by (λ i. toNat (Param-truncate (word i) Param.int)) it) refl)
-        ∙ (λ j. rooms_by (λ i. truncated (word i) j) row)
-        ∙ rooms
+    has_its_roms : all (has_rom (words_for found)) found.params ≡ true
+    has_its_roms =
+        (unfold x86_user-specs-Profs-Unfold-all in
+          for_both (λ _ own. all (has_rom (words_for own)) own.params)
+            (λ it _. roms_by (λ i. toNat (Param-truncate (word i) Param.int)) it) refl)
+        ∙ (λ j. roms_by (λ i. truncated (word i) j) row)
+        ∙ roms
 
     mod _ (bytes : ℕ → ℕ) where
       abbrev narrowed_by : (low : ℕ → ℕ) → Row → List (Operand U64)
@@ -254,14 +254,14 @@ mod _ (word : ℕ → U64) where
           ≡ operands_from toNat word bytes
               (argNat (words_for found))
               0
-              (map (kind_for (room_in row)) found.params)
-      unfolding x86_user-specs-Proofs-Unfold-all
+              (map (kind_for (rom_in row)) found.params)
+      unfolding x86_user-specs-Profs-Unfold-all
       same_operands =
           (λ j. narrowed_by (λ i. sym (truncated (word i)) j) row)
           ∙ for_both (λ it _. narrowed_by (λ i. toNat (Param-truncate (word i) Param.int)) it)
               (λ it own.
                 operands_from toNat word bytes (argNat (words_for own)) 0
-                  (map (kind_for (room_in it)) own.params))
+                  (map (kind_for (rom_in it)) own.params))
               refl
 
       for_operands : {A : Type 0} (f g : Row → List (Operand U64) → A)
@@ -275,12 +275,12 @@ mod _ (word : ℕ → U64) where
           ∙ as_resolved toNat (g row) (as_passed toNat row word bytes)
 
       abbrev Uses : Type 0
-      Uses = List ℕ × Verbs × Bool × List ℕ
+      Uses = List ℕ × Verbs × Bol × List ℕ
 
       abbrev by_operands : Row → List (Operand U64) → Signature → Uses
       by_operands it own other =
           (Lists.take (length (sizes_for (words_for other) other.params))
-              (sizes_in (room_in it) own),
+              (sizes_in (rom_in it) own),
             verbs_of (bare_request it own), has_places own other.fds,
             removed (argument (bare_request it own)) other)
 
@@ -289,7 +289,7 @@ mod _ (word : ℕ → U64) where
           removed (λ index. toNat (word index) % 2 ^ 32) it)
 
       uses_alike : by_operands row (operands_for bytes row) found ≡ by_words found
-      unfolding x86_user-specs-Proofs-Unfold-all
+      unfolding x86_user-specs-Profs-Unfold-all
       uses_alike = same_member _ by_words (in_model row) taken (
           for_operands (λ it own. map (by_operands it own) (in_model it))
             (λ it _. map by_words (in_model it)) refl)
@@ -301,8 +301,8 @@ mod _ (word : ℕ → U64) where
           let starts = λ (it : Row).
             may_start it.call (command_of it.name) (contents_of bytes (operands_for bytes it)) in
           let if_named =
-            λ (it : Row) (holds : Bool). not (any is_a_name it.params) || (holds && true) in
-          (unfold x86_user-specs-Proofs-Unfold-all in
+            λ (it : Row) (holds : Bol). not (any is_a_name it.params) || (holds && true) in
+          (unfold x86_user-specs-Profs-Unfold-all in
             for_both (λ _ own. names_fit word bytes 0 own.params) (λ it _. if_named it (starts it))
               refl)
           ∙ ap (if_named row) ((both_true (starts row) _ accepted).0)
@@ -323,7 +323,7 @@ mod _ (word : ℕ → U64) where
           let agrees =
             λ (it : Row) (own : List (Operand U64)). has_its_address it (map number_in own) in
           let each_way = λ (it : Row). by_nulls toNat (agrees it) (as_passed toNat it word bytes) in
-          let if_two = λ (it : Row) (holds : Bool). not (has_two_rows it.number) || holds in
+          let if_two = λ (it : Row) (holds : Bol). not (has_two_rows it.number) || holds in
           let test =
             λ (it : Row). if_two it (each_way it) || not (all_fit (tests_for it) six_words) in
           for_rows member (λ it. agrees it (operands_for bytes it))
@@ -359,7 +359,7 @@ mod _ (word : ℕ → U64) where
               refl;
         has_operands = ap (map (resolved toNat)) same_operands;
         are_known = λ i. (is_plain i).4;
-        have_room = has_its_rooms;
+        have_rom = has_its_roms;
         has_no_list = for_rows member (λ it. takes_list it.name) (λ _. false) refl;
         in_model = for_rows member (λ it. kinds_named it.name) kinds_of refl;
         are_shown =
@@ -393,7 +393,7 @@ mod _ (word : ℕ → U64) where
     limit_is_usable : (kernel : State)
         → List.any (paired found) (State-argMustFault kernel (words_for found)) ≡ false
         → limit_faults kernel word (call_for row) ≡ false
-    unfolding x86_user-specs-Proofs-Unfold-all
+    unfolding x86_user-specs-Profs-Unfold-all
     limit_is_usable kernel never =
         let faults = λ (it : Signature). State-argMustFault kernel (words_for it) in
         let faults_at =
@@ -432,8 +432,8 @@ mod _ (word : ℕ → U64) where
           subst (Starts now) is_asked λ sees.
             (ap (λ it. List.any it (State-argMustFault now.kernel (words_for found)))
                   (is_row old).is_paired
-                ∙ checks_each word (words_for found) old (room_in row) now.kernel 0 found.params
-                    (is_row old).are_known has_its_rooms
+                ∙ checks_each word (words_for found) old (rom_in row) now.kernel 0 found.params
+                    (is_row old).are_known has_its_roms
                     (ap (all (is_lendable toNat)) (sym (is_row old).has_operands)
                       ∙ (both_true have_bytes paths_end is_valid).0)
                     (ap (λ it. List.any it (must_fault now.kernel)) (sym (is_row old).has_operands)
@@ -444,7 +444,7 @@ mod _ (word : ℕ → U64) where
                 (holding (sent_from old wants)) calm (part_of wants.filled old) pins
                 now.process.trace now.events
                 (λ is_own. then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
-                sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mood
+                sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mod
                 (knows_part wants.filled old) λ _ _ holds. holds,
               invokes setup slot id registers (is_row old) [] pins now sees
                 ((both_true have_bytes paths_end is_valid).0)
@@ -474,15 +474,15 @@ mod _ (word : ℕ → U64) where
     takes_usual :
         (it : Signature) × (Signature-find (call_for row) six_words ≡ some it)
         × (it ∈ in_model row)
-        × (have_room row ≡ true)
+        × (have_rom row ≡ true)
     takes_usual =
         let both = (and_right (not (is_of_mounts row)) _ usual).1 in
         let is_other =
           false_of_not (is_of_mounts row)
-            ((both_true _ (is_picked row && have_room row) usual).0) in
-        let it = takes_one member ((both_true _ (have_room row) both).0) in
+            ((both_true _ (is_picked row && have_rom row) usual).0) in
+        let it = takes_one member ((both_true _ (have_rom row) both).0) in
         let Among =
-          λ (test : Bool). it.0 ∈ cond test (map with_room (listed_for row)) (listed_for row) in
+          λ (test : Bol). it.0 ∈ cond test (map with_rom (listed_for row)) (listed_for row) in
         (it.0, it.1, subst Among (sym is_other) it.2, (and_right (is_picked row) _ both).1)
 
     pub performs_row : (pins : List Buffer)
@@ -521,7 +521,7 @@ abbrev clearing_of : Row → Option Clearing
 clearing_of row =
     find (λ it. eqb row.number (row_for it).number) [ in_open, in_openat, in_mq_open, in_sendto ]
 
-abbrev clears : (word : ℕ → U64) → Clearing → Bool
+abbrev clears : (word : ℕ → U64) → Clearing → Bol
 clears word in_open = not (has (word 1) WILL_CREATE)
 clears word in_openat = not (has (word 2) WILL_CREATE)
 clears word in_mq_open = not (has (word 1) WILL_CREATE)
@@ -566,7 +566,7 @@ was_clear word in_sendto is_null passes covered =
     let is_zero = sym (is_null_word (word 4)) ∙ is_null in
     let same : toNat (ofNat 64 0) % 2 ^ 32 ≡ toNat (word 5) % 2 ^ 32 =
       grind_qf only (rw is_zero at passes, is_zero, null_is_zero) in
-    let with_null = λ (own : ℕ → U64) (is_missing : Bool) (bytes : ℕ → ℕ).
+    let with_null = λ (own : ℕ → U64) (is_missing : Bol) (bytes : ℕ → ℕ).
       let passed = as_passed itself sendto (λ i. toNat (own i)) bytes in
       let one = λ (i : ℕ). get_or passed i (wide 0) in
       if_valid itself sendto bytes
@@ -582,39 +582,39 @@ was_clear word in_sendto is_null passes covered =
         ∙ ap with_size same
         ∙ ap (with_null word) (sym is_zero))
 
-abbrev is_a_command : Row → Bool
+abbrev is_a_command : Row → Bol
 is_a_command row = leb 1 (length (command_of row.name))
 
 mod _ (word : ℕ → U64) where
   abbrev low_halves : List ℕ
   low_halves = map low_half (six_words word)
 
-  abbrev guard_for : Row → Option Bool
+  abbrev guard_for : Row → Option Bol
   guard_for row = guard_of (call_for row) (λ i. low_half (word i)) λ i. toNat (word i)
 
   -- What Linux needs of the arguments, if these are their low halves.
-  abbrev suit_linux : (lows : List ℕ) → Row → Bool
+  abbrev suit_linux : (lows : List ℕ) → Row → Bol
   suit_linux lows row =
       let low = λ (i : ℕ). get_or lows i 0 in
       List.all (List.zip (tests_for row) [ 0, 1, 2, 3, 4, 5 ])
         (λ it. number_fits (low it.1) (toNat (word it.1)) it.0)
       && Option.get_or (guard_of (call_for row) low λ i. toNat (word i)) true
 
-  abbrev pub pass_test : Row → Bool
+  abbrev pub pass_test : Row → Bol
   pass_test row =
       is_apart row (λ i. toNat (word i))
       && passes_test (row.name, row.call)
           (padded (arguments_of itself (operands_of itself row (λ i. toNat (word i)) λ _. 0)))
 
-  -- Linux looks at where the buffers are only in `recvfrom`, `msgsnd` and `msgrcv`.
-  abbrev passes_with : Row → List (Operand ℕ) → Bool
+  -- Linux loks at where the buffers are only in `recvfrom`, `msgsnd` and `msgrcv`.
+  abbrev passes_with : Row → List (Operand ℕ) → Bol
   passes_with row operands =
       (not (any (eqb row.number) [ 45, 69, 70 ])
         || (is_joined row.call (λ i. toNat (word i))
-            && keeps_apart (kinds_of row) (map (span itself) (rooms_of itself operands))))
+            && keeps_apart (kinds_of row) (map (span itself) (roms_of itself operands))))
       && passes_test (row.name, row.call) (padded (arguments_of itself operands))
 
-  abbrev is_enough : (lows : List ℕ) → Row → Bool
+  abbrev is_enough : (lows : List ℕ) → Row → Bol
   is_enough lows row =
       suit_linux lows row
       || not (by_nulls itself (passes_with row) (as_passed itself row (λ i. toNat (word i)) λ _. 0))
@@ -630,10 +630,10 @@ mod _ (word : ℕ → U64) where
           (sym (as_resolved itself (passes_with row) (as_passed itself row numbers λ _. 0)))
         ∙ holds)
 
-  abbrev is_tested : Row → Bool
+  abbrev is_tested : Row → Bol
   is_tested row = is_a_command row || is_enough low_halves row
 
-  abbrev is_fixed : (rest : List ℕ) → Row → Bool
+  abbrev is_fixed : (rest : List ℕ) → Row → Bol
   is_fixed rest row =
       not (is_a_command row)
       || is_enough (with_tail (command_index row.call) low_halves (command_of row.name ++ rest)) row
@@ -685,10 +685,10 @@ mod _ (word : ℕ → U64) where
             (λ it. all_fit (tests_for it) (six_words word) && Option.get_or (guard_for it) true)
             refl)
 
-abbrev pub numbers_pass : Row → List (Operand ℕ) → Bool
+abbrev pub numbers_pass : Row → List (Operand ℕ) → Bol
 numbers_pass row operands = passes_test (row.name, row.call) (padded (arguments_of itself operands))
 
-was_tested : (asked starts passed suits fit : Bool) (guard : Option Bool)
+was_tested : (asked starts passed suits fit : Bol) (guard : Option Bol)
     → (asked ≡ (starts && passed)) × (suits ≡ (fit && Option.get_or guard true))
     → (starts ≡ true → suits || not passed ≡ true)
     → asked ≡ true
@@ -702,7 +702,7 @@ mod _ {row : Row} (member : row ∈ rows) where
         ≡ passed_on slot (word_in context) row (clearing_of row)
   unfolding doSyscall syscallArgs Sysno.decode Sysno.numbers
   is_passed_on {allocator} slot context unguarded =
-      let by_guard = λ (it : Row) (is_guarded : Bool).
+      let by_guard = λ (it : Row) (is_guarded : Bol).
         cond is_guarded (passed_on slot (word_in context) it (clearing_of it))
           (doSyscall allocator Scope-alone slot context (call_for it)) in
       ap (by_guard row) (sym unguarded)
@@ -725,7 +725,7 @@ mod _ {row : Row} (member : row ∈ rows) where
   unfolding Sysno.decode Sysno.numbers
   is_ordinary word is_plain covered =
       let if_plain =
-        λ (it : Row) (test : Bool). cond test (is_covered word it && true) (is_usual word it) in
+        λ (it : Row) (test : Bol). cond test (is_covered word it && true) (is_usual word it) in
       ap (if_plain row) (sym is_plain)
       ∙ for_rows member (λ it. if_plain it (is_special (call_for it)))
           (λ it. is_covered word it && true) refl

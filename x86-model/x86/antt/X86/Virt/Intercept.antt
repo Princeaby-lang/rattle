@@ -6,7 +6,7 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Init.{
-  Bool, List, Nat, Option, addNat, divNat, eqNat, false, modNat, mulNat, none, subBits, true, ◌%◌,
+  Bol, List, Nat, Option, addNat, divNat, eqNat, false, modNat, mulNat, none, subBits, true, ◌%◌,
   ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌,
 }
 use X86.Insn.General.PortInstr.{Port-bytes, Port-numbered}
@@ -24,8 +24,8 @@ use X86.Syntax.General.{PortInstr, Times}
 use X86.Syntax.General.PortInstr.{inPort, ins, outPort, outs}
 use X86.Syntax.Instr.{Instr}
 
--- Requests that only look at the processor's settings.
-unfoldable pub Req-isCheck : Req → Bool
+-- Requests that only lok at the processor's settings.
+unfoldable pub Req-isCheck : Req → Bol
 Req-isCheck (any _) = true
 Req-isCheck (choice _) = true
 Req-isCheck (platform (readMsr _)) = true
@@ -34,7 +34,7 @@ Req-isCheck _ = false
 
 -- The faults that a program raises before its first request outside `passes`. A stuck program has
 -- reached its effect.
-unfoldable pub Prog-faultsWhile : {α : Type 0} (passes : Req → Bool) → Prog α → Prog Unit
+unfoldable pub Prog-faultsWhile : {α : Type 0} (passes : Req → Bol) → Prog α → Prog Unit
 Prog-faultsWhile passes (exit (Exit.raise e)) = exit (Exit.raise e)
 Prog-faultsWhile passes (ret _) = ret tt
 Prog-faultsWhile passes (exit _) = ret tt
@@ -54,7 +54,7 @@ unfoldable pub Virt-withTsc : (f : Bits 64 → Bits 64) (m : Sem Unit) → Sem U
 Virt-withTsc f m =
     λ c r. Prog-mapClock (λ time. Bits.toNat (f (Regs.timeStamp r time) - r.tscAdjust)) (m c r)
 
-unfoldable pub Virt-faultsOf : (passes : Req → Bool) (m : Sem Unit) → Sem Unit
+unfoldable pub Virt-faultsOf : (passes : Req → Bol) (m : Sem Unit) → Sem Unit
 Virt-faultsOf passes m = do lift (Prog-faultsWhile passes (← detach (scratch m)))
 
 -- The faults of an instruction that has no memory operand.
@@ -63,12 +63,12 @@ Virt-checksOf i = Virt-faultsOf Req-isCheck (Instr.dispatch i)
 
 pub record Virt-PortUse : Type 0 where
   pub port : Port
-  pub input : Bool
-  pub string : Bool
-  pub repeated : Bool
-  pub immediate : Bool
+  pub input : Bol
+  pub string : Bol
+  pub repeated : Bol
+  pub immediate : Bol
 
-unfoldable pub Virt-Times-repeats : Times → Bool
+unfoldable pub Virt-Times-repeats : Times → Bol
 Virt-Times-repeats Times.once = false
 Virt-Times-repeats Times.counted = true
 

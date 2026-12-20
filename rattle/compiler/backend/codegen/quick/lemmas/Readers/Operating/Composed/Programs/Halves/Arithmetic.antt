@@ -21,10 +21,10 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Products use
     bitwise_halves, low_product, second_of_product
 from RattleIntegers.Integer use modulo, neg_ℤ, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-add, modulo-lt, modulo-neg, modulo-sub
+from RattleIntegers.Profs.Modulo use modulo-add, modulo-lt, modulo-neg, modulo-sub
 from RattleLanguage.Operators use bitwise, unary_value
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, fits, from_bits, int, is_signed, to_bits, width
 from native.Bits use
@@ -32,7 +32,7 @@ from native.Bits use
     bit_or-lt-two-pow, bit_or-mod-two-pow, bit_xor-div-two-pow, bit_xor-lt-two-pow,
     bit_xor-mod-two-pow, bit_xor-two-pow-sub-one
 from native.Nat use mod-eq_of_lt, mul_comm
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use some, some-injective
 from std.Path use ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -61,7 +61,7 @@ negation_words : (a b : ℕ)
 unfolding bin compare
 negation_words _ _ small = grind_qf only small
 
-mod _ (signed : Bool) (mode : Mode) (wraps : ¬ (mode ≡ Mode.Saturating)) where
+mod _ (signed : Bol) (mode : Mode) (wraps : ¬ (mode ≡ Mode.Saturating)) where
   pub adds : GivesBoth sum (BinaryOp.Add mode) signed
   adds it value are =
       of_one_type (BinaryOp.Add mode) signed (λ words. IsLongOf signed (both_of sum words)) it value
@@ -97,7 +97,7 @@ mod _ (signed : Bool) (mode : Mode) (wraps : ¬ (mode ≡ Mode.Saturating)) wher
                 upper, times 0 1, times 1 0, second_of_product a b,
                 mul_comm (word a 0) (word b 1))))
 
-mod _ (signed : Bool) (operator : BinOp) (f : ℕ → ℕ → ℕ)
+mod _ (signed : Bol) (operator : BinOp) (f : ℕ → ℕ → ℕ)
     (is : (x y : ℕ) → applied operator x y ≡ f (x % 2 ^ 64) (y % 2 ^ 64)) (a b : ℤ) where
   on_both :
       (word (bitwise f (long signed) a b) 0 ≡ f (word a 0) (word b 0))
@@ -109,10 +109,10 @@ mod _ (signed : Bool) (operator : BinOp) (f : ℕ → ℕ → ℕ)
       by_words _ _ n (omega only (each 0, low, is_word n 0))
         (omega only (each 1, high, is_word n 1))
 
-is_short : (signed : Bool) (n : ℤ) → to_bits (long signed) n < 2 ^ 128
+is_short : (signed : Bol) (n : ℤ) → to_bits (long signed) n < 2 ^ 128
 is_short signed n = rw (long_bits signed n) (modulo-lt (2 ^ 128) (omega only) n)
 
-mod _ (signed : Bool) where
+mod _ (signed : Bol) where
   pub ands : GivesBoth (on_each BinOp.And) BinaryOp.BitAnd signed
   ands it value are =
       of_one_type BinaryOp.BitAnd signed
@@ -151,7 +151,7 @@ mod _ (signed : Bool) where
 flipped : (x : ℕ) → x < 2 ^ 64 → applied BinOp.Xor x (2 ^ 64 - 1) % 2 ^ 64 ≡ 2 ^ 64 - 1 - x
 flipped x small = omega only (xor_is x (2 ^ 64 - 1), bit_xor-two-pow-sub-one 64 x, small)
 
-pub complements : (signed : Bool) (a : ℤ) (value : Value)
+pub complements : (signed : Bol) (a : ℤ) (value : Value)
     → unary_value Mir.UnaryOp.not (int (long signed) a) ≡ some value
     → IsLongOf signed (both_of complement [ word a 0, word a 1 ]) value
 complements signed a value gives =
@@ -163,7 +163,7 @@ complements signed a value gives =
         (omega only
           (flipped _ (is_word a 0), flipped _ (is_word a 1), is_word a 0, is_word a 1, joined a)))
   where
-    long_width : (it : Bool) → width (long it) ≡ 128
+    long_width : (it : Bol) → width (long it) ≡ 128
     long_width true = refl
     long_width false = refl
 
@@ -174,7 +174,7 @@ pub widens : (ty : Mir.IntTy) (a : ℤ)
     → both_of (widening (is_signed ty)) [ word a 0 ] ≡ modulo a (2 ^ 128)
 widens ty a short valid = by_sign (is_signed ty) (filled _ 0 a (short_ends ty a short valid) 0)
   where
-    by_sign : (signed : Bool)
+    by_sign : (signed : Bol)
         → word a 1 ≡ fill signed (word a 0)
         → both_of (widening signed) [ word a 0 ] ≡ modulo a (2 ^ 128)
     by_sign true high =

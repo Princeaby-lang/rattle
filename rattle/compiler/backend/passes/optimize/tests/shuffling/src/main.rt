@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A shuffle names its indices once the loop that computes them is written out, or the operations on
+//! A shuffle names its indices once the lop that computes them is written out, or the operations on
 //! lanes that do are folded.
 
 use base::{ItemId, Name};
@@ -14,7 +14,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
@@ -44,8 +44,8 @@ fn main() {
 fn show(name: &str, function: Defined) {
     let crates = vec![Bodies::new(vec![function], Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
@@ -80,8 +80,8 @@ fn show_caller(name: &str, indices: u32) {
     let functions = vec![on_vectors(MAIN, &caller), on_vectors(MAIN + 1, &callee)];
     let crates = vec![Bodies::new(functions, Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let mut body = source.expect("it has a body").function.get().body;
     let stays = matches!(body.next(), Some(Statement::Call(..)));
@@ -137,7 +137,7 @@ fn reversing(lanes: u32, first: Operand) -> Defined {
     turn.push(&Statement::Assign(index, lower));
 
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
     let zero = [Constant(BYTE, 0)];
     let zeros = Rvalue::Intrinsic(Intrinsic::Repeat(ROW), List::new(&zero));
     let mut stored = BodyBuf::new();
@@ -184,7 +184,7 @@ fn define(body: &BodyBuf, lanes: u32) -> Defined {
     terms.push(&Term::FixedArray(BYTE, lanes as u64));
     terms.push(&Term::FixedSimd(BYTE, lanes));
     terms.push(&Term::FixedSimd(Ty::Usize, lanes));
-    let mut variables = vec![Ty::Usize, Ty::Bool, BYTE, Ty::NonNull, ROW, VECTOR, VECTOR];
+    let mut variables = vec![Ty::Usize, Ty::Bol, BYTE, Ty::NonNull, ROW, VECTOR, VECTOR];
     variables.extend_from_slice(&[WORDS, VECTOR, VECTOR, VECTOR]);
     let function = PackedFunction::new(&Function {
         generics: Generics {

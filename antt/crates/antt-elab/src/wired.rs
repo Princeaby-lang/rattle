@@ -162,7 +162,7 @@ wire!(
 );
 wire!(struct UnfoldingHelp {
     outcome, added, shut, asks_still, leads_to, line, as_declared, of_an_abbreviation, runs, steps, refusal, with_use_lines, no_use_line, refused_alike, apart_at, of_a_mismatch,
-    found_no_proof, under_what_is_shown, on_the_line,
+    found_no_prof, under_what_is_shown, on_the_line,
 });
 wire!(
     enum HelpOutcome {

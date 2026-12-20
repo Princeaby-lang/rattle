@@ -3,7 +3,7 @@
 
 -- The call that frees a guard's lock. It pays the guard's debt if its thread owes that.
 mod Releasing {𝓁} where
-from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use callee_floor, calls_down
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use callee_flor, calls_down
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use passed_on
 from Rattle.os.specs.Lock.Promising use owing
 from Rattle.os.specs.Lock.Whole use Hold, Lock, debt
@@ -30,12 +30,12 @@ from RattleSpecs.Forms.Debts use SameDebts
 from RattleSpecs.Forms.Needs use Offers
 from RattleSpecs.Forms.Picking {0, 𝓁} use Caller, row_of
 from RattleSpecs.Owing use owing_spec
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepTriple {𝓁} use weaken
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepTriple {𝓁} use weaken
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
-from RattleStatements.Goal {𝓁} use Budget, own_floor
-from RattleStatements.Proofs.Locking {𝓁} use owes_or_not
+from RattleStatements.Goal {𝓁} use Budget, own_flor
+from RattleStatements.Profs.Locking {𝓁} use owes_or_not
 from RattleTriples.Obligations use Obligation
 from RattleTriples.Rule {𝓁} use Claim
 from std.List use List, [], ◌∷◌
@@ -49,16 +49,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub releasing_lock :
       {f : Callee} (B : Budget) (κ : Lifetime) (l : Lock) (P : Formula) (h : Hold) (τ : Token)
       (t : Thread) (it : Debt)
-      → let fold = (needs_for B.wanted (callee_floor B 1)).fold in
+      → let fold = (needs_for B.wanted (callee_flor B 1)).fold in
         let claim : Claim = record {
           thread = t.id;
-          fold = (needs_for B.wanted (own_floor B)).fold;
+          fold = (needs_for B.wanted (own_flor B)).fold;
         } in
         Declared f (owing_spec (releases κ l P fold))
         → Declared f (row_of (abandons κ l P fold))
         → ((others : List Obligation) → owing l.level (debt {𝓁} l h) others ≡ owed_with it others)
         → τ.lifetime ⊑ κ
-        → Offers (needs_for B.wanted (own_floor B)) t
+        → Offers (needs_for B.wanted (own_flor B)) t
         → Invokes claim
             (mean (frunning τ t ((abandons κ l P fold).pre h)))
             f
@@ -66,8 +66,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             unit_type
             λ _. after_paying τ t it
   releasing_lock B κ l P h τ t it to_pay to_abandon is_its lasts offers typed =
-      let needs = needs_for B.wanted (callee_floor B 1) in
-      let enters = offers_enter needs t (passed_on B t (callee_floor B 1).measure offers) in
+      let needs = needs_for B.wanted (callee_flor B 1) in
+      let enters = offers_enter needs t (passed_on B t (callee_flor B 1).measure offers) in
       let rest = (paying it (account_of t)).owes in
       elim (owes_or_not (account_of t) it) [
         | inl owes ↦

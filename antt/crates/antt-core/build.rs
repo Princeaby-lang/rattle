@@ -8,6 +8,6 @@ fn main() {
     let release = std::env::var("PROFILE").as_deref() == Ok("release");
     assert!(
         !release || std::path::Path::new("../../Cargo.toml").exists(),
-        "antt's own Cargo.toml is not in use, so this build would lack overflow checks in the crates for large numbers. In antt's folder, put `tools/workspace/run` before the cargo command."
+        "antt's own Cargo.toml is not in use, so this build would lack overflow checks in the crates for large numbers. In antt's folder, put `tols/workspace/run` before the cargo command."
     );
 }

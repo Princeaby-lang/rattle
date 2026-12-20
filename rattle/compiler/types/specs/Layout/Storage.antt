@@ -10,9 +10,9 @@ from Rattle.types.types use
 from RattleLanguage.Options use all
 from RattleLemmas.Lists use slice
 from RattleLemmas.Tests use IsTrue
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use length
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use none as None
 
@@ -40,11 +40,11 @@ node_of children lifetimes entry = record {
 abbrev pub nodes : Table → List Node
 nodes table = map (node_of table.children table.lifetimes) table.entries
 
-abbrev pub are_below : ℕ → List Ty → Bool
+abbrev pub are_below : ℕ → List Ty → Bol
 are_below limit types = all (λ (ty : Ty). ltb ty.index limit) types
 
 mod _ (children : List Ty) (lifetimes : List Lifetime) where
-  abbrev pub is_inside : Entry → Bool
+  abbrev pub is_inside : Entry → Bol
   is_inside entry =
       leb entry.children_start entry.children_end
       && leb entry.children_end (length children)
@@ -54,11 +54,11 @@ mod _ (children : List Ty) (lifetimes : List Lifetime) where
   abbrev pub IsInside : Entry → Type 0
   IsInside entry = IsTrue (is_inside entry)
 
-  abbrev pub is_valid : (index : ℕ) → Entry → Bool
+  abbrev pub is_valid : (index : ℕ) → Entry → Bol
   is_valid index entry =
       is_inside entry && are_below index (node_of children lifetimes entry).children
 
   -- The decoder's test of a table's invariant.
-  abbrev pub are_valid : (first_index : ℕ) → List Entry → Bool
+  abbrev pub are_valid : (first_index : ℕ) → List Entry → Bol
   are_valid index [] = true
   are_valid index (entry ∷ rest) = is_valid index entry && are_valid (index + 1) rest

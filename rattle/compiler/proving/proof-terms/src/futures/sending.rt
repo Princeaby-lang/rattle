@@ -21,9 +21,9 @@ pub(crate) struct Sending<'a> {
     sends: Vec<(u32, Type<'a>)>,
     syncs: Vec<(u32, Type<'a>)>,
     /// While those are shown, what the rule asks: whether it is `Sync`, and of which name.
-    asked: Vec<(bool, Expr<'a>)>,
+    asked: Vec<(bol, Expr<'a>)>,
     /// The type checker hasn't vouched for the markers that are being tried.
-    is_trying: bool,
+    is_trying: bol,
 }
 
 impl<'a> Builder<'a> {
@@ -49,7 +49,7 @@ impl<'a> Builder<'a> {
         Ok(all)
     }
 
-    pub(crate) fn may_lack_marker(&self, is_sync: bool, object: &Type<'a>) -> bool {
+    pub(crate) fn may_lack_marker(&self, is_sync: bol, object: &Type<'a>) -> bol {
         let marker = self.plan.items().lang(if is_sync {
             LangItem::Sync
         } else {
@@ -63,8 +63,8 @@ impl<'a> Builder<'a> {
         self.polling.sending.is_trying
     }
 
-    /// The proof of a marker that the function's own rule asks for.
-    pub(crate) fn asked_by_own_rule(&self, is_sync: bool, ty: &Type<'a>) -> Option<Expr<'a>> {
+    /// The prof of a marker that the function's own rule asks for.
+    pub(crate) fn asked_by_own_rule(&self, is_sync: bol, ty: &Type<'a>) -> Option<Expr<'a>> {
         let (x, mut rest) = (self.exprs, self.exprs.the("met"));
         for &asked in &self.polling.sending.asked {
             if asked == (is_sync, self.type_name(ty)) {
@@ -108,7 +108,7 @@ impl<'a> Builder<'a> {
     }
 
     /// The field `sending` of its derivation. Call this once the table of types is complete.
-    pub(super) fn choose_sent_types(&mut self, items: &Items<'a>) -> Result<Expr<'a>, Unsupported> {
+    pub(super) fn chose_sent_types(&mut self, items: &Items<'a>) -> Result<Expr<'a>, Unsupported> {
         let x = self.exprs;
         if self.own_asks(items.ty).is_none() {
             return Ok(x.library("none"));
@@ -120,7 +120,7 @@ impl<'a> Builder<'a> {
         }
         // A variable's drop flags are kept with it.
         if !self.function.flagged().is_empty() {
-            held.push(self.scalar_type(Scalar::Bool));
+            held.push(self.scalar_type(Scalar::Bol));
         }
         for row in &self.tables.types {
             if let Form::Reference(Access::Shared, it)
@@ -242,13 +242,13 @@ impl<'a> Builder<'a> {
 
     fn each_marked(
         &mut self,
-        is_sync: bool,
+        is_sync: bol,
         rows: &[(u32, Type<'a>)],
     ) -> Result<Expr<'a>, Unsupported> {
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for (_, ty) in rows {
-            proofs.push(self.is_marked(is_sync, ty)?);
+            profs.push(self.is_marked(is_sync, ty)?);
         }
-        Ok(self.exprs.nested(&proofs, self.exprs.unit()))
+        Ok(self.exprs.nested(&profs, self.exprs.unit()))
     }
 }

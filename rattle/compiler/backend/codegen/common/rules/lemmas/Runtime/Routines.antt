@@ -9,7 +9,7 @@ from Rattle.assembler.specs.Machine use Core
 from Rattle.o3_interface.specs.Boundary use IsReadyFor, destination, return_address
 from Rattle.o3_interface.specs.Frame use core, is_spill, processor_of, top
 from Rattle.o3_interface.specs.Lowered use
-    GoesOn, IsFrom, MirState, Points, Soon, beside, may_read, mir_of
+    GoesOn, IsFrom, MirState, Points, Son, beside, may_read, mir_of
 from Rattle.o3_interface.specs.Names use
     Callee, in_register, is_jump, is_trap, may_overflow, stack_words, to_symbol, word_at
 from Rattle.o3_refinement.specs.Lemmas.Traps use never_stops
@@ -32,14 +32,14 @@ from Rattle.x64_refinement.specs.Internal.TableRuntime use
     HasCalled, IsBack, KeepsBytes, routine_address
 from Rattle.x64_refinement.specs.Lemmas.Activation use runner_of, updates_extend
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use Slots, grows_reflexive
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use Slots, grows_reflexive
 from RattleFunction.Simulation use HoldsTables, Reaches, State, TablesGrow
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use any
 from RattleTables.Stored use Tables
 from native.List use get_or, length, length-map
-from std.Bool use Bool, false, false≢true, or-false, true
+from std.Bol use Bol, false, false≢true, or-false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -122,7 +122,7 @@ passed_by_tables this {now} old new tables steps laid_out agrees shows before af
       same_blocks same_private =
     let later = waiting now tables steps in
     passed this laid_out agrees old shows later new
-      (λ address. std.Bool.not (is_spill this.frame address)) (λ _. false) before after holds
+      (λ address. std.Bol.not (is_spill this.frame address)) (λ _. false) before after holds
       (record {
         same_addresses = (grows_reflexive {setting = setting this}).keeps;
         same_stack_blocks = λ _. refl;
@@ -137,9 +137,9 @@ passed_by_tables this {now} old new tables steps laid_out agrees shows before af
           (still_stands this now later grows_reflexive
             (updates_extend this.scene.host now.tables tables grown).0 _ _
             (agrees.agree id block address found has)))
-      refl (λ _ _ shown _. ap std.Bool.not shown) λ _ never. absurd (false≢true never)
+      refl (λ _ _ shown _. ap std.Bol.not shown) λ _ never. absurd (false≢true never)
 
-mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirState) (bytes : Bytes)
+mod _ (this : Activation) (points : Points this.mid) (mir : Bol) (now : MirState) (bytes : Bytes)
     (slots : Slots) (number : ℕ) (words : List ℕ) (next : List ℕ → Junk → this.mid.S) where
   abbrev pub world : Tables → World (runner_of this.scene.host)
   world tables = record {
@@ -210,7 +210,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
           (λ _ cpu count same at_call.
             subst⁻¹
               (λ ready.
-                Soon this.scene (GoesOn this.frame number words Back ready cpu false)
+                Son this.scene (GoesOn this.frame number words Back ready cpu false)
                   (beside this.scene ready cpu count))
               same
               (Reaches.assumes λ valid.
@@ -245,7 +245,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
                     (runs goal s
                       (record {
                         is_called = record {
-                          has_room = omega only (called.has_limit, called.is_above_limit, below,
+                          has_rom = omega only (called.has_limit, called.is_above_limit, below,
                               this.is_at_entry.is_on_stack);
                           is_free = λ address low high.
                               let on_stack : in_range (setting this).stack address ≡ true =

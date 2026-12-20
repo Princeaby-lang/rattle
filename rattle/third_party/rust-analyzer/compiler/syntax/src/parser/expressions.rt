@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! Operators, from the loosest to the tightest.
+//! Operators, from the losest to the tightest.
 
 ghost { from Rattle.syntax.specs.Input use size };
 ghost {
@@ -31,9 +31,9 @@ use crate::token::TokenKind::{self, *};
 use limits::MAX_FILE_BYTES;
 
 /// Whether a path may start a struct literal. In a condition, the `{` starts the block instead.
-pub(super) const WITH_STRUCTS: bool = true;
+pub(super) const WITH_STRUCTS: bol = true;
 
-pub(super) const NO_STRUCTS: bool = false;
+pub(super) const NO_STRUCTS: bol = false;
 
 pub(super) fn expression(parser: &mut Parser<'_>)
     ensures { Begins expression (rank 11) parser.old parser.new }
@@ -48,7 +48,7 @@ pub(super) fn condition(parser: &mut Parser<'_>)
 }
 
 /// An expression whose operators have at least this precedence.
-pub(super) fn binary(parser: &mut Parser<'_>, lowest: u8, structs: bool)
+pub(super) fn binary(parser: &mut Parser<'_>, lowest: u8, structs: bol)
     requires { 0 < lowest }
     ensures { Begins (binary lowest structs) (rank 11) parser.old parser.new }
 {
@@ -61,7 +61,7 @@ pub(super) fn binary(parser: &mut Parser<'_>, lowest: u8, structs: bool)
     }
 }
 
-pub(super) fn operators(parser: &mut Parser<'_>, start: Mark, lowest: u8, structs: bool, limit: u32)
+pub(super) fn operators(parser: &mut Parser<'_>, start: Mark, lowest: u8, structs: bol, limit: u32)
     requires mark { IsMark start parser.old }
     requires lowest { 0 < lowest }
     ensures {
@@ -78,7 +78,7 @@ pub(super) fn operators(parser: &mut Parser<'_>, start: Mark, lowest: u8, struct
 }
 
 /// Extends the expression at `start` with an operator and its right side.
-fn operator(parser: &mut Parser<'_>, start: Mark, structs: bool)
+fn operator(parser: &mut Parser<'_>, start: Mark, structs: bol)
     requires mark { IsMark start parser.old }
     requires text { 0 < size parser.old.tokens.rest }
     ensures { Extends start (operator start.stack_len structs) (rank 0) parser.old parser.new }
@@ -123,21 +123,21 @@ pub(super) fn binary_end(parser: &mut Parser<'_>, start: Mark, level: u8)
 }
 
 #[inline(always)]
-fn at_operator(parser: &Parser<'_>, lowest: u8) -> bool
+fn at_operator(parser: &Parser<'_>, lowest: u8) -> bol
     ensures passes { result ≡ passes (at_operator lowest) parser.now }
     ensures text { result ≡ true → 0 < lowest → 0 < size parser.now.tokens.rest }
 {
     lowest <= parser.peek().precedence()
 }
 
-pub(super) fn at_range(parser: &Parser<'_>) -> bool
+pub(super) fn at_range(parser: &Parser<'_>) -> bol
     ensures passes { result ≡ passes at_range parser.now }
     ensures text { result ≡ true → 0 < size parser.now.tokens.rest }
 {
     parser.at(DotDot) || parser.at(DotDotEq)
 }
 
-fn range(parser: &mut Parser<'_>, start: Mark, structs: bool)
+fn range(parser: &mut Parser<'_>, start: Mark, structs: bol)
     requires mark { IsMark start parser.old }
     requires text { 0 < size parser.old.tokens.rest }
     ensures { Extends start (range start.stack_len structs) (rank 0) parser.old parser.new }
@@ -157,7 +157,7 @@ pub(super) fn range_end(parser: &mut Parser<'_>, start: Mark)
     }
 }
 
-pub(super) fn optional_operand(parser: &mut Parser<'_>, lowest: u8, structs: bool)
+pub(super) fn optional_operand(parser: &mut Parser<'_>, lowest: u8, structs: bol)
     requires { 0 < lowest }
     ensures { Begins (optional_operand lowest structs) (rank 12) parser.old parser.new }
 {
@@ -179,7 +179,7 @@ pub(super) fn optional_expression(parser: &mut Parser<'_>, sign: TokenKind)
     }
 }
 
-fn at_expression_end(parser: &Parser<'_>) -> bool
+fn at_expression_end(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_expression_end parser.now }
 {
     parser.at(Semicolon)
@@ -192,7 +192,7 @@ fn at_expression_end(parser: &Parser<'_>) -> bool
         || parser.at(End)
 }
 
-fn at_prefix(parser: &Parser<'_>) -> bool
+fn at_prefix(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_prefix parser.now }
 {
     parser.at(Minus)
@@ -203,7 +203,7 @@ fn at_prefix(parser: &Parser<'_>) -> bool
         || at_range(parser)
 }
 
-fn unary(parser: &mut Parser<'_>, structs: bool)
+fn unary(parser: &mut Parser<'_>, structs: bol)
     requires { passes at_prefix parser.old ≡ true }
     ensures { Begins (unary structs) (rank 0) parser.old parser.new }
 {
@@ -222,7 +222,7 @@ fn unary(parser: &mut Parser<'_>, structs: bool)
     }
 }
 
-fn borrow(parser: &mut Parser<'_>, structs: bool)
+fn borrow(parser: &mut Parser<'_>, structs: bol)
     requires { IsAtSign parser.old }
     ensures { Begins (borrow structs) (rank 0) parser.old parser.new }
 {
@@ -244,14 +244,14 @@ fn borrow(parser: &mut Parser<'_>, structs: bool)
     }
 }
 
-fn at_suffix(parser: &Parser<'_>) -> bool
+fn at_suffix(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_suffix parser.now }
 {
     parser.at(OpenParen) || parser.at(OpenBracket) || parser.at(Question) || parser.at(Dot)
 }
 
 /// Adds a task for the suffixes and operators, if any follow.
-pub(super) fn after_primary(parser: &mut Parser<'_>, start: Mark, lowest: u8, structs: bool)
+pub(super) fn after_primary(parser: &mut Parser<'_>, start: Mark, lowest: u8, structs: bol)
     requires mark { IsMark start parser.old }
     requires lowest { 0 < lowest }
     ensures {
@@ -264,7 +264,7 @@ pub(super) fn after_primary(parser: &mut Parser<'_>, start: Mark, lowest: u8, st
 }
 
 /// The suffixes, and then the operators.
-pub(super) fn suffixes(parser: &mut Parser<'_>, start: Mark, lowest: u8, structs: bool, limit: u32)
+pub(super) fn suffixes(parser: &mut Parser<'_>, start: Mark, lowest: u8, structs: bol, limit: u32)
     requires mark { IsMark start parser.old }
     requires lowest { 0 < lowest }
     ensures {
@@ -311,7 +311,7 @@ fn member(parser: &mut Parser<'_>, start: Mark)
         parser.keep_word();
         parser.close(start, Form::FieldAccess);
     } else if parser.at(Identifier) {
-        // This is the common case of the next two branches, which needs no look ahead.
+        // This is the common case of the next two branches, which needs no lok ahead.
         let name = parser.mark();
         parser.keep();
         if parser.at(ColonColon) {

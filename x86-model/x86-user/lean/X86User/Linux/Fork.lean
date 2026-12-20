@@ -13,7 +13,7 @@ namespace X86.User.Linux
 structure CloneArgs where
   (flags stack parentTid childTid tls pidfd cgroup : U64)
 
-abbrev CloneArgs.has (c : CloneArgs) (flag : U64) : Bool := Linux.has c.flags flag
+abbrev CloneArgs.has (c : CloneArgs) (flag : U64) : Bol := Linux.has c.flags flag
 
 /-- The word to clear when the child ends, or zero. -/
 abbrev CloneArgs.clearTid (c : CloneArgs) : U64 :=
@@ -21,17 +21,17 @@ abbrev CloneArgs.clearTid (c : CloneArgs) : U64 :=
 
 /-! ## Threads -/
 
-def isThreadClone (flags : U64) : Bool :=
+def isThreadClone (flags : U64) : Bol :=
   hasFlags flags (CLONE_VM ||| CLONE_FS ||| CLONE_FILES ||| CLONE_SIGHAND ||| CLONE_THREAD)
     (CLONE_SYSVSEM ||| CLONE_SETTLS ||| CLONE_PARENT_SETTID ||| CLONE_CHILD_SETTID
       ||| CLONE_CHILD_CLEARTID ||| CLONE_DETACHED ||| CLONE_PARENT ||| CLONE_UNTRACED ||| CLONE_IO
       ||| CLONE_PTRACE ||| CSIGNAL)
 
-def State.pidInUse (x : State) (id : U64) : Bool :=
+def State.pidInUse (x : State) (id : U64) : Bol :=
   x.processes.any fun y => y.pid == id || y.tasks.any (·.tid == id)
 
 /-- Linux may still find a thread that is ending. -/
-def State.pidKnown (x : State) (id : U64) : Bool :=
+def State.pidKnown (x : State) (id : U64) : Bol :=
   x.pidInUse id || x.processes.any (·.ending.any (·.tid == id))
 
 /-- Fails if the number `id` is in use or the process is dying. The new thread is woken for a
@@ -47,7 +47,7 @@ def addTask (i : Nat) (id clearTid : U64) (j : Nat) (x : State) : Option State :
       if x.signalPending i || x.spuriouslyWoken.contains i then j :: x.spuriouslyWoken
       else x.spuriouslyWoken.filter (· != j) }
 
-def isThreadReply : OrError U64 → Bool
+def isThreadReply : OrError U64 → Bol
   | .error error => 0 <ᵇ error && error <ᵇ ERESTARTSYS
   | .ok id => isTaskId id
 
@@ -58,7 +58,7 @@ def askThreadId : M U64 := do
   | some a => orFail a
 
 def spawnThread (id : U64) (admit : Nat → State → Option State) (child : UserRegs)
-    (hold : Option (State → Bool)) : M Unit := do
+    (hold : Option (State → Bol)) : M Unit := do
   drain
   failIf (!(← request (I := interface)
     (.spawn (.started · id) admit (← clobberOnReturn child) hold))) EAGAIN
@@ -111,10 +111,10 @@ def forkOptionFlags : U64 :=
     ||| CLONE_NEWCGROUP ||| CLONE_NEWUTS ||| CLONE_NEWIPC ||| CLONE_NEWUSER ||| CLONE_NEWPID
     ||| CLONE_NEWNET ||| CLONE_PTRACE ||| CLONE_DETACHED ||| CLONE_INTO_CGROUP ||| CLONE_FILES
 
-def isForkClone (flags : U64) : Bool :=
+def isForkClone (flags : U64) : Bol :=
   hasFlags flags 0#64 (forkOptionFlags ||| CLONE_PARENT_SETTID ||| CLONE_CHILD_SETTID)
 
-def isVforkClone (flags : U64) : Bool := hasFlags flags (CLONE_VM ||| CLONE_VFORK) forkOptionFlags
+def isVforkClone (flags : U64) : Bol := hasFlags flags (CLONE_VM ||| CLONE_VFORK) forkOptionFlags
 
 def flushSignalHandlers (actions : Table Signo Sigaction) : Table Signo Sigaction :=
   .ofFn fun signo => .initial ((actions.get signo).handler == SIG_IGN)
@@ -138,7 +138,7 @@ def childGroup (i : Nat) (id : U64) (c : CloneArgs) (j : Nat) (x : State) : Thre
     rseqLen := t.rseqLen, rseqSig := t.rseqSig, rseqBytes := t.rseqBytes, seccomp := t.seccomp
     attrs := t.attrs.without (if c.has CLONE_NEWUSER then Attr.creds else []) }
   { x.group with
-    pid := id, isRoot := false, threads := [j], tasks := [task], unborn := [id], lastMasks := []
+    pid := id, isRot := false, threads := [j], tasks := [task], unborn := [id], lastMasks := []
     lastStacks := [], groupExit := none, inVfork := sharesVm, madeBy := t.tid, wakeFirst := []
     ending := [], endsLate := false, firstThread := j, readings := [], openFiles := .empty
     addingFilter := []
@@ -148,7 +148,7 @@ def childGroup (i : Nat) (id : U64) (c : CloneArgs) (j : Nat) (x : State) : Thre
 
 /-- In the child no call is changing a page, so a guard that was changing is `lost`. Wiping removes
 a guard. -/
-def copyPageState (wipe : Bool) (state : PageState) : PageState :=
+def copyPageState (wipe : Bol) (state : PageState) : PageState :=
   if [PageState.guarding, .unguarding].contains state then .lost
   else if wipe && [PageState.lazyFree, .guard].contains state then .normal
   else state.settled
@@ -211,7 +211,7 @@ def startChild (i : Nat) (flags id : U64) (pidfd : NewFds) (child : ForkChild in
 /-- The barriers are copied before the pages. The words that the call fills stay pinned, so the
 child may find anything in them. -/
 def forkCopy (i : Nat) (flags id : U64) (pidfd : NewFds)
-    (child : (thread : Nat) → State → ProcessState) (regs : UserRegs) (inModel : Bool) :
+    (child : (thread : Nat) → State → ProcessState) (regs : UserRegs) (inModel : Bol) :
     M Unit := do
   let barriers := (← get).barriers
   drain
@@ -240,7 +240,7 @@ def retFromFork (i : Nat) (u : UserRegs) : M UserRegs := do
 variable (A : Allocator) (scope : Scope) (cause : SyscallArgs)
 
 /-- Linux stores to the word later than the model does, so the stack must have grown to it. -/
-def demandReached (used : Bool) (a : U64) : M Unit :=
+def demandReached (used : Bol) (a : U64) : M Unit :=
   when used do demand (!(← get).mayGrowTo (pageOf a))
 
 /-- Linux takes the number of the child and the descriptor for it after the reply, so other threads
@@ -264,14 +264,14 @@ def cloneProcess (i : Nat) (regs : UserRegs) (c : CloneArgs) : M U64 := do
     && (c.has CLONE_DETACHED || (c.has CLONE_PARENT_SETTID && c.pidfd == c.parentTid))) EINVAL
   demand (isForkClone c.flags || (isVforkClone c.flags && !(← get).inVfork))
   demandReached (c.has CLONE_PIDFD) c.pidfd
-  let room ← marshalArg [] (.outEvenOnError 4, if c.has CLONE_PIDFD then c.pidfd else 0#64)
-  forM pinBuffer (outputs [room])
+  let rom ← marshalArg [] (.outEvenOnError 4, if c.has CLONE_PIDFD then c.pidfd else 0#64)
+  forM pinBuffer (outputs [rom])
   let old ← getModifyState (expose i)
   let table := old.fds
   let alone := old.tasks.length == 1
   drain
   let group := if c.has CLONE_INTO_CGROUP then [.value c.cgroup] else []
-  let a ← askClone i (if c.has CLONE_PIDFD then 1 else 0) (.value c.flags :: room :: group)
+  let a ← askClone i (if c.has CLONE_PIDFD then 1 else 0) (.value c.flags :: rom :: group)
   let id ← ofWord a.result
   modifyState fun x => { loseFiles x with fds := x.fds.filter fun _ => !c.has CLONE_FILES }
   let apart := has (c.flags ||| (← get).unshared) CLONE_NEWPID

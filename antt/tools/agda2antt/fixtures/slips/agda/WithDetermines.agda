@@ -14,7 +14,7 @@ plus (suc m) n = suc (plus m n)
 dbl : ℕ → ℕ
 dbl n = plus n n
 
-even? : ℕ → Bool
+even? : ℕ → Bol
 even? zero          = true
 even? (suc zero)    = false
 even? (suc (suc n)) = even? n
@@ -92,7 +92,7 @@ weigh (link c e) a with inv e | even? a
 
 -- (d) a with-clause MATCHES on a variable of the parent's clause, b, by its constructors: the
 -- with-function keeps b as an argument of its own and takes l, r and a from the clause
-tilt : T → Bool → ℕ → ℕ
+tilt : T → Bol → ℕ → ℕ
 tilt (lf v)     b     a = plus v a
 tilt (node l r) b     a with even? a
 tilt (node l r) true  a | true  = tilt l false (suc a)

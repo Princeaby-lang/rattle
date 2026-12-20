@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Looking into a type, and into the types that it holds by value.
+//! Loking into a type, and into the types that it holds by value.
 
 ghost { from Rattle.limits.specs.TheConstants use MAX_EVALUATION_DEPTH };
 ghost {
-  from Rattle.specializer.specs.Internal.Terms.Looking use
-    Bounds, CanLook, HasInner, HasNextField, Holds, IsFound, IsNamed, Looked, Measures, Opened,
-    Proceeds, looking
+  from Rattle.specializer.specs.Internal.Terms.Loking use
+    Bounds, CanLok, HasInner, HasNextField, Holds, IsFound, IsNamed, Loked, Measures, Opened,
+    Proceeds, loking
 };
 ghost {
   from Rattle.specializer.specs.Internal.Terms.Shapes use
@@ -65,7 +65,7 @@ pub(super) fn bound_within(terms: &mut Terms<'_>, ty: TermId, most: u32) -> Boun
 {
     match known_bound(terms, ty, 0) {
         Some(bound) => bound,
-        None => find_shape(terms, Look { ty, depth: 1, most }).bound,
+        None => find_shape(terms, Lok { ty, depth: 1, most }).bound,
     }
 }
 
@@ -90,12 +90,12 @@ pub(super) fn shape_number(terms: &mut Terms<'_>, ty: TermId) -> u32
         Some(number) => number,
         None => {
             let most = most_held(terms);
-            find_shape(terms, Look { ty, depth: 0, most }).number
+            find_shape(terms, Lok { ty, depth: 0, most }).number
         }
     }
 }
 
-/// Gives `None` for a type that has to be looked into.
+/// Gives `None` for a type that has to be loked into.
 #[inline]
 #[never_panics]
 fn known_bound(terms: &Terms<'_>, ty: TermId, depth: u32) -> Option<Bound>
@@ -111,7 +111,7 @@ fn known_bound(terms: &Terms<'_>, ty: TermId, depth: u32) -> Option<Bound>
             words: (ty != UNIT) as u32,
             height: 0,
             held: 0,
-            room: 1,
+            rom: 1,
         });
     }
     if depth >= MAX_EVALUATION_DEPTH {
@@ -123,7 +123,7 @@ fn known_bound(terms: &Terms<'_>, ty: TermId, depth: u32) -> Option<Bound>
 
 /// A type that has no shape yet.
 #[derive(Clone, Copy)]
-struct Look {
+struct Lok {
     ty: TermId,
     depth: u32,
     /// How many types its fields may hold, with repeats.
@@ -136,10 +136,10 @@ struct Found {
     bound: Bound,
 }
 
-/// A shape that is blank until its type has been looked into.
+/// A shape that is blank until its type has been loked into.
 #[derive(Clone, Copy)]
 struct Entry {
-    look: Look,
+    lok: Lok,
     number: u32,
 }
 
@@ -147,10 +147,10 @@ struct Entry {
 struct Fields {
     entry: Entry,
     shape: Shape,
-    is_plain: bool,
+    is_plain: bol,
     /// How many have been measured.
     count: u32,
-    /// Their greatest height and room, and how many types they hold.
+    /// Their greatest height and rom, and how many types they hold.
     widest: Bound,
 }
 
@@ -161,19 +161,19 @@ enum Frame {
     Field(Fields),
 }
 
-type Next = Step<Look, Frame, Found>;
+type Next = Step<Lok, Frame, Found>;
 
-impl Machine<Look> for Terms<'_> {
+impl Machine<Lok> for Terms<'_> {
     type Frame = Frame;
 
     type Value = Found;
 
-    ghost contract = { looking };
+    ghost contract = { loking };
 
     #[inline(always)]
     #[never_panics]
-    fn start(&mut self, look: Look) -> Next {
-        open_shape(self, look)
+    fn start(&mut self, lok: Lok) -> Next {
+        open_shape(self, lok)
     }
 
     #[inline(always)]
@@ -187,24 +187,24 @@ impl Machine<Look> for Terms<'_> {
 }
 
 #[never_panics]
-fn find_shape(terms: &mut Terms<'_>, look: Look) -> Found
-    requires { CanLook terms.old look }
-    ensures { Looked terms.old look terms.new result }
+fn find_shape(terms: &mut Terms<'_>, lok: Lok) -> Found
+    requires { CanLok terms.old lok }
+    ensures { Loked terms.old lok terms.new result }
 {
-    stack::run(terms, look)
+    stack::run(terms, lok)
 }
 
 #[inline(always)]
 #[never_panics]
-fn open_shape<level l>(terms: &mut Terms<'_>, look: Look) -> Next
+fn open_shape<level l>(terms: &mut Terms<'_>, lok: Lok) -> Next
 where
     l >= 1,
     logic l
-    requires { CanLook terms.old look }
-    ensures { Goes looking terms.old look terms.new result }
+    requires { CanLok terms.old lok }
+    ensures { Goes loking terms.old lok terms.new result }
 {
-    let number = start_shape(&mut terms.shapes, look.ty);
-    look_into(terms, Entry { look, number })
+    let number = start_shape(&mut terms.shapes, lok.ty);
+    lok_into(terms, Entry { lok, number })
 }
 
 #[inline(always)]
@@ -232,7 +232,7 @@ where
     requires { Opened terms.old entry λ _. ⊤ }
     ensures { Proceeds terms.old entry (λ _. ⊤) terms.new result }
 {
-    close_shape(terms, entry, blank(entry.look.ty))
+    close_shape(terms, entry, blank(entry.lok.ty))
 }
 
 #[total]
@@ -276,14 +276,14 @@ fn finish_shape(shapes: &mut Shapes, number: u32, found: Shape)
 
 #[inline(always)]
 #[never_panics]
-fn look_into<level l>(terms: &mut Terms<'_>, entry: Entry) -> Next
+fn lok_into<level l>(terms: &mut Terms<'_>, entry: Entry) -> Next
 where
     l >= 1,
     logic l
     requires { Opened terms.old entry λ _. ⊤ }
     ensures { Proceeds terms.old entry (λ _. ⊤) terms.new result }
 {
-    let node = terms.known(entry.look.ty);
+    let node = terms.known(entry.lok.ty);
     match node.kind {
         Kind::Named => open_fields(terms, entry),
         Kind::MaybeUninit if node.arguments.len > 0 => open_inner(terms, entry),
@@ -298,17 +298,17 @@ fn open_inner<level l>(terms: &mut Terms<'_>, entry: Entry) -> Next
 where
     l >= 1,
     logic l
-    requires { Opened terms.old entry λ _. Holds terms.old entry.look.ty }
-    ensures { Proceeds terms.old entry (λ _. Holds terms.old entry.look.ty) terms.new result }
+    requires { Opened terms.old entry λ _. Holds terms.old entry.lok.ty }
+    ensures { Proceeds terms.old entry (λ _. Holds terms.old entry.lok.ty) terms.new result }
 {
-    let (ty, depth) = (terms.known_argument(entry.look.ty, 0), entry.look.depth);
+    let (ty, depth) = (terms.known_argument(entry.lok.ty, 0), entry.lok.depth);
     match known_bound(terms, ty, depth) {
         Some(bound) => after_inner(terms, entry, bound),
         None => Step::Call(
-            Look {
+            Lok {
                 ty,
                 depth: depth + 1,
-                ..entry.look
+                ..entry.lok
             },
             Frame::Inner(entry),
         ),
@@ -321,16 +321,16 @@ fn after_inner<level l>(terms: &mut Terms<'_>, entry: Entry, inner: Bound) -> Ne
 where
     l >= 1,
     logic l
-    requires { Opened terms.old entry (HasInner terms.old entry.look.ty inner) }
-    ensures { Proceeds terms.old entry (HasInner terms.old entry.look.ty inner) terms.new result }
+    requires { Opened terms.old entry (HasInner terms.old entry.lok.ty inner) }
+    ensures { Proceeds terms.old entry (HasInner terms.old entry.lok.ty inner) terms.new result }
 {
-    let bound = outer_bound(terms, entry.look.ty, inner);
+    let bound = outer_bound(terms, entry.lok.ty, inner);
     close_shape(
         terms,
         entry,
         Shape {
             bound,
-            ..blank(entry.look.ty)
+            ..blank(entry.lok.ty)
         },
     )
 }
@@ -348,28 +348,28 @@ fn outer_bound(terms: &Terms<'_>, ty: TermId, inner: Bound) -> Bound
 {
     let kind = terms.known(ty).kind;
     if kind == Kind::MaybeUninit {
-        return around(inner, inner.words, inner.room);
+        return around(inner, inner.words, inner.rom);
     }
     let count = at_least_one(terms.number(terms.known_argument(ty, 1)));
-    let room = only_if(kind == Kind::Array, times(inner.room, count));
-    around(inner, inner.words.max(1).saturating_mul(count), room)
+    let rom = only_if(kind == Kind::Array, times(inner.rom, count));
+    around(inner, inner.words.max(1).saturating_mul(count), rom)
 }
 
 /// For a type that holds what `inner` bounds.
 #[total]
-fn around(inner: Bound, words: u32, room: u32) -> Bound
+fn around(inner: Bound, words: u32, rom: u32) -> Bound
     ensures height { ¬ (result.height ≡ no_index) → result.height ≡ inner.height + 1 }
-    ensures room { result.room ≡ room }
+    ensures rom { result.rom ≡ rom }
 {
     Bound {
         words,
         height: inner.height.saturating_add(1),
         held: inner.held.saturating_add(1),
-        room,
+        rom,
     }
 }
 
-/// An array may be too long to count, and then has no bound.
+/// An array may be to long to count, and then has no bound.
 #[total]
 fn at_least_one(number: u64) -> u32
     ensures positive { 0 < result }
@@ -379,24 +379,24 @@ fn at_least_one(number: u64) -> u32
 }
 
 #[total]
-fn times(room: u32, count: u32) -> u32
+fn times(rom: u32, count: u32) -> u32
     ensures {
         ¬ (result ≡ no_index)
-        → (result ≡ room * count) × ¬ (count ≡ no_index) × (0 < count → ¬ (room ≡ no_index))
+        → (result ≡ rom * count) × ¬ (count ≡ no_index) × (0 < count → ¬ (rom ≡ no_index))
     }
 {
     if count == NONE {
         NONE
     } else {
-        room.saturating_mul(count)
+        rom.saturating_mul(count)
     }
 }
 
 #[total]
-fn only_if(is_known: bool, room: u32) -> u32
-    ensures { ¬ (result ≡ no_index) → IsTrue is_known × (result ≡ room) }
+fn only_if(is_known: bol, rom: u32) -> u32
+    ensures { ¬ (result ≡ no_index) → IsTrue is_known × (result ≡ rom) }
 {
-    if is_known { room } else { NONE }
+    if is_known { rom } else { NONE }
 }
 
 #[inline(always)]
@@ -405,8 +405,8 @@ fn open_fields<level l>(terms: &mut Terms<'_>, entry: Entry) -> Next
 where
     l >= 1,
     logic l
-    requires { Opened terms.old entry λ _. IsNamed terms.old entry.look.ty }
-    ensures { Proceeds terms.old entry (λ _. IsNamed terms.old entry.look.ty) terms.new result }
+    requires { Opened terms.old entry λ _. IsNamed terms.old entry.lok.ty }
+    ensures { Proceeds terms.old entry (λ _. IsNamed terms.old entry.lok.ty) terms.new result }
 {
     match list_fields(terms, entry) {
         Some(fields) => measure_fields(terms, fields),
@@ -416,7 +416,7 @@ where
 
 #[never_panics]
 fn list_fields(terms: &mut Terms<'_>, entry: Entry) -> Option<Fields>
-    requires named { IsNamed terms.old entry.look.ty }
+    requires named { IsNamed terms.old entry.lok.ty }
     requires table { HasTable terms.old }
     ensures steps {
         Steps terms.old terms.new
@@ -427,7 +427,7 @@ fn list_fields(terms: &mut Terms<'_>, entry: Entry) -> Option<Fields>
     ensures pending { terms.new.pending ≡ terms.old.pending }
     ensures more { HasMore terms.old terms.new }
 {
-    let ty = entry.look.ty;
+    let ty = entry.lok.ty;
     let recipe = recipes::recipe(terms, ty)?;
     if !recipe.is_type {
         return None;
@@ -453,7 +453,7 @@ fn list_fields(terms: &mut Terms<'_>, entry: Entry) -> Option<Fields>
             words: 0,
             height: 0,
             held: 0,
-            room: 0,
+            rom: 0,
         },
     })
 }
@@ -467,15 +467,15 @@ where
     requires { Opened terms.old fields.entry (Measures terms.old fields) }
     ensures { Proceeds terms.old fields.entry (Measures terms.old fields) terms.new result }
 {
-    let depth = fields.entry.look.depth;
+    let depth = fields.entry.lok.depth;
     'fields: while fields.count < fields.shape.fields.len {
         let ty = terms.arguments.item(fields.shape.fields.at(fields.count));
         let Some(bound) = known_bound(terms, ty, depth) else {
             return Step::Call(
-                Look {
+                Lok {
                     ty,
                     depth: depth + 1,
-                    ..fields.entry.look
+                    ..fields.entry.lok
                 },
                 Frame::Field(fields),
             );
@@ -518,14 +518,14 @@ fn with_field(fields: Fields, bound: Bound) -> Option<Fields>
     }
 {
     let held = fields.widest.held.saturating_add(bound.held);
-    if bound.height == NONE || held > fields.entry.look.most {
+    if bound.height == NONE || held > fields.entry.lok.most {
         return None;
     }
     let widest = Bound {
         words: 0,
         height: fields.widest.height.max(bound.height),
         held,
-        room: fields.widest.room.max(bound.room),
+        rom: fields.widest.rom.max(bound.rom),
     };
     Some(Fields {
         count: fields.count + 1,
@@ -545,11 +545,11 @@ fn measured(terms: &Terms<'_>, fields: Fields) -> Shape
         → IsFound terms.now fields.entry result declarations
     }
 {
-    let room = times(fields.widest.room, fields.shape.fields.len).saturating_add(1);
+    let rom = times(fields.widest.rom, fields.shape.fields.len).saturating_add(1);
     let words = words_of_fields(terms, fields.shape);
     let is_simple = fields.is_plain & (fields.widest.held <= most_held(terms));
     Shape {
-        bound: around(fields.widest, words, only_if(is_simple, room)),
+        bound: around(fields.widest, words, only_if(is_simple, rom)),
         ..fields.shape
     }
 }

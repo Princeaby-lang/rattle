@@ -33,7 +33,7 @@ use walk::Seen;
 /// That of a returned `impl Trait`, until it is revealed. No template has it.
 pub(crate) const HIDDEN_HASH: u64 = 1 << 32;
 
-/// A proof takes a const argument of up to 32 bits in any position.
+/// A prof takes a const argument of up to 32 bits in any position.
 const BYTES_IN_WORD: usize = 4;
 
 const BYTES_IN_LETTERS: usize = 4 * BYTES_IN_WORD;
@@ -69,7 +69,7 @@ fn with_letters(
 }
 
 /// `(T, rest)` for a type, and `([(); N], (), rest)` for a number.
-fn with_argument(inference: &mut Inference, argument: Ty, is_number: bool, rest: Ty) -> Ty
+fn with_argument(inference: &mut Inference, argument: Ty, is_number: bol, rest: Ty) -> Ty
     requires argument { Has inference.old.table argument }
     requires rest { Has inference.old.table rest }
     ensures keeps { AddsNothing inference.old.table inference.new.table }
@@ -84,7 +84,7 @@ fn with_argument(inference: &mut Inference, argument: Ty, is_number: bool, rest:
 }
 
 /// The first is outermost.
-fn list_of(inference: &mut Inference, arguments: &[Ty], are_numbers: &[bool]) -> Ty
+fn list_of(inference: &mut Inference, arguments: &[Ty], are_numbers: &[bol]) -> Ty
     requires { HasAll inference.old.table arguments.now }
     ensures keeps { AddsNothing inference.old.table inference.new.table }
     ensures has { Has inference.new.table result }
@@ -107,7 +107,7 @@ enum Held {
 }
 
 /// Whether it is a tuple or an array, or may be one.
-fn may_have_parts(head: Head) -> bool {
+fn may_have_parts(head: Head) -> bol {
     matches!(
         head,
         Head::Tuple | Head::Array | Head::MaybeUninit | Head::Parameter(_) | Head::Part(_)
@@ -164,7 +164,7 @@ impl Solver<'_> {
         &self,
         inference: &mut Inference,
         ty: Ty,
-        is_hidden: bool,
+        is_hidden: bol,
     ) -> Option<SmallVec<Ty>>
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table ty }
@@ -176,7 +176,7 @@ impl Solver<'_> {
             (SmallVec::new(), HIDDEN_HASH)
         } else {
             let arguments = template::write(self.items, inference, ty, &mut name)?;
-            (arguments, ItemId::root(name.text.as_str()).to_bits() >> 32)
+            (arguments, ItemId::rot(name.text.as_str()).to_bits() >> 32)
         };
 
         let list = list_of(
@@ -232,7 +232,7 @@ impl Solver<'_> {
         }
     }
 
-    fn is_enum(&self, id: ItemId) -> bool {
+    fn is_enum(&self, id: ItemId) -> bol {
         match self.items.find(id) {
             Some(item) => matches!(item.kind(), ItemKind::Type(it) if it.is_enum()),
             None => false,
@@ -264,8 +264,8 @@ impl Solver<'_> {
         &self,
         inference: &Inference,
         whole: Ty,
-        adds_types: bool,
-        pending: &mut Vec<(Ty, bool)>,
+        adds_types: bol,
+        pending: &mut Vec<(Ty, bol)>,
     )
         requires whole { Has inference.now.table whole }
         requires pending { All (λ it. Has inference.now.table it.0) pending.old }
@@ -280,7 +280,7 @@ impl Solver<'_> {
         }
     }
 
-    fn takes_witness_at(&self, head: Head, index: usize) -> bool {
+    fn takes_witness_at(&self, head: Head, index: usize) -> bol {
         match head {
             Head::Named(id) | Head::Impl(id) => match self.items.find(id) {
                 Some(item) => matches!(
@@ -296,7 +296,7 @@ impl Solver<'_> {
     }
 
     /// A caller picks a parameter, and a function's body what a returned type's impl forwards to.
-    fn may_vary(&self, inference: &Inference, witness: Ty) -> bool
+    fn may_vary(&self, inference: &Inference, witness: Ty) -> bol
         requires { Has inference.now.table witness }
     {
         let (head, parts) = inference.node(witness);
@@ -325,7 +325,7 @@ impl Solver<'_> {
                 || (self.goes_by_copy(head, parts.len()) && self.lists_impl_for(trait_id, of)))
     }
 
-    fn lists_impl_for(&self, trait_id: ItemId, head: Head) -> bool {
+    fn lists_impl_for(&self, trait_id: ItemId, head: Head) -> bol {
         let listed = self.impls.for_head(trait_id, head);
         listed
             .iter()
@@ -333,7 +333,7 @@ impl Solver<'_> {
     }
 
     /// For a tuple or an array. One that goes by its parts is the same everywhere.
-    fn drops_by_copy(&self, inference: &Inference, witness: Ty) -> bool
+    fn drops_by_copy(&self, inference: &Inference, witness: Ty) -> bol
         requires { Has inference.now.table witness }
     {
         match inference.node(witness) {
@@ -345,7 +345,7 @@ impl Solver<'_> {
     }
 
     /// A `T: Copy` has this witness even where the argument has an impl of its own.
-    fn goes_by_copy(&self, witness: Head, part_count: usize) -> bool {
+    fn goes_by_copy(&self, witness: Head, part_count: usize) -> bol {
         match witness {
             Head::Impl(id) => {
                 self.items.lang(LangItem::DropForCopy) == Some(id)
@@ -378,7 +378,7 @@ impl Solver<'_> {
         types
     }
 
-    fn takes_type_at(&self, head: Head, index: usize) -> bool {
+    fn takes_type_at(&self, head: Head, index: usize) -> bol {
         match head {
             Head::Named(id) => match self.items.find(id) {
                 Some(item) => matches!(

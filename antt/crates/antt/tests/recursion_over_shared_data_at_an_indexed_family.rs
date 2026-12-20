@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A recursion over shared data costs its nodes, not its paths, in an indexed family too.
+//! A recursion over shared data costs its nodes, not its paths, in an indexed family to.
 
 const HEAD: &str = "\
 data ℕ : Type 0 where

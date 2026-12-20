@@ -11,13 +11,13 @@ from Rattle.mid.specs.Edges use edge_at, edge_count
 from Rattle.mid.specs.Grown use block_row
 from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid.types use Func
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -28,7 +28,7 @@ no_label = record { id = 0 }
 abbrev pub id_at : List Label → ℕ → ℕ
 id_at l i = (get_or l i no_label).id
 
-abbrev pub seen : List Bool → ℕ → Bool
+abbrev pub seen : List Bol → ℕ → Bol
 seen r b = get_or r b false
 
 abbrev pub tried_at : List ℕ → ℕ → ℕ
@@ -38,7 +38,7 @@ abbrev pub big : ℕ
 big = 2 * BLOCKS
 
 -- how many of the first n blocks are seen
-abbrev pub seen_count : List Bool → ℕ → ℕ
+abbrev pub seen_count : List Bol → ℕ → ℕ
 seen_count r zero = 0
 seen_count r (suc n) = seen_count r n + cond (seen r n) 1 0
 
@@ -54,7 +54,7 @@ mod _ (f : Func) where
   edge_of b k = edge_at f (block_row f b).term k
 
   -- x is entered by an edge from a seen block of a greater key
-  abbrev pub Entered : List Bool → (ℕ → ℕ) → ℕ → Type 0
+  abbrev pub Entered : List Bol → (ℕ → ℕ) → ℕ → Type 0
   Entered reached K x =
       (y : ℕ) × (k : ℕ) × (y < f.nblocks)
       × Passes (seen reached y)
@@ -62,14 +62,14 @@ mod _ (f : Func) where
       × (edge_of y k ≡ x)
       × (K x < K y)
 
-  pub record Walking (order : List Label) (n : ℕ) (reached : List Bool) (path : List Label)
+  pub record Walking (order : List Label) (n : ℕ) (reached : List Bol) (path : List Label)
       (tried : List ℕ) (depth : ℕ) (K : ℕ → ℕ) : Type 0 where
     pub long_order : length order ≡ BLOCKS
     pub long_reached : length reached ≡ BLOCKS
     pub long_path : length path ≡ BLOCKS
     pub long_tried : length tried ≡ BLOCKS
     pub count : n + depth ≡ seen_count reached f.nblocks
-    pub root : 0 < depth → id_at path 0 ≡ 0
+    pub rot : 0 < depth → id_at path 0 ≡ 0
     pub last : depth ≡ 0 → (0 < n) × (id_at order (n - 1) ≡ 0)
     pub in_path : (j : ℕ)
         → j < depth
@@ -104,27 +104,27 @@ id_same l i a h = ap (λ (x : Label). x.id) (get_or-set_same l i a no_label h)
 pub id_other : (l : List Label) (i j : ℕ) (a : Label) → ¬ (j ≡ i) → id_at (set l i a) j ≡ id_at l j
 id_other l i j a n = ap (λ (x : Label). x.id) (get_or-set_other l i j a no_label n)
 
-seen_same : (r : List Bool) (b : ℕ) → b < length r → Passes (seen (set r b true) b)
+seen_same : (r : List Bol) (b : ℕ) → b < length r → Passes (seen (set r b true) b)
 seen_same r b h = rw (get_or-set_same r b true false h) tt
 
-seen_other : (r : List Bool) (b x : ℕ) → ¬ (x ≡ b) → seen (set r b true) x ≡ seen r x
+seen_other : (r : List Bol) (b x : ℕ) → ¬ (x ≡ b) → seen (set r b true) x ≡ seen r x
 seen_other r b x n = get_or-set_other r b x true false n
 
 pub upd_same : (K : ℕ → ℕ) (b v : ℕ) → upd K b v b ≡ v
 upd_same K b v = pick (eqb b b) (Passes-eqb_self b)
   where
-    pick : (t : Bool) → Passes t → cond t v (K b) ≡ v
+    pick : (t : Bol) → Passes t → cond t v (K b) ≡ v
     pick true x = refl
     pick false x = absurd x
 
 pub upd_other : (K : ℕ → ℕ) (b v x : ℕ) → ¬ (x ≡ b) → upd K b v x ≡ K x
 upd_other K b v x n = pick (eqb x b) λ t. n (eq_of_Passes-eqb x b t)
   where
-    pick : (t : Bool) → ¬ (Passes t) → cond t v (K x) ≡ K x
+    pick : (t : Bol) → ¬ (Passes t) → cond t v (K x) ≡ K x
     pick true h = absurd (h tt)
     pick false h = refl
 
-pub seen_few : (r : List Bool) (n : ℕ) → seen_count r n ≤ n
+pub seen_few : (r : List Bol) (n : ℕ) → seen_count r n ≤ n
 seen_few r zero = omega
 seen_few r (suc n) =
     let ih = seen_few r n in
@@ -134,20 +134,20 @@ seen_few r (suc n) =
     ]
       refl
 
-seen_below : (r : List Bool) (b n : ℕ) → n ≤ b → seen_count (set r b true) n ≡ seen_count r n
+seen_below : (r : List Bol) (b n : ℕ) → n ≤ b → seen_count (set r b true) n ≡ seen_count r n
 seen_below r b zero h = refl
 seen_below r b (suc n) h =
     let ih = seen_below r b n omega in rw (ih, seen_other r b n λ e. omega e) refl
 
-no_flag : (t : Bool) → ¬ (Passes t) → ◌≡◌ {A = ℕ} (cond t 1 0) 0
+no_flag : (t : Bol) → ¬ (Passes t) → ◌≡◌ {A = ℕ} (cond t 1 0) 0
 no_flag true h = absurd (h tt)
 no_flag false h = refl
 
-yes_flag : (t : Bool) → Passes t → ◌≡◌ {A = ℕ} (cond t 1 0) 1
+yes_flag : (t : Bol) → Passes t → ◌≡◌ {A = ℕ} (cond t 1 0) 1
 yes_flag true h = refl
 yes_flag false h = absurd h
 
-pub seen_more : (r : List Bool) (b n : ℕ)
+pub seen_more : (r : List Bol) (b n : ℕ)
     → b < length r
     → b < n
     → ¬ (Passes (seen r b))
@@ -165,12 +165,12 @@ step_lo : (e t k : ℕ) → t < e → e - (t + 1) ≤ k → ¬ (k ≡ e - 1 - t)
 step_lo e t k l a n = omega
 
 -- ---- the steps
-mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (reached : List Bool)
+mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (reached : List Bol)
     (path : List Label) (tried : List ℕ) (depth : ℕ) (K : ℕ → ℕ)
     (W : Walking f order n reached path tried depth K) (deep : 0 < depth) (b : ℕ)
     (at_top : id_at path (depth - 1) ≡ b) where
-  room : n + depth ≤ f.nblocks
-  room = omega (W.count, seen_few reached f.nblocks)
+  rom : n + depth ≤ f.nblocks
+  rom = omega (W.count, seen_few reached f.nblocks)
 
   top : (b < f.nblocks) × Passes (seen reached b) × (K b ≡ big - (depth - 1))
   top = rw (← at_top) (W.in_path (depth - 1) omega)
@@ -186,17 +186,17 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
 
   -- a block of the path below the top, or one that is finished, is not the top
   not_top : (x j : ℕ) → K x ≡ big - j → j < depth - 1 → ¬ (x ≡ b)
-  not_top x j e l q = omega (e, top_key, ap K q, room, small)
+  not_top x j e l q = omega (e, top_key, ap K q, rom, small)
 
   not_done : (x i : ℕ) → K x ≡ i → i < n → ¬ (x ≡ b)
-  not_done x i e l q = omega (e, top_key, ap K q, room, small)
+  not_done x i e l q = omega (e, top_key, ap K q, rom, small)
 
   pub pop : (L : Label)
       → L.id ≡ b
       → tried_at tried b ≡ nedges f b
       → Walking f (set order n L) (n + 1) reached path tried (depth - 1) (upd K b n)
   pop L is done =
-      let inside : n < length order = omega (W.long_order, room, small) in
+      let inside : n < length order = omega (W.long_order, rom, small) in
       let placed_new : id_at (set order n L) n ≡ b = id_same order n L inside ∙ is in
       record {
         long_order = length-set order n L ∙ W.long_order;
@@ -204,11 +204,11 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
         long_path = W.long_path;
         long_tried = W.long_tried;
         count = omega W.count;
-        root = λ d. W.root omega;
+        rot = λ d. W.rot omega;
         last = λ d.
             let e : n + 1 - 1 ≡ n = omega in
             let zero_top : depth - 1 ≡ 0 = omega in
-            let entry : b ≡ 0 = sym at_top ∙ ap (id_at path) zero_top ∙ W.root deep in
+            let entry : b ≡ 0 = sym at_top ∙ ap (id_at path) zero_top ∙ W.rot deep in
             (omega, rw e (placed_new ∙ entry));
         in_path = λ j l.
             let p = W.in_path j omega in
@@ -243,7 +243,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
               | yes xb ↦
                   let other : ¬ (e.0 ≡ b) = λ q. omega (e.6, ap K q, ap K xb) in
                   let a : upd K b n x ≡ n = ap (upd K b n) xb ∙ upd_same K b n in
-                  rw (a, upd_other K b n e.0 other) (omega (e.6, ap K xb, top_key, room, small))
+                  rw (a, upd_other K b n e.0 other) (omega (e.6, ap K xb, top_key, rom, small))
               | no xn ↦ elim (dec_eq e.0 b) [
                 | yes yb ↦ elim (W.placed x l s) [
                   | inl p ↦
@@ -308,7 +308,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
       long_path = W.long_path;
       long_tried = length-set tried b (t + 1) ∙ W.long_tried;
       count = W.count;
-      root = W.root;
+      rot = W.rot;
       last = W.last;
       in_path = W.in_path;
       in_order = λ i l. let p = W.in_order i l in (p.0, p.1, p.2, finished i l);
@@ -321,7 +321,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
 
     mod _ (u : ¬ (Passes (seen reached to))) (to_in : to < f.nblocks) (to_pos : 0 < to) (L : Label)
         (is : L.id ≡ to) where
-      abbrev reached' : List Bool
+      abbrev reached' : List Bol
       reached' = set reached to true
 
       abbrev K' : ℕ → ℕ
@@ -331,7 +331,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
       to_inside = omega (W.long_reached, to_in, small)
 
       path_inside : depth < length path
-      path_inside = omega (W.long_path, room, small, seen_few reached f.nblocks, W.count,
+      path_inside = omega (W.long_path, rom, small, seen_few reached f.nblocks, W.count,
           seen_more reached to f.nblocks to_inside to_in u, seen_few reached' f.nblocks)
 
       seen_up : (x : ℕ) → Passes (seen reached x) → Passes (seen reached' x)
@@ -350,7 +350,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
         long_path = length-set path depth L ∙ W.long_path;
         long_tried = length-set tried b (t + 1) ∙ W.long_tried;
         count = rw (seen_more reached to f.nblocks to_inside to_in u) (omega W.count);
-        root = λ d. id_other path depth 0 L (λ e. omega e) ∙ W.root deep;
+        rot = λ d. id_other path depth 0 L (λ e. omega e) ∙ W.rot deep;
         last = λ d. absurd omega;
         in_path = λ j l. elim (dec_eq j depth) [
           | yes e ↦
@@ -366,7 +366,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
             (p.0, seen_up _ p.1, upd_other K to (big - depth) _ (apart _ p.1) ∙ p.2, finished i l);
         placed = λ x l s. elim (dec_eq x to) [
           | yes e ↦
-              let back : big - (big - depth) ≡ depth = omega (room, small) in
+              let back : big - (big - depth) ≡ depth = omega (rom, small) in
               inr (
                 rw (e, upd_same K to (big - depth), back, id_same path depth L path_inside, is)
                   (omega, omega, refl))
@@ -396,7 +396,7 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
               let other : ¬ (b ≡ to) = apart b top_seen in
               (b, nedges f b - 1 - t, top_in, seen_up b top_seen, omega short, to_is ∙ sym e,
                 rw (e, upd_same K to (big - depth), upd_other K to (big - depth) b other, top_key)
-                  (omega (room, small)))
+                  (omega (rom, small)))
           | no ne ↦
               let p = W.forward x l (rw (seen_other reached to x ne) at s) z in
               (p.0, p.1, p.2, seen_up _ p.3, p.4, p.5,
@@ -406,18 +406,18 @@ mod _ (f : Func) (small : f.nblocks ≤ BLOCKS) (order : List Label) (n : ℕ) (
         ];
       }
 
-seen_none : (r : List Bool) (n : ℕ) → ((b : ℕ) → b < n → ¬ (Passes (seen r b))) → seen_count r n ≡ 0
+seen_none : (r : List Bol) (n : ℕ) → ((b : ℕ) → b < n → ¬ (Passes (seen r b))) → seen_count r n ≡ 0
 seen_none r zero h = refl
 seen_none r (suc n) h = rw (seen_none r n λ b l. h b omega, no_flag (seen r n) (h n omega)) refl
 
 -- the walk starts with block 0 on the path
-mod _ (f : Func) (order : List Label) (reached : List Bool) (path : List Label) (tried : List ℕ)
+mod _ (f : Func) (order : List Label) (reached : List Bol) (path : List Label) (tried : List ℕ)
     (first : 0 < f.nblocks) (small : f.nblocks ≤ BLOCKS) (a : length order ≡ BLOCKS)
     (c : length reached ≡ BLOCKS) (d : length path ≡ BLOCKS) (e : length tried ≡ BLOCKS)
     (none : (b : ℕ) → b < f.nblocks → ¬ (Passes (seen reached b)))
     (zeroes : (b : ℕ) → b < f.nblocks → tried_at tried b ≡ 0) (L : Label) (is : L.id ≡ 0) where
-  room_0 : 0 < length reached
-  room_0 = omega c
+  rom_0 : 0 < length reached
+  rom_0 = omega c
 
   only : (x : ℕ) → x < f.nblocks → Passes (seen (set reached 0 true) x) → x ≡ 0
   only x l s = elim (dec_eq x 0) [
@@ -432,15 +432,15 @@ mod _ (f : Func) (order : List Label) (reached : List Bool) (path : List Label) 
     long_path = length-set path 0 L ∙ d;
     long_tried = e;
     count =
-        rw (seen_more reached 0 f.nblocks room_0 first (none 0 first),
+        rw (seen_more reached 0 f.nblocks rom_0 first (none 0 first),
             seen_none reached f.nblocks none)
           omega;
-    root = λ z. id_same path 0 L (omega d) ∙ is;
+    rot = λ z. id_same path 0 L (omega d) ∙ is;
     last = λ z. absurd omega;
     in_path = λ j l.
         let zero_j : j ≡ 0 = omega in
         let at_0 : id_at (set path 0 L) j ≡ 0 = rw zero_j (id_same path 0 L (omega d) ∙ is) in
-        rw (at_0, zero_j) (first, seen_same reached 0 room_0, omega);
+        rw (at_0, zero_j) (first, seen_same reached 0 rom_0, omega);
     in_order = λ i l. absurd omega;
     placed = λ x l s.
         let at_0 : id_at (set path 0 L) 0 ≡ x =
@@ -454,27 +454,27 @@ mod _ (f : Func) (order : List Label) (reached : List Bool) (path : List Label) 
 
 -- ---- what is left of the walk: the edges not tried
 
-mod _ (f : Func) (order : List Label) (n : ℕ) (reached : List Bool) (path : List Label)
+mod _ (f : Func) (order : List Label) (n : ℕ) (reached : List Bol) (path : List Label)
     (tried : List ℕ) (depth : ℕ) (K : ℕ → ℕ)
     (W : Walking f order n reached path tried depth K) where
   pub rows_few : n + depth ≤ f.nblocks
   rows_few = omega (W.count, seen_few reached f.nblocks)
 
-  -- a block that is not seen has room on the path
-  pub path_room : (to : ℕ)
+  -- a block that is not seen has rom on the path
+  pub path_rom : (to : ℕ)
       → f.nblocks ≤ BLOCKS
       → to < f.nblocks
       → ¬ (Passes (seen reached to))
       → n + depth < f.nblocks
-  path_room to small l u = omega (W.count,
+  path_rom to small l u = omega (W.count,
       seen_more reached to f.nblocks (omega (W.long_reached, l, small)) l u,
       seen_few (set reached to true) f.nblocks)
 
-pub unseen_of : (s : Bool) → not s ≡ true → ¬ (Passes s)
+pub unseen_of : (s : Bol) → not s ≡ true → ¬ (Passes s)
 unseen_of true e t = true≢false (sym e)
 unseen_of false e t = t
 
-pub seen_of : (s : Bool) → not s ≡ false → Passes s
+pub seen_of : (s : Bol) → not s ≡ false → Passes s
 seen_of true e = tt
 seen_of false e = absurd (true≢false e)
 
@@ -574,6 +574,6 @@ turned_apart l o n mir apart a c h k e =
       apart (n - 1 - a) (n - 1 - c) omega omega (sym (mir a h) ∙ e ∙ mir c k) in
     omega
 
-pub seen_true : (s : Bool) → s ≡ true → Passes s
+pub seen_true : (s : Bol) → s ≡ true → Passes s
 seen_true true e = tt
 seen_true false e = absurd (true≢false (sym e))

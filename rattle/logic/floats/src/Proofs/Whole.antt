@@ -6,26 +6,26 @@ use Prim.Native.Nat as N
 from Prim.Native.Nat use suc, ℕ, ◌^◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
-    Float, binary64, closest, down, fin, of_int, ratio_ceil, ratio_floor, ties_even, to_whole,
+    Float, binary64, closest, down, fin, of_int, ratio_ceil, ratio_flor, ties_even, to_whole,
     toward_negative, toward_zero, up
-from RattleFloats.Proofs.Closest use closest_near
-from RattleFloats.Proofs.ErrorFree use Good, Held-val, in_range, of_int-fits, to_whole-fits
-from RattleFloats.Proofs.Exact use //_same, Multiple, Multiple-neg
-from RattleFloats.Proofs.FloatOps use Gives, eq_iff, round_gives
-from RattleFloats.Proofs.Held use Multiple-fl_at, Multiple-nat
-from RattleFloats.Proofs.RoundRat use fl-nat
-from RattleFloats.Proofs.Rounding use fl-neg
+from RattleFloats.Profs.Closest use closest_near
+from RattleFloats.Profs.ErrorFree use God, Held-val, in_range, of_int-fits, to_whole-fits
+from RattleFloats.Profs.Exact use //_same, Multiple, Multiple-neg
+from RattleFloats.Profs.FloatOps use Gives, eq_iff, round_gives
+from RattleFloats.Profs.Held use Multiple-fl_at, Multiple-nat
+from RattleFloats.Profs.RoundRat use fl-nat
+from RattleFloats.Profs.Rounding use fl-neg
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌
 from RattleFloats.Support.Numbers use T, pow_pos
 from RattleFloats.Value use HasVal, fl, signed, step, val
 from RattleIntegers.Integer use magnitude, negsuc, pos, ℤ
-from RattleSep.Proofs.Ieee.Fits use down_pos
+from RattleSep.Profs.Ieee.Fits use down_pos
 use native.Nat as NatL
 from reals.Rational.Rat use abs, nat, neg, ℚ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌≤◌
 use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use ℚ_algebra
 use reals.Solver.Order as Ord
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl
 from std.Path use ap, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -34,16 +34,16 @@ int (pos n) = nat n
 int (negsuc n) = neg (nat (suc n))
 
 fl-signed :
-    (s : Bool) (n : ℕ) → N.◌≤◌ n (2 ^ 53) → fl binary64 (signed s (nat n)) ≡ signed s (nat n)
+    (s : Bol) (n : ℕ) → N.◌≤◌ n (2 ^ 53) → fl binary64 (signed s (nat n)) ≡ signed s (nat n)
 fl-signed false n h = fl-nat binary64 n h
 fl-signed true n h = fl-neg binary64 _ ∙ ap neg (fl-nat binary64 n h)
 
-signed_size : (s : Bool) (q : ℚ) → 𝟘 ≤ q → abs (signed s q) ≡ q
+signed_size : (s : Bol) (q : ℚ) → 𝟘 ≤ q → abs (signed s q) ≡ q
 signed_size false q h = Ord.abs_of_nonneg ℚ_algebra q h
 signed_size true q h = Ord.abs-neg ℚ_algebra q ∙ Ord.abs_of_nonneg ℚ_algebra q h
 
 small_round :
-    (s : Bool) (n : ℕ) → N.◌≤◌ n (2 ^ 53) → HasVal (F.round binary64 s n 1) (signed s (nat n))
+    (s : Bol) (n : ℕ) → N.◌≤◌ n (2 ^ 53) → HasVal (F.round binary64 s n 1) (signed s (nat n))
 small_round s n h =
     let size : abs (signed s (nat n)) ≤ nat (2 ^ 1020) =
       subst (λ z. z ≤ nat (2 ^ 1020)) (sym (signed_size s _ (QL.//_nonneg n 1)))
@@ -53,7 +53,7 @@ small_round s n h =
 
 pub of_int_exact : (z : ℤ)
     → N.◌≤◌ (magnitude z) (2 ^ 53)
-    → Good (of_int binary64 z) × (val (of_int binary64 z) ≡ int z)
+    → God (of_int binary64 z) × (val (of_int binary64 z) ≡ int z)
 of_int_exact (pos n) h =
     let (p, v) = small_round false n h in ((p, of_int-fits binary64 (pos n)), v)
 of_int_exact (negsuc n) h =
@@ -62,7 +62,7 @@ of_int_exact (negsuc n) h =
 -- ---- fractions and the whole numbers beside them
 scaled : (k n a c : ℕ) → N.◌<◌ 0 c → N.◌≤◌ (N.◌*◌ n c) (N.◌*◌ k a) → nat n ≤ nat k * a // c
 scaled k n a c C h =
-    let P = RattleFloats.Proofs.Exact.//_pos c 1 C omega in
+    let P = RattleFloats.Profs.Exact.//_pos c 1 C omega in
     let l : nat n * nat c ≤ nat k * nat a =
       subst₂ ◌≤◌ (QL.nat-mul n c) (QL.nat-mul k a) (QL.nat_mono _ _ h) in
     Ord.mul_cancel ℚ_algebra _ _ _ P
@@ -70,14 +70,14 @@ scaled k n a c C h =
 
 scaled_above : (k n a c : ℕ) → N.◌<◌ 0 c → N.◌≤◌ (N.◌*◌ k a) (N.◌*◌ n c) → nat k * a // c ≤ nat n
 scaled_above k n a c C h =
-    let P = RattleFloats.Proofs.Exact.//_pos c 1 C omega in
+    let P = RattleFloats.Profs.Exact.//_pos c 1 C omega in
     let l : nat k * nat a ≤ nat n * nat c =
       subst₂ ◌≤◌ (QL.nat-mul k a) (QL.nat-mul n c) (QL.nat_mono _ _ h) in
     Ord.mul_cancel ℚ_algebra _ _ _ P
       (lin (l & multiple (nat k) (QL.//-mul a c C)) (reify atom) unfold follows in tt)
 
-floor_near : (a c : ℕ) → N.◌<◌ 0 c → (nat (N.◌/◌ a c) ≤ a // c) × (a // c ≤ nat (N.◌/◌ a c) + 𝟙)
-floor_near a c C =
+flor_near : (a c : ℕ) → N.◌<◌ 0 c → (nat (N.◌/◌ a c) ≤ a // c) × (a // c ≤ nat (N.◌/◌ a c) + 𝟙)
+flor_near a c C =
     let w = N.◌/◌ a c in
     let e = NatL.div-add-mod' a c in
     let r = NatL.mod-lt a C in
@@ -94,7 +94,7 @@ ceil_near a c C =
     let r = NatL.mod-lt t C in
     let p = scaled_above 1 w a c C omega in
     let q = scaled 1 w (N.◌+◌ a c) c C omega in
-    let P = RattleFloats.Proofs.Exact.//_pos c 1 C omega in
+    let P = RattleFloats.Profs.Exact.//_pos c 1 C omega in
     let s : N.◌+◌ a c // c ≤ a // c + 𝟙 = Ord.mul_cancel ℚ_algebra _ _ _ P (
       lin (QL.//-mul (N.◌+◌ a c) c C & QL.//-mul a c C & QL.nat-add a c) (reify atom)
         unfold follows in tt) in
@@ -105,7 +105,7 @@ closest_half a c C =
     let w = closest a c in
     let (lo, hi) = closest_near a c C in
     let q = scaled_above 2 (N.◌+◌ (N.◌*◌ 2 w) 1) a c C omega in
-    let P = RattleFloats.Proofs.Exact.//_pos c 1 C omega in
+    let P = RattleFloats.Profs.Exact.//_pos c 1 C omega in
     let l : nat 2 * (nat w * nat c) ≤ nat 2 * nat a + nat c =
       subst₂ ◌≤◌ (QL.nat-mul 2 _ ∙ ap (λ z. nat 2 * z) (QL.nat-mul w c))
         (QL.nat-add _ c ∙ ap (λ z. z + nat c) (QL.nat-mul 2 a)) (QL.nat_mono _ _ lo) in
@@ -116,16 +116,16 @@ closest_half a c C =
       (lin (q & QL.nat-add (N.◌*◌ 2 w) 1 & QL.nat-mul 2 w) (reify atom) unfold follows in tt)
 
 -- ---- to a whole number, for a float up to 2 ^ 52
-abbrev pub IsWhole : Float → Bool → ℕ → Type 0
-IsWhole r s n = Good r × (val r ≡ signed s (nat n))
+abbrev pub IsWhole : Float → Bol → ℕ → Type 0
+IsWhole r s n = God r × (val r ≡ signed s (nat n))
 
 count_small : (n : ℕ) (q : ℚ) → nat n ≤ q + 𝟙 → q ≤ nat (2 ^ 52) → N.◌≤◌ n (2 ^ 53)
 count_small n q h l = QL.nat_reflects n _ (lin (h & l) (reify atom) unfold follows in tt)
 
 pub nearest_whole : (x : Float)
-    → Good x
+    → God x
     → abs (val x) ≤ nat (2 ^ 52)
-    → (s : Bool) × (n : ℕ) × IsWhole (to_whole ties_even binary64 x) s n
+    → (s : Bol) × (n : ℕ) × IsWhole (to_whole ties_even binary64 x) s n
       × (abs (signed s (nat n) - val x) ≤ 1 // 2)
 unfolding val
 nearest_whole (fin false m e) g h =
@@ -151,21 +151,21 @@ nearest_whole (fin true m e) g h =
         (lin (near & a) (reify atom) unfold follows in tt))
 nearest_whole _ g h = absurd g.0
 
-pub floor_whole : (x : Float)
-    → Good x
+pub flor_whole : (x : Float)
+    → God x
     → abs (val x) ≤ nat (2 ^ 52)
-    → (s : Bool) × (n : ℕ) × IsWhole (to_whole toward_negative binary64 x) s n
+    → (s : Bol) × (n : ℕ) × IsWhole (to_whole toward_negative binary64 x) s n
       × ((signed s (nat n) ≤ val x) × (val x ≤ signed s (nat n) + 𝟙))
 unfolding val
-floor_whole (fin false m e) g h =
-    let near = floor_near (N.◌*◌ m (up e)) (down e) (down_pos e) in
-    let n = ratio_floor (N.◌*◌ m (up e)) (down e) in
+flor_whole (fin false m e) g h =
+    let near = flor_near (N.◌*◌ m (up e)) (down e) (down_pos e) in
+    let n = ratio_flor (N.◌*◌ m (up e)) (down e) in
     let q = N.◌*◌ m (up e) // down e in
     let (p, v) = small_round false n (
       count_small n q (lin near (reify atom) unfold follows in tt)
         (QL.≤_trans _ _ _ (Ord.≤-abs ℚ_algebra q) h)) in
     (false, n, ((p, to_whole-fits toward_negative binary64 (fin false m e)), v), near)
-floor_whole (fin true m e) g h =
+flor_whole (fin true m e) g h =
     let near = ceil_near (N.◌*◌ m (up e)) (down e) (down_pos e) in
     let n = ratio_ceil (N.◌*◌ m (up e)) (down e) in
     let q = N.◌*◌ m (up e) // down e in
@@ -174,13 +174,13 @@ floor_whole (fin true m e) g h =
         (lin (h & Ord.neg-≤-abs ℚ_algebra (neg q)) (reify atom) unfold follows in tt)) in
     (true, n, ((p, to_whole-fits toward_negative binary64 (fin true m e)), v),
       lin near (reify atom) unfold follows in tt)
-floor_whole _ g h = absurd g.0
+flor_whole _ g h = absurd g.0
 
 -- ---- the test that a float of any size is whole: a whole number is a multiple of 2 ^ 1074 of the least value
 one_step : step binary64 1074 ≡ 𝟙
 one_step = //_same _ _ _ _ (pow_pos 1074) omega omega
 
-whole_multiple : (s : Bool) (n : ℕ) → Multiple binary64 1074 (signed s (nat n))
+whole_multiple : (s : Bol) (n : ℕ) → Multiple binary64 1074 (signed s (nat n))
 whole_multiple s n =
     let m : Multiple binary64 1074 (nat n) =
       subst (Multiple binary64 1074)
@@ -191,7 +191,7 @@ whole_multiple s n =
       | true ↦ Multiple-neg binary64 1074 _ m
     ]
 
-trunc_gives : (s : Bool) (m : ℕ) (e : ℤ)
+trunc_gives : (s : Bol) (m : ℕ) (e : ℤ)
     → Gives binary64
         (to_whole toward_zero binary64 (fin s m e))
         (signed s (nat (N.◌/◌ (N.◌*◌ m (up e)) (down e))))
@@ -205,7 +205,7 @@ eq_finite (F.inf s) _ Y h = absurd Y
 eq_finite (F.nan _ _ _) y Y h = absurd h
 
 pub whole_of_trunc : (x : Float)
-    → Good x
+    → God x
     → T (F.eq (to_whole toward_zero binary64 x) x)
     → Multiple binary64 1074 (val x)
 whole_of_trunc (fin s m e) g t =
@@ -217,7 +217,7 @@ whole_of_trunc (fin s m e) g t =
 whole_of_trunc _ g t = absurd g.0
 
 pub trunc_of_whole : (x : Float) (n : ℕ)
-    → Good x
+    → God x
     → abs (val x) ≡ nat n
     → T (F.eq (to_whole toward_zero binary64 x) x)
 unfolding val
@@ -236,7 +236,7 @@ trunc_of_whole (fin s m e) n g is =
       ap (λ (z : ℕ). signed s (nat z)) w ∙ ap (signed s) (sym size) in
     let (R, v) = trunc_gives s m e (
       inl (
-        subst (RattleFloats.Proofs.FloatOps.InRange binary64) (sym same)
-          (RattleFloats.Proofs.Patterns.Good_in_range _ g))) in
+        subst (RattleFloats.Profs.FloatOps.InRange binary64) (sym same)
+          (RattleFloats.Profs.Patterns.God_in_range _ g))) in
     (eq_iff _ (fin s m e) R tt).1 (v ∙ ap (fl binary64) same ∙ Held-val _ g)
 trunc_of_whole _ n g is = absurd g.0

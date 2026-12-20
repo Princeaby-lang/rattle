@@ -50,7 +50,7 @@ from mathlib.Algebra.Group.Monoid use AddCommMonoid-to_add_monoid, add-zero
 from mathlib.Algebra.Group.Semigroup use add_right_inj
 from mathlib.Algebra.GroupWithZero.Basic use div-zero
 from mathlib.Algebra.GroupWithZero.Defs use inv-zero
-from mathlib.Algebra.Order.Floor.Defs use FloorRing, ⌊◌⌋
+from mathlib.Algebra.Order.Flor.Defs use FlorRing, ⌊◌⌋
 from mathlib.Algebra.Ring.Defs use
     NonAssocSemiring-to_non_unital_non_assoc_semiring, NonUnitalNonAssocSemiring-to_add_comm_monoid,
     Ring-to_add_comm_group
@@ -87,9 +87,9 @@ pub mod GenContFract where
         iff_s-none
 
 mod Int where
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use floor-int_cast, fract-int_cast
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use flor-int_cast, fract-int_cast
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-zero
-  unfoldable pub from mathlib.Algebra.Order.Floor.Defs.Int use fract
+  unfoldable pub from mathlib.Algebra.Order.Flor.Defs.Int use fract
 
 mod Option where
   pub from mathlib.Core.Data.Option.Basic.Option use bind
@@ -110,7 +110,7 @@ mod Stream' where
 pub mod GenContFract where
   pub mod IntFractPair where
     mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄
-        ⦃rK' : FloorRing K⦄ where
+        ⦃rK' : FlorRing K⦄ where
       -- ### Recurrences and Inversion Lemmas for `GenContFract.IntFractPair.stream`
       --
       -- Here we state some lemmas that give us inversion rules and recurrences for the computation
@@ -228,7 +228,7 @@ pub mod GenContFract where
 
     -- The stream of `GenContFract.IntFractPair`s of an integer stops after the first term.
     pub stream-succ_of_int {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
         (a : ℤ) (n : ℕ)
         → stream (ℤ↑ {R = K} a) (n + 1) ≡ none
     unfolding of
@@ -237,7 +237,7 @@ pub mod GenContFract where
     stream-succ_of_int a (suc n) = succ-nth-stream-eq-none_iff.1 (or_inl (stream-succ_of_int a n))
 
     pub exists_succ-nth-stream_of_fr-zero {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
         {v : K} {n : ℕ} {ifp_succ_n : IntFractPair K}
         (stream_succ_nth_eq : stream v (n + 1) ≡ some ifp_succ_n)
         (succ_nth_fr_eq_zero : ifp_succ_n.fr ≡ 𝟘)
@@ -251,7 +251,7 @@ pub mod GenContFract where
     -- `GenContFract.IntFractPair`s of `v` for non-integer `v` in terms of the `n`th term of the
     -- stream associated to the inverse of the fractional part of `v`.
     pub stream-succ {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
         {v : K} (h : Int.fract v ≢ 𝟘) (n : ℕ)
         → stream v (n + 1) ≡ stream ((Int.fract v) ⁻¹) n
     unfolding of
@@ -277,22 +277,22 @@ pub mod GenContFract where
 
     -- The head term of the sequence with head of `v` is just the integer part of `v`.
     pub seq1-fst-eq_of {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
         {v : K}
         → (seq1 v).0 ≡ of v
     unfolding of seq1
     seq1-fst-eq_of = refl
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄
-      ⦃rK' : FloorRing K⦄ {v : K} where
+      ⦃rK' : FlorRing K⦄ {v : K} where
     pub of_h-eq-IntFractPair-seq1-fst-b : (of v).h ≡ ℤ↑ (IntFractPair.seq1 v).0.b
     unfolding of
     of_h-eq-IntFractPair-seq1-fst-b = refl
 
     -- The head term of the gcf of `v` is `⌊ v ⌋`.
-    pub of_h-eq-floor : (of v).h ≡ ℤ↑ ⌊ v ⌋
+    pub of_h-eq-flor : (of v).h ≡ ℤ↑ ⌊ v ⌋
     unfolding IntFractPair.of IntFractPair.seq1 of
-    of_h-eq-floor = refl
+    of_h-eq-flor = refl
 
   -- ### Translation of the Sequences
   --
@@ -303,14 +303,14 @@ pub mod GenContFract where
 
   pub mod IntFractPair where
     pub get?-seq1-eq-succ-get?-stream {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
         {v : K} {n : ℕ}
         → Stream'.Seq.get? (seq1 v).1 n ≡ stream v (n + 1)
     unfolding seq1 Stream'.Seq.get? Stream'.Seq.tail
     get?-seq1-eq-succ-get?-stream = refl
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄
-      ⦃rK' : FloorRing K⦄ {v : K} {n : ℕ} where
+      ⦃rK' : FlorRing K⦄ {v : K} {n : ℕ} where
     -- #### Translation of the Termination of the Sequences
     --
     -- Let's first show how the termination of one sequence implies the termination of another
@@ -339,7 +339,7 @@ pub mod GenContFract where
 
   pub mod IntFractPair where
     pub exists_succ-get?-stream_of_gcf_of_get?-eq-some {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
         {v : K} {n : ℕ} {gp_n : Pair K}
         (s_nth_eq : Stream'.Seq.get? (GenContFract.of v).s n ≡ some gp_n)
         → ∃ λ (ifp : IntFractPair K). stream v (n + 1) ≡ some ifp × ℤ↑ ifp.b ≡ gp_n.b
@@ -349,7 +349,7 @@ pub mod GenContFract where
           λ (a, (e1, e2)). (a, (e1, ap (λ q. q.b) e2))
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄
-      ⦃rK' : FloorRing K⦄ where
+      ⦃rK' : FlorRing K⦄ where
     -- Shows how the entries of the sequence of the computed continued fraction can be obtained by
     -- the integer parts of the stream of integer and fractional parts.
     pub get?_of_eq-some_of_succ-get?-IntFractPair-stream :
@@ -393,7 +393,7 @@ pub mod GenContFract where
 
   -- If `a` is an integer, then the coefficient sequence of its continued fraction is empty.
   pub of_s_of_int {ℓ} :
-      (K : Type ℓ) ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+      (K : Type ℓ) ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
       (a : ℤ)
       → (of (ℤ↑ {R = K} a)).s ≡ Stream'.Seq.nil
   unfolding Stream'.IsSeqᵖ Stream'.Seq Stream'.Seq.get?
@@ -404,7 +404,7 @@ pub mod GenContFract where
       h (suc n) = out_eq ((of (ℤ↑ a)).s.1 ⬝ n ⬝ in_eq (h n))
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄
-      ⦃rK' : FloorRing K⦄ (v : K) where
+      ⦃rK' : FlorRing K⦄ (v : K) where
     -- Recurrence for the `GenContFract.of` an element `v` of `K` in terms of that of the inverse of
     -- the fractional part of `v`.
     pub of_s-succ :
@@ -442,20 +442,20 @@ pub mod GenContFract where
   -- If `a` is an integer, then the `convs'` of its continued fraction expansion
   -- are all equal to `a`.
   pub convs'_of_int {ℓ} :
-      (K : Type ℓ) ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+      (K : Type ℓ) ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
       (n : ℕ) (a : ℤ)
       → convs' (of (ℤ↑ {R = K} a)) n ≡ ℤ↑ a
   unfolding convs' Stream'.Seq.head
-  convs'_of_int K zero a = rw (zeroth_conv'-eq-h {K = K}, of_h-eq-floor, Int.floor-int_cast a) refl
+  convs'_of_int K zero a = rw (zeroth_conv'-eq-h {K = K}, of_h-eq-flor, Int.flor-int_cast a) refl
   convs'_of_int K (suc n) a =
-      rw (of_h-eq-floor, Int.floor-int_cast a,
+      rw (of_h-eq-flor, Int.flor-int_cast a,
           convs'_aux-succ-none (rw (of_s_of_int K a) (Stream'.Seq.get?-nil 0)) n)
         (add-zero _)
 
   -- The recurrence relation for the `convs'` of the continued fraction expansion
   -- of an element `v` of `K` in terms of the convergents of the inverse of its fractional part.
   pub convs'-succ {ℓ} :
-      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FloorRing K⦄
+      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ ⦃oK : LinearOrder K⦄ ⦃rK' : FlorRing K⦄
       (v : K) (n : ℕ)
       → convs' (of v) (n + 1) ≡ ℤ↑ ⌊ v ⌋ + 𝟙 / convs' (of ((Int.fract v) ⁻¹)) n
   unfolding Int.fract
@@ -463,18 +463,18 @@ pub mod GenContFract where
       or_elim (eq-or-ne (Int.fract v) 𝟘)
         (λ h. rw (eq_of_sub-eq-zero h, convs'_of_int, Int.fract-int_cast {R = K}, inv-zero {G₀ = K},
           ← Int.cast-zero {R = K}, convs'_of_int, Int.cast-zero {R = K}, div-zero {G₀ = K} 𝟙,
-          add-zero {M = K} _, Int.floor-int_cast))
+          add-zero {M = K} _, Int.flor-int_cast))
         λ h.
-          rw (convs'-eq_1 (of v) (n + 1), of_h-eq-floor)
+          rw (convs'-eq_1 (of v) (n + 1), of_h-eq-flor)
             (↔_mpr (add_right_inj _) (
               rw (convs'_aux-succ-some (of_s-head h)) λ i.
                 (Pair.mk (𝟙) (ℤ↑ ⌊ (Int.fract v) ⁻¹ ⌋)).a
                 / (let a : (Pair.mk (𝟙) (ℤ↑ ⌊ (Int.fract v) ⁻¹ ⌋)).b
                             + convs'_aux (Stream'.Seq.tail (of v).s) n
                           ≡ convs' (of ((Int.fract v) ⁻¹)) n =
-                        rw (convs'-eq_1, of_h-eq-floor) (↔_mpr (add_right_inj _) (rw of_s-tail)) in
+                        rw (convs'-eq_1, of_h-eq-flor) (↔_mpr (add_right_inj _) (rw of_s-tail)) in
                       a)
                     i))
 
 -- ── rulesets
-pub ruleset simps = (GenContFract.of_h-eq-floor, GenContFract.IntFractPair.seq1-fst-eq_of)
+pub ruleset simps = (GenContFract.of_h-eq-flor, GenContFract.IntFractPair.seq1-fst-eq_of)

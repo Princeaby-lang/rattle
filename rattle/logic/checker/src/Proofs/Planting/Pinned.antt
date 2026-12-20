@@ -10,11 +10,11 @@ from RattleChecker.Meaning {𝓁} use
     Laws, PinFieldLaws, PinLaws, Scene, datatype_for, datatype_in, meaning_of, picked, referent_in,
     scheme_name
 from RattleChecker.Places.Outlines {𝓁} use Site, at_pointer, in_value, is_included, naming, outlines
-from RattleChecker.Proofs.Planting {𝓁} use
+from RattleChecker.Profs.Planting {𝓁} use
     Bare, Follows, Has, as_stored, as_value, bare, base_of, full_depth, outline_of, planted,
     planted_outline
-from RattleChecker.Proofs.Regions {𝓁} use pin_mut_laws, type_laws
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, never_both, passed, when_so
+from RattleChecker.Profs.Regions {𝓁} use pin_mut_laws, type_laws
+from RattleChecker.Profs.Tests {𝓁} use by_truth, never_both, passed, when_so
 from RattleChecker.Tables {𝓁} use
     Pinning, Scheme, field_schemes, info, is_projected, pin_fields, pinned_with, projects_pin,
     shows_pins, with_pins
@@ -39,20 +39,20 @@ from RattleTyping.Holders.Shell {𝓁} use leaf_form
 from RattleTyping.Memory {𝓁} use in_memory
 from RattleTyping.Rules.Lending.Pins {𝓁} use pin_mut_borrows
 from RattleTyping.Skeleton {𝓁} use Skeleton, by_fields, by_part, holder_of, undivided, whole_shapes
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (laws : Laws Z)
     (ϝ : Lifetime) where
-  abbrev pub field_bare : Regions → Scheme → Pointer → (is_pin : Bool) → Bare ϝ
+  abbrev pub field_bare : Regions → Scheme → Pointer → (is_pin : Bol) → Bare ϝ
   field_bare κ it p true = bare (undivided (pin_field ϝ (scheme_name Z.types κ it) p))
   field_bare κ it p false =
       (planted laws ϝ (full_depth Z.tables) it.type (picked κ it) (at_pointer p)).0
 
   abbrev pub fields_bare :
-      Regions → List Scheme → (is_pin : ℕ → Bool) (address : ℕ → Pointer) → Bare ϝ
+      Regions → List Scheme → (is_pin : ℕ → Bol) (address : ℕ → Pointer) → Bare ϝ
   fields_bare _ [] _ address = bare ((whole_shapes ϝ (field_names [])).skeleton address)
   fields_bare κ (it ∷ rest) is_pin address = bare (
       by_fields (field_bare κ it (address 0) (is_pin 0)).skeleton
@@ -67,7 +67,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       stored : {T : Name} {b : Bare ϝ} → Has ϝ T (at_pointer p) b → b.cell ≡ in_memory T p
       stored (as_stored _ _) = refl
 
-  cells_are : (κ : Regions) (all : List Scheme) (is_pin : ℕ → Bool) (address : ℕ → Pointer)
+  cells_are : (κ : Regions) (all : List Scheme) (is_pin : ℕ → Bol) (address : ℕ → Pointer)
       → (fields_bare κ all is_pin address).cell
         ≡ pinned_cells (field_names (map (scheme_name Z.types κ) all)) is_pin address
   cells_are _ [] _ _ = refl

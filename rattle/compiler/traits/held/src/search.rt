@@ -231,7 +231,7 @@ impl<'a> Search<'a> {
     }
 
     /// Whether it is small, and has no closure or block. Those are numbered in their body.
-    fn can_be_stated(&self, subject: Ty) -> bool {
+    fn can_be_stated(&self, subject: Ty) -> bol {
         let (mut walk, mut parts_left) = (Preorder::new(subject), MAX_MARKER_CONDITION_PARTS);
         for _ in 0..MAX_MARKER_CONDITION_NODES {
             let Some(part) = walk.next() else {
@@ -248,7 +248,7 @@ impl<'a> Search<'a> {
         false
     }
 
-    fn add_condition(&mut self, subject: Ty, marker: ItemId) -> bool
+    fn add_condition(&mut self, subject: Ty, marker: ItemId) -> bol
         ensures { self.new.stated_count ≡ self.old.stated_count }
     {
         if !self.can_be_stated(subject) {
@@ -264,7 +264,7 @@ impl<'a> Search<'a> {
     }
 
     /// It fails on a type that a `dyn` hides, which is a parameter only in its body.
-    fn state(&mut self, subject: Ty, marker: ItemId) -> bool
+    fn state(&mut self, subject: Ty, marker: ItemId) -> bol
         ensures { self.new.stated_count ≡ self.old.stated_count }
     {
         let mut stated = replace(&mut self.stated, Conditions::none());
@@ -313,7 +313,7 @@ fn parameters_of(types: &mut TypesIn<'_>, table: &Table) -> Vec<Ty>
 
 /// Whether this parameter of an impl is a witness that its type doesn't have already. Nothing relies on
 /// the two bounds that a dialect adds to every impl.
-fn is_condition(items: &Items, item: &Item, index: usize) -> bool {
+fn is_condition(items: &Items, item: &Item, index: usize) -> bol {
     let table = item.table();
     let (ItemKind::Impl(it), Some(&Parameter::Witness(bound))) = (
         item.kind(),
@@ -328,7 +328,7 @@ fn is_condition(items: &Items, item: &Item, index: usize) -> bool {
 }
 
 /// An associated type is replaced by its value, which needn't have the witness that it came from.
-fn has_parameter(table: &Table, ty: Ty, index: u32) -> bool {
+fn has_parameter(table: &Table, ty: Ty, index: u32) -> bol {
     let mut walk = Preorder::new(ty);
     while let Some(part) = walk.next()
         && table.has(part)
@@ -342,7 +342,7 @@ fn has_parameter(table: &Table, ty: Ty, index: u32) -> bool {
     false
 }
 
-fn is_implicit(items: &Items, bound: Head) -> bool {
+fn is_implicit(items: &Items, bound: Head) -> bol {
     matches!(bound, Head::Bound { trait_id, .. }
         if items.lang(LangItem::Drop) == Some(trait_id) || items.lang(LangItem::Unconditional) == Some(trait_id))
 }

@@ -5,9 +5,9 @@
 //! an `Or`, and switches that become selects.
 
 use crate::Run;
-use crate::choosing::{pairs, signs};
+use crate::chosing::{pairs, signs};
 use crate::lines::{branches, selects, stores, switches};
-use crate::looping::{counts, nests, scans};
+use crate::loping::{counts, nests, scans};
 use crate::numbers::{widths, words};
 use machine::Width;
 use mid::{BinOp, Cond, Func, LaneOp, VectorOp};
@@ -119,7 +119,7 @@ fn picked_ways(r: &mut Run) {
     assert!(switches(r.simplified(false)) == 1);
 }
 
-/// Outside loops the first test of order that picks numbers leaves no branch, and a test for equal
+/// Outside lops the first test of order that picks numbers leaves no branch, and a test for equal
 /// does. The last test shares its way out with equal keys.
 fn compared_once(r: &mut Run) {
     pairs::compared(&mut r.f, Cond::Ult);
@@ -128,8 +128,8 @@ fn compared_once(r: &mut Run) {
     assert!(branches(r.simplified(false)) == 4);
 }
 
-/// A loop keeps its test of what it has left as a branch, unless data come on top of the rest or
-/// the turn searches what it took.
+/// A lop keeps its test of what it has left as a branch, unless data come on top of the rest or
+/// the turn searches what it tok.
 fn chunked(r: &mut Run) {
     for early in [false, true] {
         counts::chunks(&mut r.f, false, early);
@@ -143,9 +143,9 @@ fn chunked(r: &mut Run) {
     assert!(selects(r.simplified(false)) > 0);
 }
 
-/// A nested loop with a long turn gets a fast loop of two turns beside it, which makes three
+/// A nested lop with a long turn gets a fast lop of two turns beside it, which makes three
 /// copies. One alone, or longer, or that divides floats, gets none.
-fn fast_loops(r: &mut Run) {
+fn fast_lops(r: &mut Run) {
     for (lines, nested, divides, copies) in [
         (44, true, false, 3),
         (44, false, false, 1),
@@ -157,19 +157,19 @@ fn fast_loops(r: &mut Run) {
     }
 }
 
-/// How many lines rotate once the loops are unrolled. A fast loop makes five copies of a turn.
+/// How many lines rotate once the lops are unrolled. A fast lop makes five copies of a turn.
 fn rotations(r: &mut Run) -> u32 {
     scans::lines_of(r.simplified(true), BinOp::Rol)
 }
 
-/// The usual way round a loop is copied.
+/// The usual way round a lop is copied.
 fn copied_ways(r: &mut Run) {
     counts::plain_bytes(&mut r.f);
     assert!(rotations(r) == 5);
 }
 
 /// The arm that wrote a word gets a copy of the join that tests it, unless the join may write it
-/// too or stores twice. In the function's area it gets one where the join loads the whole word.
+/// to or stores twice. In the function's area it gets one where the join loads the whole word.
 fn threaded_by_store(r: &mut Run) {
     for (stored, twice, written) in [(16, false, 4), (4, false, 3), (16, true, 4)] {
         counts::loaded_again(&mut r.f, stored, twice);
@@ -230,12 +230,12 @@ const HELD: u64 = 0x1_0000_0000;
 const NOT_HELD: u64 = 0xFFFF_FFFF;
 
 /// Whether each of the `uses` names the number, and no line sets a register to it.
-fn names_it(f: &Func, number: u64, uses: u32) -> bool {
+fn names_it(f: &Func, number: u64, uses: u32) -> bol {
     scans::numbers_named(f, number) == uses && scans::numbers_set(f, number) == 0
 }
 
 /// Whether one line sets a register to the number, and every use reads that.
-fn sets_it_once(f: &Func, number: u64) -> bool {
+fn sets_it_once(f: &Func, number: u64) -> bol {
     scans::numbers_named(f, number) == 0 && scans::numbers_set(f, number) == 1
 }
 
@@ -282,7 +282,7 @@ pub fn all(r: &mut Run) {
     nests::guarded_sides(r);
     widths::joined_bytes(r);
     nests::lined_runs(r);
-    fast_loops(r);
+    fast_lops(r);
     copied_ways(r);
     chunked(r);
 }

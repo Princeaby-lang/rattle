@@ -10,7 +10,7 @@ The reference builds these in, and its source has the rest. `../tests/dialect/RE
 - `drop` takes `&mut self`, or `&pin mut self`. After its body the fields are dropped in order, except for a `ManuallyDrop`'s. An array has no fields, so core's body drops its elements.
 - A written body, even `{}`, is a destructor, and nothing moves a field out of a type that has one. A pattern that only copies fields leaves the value whole.
 - `fn drop(&mut self);` has no body, and is no destructor. It only drops the fields, as the derive does.
-- Patterns use up an owned linear struct or enum if they list every field, borrow none and move each linear one. Moving a field out uses a struct up too, unless every field may have been put back. A test of an enum uses up each variant that it doesn't name and that has no linear field. What is left is dropped when the whole would have been. A linear value in a static, even a promoted one, never has to be used up.
+- Patterns use up an owned linear struct or enum if they list every field, borrow none and move each linear one. Moving a field out uses a struct up to, unless every field may have been put back. A test of an enum uses up each variant that it doesn't name and that has no linear field. What is left is dropped when the whole would have been. A linear value in a static, even a promoted one, never has to be used up.
 - The future of an `async fn` implements `Drop` if each parameter does, unless the function is `#[linear]`.
 - `do { .. } finally { .. }` runs the second block at each way out of the first. Canceling at an `await` is a way out. The second block can't jump out, return or await.
 - A panic aborts, so nothing is dropped by unwinding.
@@ -38,12 +38,12 @@ The reference builds these in, and its source has the rest. `../tests/dialect/RE
 - `Fn`, `FnMut` and `FnOnce` aren't supertraits of each other, and each has its own `Output`. A closure implements each one that its use of its captures allows, and a safe function pointer all three. A struct, an enum or a reference may have written impls.
 - Moving out of `*x` calls `DerefMove`, which `Box` implements, and which only the library can. `Box` is otherwise an ordinary struct.
 - `await` takes a `Future`, and ends by calling `finish`. The compiler also takes an `IntoFuture`, which the reference doesn't yet.
-- Method lookup finds core's methods as well as those of a program's own traits, so adding one to core can change what a call means.
+- Method lokup finds core's methods as well as those of a program's own traits, so adding one to core can change what a call means.
 
 ## Items
 
-- `main` returns a `u8`, which is the exit status. The compiler allows other types too.
-- An `extern "Rattle"` block has to be `unsafe`. It declares types with no fields, which aren't `Sync`, and functions with no body, which are `unsafe` unless they are marked `safe`. A later crate's `#[unsafe(defines(f))] fn` has no name, and is the body of `f`. Only proofs read such an alias.
+- `main` returns a `u8`, which is the exit status. The compiler allows other types to.
+- An `extern "Rattle"` block has to be `unsafe`. It declares types with no fields, which aren't `Sync`, and functions with no body, which are `unsafe` unless they are marked `safe`. A later crate's `#[unsafe(defines(f))] fn` has no name, and is the body of `f`. Only profs read such an alias.
 - A `#[global_allocator]` static is also passed to `::std::global_allocator!`, or to `alloc`'s if the crate has no `std`. A crate with `main` and no such static calls `::std::default_allocator!()`, if it has `std`.
 - A constant is evaluated at each use, so an overflow in one is undefined. The compiler refuses it.
 

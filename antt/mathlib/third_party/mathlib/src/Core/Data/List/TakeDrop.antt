@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Lemmas about `List.take` and `List.drop`.
@@ -11,21 +11,21 @@ from mathlib.Base.Notation use ◌≢◌
 from mathlib.Core.Core use LawfulBEq, beq_iff_eq, ite-eq_left, ite-eq_right
 from mathlib.Core.GetElem use ◌⟬◌⟭'◌, ◌⟬◌⟭?
 from mathlib.Core.Prelude use
-    BEq, Bool-decidable_eq, Nat-dec_lt, Nat-decidable_eq, if◌then◌else◌, ◌==◌, ◌∘◌
+    BEq, Bol-decidable_eq, Nat-dec_lt, Nat-decidable_eq, if◌then◌else◌, ◌==◌, ◌∘◌
 from mathlib.Core.SimpLemmas use ite-eq_right_of_eq-false, ite_congr, ite_self
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Option, ap, ap₂, by_em, dec, eqv, false, in_eq, in_refl, in_true, law,
+    Bol, Coded, El, List, Option, ap, ap₂, by_em, dec, eqv, false, in_eq, in_refl, in_true, law,
     logic, no_confusion_of_nat, none, or_elim, or_inl, or_inr, out_eq, out_false, propext, refl,
     some, subst, suc, sym, true, zero, Ω, ℕ, ⊤ᵖ, -◌, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈◌, ◌∙◌, ◌∨ᵖ◌,
     ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
-mod Bool where
-  pub from mathlib.Core.Core.Bool use of_not-eq-true
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.Prelude.Bool use decidable_eq, not
+mod Bol where
+  pub from mathlib.Core.Core.Bol use of_not-eq-true
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.Prelude.Bol use decidable_eq, not
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use
       append-nil, append_assoc, concat-eq-append, drop-eq-nil_of_le, drop-nil, drop-succ-cons,
@@ -336,35 +336,35 @@ pub mod List where
 
     -- ### `List.take_while` and `List.drop_while`
 
-    pub take_while-cons : {p : α → Bool} {a : α} {l : List α}
+    pub take_while-cons : {p : α → Bol} {a : α} {l : List α}
         → take_while p (a ∷ l) ≡ (if p a ≡ᵖ true then a ∷ take_while p l else [])
     unfolding take_while
     take_while-cons {p} {a} =
         by_em (p a ≡ true) (λ h. rw (ite-eq_left (in_eq h), h) refl)
-          λ n. rw (ite-eq_right λ c. n (dec c), Bool.of_not-eq-true n) refl
+          λ n. rw (ite-eq_right λ c. n (dec c), Bol.of_not-eq-true n) refl
 
-    pub take_while-cons_of_pos : {p : α → Bool} {a : α} {l : List α} (h : p a ≡ true)
+    pub take_while-cons_of_pos : {p : α → Bol} {a : α} {l : List α} (h : p a ≡ true)
         → take_while p (a ∷ l) ≡ a ∷ take_while p l
     take_while-cons_of_pos h = take_while-cons ∙ ite-eq_left (in_eq (rw h)) {e = []}
 
     pub take_while-cons_of_neg :
-        {p : α → Bool} {a : α} {l : List α} (h : p a ≢ true) → take_while p (a ∷ l) ≡ []
+        {p : α → Bol} {a : α} {l : List α} (h : p a ≢ true) → take_while p (a ∷ l) ≡ []
     take_while-cons_of_neg {p} {a} {l} h =
         take_while-cons ∙ ite-eq_right (λ c. h (dec c)) {t = cons-at a (take_while p l)}
 
-    pub drop_while-cons : {x : α} {xs : List α} {p : α → Bool}
+    pub drop_while-cons : {x : α} {xs : List α} {p : α → Bol}
         → drop_while p (x ∷ xs) ≡ (if p x ≡ᵖ true then drop_while p xs else x ∷ xs)
     unfolding drop_while
     drop_while-cons {x} {p} =
         by_em (p x ≡ true) (λ h. rw (ite-eq_left (in_eq h), h) refl)
-          λ n. rw (ite-eq_right λ c. n (dec c), Bool.of_not-eq-true n) refl
+          λ n. rw (ite-eq_right λ c. n (dec c), Bol.of_not-eq-true n) refl
 
     pub drop_while-cons_of_pos :
-        {p : α → Bool} {a : α} {l : List α} (h : p a ≡ true) → drop_while p (a ∷ l) ≡ drop_while p l
+        {p : α → Bol} {a : α} {l : List α} (h : p a ≡ true) → drop_while p (a ∷ l) ≡ drop_while p l
     drop_while-cons_of_pos {a} {l} h = drop_while-cons ∙ ite-eq_left (in_eq (rw h)) {e = a ∷ l}
 
     pub drop_while-cons_of_neg :
-        {p : α → Bool} {a : α} {l : List α} (h : p a ≢ true) → drop_while p (a ∷ l) ≡ a ∷ l
+        {p : α → Bol} {a : α} {l : List α} (h : p a ≢ true) → drop_while p (a ∷ l) ≡ a ∷ l
     drop_while-cons_of_neg {p} {l} h =
         drop_while-cons ∙ ite-eq_right (λ c. h (dec c)) {t = drop_while p l}
 
@@ -377,14 +377,14 @@ pub mod List where
         drop_while-cons_of_neg λ e. h (ap some (beq_iff_eq.0 e))
 
     pub head?-take_while :
-        {p : α → Bool} {l : List α} → head? (take_while p l) ≡ Option.filter p (head? l)
+        {p : α → Bol} {l : List α} → head? (take_while p l) ≡ Option.filter p (head? l)
     unfolding head? take_while
     head?-take_while {l = []} = refl
     head?-take_while {p} {l = x ∷ xs} =
         by_em (El (p x ≡ᵖ true)) (λ h. rw (ite-eq_left h, out_eq h) refl)
-          λ n. rw (ite-eq_right n, Bool.of_not-eq-true λ e. n (in_eq e)) refl
+          λ n. rw (ite-eq_right n, Bol.of_not-eq-true λ e. n (in_eq e)) refl
 
-    pub head-take_while : {p : α → Bool} {l : List α} (w : take_while p l ≢ [])
+    pub head-take_while : {p : α → Bol} {l : List α} (w : take_while p l ≢ [])
         → head (take_while p l) w
           ≡ head l unfold law in λ a. simp (take_while-nil, logic) at (rw a at w)
     unfolding head take_while
@@ -399,7 +399,7 @@ pub mod List where
               ])
           w
 
-  pub head?-drop_while-not {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l : List α)
+  pub head?-drop_while-not {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l : List α)
       → El (elim (head? (drop_while p l)) as (λ _. Ω) [ none ↦ ⊤ᵖ | some x ↦ p x ≡ᵖ false ])
   unfolding drop_while head?
   head?-drop_while-not p [] = in_true
@@ -414,12 +414,12 @@ pub mod List where
         refl
 
   pub head-drop_while-not {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) {l : List α} (w : drop_while p l ≢ [])
+      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) {l : List α} (w : drop_while p l ≢ [])
       → p (head (drop_while p l) w) ≡ false
   head-drop_while-not p {l} w = dec (rw (head?-eq-some-head w) at (head?-drop_while-not p l))
 
   pub take_while-map {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → β} {p : β → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → β} {p : β → Bol}
       {l : List α}
       → take_while p (map f l) ≡ map f (take_while (p ∘ f) l)
   unfolding take_while
@@ -434,7 +434,7 @@ pub mod List where
           ]
 
   pub drop_while-map {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → β} {p : β → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → β} {p : β → Bol}
       {l : List α}
       → drop_while p (map f l) ≡ map f (drop_while (p ∘ f) l)
   unfolding drop_while
@@ -449,7 +449,7 @@ pub mod List where
           ]
 
   pub take_while-filter_map {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → Option β} {p : β → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → Option β} {p : β → Bol}
       {l : List α}
       → take_while p (filter_map f l) ≡ filter_map f (take_while (λ a. Option.all p (f a)) l)
   unfolding filter_map take_while
@@ -485,7 +485,7 @@ pub mod List where
         refl
 
   pub drop_while-filter_map {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → Option β} {p : β → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → Option β} {p : β → Bol}
       {l : List α}
       → drop_while p (filter_map f l) ≡ filter_map f (drop_while (λ a. Option.all p (f a)) l)
   unfolding drop_while filter_map
@@ -517,17 +517,17 @@ pub mod List where
               ])
         refl
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p q : α → Bool} {l : List α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p q : α → Bol} {l : List α} where
     pub take_while-filter :
-        take_while q (filter p l) ≡ filter p (take_while (λ a. Bool.not (p a) || q a) l)
+        take_while q (filter p l) ≡ filter p (take_while (λ a. Bol.not (p a) || q a) l)
     take_while-filter = simp (← filter_map-eq-filter, take_while-filter_map, Option.all-guard)
 
     pub drop_while-filter :
-        drop_while q (filter p l) ≡ filter p (drop_while (λ a. Bool.not (p a) || q a) l)
+        drop_while q (filter p l) ≡ filter p (drop_while (λ a. Bol.not (p a) || q a) l)
     drop_while-filter = simp (← filter_map-eq-filter, drop_while-filter_map, Option.all-guard)
 
   pub take_while-append-drop_while {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l : List α} → take_while p l ++ drop_while p l ≡ l
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l : List α} → take_while p l ++ drop_while p l ≡ l
   unfolding drop_while take_while
   take_while-append-drop_while {l = []} = refl
   take_while-append-drop_while {p} {l = x ∷ xs} =
@@ -537,7 +537,7 @@ pub mod List where
             ++ elim t [ false ↦ x ∷ xs | true ↦ drop_while p xs ]
           ≡ x ∷ xs) [ false ↦ refl | true ↦ ap (λ r. x ∷ r) take_while-append-drop_while ]
 
-  pub take_while-append {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {xs ys : List α}
+  pub take_while-append {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {xs ys : List α}
       → take_while p (xs ++ ys)
         ≡ (if length (take_while p xs) ≡ᵖ length xs then xs ++ take_while p ys else take_while p xs)
   unfolding take_while
@@ -575,7 +575,7 @@ pub mod List where
           ]
 
   pub take_while-append_of_pos {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l₁ l₂ : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l₁ l₂ : List α}
       (h : (a : α) → a ∈ l₁ → p a ≡ true)
       → take_while p (l₁ ++ l₂) ≡ l₁ ++ take_while p l₂
   take_while-append_of_pos {l₁ = []} h = refl
@@ -583,7 +583,7 @@ pub mod List where
       rw (take_while-cons_of_pos (h x (mem-cons.1 (or_inl refl))))
         (ap (λ t. x ∷ t) (take_while-append_of_pos λ a m. h a (mem-cons.1 (or_inr m))))
 
-  pub drop_while-append {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {xs ys : List α}
+  pub drop_while-append {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {xs ys : List α}
       → drop_while p (xs ++ ys)
         ≡ (if is_empty (drop_while p xs) ≡ᵖ true then drop_while p ys else drop_while p xs ++ ys)
   unfolding drop_while
@@ -601,11 +601,11 @@ pub mod List where
           ∙ sym (
               ite_congr {x = drop_while p ys} (ap (λ l. is_empty l ≡ᵖ true) e) (λ _. refl)
                 (λ _. ap (◌++ ys) e)
-              ∙ ite-eq_right_of_eq-false {dc = Bool.decidable_eq false true} (drop_while p ys)
-                  ((x ∷ xs) ++ ys) Bool.false-eq-true)
+              ∙ ite-eq_right_of_eq-false {dc = Bol.decidable_eq false true} (drop_while p ys)
+                  ((x ∷ xs) ++ ys) Bol.false-eq-true)
 
   pub drop_while-append_of_pos {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l₁ l₂ : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l₁ l₂ : List α}
       (h : (a : α) → a ∈ l₁ → p a ≡ true)
       → drop_while p (l₁ ++ l₂) ≡ drop_while p l₂
   drop_while-append_of_pos {l₁ = []} h = refl
@@ -613,7 +613,7 @@ pub mod List where
       rw (drop_while-cons_of_pos (h x (mem-cons.1 (or_inl refl))))
         (drop_while-append_of_pos λ a m. h a (mem-cons.1 (or_inr m)))
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {a : α} {p : α → Bool} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {a : α} {p : α → Bol} where
     pub take_while-replicate-eq-filter : take_while p (replicate n a) ≡ filter p (replicate n a)
     unfolding filter take_while
     take_while-replicate-eq-filter =
@@ -630,33 +630,33 @@ pub mod List where
     take_while-replicate = rw take_while-replicate-eq-filter filter-replicate
 
   pub drop_while-replicate-eq-filter-not {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {a : α} {p : α → Bool}
-      → drop_while p (replicate n a) ≡ filter (λ a. Bool.not (p a)) (replicate n a)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {a : α} {p : α → Bol}
+      → drop_while p (replicate n a) ≡ filter (λ a. Bol.not (p a)) (replicate n a)
   unfolding drop_while filter
   drop_while-replicate-eq-filter-not {n = zero} {a} {p} = refl
   drop_while-replicate-eq-filter-not {n = suc n} {a} {p} =
       go (p a) refl (drop_while-replicate-eq-filter-not {n = n})
     where
-      go : (b : Bool)
+      go : (b : Bol)
           → p a ≡ b
-          → drop_while p (replicate n a) ≡ filter (λ a. Bool.not (p a)) (replicate n a)
-          → drop_while p (a ∷ replicate n a) ≡ filter (λ a. Bool.not (p a)) (a ∷ replicate n a)
+          → drop_while p (replicate n a) ≡ filter (λ a. Bol.not (p a)) (replicate n a)
+          → drop_while p (a ∷ replicate n a) ≡ filter (λ a. Bol.not (p a)) (a ∷ replicate n a)
       go true e ih = rw e ih
       go false e ih = rw (e, filter-replicate_of_pos (rw e refl)) refl
 
-  pub drop_while-replicate {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {a : α} {p : α → Bool}
+  pub drop_while-replicate {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {a : α} {p : α → Bol}
       → drop_while p (replicate n a) ≡ (if p a ≡ᵖ true then [] else replicate n a)
   drop_while-replicate {n} {a} {p} =
       rw (drop_while-replicate-eq-filter-not, filter-replicate) (go (p a) refl)
     where
-      go : (b : Bool)
+      go : (b : Bol)
           → p a ≡ b
-          → (if Bool.not (p a) ≡ᵖ true then replicate n a else [])
+          → (if Bol.not (p a) ≡ᵖ true then replicate n a else [])
             ≡ (if p a ≡ᵖ true then [] else replicate n a)
       go true e = rw e
       go false e = rw e
 
-  pub take-take_while {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {i : ℕ} {l : List α} {p : α → Bool}
+  pub take-take_while {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {i : ℕ} {l : List α} {p : α → Bol}
       → take i (take_while p l) ≡ take_while p (take i l)
   unfolding take take_while
   take-take_while {l = []} = rw take-nil refl
@@ -669,31 +669,31 @@ pub mod List where
         λ h. rw (take_while-cons_of_neg {l = xs} h, take_while-cons_of_neg h) refl
 
   pub all-take_while {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l : List α} → all (take_while p l) p ≡ true
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l : List α} → all (take_while p l) p ≡ true
   unfolding all take_while
   all-take_while {l = []} = refl
   all-take_while {p} {l = x ∷ xs} =
       by_em (p x ≡ true) (λ h. rw (take_while-cons_of_pos h) (ap₂ ◌&&◌ h (all-take_while {l = xs})))
         λ h. rw (take_while-cons_of_neg h) refl
 
-  pub any-drop_while {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l : List α}
-      → any (drop_while p l) (λ x. Bool.not (p x)) ≡ Bool.not (all l p)
+  pub any-drop_while {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l : List α}
+      → any (drop_while p l) (λ x. Bol.not (p x)) ≡ Bol.not (all l p)
   unfolding all any drop_while
   any-drop_while {l = []} = refl
   any-drop_while {p} {l = x ∷ xs} =
       by_em (p x ≡ true)
         (λ h.
           rw (drop_while-cons_of_pos h)
-            (any-drop_while {l = xs} ∙ ap (λ c. Bool.not (c && all xs p)) (sym h)))
+            (any-drop_while {l = xs} ∙ ap (λ c. Bol.not (c && all xs p)) (sym h)))
         λ h.
-          let e = Bool.of_not-eq-true h in
+          let e = Bol.of_not-eq-true h in
           rw (drop_while-cons_of_neg h) (
-            ap (λ c. Bool.not c || any xs λ y. Bool.not (p y)) e
-            ∙ ap (λ c. Bool.not (c && all xs p)) (sym e))
+            ap (λ c. Bol.not c || any xs λ y. Bol.not (p y)) e
+            ∙ ap (λ c. Bol.not (c && all xs p)) (sym e))
 
   pub replace-take_while {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ {a b : α} {l : List α}
-      {p : α → Bool} (h : p a ≡ p b)
+      {p : α → Bol} (h : p a ≡ p b)
       → replace (take_while p l) a b ≡ take_while p (replace l a b)
   unfolding replace take_while
   replace-take_while {α} {a} {b} {l = []} h = refl
@@ -720,7 +720,7 @@ pub mod List where
       rc : (l : List α) → (a == x) ≢ true → replace (x ∷ l) a b ≡ x ∷ replace l a b
       rc l hq =
           subst (λ z. elim z [ false ↦ x ∷ replace l a b | true ↦ b ∷ l ] ≡ x ∷ replace l a b)
-            (sym (Bool.of_not-eq-true hq)) refl
+            (sym (Bol.of_not-eq-true hq)) refl
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     -- ### `List.split_at`

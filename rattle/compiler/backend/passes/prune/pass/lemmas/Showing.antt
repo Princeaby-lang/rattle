@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- From the test of each item to the whole program, where statics count too.
+-- From the test of each item to the whole program, where statics count to.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from Rattle.codegen.specs.Crate use Crate
@@ -39,15 +39,15 @@ from RattleLanguage.Syntax use Constant, Constants
 from RattleLanguage.Target use max_type_size, x86_64
 from RattleLanguage.Types use Declarations
 from RattleLinuxInputs.Inputs use input_bounds_id, input_bytes_id, input_pointers_id
-from RattleMirOptimizer.Proofs.Lists use gathered_from, gathers, in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use gathered_from, gathers, in_either, in_left, in_right
 from RattlePruning.Names use
     in_function, in_impl, in_static, in_term, in_thread_local, in_type_definition
-from RattlePruning.Proofs.Fields use field_is_named
+from RattlePruning.Profs.Fields use field_is_named
 from RattlePruning.Selections use by_body
 from RattlePruning.Vacated use Shows, all_pointed_to, may_select, pointed_to
 from RattleTables.Table use IsIn, gather
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none-ne-some, some, some-injective
@@ -117,7 +117,7 @@ are_declared limits crates distinct = record {
         ∙ is_found (declared as_impl) _ id (a_declaration (Kinds.Impl it)) _ distinct listed refl
     by_kind _ _ _ = tt
 
-mod _ {used : ℕ → Bool} where
+mod _ {used : ℕ → Bol} where
   abbrev Follows : Entry → Type 0
   Follows (a_function it) =
       All used (in_function (function_of it))
@@ -316,8 +316,8 @@ declares_own _ crates i it inside is all = record {
 }
 
 pub is_vacated :
-    {used : ℕ → Bool} (limits : CompilationConfig) (old new : List Crate) (main : ℕ)
-    (others : List ℕ) (items : FixedItems) (count room : ℕ)
+    {used : ℕ → Bol} (limits : CompilationConfig) (old new : List Crate) (main : ℕ)
+    (others : List ℕ) (items : FixedItems) (count rom : ℕ)
     → AreDistinct (ids_of (all_entries old))
     → ((program : Declarations)
         → program.limits ≡ limits
@@ -328,12 +328,12 @@ pub is_vacated :
     → (used input_bytes_id ≡ true) × (used input_pointers_id ≡ true) × (used input_bounds_id ≡ true)
     → Every (UnitShows used) old
     → ¬ (limits.max_type_depth ≡ 0)
-    → Measures items used 0 0 (declarations_in old) count room
+    → Measures items used 0 0 (declarations_in old) count rom
     → 2 ≤ count
-    → room ≤ 2147483647
-    → ((after : Bool) × WritesAll used room false old new after)
+    → rom ≤ 2147483647
+    → ((after : Bol) × WritesAll used rom false old new after)
     → Vacates limits old main others new
-is_vacated {used} limits old _ main _ _ _ room distinct includes has_main has_others has_inputs
+is_vacated {used} limits old _ main _ _ _ rom distinct includes has_main has_others has_inputs
       follow deep measures two small (_, writes) =
     let program = (program_of limits (map code_of old)).declarations in
     let (needs, can) =
@@ -348,7 +348,7 @@ is_vacated {used} limits old _ main _ _ _ room distinct includes has_main has_ot
       has_others = has_others.at;
       same_rest = writes.rest;
       vacates = rw writes.statics (
-          vacates program room (omega only deep) (omega only (small, largest)) false
+          vacates program rom (omega only deep) (omega only (small, largest)) false
             (whole old).statics (omega only needs) can);
       first = first;
       second = second;

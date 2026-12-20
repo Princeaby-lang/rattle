@@ -25,7 +25,7 @@ from Rattle.runtime_theory.specs.Lemmas.Bounds use Bounds, beside_bounds, with_b
 from Rattle.runtime_theory.specs.Lemmas.Bridge use
     AreBytes, At, Changes, Implies, before_run, load_is_long, shows_itself, still_bytes
 from Rattle.runtime_theory.specs.Lemmas.Claiming use
-    AfterProbe, HasSize, IsAsking, IsMeasuring, IsOverflow, IsProbing, IsTrying, Loop, accepts,
+    AfterProbe, HasSize, IsAsking, IsMeasuring, IsOverflow, IsProbing, IsTrying, Lop, accepts,
     finds_top, picks_most, picks_sizes, probe_for, probes, retries, top_above, usual_size
 from Rattle.runtime_theory.specs.Lemmas.Environment use HasStrings
 from Rattle.runtime_theory.specs.Lemmas.Regions use IsOnStack, Stack
@@ -35,8 +35,8 @@ from Rattle.runtime_theory.specs.Lemmas.Start use
     Entry, HasEntries, HasRecorded, IsReady, Space, filled_in, gets_ready, ignore_words,
     load_address, runs_start, told_bytes, with_settings
 from Rattle.runtime_theory.specs.Lemmas.Threads use site_of
-from Rattle.runtime_theory.specs.Lemmas.Vdso.Lookup use HasLookedUp, may_record
-from Rattle.runtime_theory.specs.Lemmas.Vdso.Page use CanLookUp
+from Rattle.runtime_theory.specs.Lemmas.Vdso.Lokup use HasLokedUp, may_record
+from Rattle.runtime_theory.specs.Lemmas.Vdso.Page use CanLokUp
 from Rattle.runtime_theory.specs.Lemmas.Words use sign_of
 from Rattle.runtime_theory.specs.Linux use
     IsLinux, Names, to_claim_stack, to_read_limit, to_read_memory
@@ -54,7 +54,7 @@ from RattleThreads.Start use
     AreFree, HasAnswer, Prepares, asks_for_size, asks_for_stack, gives_up, has_prepared,
     prepares_more, rights_with
 from native.List use get_or, replicate
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -104,7 +104,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
   abbrev pub ram : ℕ → ℕ
   ram = with_bounds (linked.address bounds_symbol) bounds loaded
 
-  abbrev pub is_only_read : (address : ℕ) → Bool
+  abbrev pub is_only_read : (address : ℕ) → Bol
   is_only_read address = host.is_loaded address && not (host.is_loaded_writable address)
 
   abbrev pub HoldsClock : (bytes : ℕ → ℕ) → Type 0
@@ -117,7 +117,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
     pub has_code : HasCode host.image linked
     pub has_bytes : (address n : ℕ) → host.image.bytes address ≡ some n → n < 256
     pub are_bytes : AreBytes loaded
-    pub has_clock : Bool
+    pub has_clock : Bol
     pub start :
         HasFragment linked
           (linked.address (Symbols.Runtime Runtime.Start))
@@ -139,13 +139,13 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
     pub has_sizes : (reserve < 2 ^ 31) × (0 < settings_address linked)
     pub end : ℕ
     pub has_strings : HasStrings host.is_loaded loaded (chip.register registers Rsp) bounds end
-    pub has_room :
-        (end_of host.stack_room ≡ chip.register registers Rsp)
-        × (0 < host.stack_room.start)
-        × (host.stack_room.start + min host.stack_limit max_stack / 4096 * 4096 ≤ top_above end)
-        × (end_of host.stack_room ≤ top_above end)
-        × IsUserAddress (end_of host.stack_room)
-    pub can_look_up : CanLookUp is_only_read loaded IsClock (chip.register registers Rsp)
+    pub has_rom :
+        (end_of host.stack_rom ≡ chip.register registers Rsp)
+        × (0 < host.stack_rom.start)
+        × (host.stack_rom.start + min host.stack_limit max_stack / 4096 * 4096 ≤ top_above end)
+        × (end_of host.stack_rom ≤ top_above end)
+        × IsUserAddress (end_of host.stack_rom)
+    pub can_lok_up : CanLokUp is_only_read loaded IsClock (chip.register registers Rsp)
     pub if_no_clock : has_clock ≡ false → (address : ℕ) → IsClock address
 
   -- What the start code has checked by the time it has a stack.
@@ -155,7 +155,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
     pub has_stack :
         4096 ≤ space.stack.start
         × reserve + 16 ≤ space.stack.size
-        × (end_of space.stack ≡ end_of host.stack_room)
+        × (end_of space.stack ≡ end_of host.stack_rom)
     pub is_free : AreFree host space.stack space.on_stack
     pub holds_clock : HoldsClock space.told
 
@@ -197,7 +197,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
     Safe = Prepares host Then
 
     runs_safely :
-        {readable writable : ℕ → Bool} {Next : Goal} {pc : ℕ} {s : Core} (given : Option Range)
+        {readable writable : ℕ → Bol} {Next : Goal} {pc : ℕ} {s : Core} (given : Option Range)
         → Implies readable host.is_loaded
         → Implies writable host.is_loaded_writable
         → Runs host.image readable writable Next pc s
@@ -275,8 +275,8 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
             (runs_start site main Fills host.is_loaded host.is_loaded_writable s rest.entries stack
                 (rw it.has_bytes rest.listed)
                 (it.keeps
-                  ∙ ap (λ top. [ stack.base, top ]) (omega only (claimed.has_stack, can.has_room)))
-                refl (omega only (claimed.has_stack, can.has_room))).from
+                  ∙ ap (λ top. [ stack.base, top ]) (omega only (claimed.has_stack, can.has_rom)))
+                refl (omega only (claimed.has_stack, can.has_rom))).from
               it.code in
           runs_safely _ (λ _ may. may) (λ _ may. may) runs are_bytes
             λ end last entered _.
@@ -290,10 +290,10 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
     mod _ (finishes : (space : Space) → IsClaimed space → CanFinish Then space) (told : ℕ → ℕ)
         (is_told : HasAnswer host memory_size (settings_address linked) ram told)
         (holds_clock : HoldsClock told) (is_low : top < 2 ^ 48)
-        (loop : Loop site main Fills default tables reserve rsp top)
-        (is_usual : loop.others ≤ usual_size host.stack_limit default) where
+        (lop : Lop site main Fills default tables reserve rsp top)
+        (is_usual : lop.others ≤ usual_size host.stack_limit default) where
       abbrev Trying : (size : ℕ) → Goal
-      Trying = IsTrying site main Fills default tables reserve rsp top loop
+      Trying = IsTrying site main Fills default tables reserve rsp top lop
 
       is_granted : (size : ℕ) (bytes : ℕ → ℕ) (pc to : ℕ) (s : Core)
           → let probe = probe_for top size in
@@ -301,9 +301,9 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
             probe + 4096 + reserve + 16 ≤ rsp
             → AreFree host pages bytes
             → s.bytes ≡ with_bytes pages bytes told
-            → AfterProbe site main Fills default tables reserve rsp top loop.again loop.claimed
-                loop.failed site.at pc to
-            → HasSize site main Fills default tables reserve rsp top loop size s
+            → AfterProbe site main Fills default tables reserve rsp top lop.again lop.claimed
+                lop.failed site.at pc to
+            → HasSize site main Fills default tables reserve rsp top lop size s
             → (s.register Rbx ≡ probe + 4096) × (s.register Rax ≡ 2 ^ 64 - 22)
             → At chip (Safe (some pages)) pc s
       is_granted size bytes pc _ s fits free has_bytes code has words =
@@ -311,7 +311,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
           let space : Space = record {
             start = at + 128;
             table_size = tables;
-            stack_size = min size loop.others;
+            stack_size = min size lop.others;
             stack = stack_above host (probe_for top size);
             on_stack = bytes;
             told = told;
@@ -320,7 +320,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
           let claimed : IsClaimed space = record {
             has_tables = (refl, refl);
             has_size = omega only is_usual;
-            has_stack = omega only (fits, can.has_room.0);
+            has_stack = omega only (fits, can.has_rom.0);
             is_free = free;
             holds_clock = holds_clock;
           } in
@@ -332,7 +332,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
               ∙ fun_ext λ address.
                 grind_qf only (is_told.keeps_rest address, is_told.has_bytes address)) in
           let runs =
-            (accepts site main Fills default tables reserve rsp top loop size
+            (accepts site main Fills default tables reserve rsp top lop size
                 (in_range (range at 112)) s space
                 (record {
                   each = λ _ above below. grind_qf only (above, below);
@@ -351,7 +351,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
       asks : (size pc : ℕ) (s : Core)
           → size ≤ most
           → s.bytes ≡ told
-          → IsProbing site main Fills default tables reserve rsp top loop size pc s
+          → IsProbing site main Fills default tables reserve rsp top lop size pc s
           → ((smaller end : ℕ) (last : Core)
               → smaller < size
               → last.bytes ≡ told
@@ -360,21 +360,21 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
           → At chip (Safe none) pc s
       asks size pc s is_less has_bytes request again waiting shows =
           let probe = probe_for top size in
-          let bounds : host.stack_room.start ≤ probe × 0 < size =
-            omega only (is_less, can.has_room, request.has_room) in
+          let bounds : host.stack_rom.start ≤ probe × 0 < size =
+            omega only (is_less, can.has_rom, request.has_rom) in
           let resumed = λ (after : Cpu chip.Registers).
             resume (chip.register after.registers Rax) (core_of chip after) s in
           asks_for_stack probe
             (can.is_linux.serves waiting pc _ _ request.call shows.is_at
               (subst⁻¹ (Names [ 14, 3, probe, 0, 8 ]) shows.register request.names)
-              (to_claim_stack (omega only (bounds.0, can.has_room.1))))
-            (grind_qf only (bounds.0, request.has_room, can.has_room.0))
+              (to_claim_stack (omega only (bounds.0, can.has_rom.1))))
+            (grind_qf only (bounds.0, request.has_rom, can.has_rom.0))
             (λ after resumes.
               let cpu : Cpu chip.Registers = record { registers = after; bytes = s.bytes } in
               let (is_next, has_result, keeps) =
                 can.is_linux.resumes waiting after pc _ request.call shows.is_at resumes in
               runs_safely _ (λ _ never. cc only never) (λ _ never. cc only never)
-                ((retries site main Fills default tables reserve rsp top loop size (resumed cpu)
+                ((retries site main Fills default tables reserve rsp top lop size (resumed cpu)
                     request.has_size
                     (has_error _ 13 (can.follows.are_words after Rax) has_result)).from
                   request.code)
@@ -391,7 +391,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
               } in
               let (is_next, has_result, keeps) =
                 can.is_linux.resumes waiting after pc _ request.call shows.is_at resumes in
-              is_granted size bytes _ request.to (resumed cpu) request.has_room free
+              is_granted size bytes _ request.to (resumed cpu) request.has_rom free
                 (ap (with_bytes pages bytes) has_bytes) request.code request.has_size
                 (request.has_base, has_error _ 21 (can.follows.are_words after Rax) has_result)
                 after (shows_resumed cpu can.follows shows is_next keeps)
@@ -404,9 +404,9 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
       tries zero _ _ _ never _ _ = absurd (omega only never)
       tries (suc bound) size _ s sizes has_bytes (is_at, has) =
           let runs =
-            (probes site main Fills default tables reserve rsp top loop size s has
-                (omega only (sizes, can.has_room), is_low, can.has_sizes.0)).from
-              loop.code in
+            (probes site main Fills default tables reserve rsp top lop size s has
+                (omega only (sizes, can.has_rom), is_low, can.has_sizes.0)).from
+              lop.code in
           runs_safely none (λ _ never. cc only never) (λ _ never. cc only never)
             (rw (← is_at) at runs) (rw has_bytes is_told.has_bytes)
             λ end last done changes. elim done [
@@ -458,8 +458,8 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
                     λ i _. rw (has_limit.keeps_rest (at + 24 + i) (grind_qf only tt)))
                   held in
               runs_safely none (λ _ it. it) (λ _ never. cc only never) runs has_limit.has_bytes
-                (λ end last (loop, is_usual, trying) changes.
-                  tries finishes after.bytes is_told holds is_low loop is_usual (suc most) _ end
+                (λ end last (lop, is_usual, trying) changes.
+                  tries finishes after.bytes is_told holds is_low lop is_usual (suc most) _ end
                     last (omega only request.has_sizes)
                     (fun_ext λ address. grind_qf only (changes address)) trying)
                 after.registers (shows_resumed after can.follows shows is_next keeps)
@@ -467,7 +467,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
       uses_memory : (failed : Label) (pc : ℕ) (s : Core)
           → HasAnswer host memory_size (settings_address linked) ram s.bytes
           → top < 2 ^ 48
-          → HasLookedUp site IsClock
+          → HasLokedUp site IsClock
               (UsesMemory main default tables (pos reserve) Fills failed)
               top rsp pc s
           → At chip (Safe none) pc s
@@ -500,7 +500,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
               let now = resume (chip.register after.registers Rax) (core_of chip after) s in
               let settings = in_range (range at 112) in
               let runs =
-                (may_record site IsClock host.is_loaded settings now can.has_clock can.can_look_up
+                (may_record site IsClock host.is_loaded settings now can.has_clock can.can_lok_up
                     (λ _ it. grind_qf only it)
                     (λ address is_fixed.
                       is_told.keeps_rest address
@@ -535,7 +535,7 @@ mod _ (chip : Chip) (abi : Running.Abi chip) (host : Host (processor_of chip abi
           let runs =
             (finds_top site main Fills default tables reserve rsp top can.has_clock host.is_loaded
                 host.is_loaded_writable (core_of chip now) bounds can.end can.has_strings
-                can.has_bounds (refl, omega only can.has_room, refl)).from
+                can.has_bounds (refl, omega only can.has_rom, refl)).from
               can.start.meets in
           runs_safely none (λ _ it. it) (λ _ it. it) (rw (← can.is_at) at runs) can.are_bytes
             (λ pc last (request, has_bytes) _. learns_memory pc last has_bytes request) first

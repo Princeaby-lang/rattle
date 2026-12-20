@@ -13,13 +13,13 @@ from RattleLemmas.Lists use get_or_zero
 from RattleLemmas.Options use and_then
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
 from RattleLemmas.Text use codes
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 
-abbrev pub is_code : Mode → Bool
+abbrev pub is_code : Mode → Bol
 is_code Mode.Gap = true
 is_code Mode.Word = true
 is_code _ = false
@@ -35,20 +35,20 @@ step_in_word first second third =
     else if any (eqb first) (codes " \n(){}.;,@") then (Mode.Gap, 0)
     else (Mode.Word, 0)
 
-abbrev pub is_plain_byte : ℕ → Bool
+abbrev pub is_plain_byte : ℕ → Bol
 is_plain_byte byte = leb b' ' byte && leb byte b'~' && not (byte == 0x27) && not (byte == b'\\')
 
 -- One like `\x41` has only letters and digits, so it passes as part of a word.
-abbrev pub is_escape : (first second : ℕ) → Bool
+abbrev pub is_escape : (first second : ℕ) → Bol
 is_escape first second = first == b'\\' && any (eqb second) (codes "\\\"'nrt0")
 
-abbrev pub ends_word : (first second third : ℕ) → Bool
+abbrev pub ends_word : (first second third : ℕ) → Bol
 ends_word first second third =
     any (eqb first) (codes " \n(){}.;,@\"")
     || first == 0xc2 && (second == 0xab || second == 0xbb)  -- « »
     || first == 0xe2 && second == 0xa6 && (third == 0x83 || third == 0x84)  -- ⦃ ⦄
 
-abbrev pub closes_literal : Text → (at : ℕ) → Bool
+abbrev pub closes_literal : Text → (at : ℕ) → Bol
 closes_literal text at =
     get_or_zero text at == 0x27
     && ends_word (get_or_zero text (at + 1)) (get_or_zero text (at + 2)) (get_or_zero text (at + 3))
@@ -113,7 +113,7 @@ line_len text = length text - length (after_comment text)
 
 -- antt's layout compares the columns of a term's lines. So text of several lines must start on the
 -- line after its brace. Then the text itself holds every column, and moving it keeps its meaning.
-abbrev pub holds_its_columns : Text → (len : ℕ) → Bool
+abbrev pub holds_its_columns : Text → (len : ℕ) → Bol
 holds_its_columns text len =
     get_or_zero text 1 == b'\n' || get_or_zero text 1 == b'\r' || leb len (line_len text)
 

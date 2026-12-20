@@ -129,8 +129,8 @@ impl<'a> Solver<'a> {
         inference: &Inference,
         trait_id: ItemId,
         self_ty: Ty,
-        counts_library: bool,
-    ) -> bool
+        counts_library: bol,
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
     {
@@ -152,7 +152,7 @@ impl<'a> Solver<'a> {
         false
     }
 
-    fn has_uncloned_parameter(&self, inference: &Inference, clone: ItemId, ty: Ty) -> bool
+    fn has_uncloned_parameter(&self, inference: &Inference, clone: ItemId, ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table ty }
     {
@@ -173,7 +173,7 @@ impl<'a> Solver<'a> {
         inference: &Inference,
         asked: &Asked,
         head: Head,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
     {
@@ -200,7 +200,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether the item assumes this marker of the type that is asked about.
-    fn has_own_bound(&self, inference: &Inference, asked: &Asked, marker: LangItem) -> bool
+    fn has_own_bound(&self, inference: &Inference, asked: &Asked, marker: LangItem) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
     {
@@ -216,7 +216,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether some impl's header could fit the bound.
-    pub(crate) fn may_fit_impl(&self, inference: &Inference, trait_id: ItemId, bound: Ty) -> bool
+    pub(crate) fn may_fit_impl(&self, inference: &Inference, trait_id: ItemId, bound: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table bound }
     {
@@ -236,12 +236,12 @@ impl<'a> Solver<'a> {
             whole: Some(bound),
             at_once: None,
         };
-        let mut room = Vec::new();
+        let mut rom = Vec::new();
         let for_head = self.impls.for_bound(
             inference,
             &asked,
             inference.head(asked.self_ty),
-            &mut room,
+            &mut rom,
         );
         for &id in for_head.iter().chain(self.impls.blanket(trait_id)) {
             let Some((item, header)) = candidate(self.items, id, trait_id) else {
@@ -262,9 +262,9 @@ impl<'a> Solver<'a> {
         count
     }
 
-    /// Whether an impl that the index lacks, or that core may gain, could fit too. Then a sole one
+    /// Whether an impl that the index lacks, or that core may gain, could fit to. Then a sole one
     /// mustn't decide a number.
-    fn may_have_other_impls(&self, inference: &Inference, asked: &Asked) -> bool
+    fn may_have_other_impls(&self, inference: &Inference, asked: &Asked) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
         requires is_trait { IsTrait self.now.items.now asked.now.trait_id }
@@ -282,7 +282,7 @@ impl<'a> Solver<'a> {
         }
     }
 
-    fn is_boxed_dyn(&self, head: Head) -> bool {
+    fn is_boxed_dyn(&self, head: Head) -> bol {
         matches!(head, Head::Named(id) if self.items.lang(LangItem::BoxDyn) == Some(id))
     }
 
@@ -398,8 +398,8 @@ impl<'a> Solver<'a> {
         let mut possible: u32 = 0;
         let mut inferable = None;
 
-        let mut room = Vec::new();
-        let for_head = self.impls.for_bound(inference, asked, head, &mut room);
+        let mut rom = Vec::new();
+        let for_head = self.impls.for_bound(inference, asked, head, &mut rom);
         let mut is_cut_short = false;
         for round in 0..3 {
             let ids = match round {
@@ -452,7 +452,7 @@ impl<'a> Solver<'a> {
                     Fit::Maybe
                         if self_fit == Fit::Yes && self.impls.rule(trait_id) == Some(Rule::Call) =>
                         { inferable = Some(item) }
-                    // Lookup has left the type's witnesses open, but the impl's bounds still count.
+                    // Lokup has left the type's witnesses open, but the impl's bounds still count.
                     Fit::Maybe if others_fit == Fit::Yes && self.pretense == Pretense::AnyWitness =>
                         { inferable = Some(item) }
                     Fit::Maybe => {}
@@ -475,7 +475,7 @@ impl<'a> Solver<'a> {
 
     /// Whether an unknown keeps each impl for this head from surely fitting, apart from those of
     /// `open_in_argument`. What an `impl Trait` promises is chosen all the same.
-    fn only_open_may_fit(&self, inference: &Inference, asked: &Asked, head: Head) -> bool
+    fn only_open_may_fit(&self, inference: &Inference, asked: &Asked, head: Head) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
     {
@@ -493,7 +493,7 @@ impl<'a> Solver<'a> {
                 || self.impls.open_in_argument(asked.trait_id, head).len() <= 1)
     }
 
-    fn is_opaque(&self, head: Head) -> bool {
+    fn is_opaque(&self, head: Head) -> bol {
         if let Head::Named(id) = head
             && let Some(item) = self.items.find(id)
             && let ItemKind::Type(it) = item.kind()

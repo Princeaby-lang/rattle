@@ -26,13 +26,13 @@ structure Tso (π : Type) where
 
 namespace Tso
 
-def unblocked (s : Tso π) (i : Agent π) : Bool := s.owner.all (· == i)
+def unblocked (s : Tso π) (i : Agent π) : Bol := s.owner.all (· == i)
 
 inductive Step (s : Tso π) (i : Agent π) : Option TsoEvent → Tso π → Prop
   | readMemory {a : Nat} (free : s.unblocked i)
-      (unbuffered : (s.buffer.get i).lookup a = none) : Step s i (some (.read a (s.mem a))) s
+      (unbuffered : (s.buffer.get i).lokup a = none) : Step s i (some (.read a (s.mem a))) s
   | readBuffer {a v : Nat} (free : s.unblocked i)
-      (newest : (s.buffer.get i).reverse.lookup a = some v) : Step s i (some (.read a v)) s
+      (newest : (s.buffer.get i).reverse.lokup a = some v) : Step s i (some (.read a v)) s
   | write {a v : Nat} :
       Step s i (some (.write a v)) { s with buffer := s.buffer.set i (s.buffer.get i ++ [(a, v)]) }
   | propagate {a v : Nat} {rest : List (Nat × Nat)} (free : s.unblocked i)
@@ -52,12 +52,12 @@ end Tso
 /-- The bytes of each location. Sizes may differ. -/
 abbrev Cells := List Loc
 
-def distinct : Loc → Bool
+def distinct : Loc → Bol
   | [] => true
   | a :: rest => !rest.contains a && distinct rest
 
 /-- No byte appears twice. -/
-def Cells.disjoint (cells : Cells) : Bool := distinct cells.flatten
+def Cells.disjoint (cells : Cells) : Bol := distinct cells.flatten
 
 /-- Locations past the end have no bytes and hold 0. -/
 abbrev Cells.loc (cells : Cells) (a : Nat) : Loc := cells.getD a []
@@ -89,7 +89,7 @@ def CellAccess.toTso : CellAccess cells → List TsoEvent
   | .fence | .drain => [.fence]
 
 /-- The weaker fences, and weaker stores of no bytes, which this machine lacks. -/
-def MemEvent.idle : MemEvent → Bool
+def MemEvent.idle : MemEvent → Bol
   | .fence (.buffered .sfence) | .fence (.buffered .endString) | .fence .lfence => true
   | .store .nonTemporal [] | .store .string [] => true
   | .load _ | .store _ _ | .rmw _ _ | .fence _ | .fetch _ _ | .prefetch _

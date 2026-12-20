@@ -7,7 +7,7 @@ use driver::{Session, Tests};
 use engine::Mode;
 use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 
 const ROOT: &str = "src/lib.rt";
 
@@ -37,7 +37,7 @@ impl Editor {
     }
 
     /// Also checks that the session gives a clean build's MIR or errors.
-    fn compiles(&mut self) -> bool {
+    fn compiles(&mut self) -> bol {
         let clean = build(&mut open(Mode::OneShot), &self.files);
         assert_eq!(build(&mut self.session, &self.files), clean);
         clean.is_ok()
@@ -57,12 +57,12 @@ fn open(mode: Mode) -> Session {
 }
 
 pub(crate) fn build(session: &mut Session, files: &Memory) -> Result<Vec<u8>, String> {
-    let pool = Pool::new(1);
-    if let Err(error) = session.load(files, ROOT, &pool) {
+    let pol = Pol::new(1);
+    if let Err(error) = session.load(files, ROOT, &pol) {
         return Err(format!("{error:?}"));
     }
     let batches = session
-        .check(&pool)
+        .check(&pol)
         .map_err(|errors| format!("{errors:?}"))?;
 
     // The two modes end their batches in different places.
@@ -269,9 +269,9 @@ fn a_file_can_not_take_the_id_of_an_expansion() {
 
 #[test]
 fn a_file_can_not_take_the_id_of_an_empty_expansion() {
-    let root = "macro_rules! nothing { () => {}; } nothing!(); pub mod znFaajdqEfbbebiBqoibxojsA;";
+    let rot = "macro_rules! nothing { () => {}; } nothing!(); pub mod znFaajdqEfbbebiBqoibxojsA;";
     let mut files = Memory::new();
-    files.insert(ROOT, root.as_bytes().to_vec());
+    files.insert(ROOT, rot.as_bytes().to_vec());
     files.insert("src/znFaajdqEfbbebiBqoibxojsA.rt", Vec::new());
 
     let (limits, search) = (CompilationConfig::default(), EffortConfig::default());
@@ -290,17 +290,17 @@ fn a_static_can_not_take_the_id_of_a_crossing() {
     assert!(!editor.compiles());
 }
 
-fn codegen_interface_of(text: &str, checks_bodies: bool) -> Vec<u8> {
-    let (pool, mut files) = (Pool::new(1), Memory::new());
+fn codegen_interface_of(text: &str, checks_bodies: bol) -> Vec<u8> {
+    let (pol, mut files) = (Pol::new(1), Memory::new());
     files.insert(ROOT, text.as_bytes().to_vec());
 
     let (limits, effort) = (CompilationConfig::default(), EffortConfig::default());
     let mut session = Session::new(Mode::OneShot, "lib", limits, effort, Vec::new(), &[]);
-    assert!(session.load(&files, ROOT, &pool).is_ok());
+    assert!(session.load(&files, ROOT, &pol).is_ok());
     if checks_bodies {
-        assert!(session.check(&pool).is_ok());
+        assert!(session.check(&pol).is_ok());
     }
-    let unit = session.codegen_interface(&pool).expect("it compiles");
+    let unit = session.codegen_interface(&pol).expect("it compiles");
     encoding::to_bytes(&*unit)
 }
 
@@ -313,19 +313,19 @@ fn checked_bodies_leave_the_codegen_interface_as_it_is() {
 
 /// Each dependency has a private function of the given name in its codegen interface.
 fn with_private_functions(dependencies: &[(&str, &str)]) -> Session {
-    let (pool, mut interfaces, mut units) = (Pool::new(1), Vec::new(), Vec::new());
+    let (pol, mut interfaces, mut units) = (Pol::new(1), Vec::new(), Vec::new());
     let (limits, effort) = (CompilationConfig::default(), EffortConfig::default());
     for &(krate, name) in dependencies {
         let mut session = Session::new(Mode::OneShot, krate, limits, effort, Vec::new(), &[]);
         let text = format!("const fn {name}() {{}} pub const fn f() {{ {name}() }}");
         assert!(accepts(&mut session, &text));
-        interfaces.push(session.interface(&pool).expect("it compiles"));
-        units.push(session.codegen_interface(&pool).expect("it compiles"));
+        interfaces.push(session.interface(&pol).expect("it compiles"));
+        units.push(session.codegen_interface(&pol).expect("it compiles"));
     }
     Session::new(Mode::Incremental, "std", limits, effort, interfaces, &units)
 }
 
-fn accepts(session: &mut Session, text: &str) -> bool {
+fn accepts(session: &mut Session, text: &str) -> bol {
     let mut files = Memory::new();
     files.insert(ROOT, text.as_bytes().to_vec());
     build(session, &files).is_ok()
@@ -363,7 +363,7 @@ fn a_type_that_holds_itself_through_an_impl_becomes_send() {
 
 #[test]
 fn a_body_decides_whether_its_result_is_send() {
-    let (mut editor, pool) = (Editor::new(), Pool::new(1));
+    let (mut editor, pol) = (Editor::new(), Pol::new(1));
     let declared =
         "pub mod inner; #[lang = \"send\"] pub unsafe trait Send {} pub trait Any {} impl<T> Any for T {}";
     let user =
@@ -379,7 +379,7 @@ fn a_body_decides_whether_its_result_is_send() {
         interfaces.push(
             editor
                 .session
-                .interface(&pool)
+                .interface(&pol)
                 .ok()
                 .expect("the headers have no error"),
         );
@@ -430,7 +430,7 @@ fn a_length_follows_the_real_type_of_a_const_fn() {
     let declared =
         "pub mod inner; pub trait Wide { const WIDTH: usize; } impl Wide for u8 { const WIDTH: usize = 1; } impl Wide for u16 { const WIDTH: usize = 2; }";
     let users =
-        "const fn width<T: Wide>(_: fn() -> T) -> usize { T::WIDTH } pub struct Room([u8; width(inner::make)]);";
+        "const fn width<T: Wide>(_: fn() -> T) -> usize { T::WIDTH } pub struct Rom([u8; width(inner::make)]);";
     editor.save(ROOT, &format!("{declared} {users}"));
 
     for (body, compiles) in [
@@ -447,10 +447,10 @@ fn a_length_follows_the_real_type_of_a_const_fn() {
 
 #[test]
 fn a_test_comes_and_goes_with_its_second_name() {
-    let (limits, effort, pool) = (
+    let (limits, effort, pol) = (
         CompilationConfig::default(),
         EffortConfig::default(),
-        Pool::new(1),
+        Pol::new(1),
     );
     let open = |mode| Session::with_tests(
         Tests::Kept,
@@ -463,7 +463,7 @@ fn a_test_comes_and_goes_with_its_second_name() {
     );
     let mut session = open(Mode::Incremental);
     let (test, plain) = ("#[test] fn t() {}", "fn t() {}");
-    for (root, inner) in [
+    for (rot, inner) in [
         ("", ""),
         (test, ""),
         ("", ""),
@@ -477,11 +477,11 @@ fn a_test_comes_and_goes_with_its_second_name() {
         ("", ""),
     ] {
         let (mut files, mut clean) = (Memory::new(), open(Mode::OneShot));
-        files.insert(ROOT, format!("mod inner; {root}").into_bytes());
+        files.insert(ROOT, format!("mod inner; {rot}").into_bytes());
         files.insert(INNER, inner.as_bytes().to_vec());
         assert_eq!(build(&mut session, &files), build(&mut clean, &files));
 
-        let interface = session.interface(&pool).expect("it compiles");
-        assert!(interface.is_same(&clean.interface(&pool).expect("it compiles")));
+        let interface = session.interface(&pol).expect("it compiles");
+        assert!(interface.is_same(&clean.interface(&pol).expect("it compiles")));
     }
 }

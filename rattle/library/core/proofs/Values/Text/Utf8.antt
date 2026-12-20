@@ -6,9 +6,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod Utf8 {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Slice.Comparing {𝓁} use next_of
-from Rattle.core.crate.proofs.Values.Text.Str {𝓁} use drop_at
-from Rattle.core.crate.proofs.Values.Text.Utf8Error use
+from Rattle.core.crate.profs.Sequences.Slice.Comparing {𝓁} use next_of
+from Rattle.core.crate.profs.Values.Text.Str {𝓁} use drop_at
+from Rattle.core.crate.profs.Values.Text.Utf8Error use
     after_valid, error_len, len_of, longest, one_longer, unpadded, wrong_fourth, wrong_second,
     wrong_third
 from Rattle.core.specs.Lemmas.Text.Str use test_in
@@ -56,48 +56,48 @@ past_ascii bytes start (suc count) fits each before =
       (grind only is_byte)
       (past_ascii bytes start count (omega only fits) (λ i low high. each i low (omega only high)) before)
 
-pub str-utf8-from_utf8-loop-index-init : needs.str-utf8-from_utf8-loop-index-init-goal
-str-utf8-from_utf8-loop-index-init it =
+pub str-utf8-from_utf8-lop-index-init : needs.str-utf8-from_utf8-lop-index-init-goal
+str-utf8-from_utf8-lop-index-init it =
     let valid = it.skip_valid-index.ensures.valid in
     (after_valid it.args.bytes.now it.skip_valid-index.result valid, valid)
 
-pub str-utf8-from_utf8-loop-index-preserved : needs.str-utf8-from_utf8-loop-index-preserved-goal
-str-utf8-from_utf8-loop-index-preserved it =
+pub str-utf8-from_utf8-lop-index-preserved : needs.str-utf8-from_utf8-lop-index-preserved-goal
+str-utf8-from_utf8-lop-index-preserved it =
     let bytes = it.args.bytes.now in
-    let start = it.loop-index.index in
+    let start = it.lop-index.index in
     let run = it.skip_ascii-index in
     subst (Passed bytes) (omega only run.ensures.inside) (
       past_ascii bytes start (run.result - start) (omega only run.ensures.inside)
         (λ i low high. grind (run.ensures.skipped i, get_elem?-eq-get_or bytes 0 {n = start}))
-        it.loop-index.invariant)
+        it.lop-index.invariant)
 
-pub str-utf8-from_utf8-loop-index-preserved-2 : needs.str-utf8-from_utf8-loop-index-preserved-2-goal
-str-utf8-from_utf8-loop-index-preserved-2 it =
-    past_one it.args.bytes.now it.loop-index.index it.in-Ok.field-0 it.index.result (grind drop-drop)
-      grind it.loop-index.invariant
+pub str-utf8-from_utf8-lop-index-preserved-2 : needs.str-utf8-from_utf8-lop-index-preserved-2-goal
+str-utf8-from_utf8-lop-index-preserved-2 it =
+    past_one it.args.bytes.now it.lop-index.index it.in-Ok.field-0 it.index.result (grind drop-drop)
+      grind it.lop-index.invariant
 
 pub str-utf8-from_utf8-returns-in-Err :
     needs.str-utf8-from_utf8-returns-in-Err-goal
 str-utf8-from_utf8-returns-in-Err it is_valid =
-    let rest = drop it.loop-index.index it.args.bytes.now in
+    let rest = drop it.lop-index.index it.args.bytes.now in
     let is_empty =
       utf8_ended rest
         (grind only (it.decode.ensures.value, it.in-Err.is, it.split_at-rest.ensures.rest))
-        (it.loop-index.invariant.0.1 is_valid) in
-    grind only (lengths, ap length is_empty, it.loop-index-test.is, it.len.ensures)
+        (it.lop-index.invariant.0.1 is_valid) in
+    grind only (lengths, ap length is_empty, it.lop-index-test.is, it.len.ensures)
 
 pub str-utf8-from_utf8-returns-in-Err-clause-locates :
     needs.str-utf8-from_utf8-returns-in-Err-clause-locates-goal
 str-utf8-from_utf8-returns-in-Err-clause-locates it =
     let bytes = it.args.bytes.now in
-    let index = it.loop-index.index in
+    let index = it.lop-index.index in
     let rest = drop index bytes in
     let wrong = it.in-Err.field-0 in
-    let inside : index < length bytes = grind only (it.loop-index-test.is, it.len.ensures) in
+    let inside : index < length bytes = grind only (it.lop-index-test.is, it.len.ensures) in
     let found : HasNo IsFirst rest × IsFirstWrong rest wrong =
       grind only (it.decode.ensures.value, it.in-Err.is, it.split_at-rest.ensures.rest) in
     let error : IsError bytes index (len_of wrong (length rest)) = (inside,
-      longest bytes index (omega only inside) it.loop-index.invariant.1 found.0,
+      longest bytes index (omega only inside) it.lop-index.invariant.1 found.0,
       error_len rest wrong (grind only (lengths, inside)) found.1) in
     let is_len : len_of wrong (length rest) ≡ it.new.result.error_len =
       cc only (it.new.ensures.len, it.len-in-Err.ensures.value, it.split_at-rest.ensures.rest) in
@@ -107,14 +107,14 @@ str-utf8-from_utf8-returns-in-Err-clause-locates it =
 pub str-utf8-from_utf8-returns :
     needs.str-utf8-from_utf8-returns-goal
 str-utf8-from_utf8-returns it =
-    let is_empty = drop_of_length-le it.args.bytes.now {i = it.loop-index.index} grind in
-    (it.loop-index.invariant.0.0 (subst IsUtf8 (sym is_empty) utf8_empty), grind)
+    let is_empty = drop_of_length-le it.args.bytes.now {i = it.lop-index.index} grind in
+    (it.lop-index.invariant.0.0 (subst IsUtf8 (sym is_empty) utf8_empty), grind)
 
 pub str-utf8-from_utf8-invariant_of-result : needs.str-utf8-from_utf8-invariant_of-result-goal
 str-utf8-from_utf8-invariant_of-result it =
-    let is_empty = drop_of_length-le it.args.bytes.now {i = it.loop-index.index} grind in
+    let is_empty = drop_of_length-le it.args.bytes.now {i = it.lop-index.index} grind in
     record {
-      is_utf8 = test_in (it.loop-index.invariant.0.0 (subst IsUtf8 (sym is_empty) utf8_empty));
+      is_utf8 = test_in (it.lop-index.invariant.0.0 (subst IsUtf8 (sym is_empty) utf8_empty));
     }
 
 pub str-utf8-byte_at-returns : needs.str-utf8-byte_at-returns-goal

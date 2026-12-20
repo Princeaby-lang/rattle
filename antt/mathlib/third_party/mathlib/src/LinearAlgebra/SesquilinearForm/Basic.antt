@@ -191,7 +191,7 @@ mod Submodule where
   pub from mathlib.LinearAlgebra.Span.Defs.Submodule use mem-sup
   unfoldable pub from mathlib.Algebra.Module.Submodule.LinearMap.Submodule use subtype
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-add, map-sub
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Prelude.Basic use id
@@ -394,7 +394,7 @@ pub mod LinearMap where
         → IsSymm (B + C)
     unfolding DFunLike.coe
     add {R} hB hC =
-        mk λ _ _. in_eq (simp (Root.map-add {M = R} {N = R} {F = R →+* R}, eq hB, eq hC))
+        mk λ _ _. in_eq (simp (Rot.map-add {M = R} {N = R} {F = R →+* R}, eq hB, eq hC))
 
   pub mod BilinMap where
     pub IsSymm-iff_eq-flip {ℓ κ μ} :
@@ -436,7 +436,7 @@ pub mod LinearMap where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsNonneg B)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (nonneg : (x : M) → 𝟘 ≤ ⟦ B ⟧₂ x x) → IsNonneg B
       mk nonneg = record { nonneg' = nonneg }
@@ -495,7 +495,7 @@ pub mod LinearMap where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsPosSemidef B)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (is_symm : IsSymm B) (is_nonneg : IsNonneg B) → IsPosSemidef B
       mk is_symm is_nonneg = record { is_symm' = is_symm; is_nonneg' = is_nonneg }
@@ -557,8 +557,8 @@ pub mod LinearMap where
               → ⟦ B ⟧₂ a b ≡ ⟦ B ⟧₂ b c
           eq_of_add-add-eq-zero H {a} {b} {c} h_add =
               let e1 : ⟦ B ⟧₂ a a + ⟦ B ⟧₂ a b + ⟦ B ⟧₂ a c ≡ 𝟘 =
-                ap (λ t. t + ⟦ B ⟧₂ a c) (sym (Root.map-add (⟦ B ⟧ a) a b))
-                ∙ sym (Root.map-add (⟦ B ⟧ a) (a + b) c)
+                ap (λ t. t + ⟦ B ⟧₂ a c) (sym (Rot.map-add (⟦ B ⟧ a) a b))
+                ∙ sym (Rot.map-add (⟦ B ⟧ a) (a + b) c)
                 ∙ ap (λ t. ⟦ B ⟧₂ a t) h_add
                 ∙ map-zero (⟦ B ⟧ a) in
               let e2 : ⟦ B ⟧₂ a c + ⟦ B ⟧₂ b c + ⟦ B ⟧₂ c c ≡ 𝟘 =
@@ -587,10 +587,10 @@ pub mod LinearMap where
                   add_comm _ _
                   ∙ sym (
                       ap₂ ◌+◌
-                        (Root.map-add (⟦ B ⟧ y) y x
+                        (Rot.map-add (⟦ B ⟧ y) y x
                           ∙ ap (◌+ ⟦ B ⟧₂ y x) (self_eq-zero H y)
                           ∙ zero-add _)
-                        (Root.map-add (⟦ B ⟧ x) y x
+                        (Rot.map-add (⟦ B ⟧ x) y x
                           ∙ ap (⟦ B ⟧₂ x y +◌) (self_eq-zero H x)
                           ∙ add-zero _))
                   ∙ sym (map-add₂ B y x (y + x))
@@ -684,7 +684,7 @@ pub mod LinearMap where
       mod _ {μ} {M₃ : Type μ} ⦃cM₃ : Coded M₃⦄ ⦃sR : CommSemiring R⦄ ⦃mM : AddCommMonoid M⦄
           ⦃modRM : Module R M⦄ ⦃mM₃ : AddCommMonoid M₃⦄ ⦃modRM₃ : Module R M₃⦄ {I : R →+* R}
           {B : M →ₗ⟨ R ⟩ M →ₛₗ⟨ I ⟩ M₃} where
-        pub id : IsAdjointPair B B Root.id Root.id
+        pub id : IsAdjointPair B B Rot.id Rot.id
         id = fold λ x y. refl
 
         pub one : IsAdjointPair B B ⟦ 𝟙 {α = Module.End R M} ⟧ ⟦ 𝟙 {α = Module.End R M} ⟧
@@ -788,7 +788,7 @@ pub mod LinearMap where
         let a = ⟦ f ⟧⟨ flF ⟩ x in
         let b = ⟦ f ⟧⟨ flF ⟩ y in
         let p : ⟦ f ⟧⟨ flF ⟩ (x + y) ≡ a + b =
-          Root.map-add ⦃ahF = SemilinearMapClass-to_add_hom_class ⦃i = lmF⦄⦄ f x y in
+          Rot.map-add ⦃ahF = SemilinearMapClass-to_add_hom_class ⦃i = lmF⦄⦄ f x y in
         let H : ⟦ B ⟧₂ x x + ⟦ B ⟧₂ a b + (⟦ B ⟧₂ a b + ⟦ B ⟧₂ y y)
             ≡ ⟦ B ⟧₂ x x + ⟦ B ⟧₂ x y + (⟦ B ⟧₂ x y + ⟦ B ⟧₂ y y) =
           ap₂ (λ u v. u + ⟦ B ⟧₂ a b + (⟦ B ⟧₂ a b + v)) (sym (hf x)) (sym (hf y))
@@ -1419,7 +1419,7 @@ pub mod LinearMap where
                             (subst⁻¹ (y ∈◌) (IsCompl.sup-eq-top hW) (Submodule.mem-top {R = R})))
                           λ u' (hu, k). obtain k λ v' (hv, e).
                             subst (λ y. ⟦ B ⟧₂ h.0 y ≡ ⟦ 𝟘 {α = M →ₗ⟨ R ⟩ R} ⟧ y) e
-                              (Root.map-add {N = R} (⟦ B ⟧ h.0) u' v'
+                              (Rot.map-add {N = R} (⟦ B ⟧ h.0) u' v'
                                 ∙ ap (⟦ B ⟧₂ h.0 u' +◌) (
                                     sym (eq hB v' h.0)
                                     ∙ ap (λ g. ⟦ RingHom.id R ⟧ (⟦ g ⟧ h.0))
@@ -1530,7 +1530,7 @@ pub mod LinearMap where
           let n = ⟦ B ⟧₂ x x in
           let s = m • x in
           let t = n • y in
-          rw (Root.map-sub (⟦ B ⟧ (s - t)) s t, map-sub₂ B s t s, map-sub₂ B s t t,
+          rw (Rot.map-sub (⟦ B ⟧ (s - t)) s t, map-sub₂ B s t s, map-sub₂ B s t t,
               map-smulₛₗ₂ B m x s, map-smulₛₗ₂ B m x t, map-smulₛₗ₂ B n y s, map-smulₛₗ₂ B n y t,
               map-smulₛₗ (⟦ B ⟧ x) m x, map-smulₛₗ (⟦ B ⟧ x) n y, map-smulₛₗ (⟦ B ⟧ y) m x,
               map-smulₛₗ (⟦ B ⟧ y) n y, RingHom.id_apply m, RingHom.id_apply n)
@@ -1563,13 +1563,13 @@ pub mod LinearMap where
             sl a b c = map-sub₂ B a b c
 
             sr : (a b c : M) → ⟦ B ⟧₂ a (b - c) ≡ ⟦ B ⟧₂ a b - ⟦ B ⟧₂ a c
-            sr a b c = Root.map-sub (⟦ B ⟧ a) b c
+            sr a b c = Rot.map-sub (⟦ B ⟧ a) b c
 
             al : (a b c : M) → ⟦ B ⟧₂ (a + b) c ≡ ⟦ B ⟧₂ a c + ⟦ B ⟧₂ b c
             al a b c = map-add₂ B a b c
 
             ar : (a b c : M) → ⟦ B ⟧₂ a (b + c) ≡ ⟦ B ⟧₂ a b + ⟦ B ⟧₂ a c
-            ar a b c = Root.map-add (⟦ B ⟧ a) b c
+            ar a b c = Rot.map-add (⟦ B ⟧ a) b c
 
             l1 : (a b c d : R) → 𝟘 ≤ a - b - (c - d) → a ≡ 𝟘 → d ≡ 𝟘 → b + c ≤ 𝟘
             l1 a b c d h p q = le-neg_iff_add_nonpos_left.0 (

@@ -52,7 +52,7 @@ fn location_is_no_message() {
 #[test]
 #[ignore = "it never ends"]
 fn endless() {
-    loop {}
+    lop {}
 }
 
 macro_rules! even {

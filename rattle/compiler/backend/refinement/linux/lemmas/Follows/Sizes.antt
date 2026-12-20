@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, Never, Provides, entering
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Guards, Stay, Wp, is_storing, stored
-from Rattle.linux.specs.Lemmas.Follows.Group use hurried, is_doomed
+from Rattle.linux.specs.Lemmas.Follows.Group use hurried, is_domed
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     as_last_step, assigned_own, logs, own_moves, own_task, unchanged, wp_await, wp_bind, wp_chance,
     wp_fail, wp_get, wp_pure, wp_request, wp_same, wp_weaken, wp_when, ◌◁◌
@@ -28,7 +28,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Scatter use AreLow, targets_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Unseen use
     follows_no_file, with_attrs, with_promises, with_rule, wp_is_sturdy
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use offset_address, same_length, take_all
-from Rattle.linux.specs.Lemmas.Operands use Room, span
+from Rattle.linux.specs.Lemmas.Operands use Rom, span
 from Rattle.linux.specs.Lemmas.Services use register
 from Rattle.linux.specs.Observe use
     is_ordinary_arg, is_ordinary_request, name_of, numbers, sizes_stack
@@ -36,7 +36,7 @@ from Rattle.x86_processor.specs.Instruction use Registers
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use is_some
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Holds, Patch, no_patch, seen_by
 from RattleThreads.Kernel use Size, answer_at, memory_size, reads_size, stack_limit
@@ -45,7 +45,7 @@ from RattleThreads.Machine use
     IsAnswer, Phase, Task, answered, by_kernel, copying, entered, has_told, in_kernel, long_at,
     tells_size, with_task
 from RattleThreads.Runs use is_being_filled, stays, then_steps
-from RattleX86Words.Proofs.Words use toNat-lane
+from RattleX86Words.Profs.Words use toNat-lane
 use X86.Base.Bits
 from X86.Base.Bits use Byte, ofNat, toNat
 use X86.Base.Table
@@ -61,7 +61,7 @@ from X86User.Abi.Errno use EINTR
 from X86User.Abi.Signal use Signo
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 use X86User.Linux.External.Marshal
 from X86User.Linux.External.Marshal use
     FdUse-around, Locking-drains, Marshalled, Marshalled-value, Param-buffer, Param-marshal,
@@ -89,10 +89,10 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use request, store
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, pure
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, false≢true, or-true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, or-true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -127,7 +127,7 @@ word_facts :
     × (toNat (0 # 64) ≡ 0)
     × (toNat (3 # 64) ≡ 3)
     × (Sysno.number Sysno.sysinfo ≡ 99)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 word_facts = (refl, refl, refl, refl, refl, refl, refl)
 
 sees_word : (place word : U64) (old : Patch) (bytes : ℕ → ℕ)
@@ -152,39 +152,39 @@ sees_word place word old bytes holds =
       byte (start + 4 + 2) 6 omega omega ∙ toNat-lane word 8 6,
       byte (start + 4 + 3) 7 omega omega ∙ toNat-lane word 8 7)
 
-abbrev with_seen : {setup : Setup} → Stay setup → (is_drained : Bool) → Patch → Stay setup
+abbrev with_seen : {setup : Setup} → Stay setup → (is_drained : Bol) → Patch → Stay setup
 with_seen stay is_drained seen = record stay {
   local.is_drained = is_drained;
   local.seen = seen;
   may_have_stored = true;
 }
 
-mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) (room : Room U64)
+mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) (rom : Rom U64)
     (storing : is_storing stay.local.task ≡ true)
-    (guards : Guards setup stay.local.task (buffer_for AccessKind.write room.start room.size))
-    (is_low : AreLow [ span toNat room ]) where
+    (guards : Guards setup stay.local.task (buffer_for AccessKind.write rom.start rom.size))
+    (is_low : AreLow [ span toNat rom ]) where
   pub stores_junk : {Returns : Unit {0} → Stay setup → Type 0}
-      → ((is_drained : Bool) (seen : Patch) → Returns tt (with_seen stay is_drained seen))
-      → (left : ℕ) → left ≤ room.size
-      → (is_drained : Bool) (seen : Patch)
+      → ((is_drained : Bol) (seen : Patch) → Returns tt (with_seen stay is_drained seen))
+      → (left : ℕ) → left ≤ rom.size
+      → (is_drained : Bol) (seen : Patch)
       → Wp slot Returns Never
-          (storeEach (anyBits 8) room.start left)
+          (storeEach (anyBits 8) rom.start left)
           (with_seen stay is_drained seen)
-  unfolding storeEach anyBits choose store
+  unfolding storeEach anyBits chose store
   stores_junk finishes zero _ is_drained seen = wp_pure (finishes is_drained seen)
   stores_junk finishes (suc left) inside _ _ =
       let place =
-        offset_address room.start left
-          (omega (is_low (toNat room.start + left) (grind_qf only inside))) in
+        offset_address rom.start left
+          (omega (is_low (toNat rom.start + left) (grind_qf only inside))) in
       wp_bind _ _ (
-        wp_request (KernelReq.choose (KernelChoice.bits 8)) λ junk _. wp_bind _ _ (
-          wp_request (KernelReq.store (BitVec.add room.start (ofNat 64 left)) [ junk ]) ((guards.0,
+        wp_request (KernelReq.chose (KernelChoice.bits 8)) λ junk _. wp_bind _ _ (
+          wp_request (KernelReq.store (BitVec.add rom.start (ofNat 64 left)) [ junk ]) ((guards.0,
               λ address here. guards.1 address (grind_qf only (here, place, inside))),
             inl storing, stores_junk finishes left (omega inside) false _)))
 
   leaves_junk : {Returns : SyscallReply → Stay setup → Type 0} (args : List Marshalled)
-      → HasTargets args [ room ]
-      → ((is_drained : Bool) (seen : Patch)
+      → HasTargets args [ rom ]
+      → ((is_drained : Bol) (seen : Patch)
           → Returns
               (record { result = negErrno EINTR; outputs = []; signal = none })
               (with_seen stay is_drained seen))
@@ -199,50 +199,50 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) (room : Room U64)
                 (λ _. rw targets.1 (
                   wp_bind _ _ (
                     stores_junk (λ is_drained seen. wp_pure (wp_pure (finishes is_drained seen)))
-                      room.size omega stay.local.is_drained stay.local.seen)))
+                      rom.size omega stay.local.is_drained stay.local.seen)))
                 λ _. wp_pure (finishes stay.local.is_drained stay.local.seen)))))
 
 data Fills (size : Size) : List (List Byte) → Type 0 where
   fills_one : (bytes : List Byte) → length bytes ≤ bytes_of size → Fills size [ bytes ]
 
 mod _ (place : U64) where
-  abbrev room : Size → Room U64
-  room size = record { start = place; size = bytes_of size; least = λ _. bytes_of size }
+  abbrev rom : Size → Rom U64
+  rom size = record { start = place; size = bytes_of size; least = λ _. bytes_of size }
 
   abbrev rules : Rules
   rules = record { exact = true; valid = λ _. true }
 
-  abbrev with_room : Size → Marshalled
-  with_room size = with_target (target_of (room size) rules) none
+  abbrev with_rom : Size → Marshalled
+  with_rom size = with_target (target_of (rom size) rules) none
 
   abbrev words : Size → List U64
   words stack_limit = [ 3 # 64, place ]
   words memory_size = [ place ]
 
   abbrev args : Size → List Marshalled
-  args stack_limit = [ Marshalled-value (3 # 64), with_room stack_limit ]
-  args memory_size = [ with_room memory_size ]
+  args stack_limit = [ Marshalled-value (3 # 64), with_rom stack_limit ]
+  args memory_size = [ with_rom memory_size ]
 
-  abbrev allows : Size → U64 → Bool
+  abbrev allows : Size → U64 → Bol
   allows size result = Result-allows (words size) result (row_of size).result
 
-  abbrev may_return : Size → U64 → Bool
+  abbrev may_return : Size → U64 → Bol
   may_return size result = allows size result || false
 
   row_facts : (size : Size) (rest : List U64)
       → (Signature-find (call_of size) (words size ++ rest) ≡ some (row_of size))
         × (words size ≡ Signature-words (row_of size) (words size ++ rest))
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   row_facts stack_limit _ = (refl, refl)
   row_facts memory_size _ = (refl, refl)
 
   request_facts : (size : Size)
       → (sizes_stack (call_of size) (sent_args (args size)) ≡ true)
         × (List.all (sent_args (args size)) is_ordinary_arg ≡ true)
-        × (targets_in (args size) ≡ [ target_of (room size) rules ])
+        × (targets_in (args size) ≡ [ target_of (rom size) rules ])
         × 8 ≤ bytes_of size
         × (Signature-admits (row_of size) (words size) (args size) (allows size) ≡ allows size)
-  unfolding x86_user-specs-Proofs-Unfold-all call_table
+  unfolding x86_user-specs-Profs-Unfold-all call_table
   request_facts stack_limit = (refl, refl, refl, omega, refl)
   request_facts memory_size = (refl, refl, refl, omega, refl)
 
@@ -260,9 +260,9 @@ mod _ (place : U64) where
               (keepingRule kernel (words size) (args size) call (replyRule (call_of size)))))
           stay
   unfolding Signature-onTable FdUse-around
-  with_checks {slot} {Returns} {stay} size kernel call is_loose h =
+  with_checks {slot} {Returns} {stay} size kernel call is_lose h =
       let sturdy = wp_is_sturdy slot Returns Never stay in
-      rw (follows_no_file (row_of size) slot kernel (words size) (args size) is_loose) (
+      rw (follows_no_file (row_of size) slot kernel (words size) (args size) is_lose) (
         with_promises sturdy kernel _
           (with_attrs sturdy kernel _ (with_rule sturdy kernel call h _ _ _) _ _ _) _)
 
@@ -289,17 +289,17 @@ mod _ (place : U64) where
       BitVec.ext _ _ (grind_qf only (holds, is_null_word given.result, word_facts.4))
 
   reply_fills : (size : Size) (result : U64) (written : List (List Byte))
-      → each_fits result [ target_of (room size) rules ] written ≡ true
+      → each_fits result [ target_of (rom size) rules ] written ≡ true
       → Fills size written
   reply_fills _ _ [] never = absurd (false≢true never)
   reply_fills size result [ bytes ] fits =
-      fills_one bytes (is_between (room size) rules result bytes (grind_qf only fits)).0
+      fills_one bytes (is_between (rom size) rules result bytes (grind_qf only fits)).0
   reply_fills _ _ (_ ∷ _ ∷ _) never = absurd (grind_qf only never)
 
-  is_answer_room :
+  is_answer_rom :
       (size : Size) → answer_at size (toNat place) ≡ range (toNat place) (bytes_of size)
-  is_answer_room stack_limit = refl
-  is_answer_room memory_size = refl
+  is_answer_rom stack_limit = refl
+  is_answer_rom memory_size = refl
 
   mod _ (size : Size) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
     abbrev task_in : Phase → Task (processor_of setup)
@@ -311,7 +311,7 @@ mod _ (place : U64) where
     abbrev telling : Phase
     telling = copying wanted (pos 0)
 
-    abbrev during : Phase → List Buffer → (is_drained : Bool) → Patch → Stay setup
+    abbrev during : Phase → List Buffer → (is_drained : Bol) → Patch → Stay setup
     during phase pins is_drained seen = record (entering setup id (task_in phase)) {
       pins = pins;
       may_have_stored = true;
@@ -346,7 +346,7 @@ mod _ (place : U64) where
           knows = record {
             seat = sees.knows.seat;
             task = inl (assigned_own now.process.tasks id (task_in next));
-            mood = sees.knows.mood;
+            mod = sees.knows.mod;
             reserved = tt;
             drained = sees.knows.drained;
             seen = knows_nothing (is_being_filled (task_in next)) (seen_by now.process.memory id);
@@ -362,10 +362,10 @@ mod _ (place : U64) where
         → count ≤ bytes_of size
         → Guards setup (task_in telling) (buffer_for AccessKind.write place count)
     guards_start _ fits =
-        (refl, λ _ inside. inr (refl, rw (is_answer_room size) (grind_qf only (fits, inside))))
+        (refl, λ _ inside. inr (refl, rw (is_answer_rom size) (grind_qf only (fits, inside))))
 
     abbrev IsKilled : Stay setup → Type 0
-    IsKilled stay = (sleeps_on stay.local.task ≡ none) × (is_doomed stay.local.mood ≡ true)
+    IsKilled stay = (sleeps_on stay.local.task ≡ none) × (is_domed stay.local.mod ≡ true)
 
     -- The world's part is over.
     data IsAnswered : U64 → Stay setup → Type 0 where
@@ -397,7 +397,7 @@ mod _ (place : U64) where
                     wp_pure (wp_pure (wp_pure (rw is_zero (by_reply pins _))))))))))
 
     asks : (pins : List Buffer)
-        → AreLow [ span toNat (room size) ]
+        → AreLow [ span toNat (rom size) ]
         → Wp slot
             (λ (given : SyscallReply). IsAnswered given.result)
             Never
@@ -422,7 +422,7 @@ mod _ (place : U64) where
                         not_alive now.kernel.groupExit
                           (sym (some_is_some now.kernel.groupExit) ∙ ending)),
                       unfold unmarshal in
-                        leaves_junk (record stay { local.mood = hurried }) (room size) refl
+                        leaves_junk (record stay { local.mod = hurried }) (rom size) refl
                           (guards_start (bytes_of size) omega) is_low (args size)
                           ((rules, tt), (request_facts size).2) λ _ _. by_kill (refl, refl)),
                     λ given fits _. (stay.local,
@@ -462,7 +462,7 @@ mod _ (place : U64) where
         let guards = guards_start (bytes_of size) omega in
         let is_above_zero =
           (pinned_is_low sees refl (toNat place)
-            (rw (is_answer_room size) (grind_qf only (request_facts size).3))).0 in
+            (rw (is_answer_rom size) (grind_qf only (request_facts size).3))).0 in
         let is_given : place == 0 # 64 ≡ false =
           grind_qf only (is_above_zero, is_null_word place) in
         let asks_with = λ (pins : List Buffer).
@@ -470,7 +470,7 @@ mod _ (place : U64) where
             (with_checks size now.kernel _ sees.scene.plain.9.0 (
               asks pins λ address inside.
                 (pinned_is_low sees refl address
-                  (rw (is_answer_room size) (grind_qf only inside))).1))
+                  (rw (is_answer_rom size) (grind_qf only inside))).1))
             (λ given. raises_none given.signal given.result) λ _ _ (never : ⊥). never in
         wp_bind _ _ (
           wp_same _ (marshals size is_given) (
@@ -481,7 +481,7 @@ mod _ (place : U64) where
                     wp_bind _ _ (
                       wp_bind _ _ (
                         wp_bind _ _ (
-                          wp_request (KernelReq.pinLoose buffer) (guards,
+                          wp_request (KernelReq.pinLose buffer) (guards,
                             λ _ seeing _ _. (_,
                               unchanged {stay = during telling [ buffer ] false no_patch} seeing,
                               wp_bind _ _ (

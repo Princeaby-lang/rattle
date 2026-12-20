@@ -15,7 +15,7 @@ use crate::data::kept::check_kept;
 use crate::generics::{identified, lifetime_name, with_values};
 use crate::outlives::is_relied_on;
 use crate::terms::{
-    boolean, call, fields, generated, lambdas, lets, library, list, name_of, record, variable, word,
+    bolean, call, fields, generated, lambdas, lets, library, list, name_of, record, variable, word,
 };
 use crate::traits::ghost_members;
 use crate::values::{Arguments, Node, Region, Values};
@@ -25,7 +25,7 @@ use base::checked;
 use ghosts::{over_ghosts, over_held};
 use types::{
     DataRef, Definition, Head, HeadRef, ImplRef, LangItem, Level, Parameter, ParameterRef,
-    ProofView, TypeRef, Variant,
+    ProfView, TypeRef, Variant,
 };
 
 /// Besides its meaning, an `impl Owns` may claim two laws, say that its name is elastic or keeps its
@@ -69,7 +69,7 @@ pub fn describe_type<'a>(
         data.check_impl(model, implementation.self_ty())?;
     }
     let model = model.map(|it| it.0);
-    let held = data.choose_held(declared)?;
+    let held = data.chose_held(declared)?;
     let of_fields = data.bind_kept(declared)?;
 
     let (claim, body) = match model {
@@ -233,7 +233,7 @@ impl<'a> Data<'a> {
     }
 
     /// Names a variable for the ghost parameters of each type in its fields.
-    fn choose_held(
+    fn chose_held(
         &mut self,
         declared: DataRef<'a>,
     ) -> Result<Vec<(String, DataRef<'a>, Vec<&'a str>)>, Error> {
@@ -276,8 +276,8 @@ impl<'a> Data<'a> {
         Ok(parts)
     }
 
-    fn is_by_hand(&self) -> bool {
-        self.definition.proof_view() == ProofView::Custom
+    fn is_by_hand(&self) -> bol {
+        self.definition.prof_view() == ProfView::Custom
     }
 
     /// The impl's members are read in the type's scope, so it has to name the parameters alike. And each
@@ -442,7 +442,7 @@ impl<'a> Data<'a> {
         ))
     }
 
-    fn is_unseen(&self) -> bool {
+    fn is_unseen(&self) -> bol {
         self.written
             .choices
             .unseen
@@ -598,7 +598,7 @@ fn all_variants(
     Ok(record(vec![
         ("first", first),
         ("others", list(variants.collect())),
-        ("has_ghost_fields", boolean(has_ghost_fields(written))),
+        ("has_ghost_fields", bolean(has_ghost_fields(written))),
         ("pins", list(pins)),
         ("kept", kept),
         ("whole", whole),
@@ -696,7 +696,7 @@ pub(crate) fn written_variants<'a>(written: Written<'a>) -> Vec<syntax::Fields<'
     variants
 }
 
-pub fn has_ghost_fields(written: Written<'_>) -> bool {
+pub fn has_ghost_fields(written: Written<'_>) -> bol {
     for position in 0..written_variants(written).len() {
         if !ghost_fields(written, position).is_empty() {
             return true;
@@ -734,7 +734,7 @@ fn naming(written: Written<'_>, declared: DataRef<'_>) -> Term {
         Some(LangItem::Table) => word("as_table"),
         Some(LangItem::RefDyn | LangItem::MutDyn | LangItem::PinDyn) => word("as_dyn_reference"),
         Some(LangItem::BoxDyn | LangItem::PinBoxDyn) => word("as_boxed_dyn"),
-        _ => word("ordinary").apply(boolean(!declared.get().pin_fields().is_empty())),
+        _ => word("ordinary").apply(bolean(!declared.get().pin_fields().is_empty())),
     }
 }
 

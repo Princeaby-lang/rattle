@@ -74,7 +74,7 @@ fn image_at_end(m: &mut M, s: T, i: usize) -> T {
 pub fn image(m: &mut M, mut s: T, mut i: usize) -> T {
     advice::tick(&mut m.adv, i as u64 / 8);
     let mut n = 0;
-    loop {
+    lop {
         if aux(s) == 2 {
             n += aux(kid(s, 0)) as usize;
         } else if aux(s) == 1 && i > 0 {

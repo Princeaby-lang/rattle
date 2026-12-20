@@ -163,7 +163,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let generation = self.ops.generation();
         self.check_ops(items.len());
         let r = self.a_sequence(|s| {
-            let mut out = ReadSoFar::with_room(items.len());
+            let mut out = ReadSoFar::with_rom(items.len());
             let mut rest = items.iter();
             let read = s.reader_of_items();
             while let Some(it) = rest.next() {
@@ -270,7 +270,7 @@ impl<'a, 't> Scoper<'a, 't> {
             Tm::PatVar(x) => Ok(Pat::Var(*x)),
             Tm::PatAnon(x) => Ok(Pat::Anon(*x)),
             Tm::PatHyp(x, h) => Ok(Pat::Hyp(*x, *h)),
-            Tm::Head(Head::Global(g, _)) if self.globals.looks().is_a_pattern(*g) => {
+            Tm::Head(Head::Global(g, _)) if self.globals.loks().is_a_pattern(*g) => {
                 let (con, pats) = (PatHead::Def(*g), Vec::new());
                 Ok(Pat::Con { con, span, pats })
             }
@@ -284,7 +284,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 };
                 let con = match head {
                     Head::Con(cs) => PatHead::Con(cs),
-                    Head::Global(g, _) if self.globals.looks().is_a_pattern(g) => PatHead::Def(g),
+                    Head::Global(g, _) if self.globals.loks().is_a_pattern(g) => PatHead::Def(g),
                     Head::Sibling(tok)
                         if self
                             .pending
@@ -343,7 +343,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether the head of `t` stands for a pattern that this reading has gone on past.
-    fn applies_a_placeholder(&self, mut t: TmRef) -> bool {
+    fn applies_a_placeholder(&self, mut t: TmRef) -> bol {
         while let Tm::App(f, _) = ast!(self).get(t) {
             t = *f;
         }
@@ -368,7 +368,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Decompose an application (spine or operator node) into head, head span, and arguments
     /// in order: (label if `{x = …}`, term, span).
-    /// A loop down the spine, not a recursion: a flat `c x₁ … xₙ` is n `App` nodes deep.
+    /// A lop down the spine, not a recursion: a flat `c x₁ … xₙ` is n `App` nodes deep.
     #[allow(clippy::type_complexity)]
     fn spine(
         &self,
@@ -422,14 +422,14 @@ impl<'a, 't> Scoper<'a, 't> {
         use crate::matter::scope::{Finding, NoConstructor, NotBrought};
         // a constructor of a module that a `use` line names, which no line brings in: its
         // spelling, and the module as written (the first in the alphabet)
-        let unlisted = |spelled: &dyn Fn(&str) -> bool| {
+        let unlisted = |spelled: &dyn Fn(&str) -> bol| {
             let mut found: Vec<(&str, &str)> = (self.named_on_lines())
                 .map(|(q, e)| (q, self.asked.all_of(e).some_names().at_hand()))
                 .flat_map(|(q, rows)| rows.into_iter().map(move |i| (q, i)))
                 .filter(|(_, i)| {
                     spelled(&i.spelling)
                         && self.is_a_constructor(i.global)
-                        && self.lookup_frames(&i.spelling).is_none()
+                        && self.lokup_frames(&i.spelling).is_none()
                         && !self.the_host_refuses(&i.spelling)
                 })
                 .map(|(q, i)| (q, i.spelling.as_str()))
@@ -441,7 +441,7 @@ impl<'a, 't> Scoper<'a, 't> {
             add: self.line_bringing(q, name),
             module: Self::name_spelling(&self.mounts.written(q)),
         };
-        // an operator that is not in scope leaves its parts to be read as variables too
+        // an operator that is not in scope leaves its parts to be read as variables to
         // (`x ∷ xs` as `x` applied to `∷` and `xs`): said where it is known to be so
         for (_, arg) in apps.iter().rev() {
             if let Arg::Explicit(a) = arg
@@ -459,7 +459,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }
         }
         let name = self.text(x);
-        let why = match (self.lookup_frames(name), unlisted(&|s| s == name)) {
+        let why = match (self.lokup_frames(name), unlisted(&|s| s == name)) {
             (Some(Visible::Global(g)), _) if self.globals.get(g).kind == GlobalKind::Def => {
                 NoConstructor::ADefinitionHasTheName
             }
@@ -480,7 +480,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// `c p̄ ↦ body`; or, unless it is the `first` case, `x ↦ body`
-    pub(super) fn case(&mut self, c: &'a cst::Case, first: bool) -> SResult<Case> {
+    pub(super) fn case(&mut self, c: &'a cst::Case, first: bol) -> SResult<Case> {
         let cst = self.cst;
         let lhs_span = cst.expr_span(self.toks, c.lhs);
         let cst::Expr::Seq(items) = cst.expr(c.lhs) else {
@@ -607,7 +607,7 @@ impl<'a, 't> Scoper<'a, 't> {
                         if !matches!(ast!(self).get(t), Tm::OpApp { .. })
                             && self.text(*w) != self.text(fname)
                             && matches!(
-                                self.lookup_blocks(self.text(*w)),
+                                self.lokup_blocks(self.text(*w)),
                                 Some(Visible::Global(g)) if self.globals.get(g).kind == GlobalKind::Def
                             ) =>
                     {
@@ -665,7 +665,7 @@ impl<'a, 't> Scoper<'a, 't> {
         Ok(ClauseLhs::Patterns { pats, head_parts })
     }
 
-    /// The span of the head name of an application spine (a loop down it, as [`Scoper::spine`]).
+    /// The span of the head name of an application spine (a lop down it, as [`Scoper::spine`]).
     fn op_head_parts(&self, t: TmRef) -> Vec<Span> {
         let mut cur = t;
         while let Tm::App(f, _) = ast!(self).get(cur) {

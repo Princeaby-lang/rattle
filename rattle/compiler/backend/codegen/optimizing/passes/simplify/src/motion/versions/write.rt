@@ -6,7 +6,7 @@
 ghost { from Rattle.mid.specs.Grown use IsOpen, RowsStay, Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost {
   from Rattle.simplify.specs.TheConstants use
@@ -30,7 +30,7 @@ use mid_func::build;
 use mid_func::operand::{imm, reg};
 use support::word;
 
-/// The facts of a loop stand in this order: that each word may be read, that each is held, the
+/// The facts of a lop stand in this order: that each word may be read, that each is held, the
 /// tests, and the bounds of their indices.
 const HELD: usize = MAX_WORDS;
 
@@ -59,7 +59,7 @@ struct Copy<'a> {
     tails: [Label; MAX_BLOCKS],
     /// The copies that make the first turn.
     firsts: [Label; MAX_BLOCKS],
-    /// The block that chooses between the loop and its version.
+    /// The block that choses between the lop and its version.
     entry: Label,
     /// For each test, where it goes if it passes and if it fails.
     passes: [Label; MAX_TESTS],
@@ -74,7 +74,7 @@ fn below(count: usize) -> u64
     (1 << count) - 1
 }
 
-/// Writes a block that goes to `yes` where the loop has turns enough.
+/// Writes a block that goes to `yes` where the lop has turns enough.
 pub fn enough(out: &mut Func, block: Label, count: Count, yes: Label, no: Label)
     requires {
         Sized out.old × EndsIn out.old × (block.id < BLOCKS) × (yes.id < BLOCKS) × (no.id < BLOCKS)
@@ -173,8 +173,8 @@ impl Copy<'_> {
         plan.claims[block.id as usize].measures = Some((TESTED + t) as u32);
     }
 
-    /// The block that leaves a short run of turns to the loop as it is.
-    fn choose(&self, out: &mut Func, plan: &mut Plan)
+    /// The block that leaves a short run of turns to the lop as it is.
+    fn chose(&self, out: &mut Func, plan: &mut Plan)
         requires { Named self.now × Sized out.old × EndsIn out.old }
         ensures { Grew out.old out.new }
     {
@@ -187,7 +187,7 @@ impl Copy<'_> {
         build::end(out, self.entry, Term::Jump { to: self.firsts[0] });
     }
 
-    /// Turns the edges that come into the loop to the block that chooses.
+    /// Turns the edges that come into the lop to the block that choses.
     fn lead_in(&self, out: &mut Func)
         requires {
             Named self.now
@@ -513,7 +513,7 @@ pub fn name_set(out: &mut Func, set: u32, names: &mut [Label; MAX_BLOCKS])
 }
 
 /// Names a block for each test that is made in a turn, or for each other.
-fn name_arms(out: &mut Func, tests: &Tests, in_turn: bool, names: &mut [Label; MAX_TESTS])
+fn name_arms(out: &mut Func, tests: &Tests, in_turn: bol, names: &mut [Label; MAX_TESTS])
     requires { Sized out.old × EndsIn out.old × Near names.old × (tests.now.len ≤ MAX_TESTS) }
     ensures { Grew out.old out.new × Near names.new }
 {
@@ -552,7 +552,7 @@ pub fn claim(plan: &mut Plan, block: Label, place: Place, set: Run, mask: u64) {
 
 pub fn copy_block(f: &Func, out: &mut Func, blocks: &Blocks, k: usize, new: Label)
     requires {
-        Good f.now
+        God f.now
         × Listed f.now blocks.now
         × (k < blocks.now.len)
         × Sized out.old
@@ -568,7 +568,7 @@ pub fn copy_block(f: &Func, out: &mut Func, blocks: &Blocks, k: usize, new: Labe
 
 pub fn end_like(f: &Func, out: &mut Func, block: Label, like: Label)
     requires {
-        Good f.now
+        God f.now
         × (like.id < f.now.nblocks)
         × Sized out.old
         × EndsIn out.old
@@ -647,10 +647,10 @@ fn put_facts(plan: &mut Plan, v: &Version, held: &[Reg; MAX_WORDS], first: usize
     }
 }
 
-/// Writes the second version of one loop, whose facts go from `first` on.
+/// Writes the second version of one lop, whose facts go from `first` on.
 pub fn write_one<'a>(f: &'a Func, out: &mut Func, plan: &mut Plan, v: &'a Version, first: usize)
     requires {
-        Good f.now
+        God f.now
         × Chosen_ f.now v.now
         × Sized out.old
         × EndsIn out.old
@@ -705,7 +705,7 @@ pub fn write_one<'a>(f: &'a Func, out: &mut Func, plan: &mut Plan, v: &'a Versio
         early,
     };
     copy.lead_in(out);
-    copy.choose(out, plan);
+    copy.chose(out, plan);
     copy.guard(out, plan);
     for k in 0..v.blocks.len {
         if has(v.firsts(), k) {

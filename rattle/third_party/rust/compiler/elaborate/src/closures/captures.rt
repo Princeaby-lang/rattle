@@ -52,14 +52,14 @@ pub(crate) struct Captures {
     /// The first of `Fn`, `FnMut` and `FnOnce` that it implements.
     pub(crate) kind: LangItem,
     /// Whether they are an `async` block's, which is never called.
-    pub(crate) is_async: bool,
+    pub(crate) is_async: bol,
     /// The body of the `async` closure whose future this is.
     pub(crate) made_at: Option<Span>,
     /// Whether it binds no lifetime in its signature's inferred parts, which may be an outer closure's.
-    pub(crate) stops_at_unknowns: bool,
-    pub(crate) is_name: bool,
+    pub(crate) stops_at_unknowns: bol,
+    pub(crate) is_name: bol,
     /// Whether it is `FnOnce` because it is `async`.
-    pub(crate) lends: bool,
+    pub(crate) lends: bol,
     pub(crate) fields: Vec<(Name, Ty)>,
     /// Where the variable of each field is declared.
     pub(crate) variables: SmallVec<Span>,
@@ -76,7 +76,7 @@ impl Captures {
         types
     }
 
-    pub fn allows(&self, call_trait: LangItem) -> bool {
+    pub fn allows(&self, call_trait: LangItem) -> bol {
         need_of_kind(self.kind) <= need_of_kind(call_trait)
     }
 }
@@ -134,11 +134,11 @@ pub(crate) fn need_of_kind(kind: LangItem) -> Need {
 }
 
 /// Whether a closure's parameters may have a lifetime that some binder binds.
-pub(crate) fn takes_bound_lifetime(cx: &Context<'_>, closure: Ty) -> bool
+pub(crate) fn takes_bound_lifetime(cx: &Context<'_>, closure: Ty) -> bol
     requires known { HasTy cx.now.types closure }
 {
     let signature = cx.types.child(closure, 0);
-    if cx.types.is_too_large(signature) {
+    if cx.types.is_to_large(signature) {
         return true;
     }
     for index in 1..cx.types.children(signature).len() {
@@ -149,7 +149,7 @@ pub(crate) fn takes_bound_lifetime(cx: &Context<'_>, closure: Ty) -> bool
     false
 }
 
-fn has_bound_lifetime(cx: &Context<'_>, ty: Ty) -> bool
+fn has_bound_lifetime(cx: &Context<'_>, ty: Ty) -> bol
     requires known { HasTy cx.now.types ty }
 {
     let mut walk = Preorder::new(ty);
@@ -162,7 +162,7 @@ fn has_bound_lifetime(cx: &Context<'_>, ty: Ty) -> bool
     false
 }
 
-fn is_any_bound(lifetimes: &[Lifetime]) -> bool {
+fn is_any_bound(lifetimes: &[Lifetime]) -> bol {
     for lifetime in lifetimes {
         if matches!(*lifetime, Lifetime::HigherRanked { .. }) {
             return true;
@@ -198,7 +198,7 @@ pub(crate) fn usage(cx: &Context<'_>, places: &Places, place: Place) -> Need
     most
 }
 
-fn is_shared_pointee(cx: &Context<'_>, places: &Places, place: Place) -> bool
+fn is_shared_pointee(cx: &Context<'_>, places: &Places, place: Place) -> bol
     requires place { Holds places.now place }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {
@@ -209,8 +209,8 @@ fn is_shared_pointee(cx: &Context<'_>, places: &Places, place: Place) -> bool
 pub(crate) fn find_captures(
     cx: &mut Context<'_>,
     draft: &Draft,
-    is_move: bool,
-    takes_arguments: bool,
+    is_move: bol,
+    takes_arguments: bol,
 ) -> (Need, Vec<Capture>)
     requires known { Fits cx.old.types draft.now }
     ensures has { bound result.1 (λ it. place_end it.inside) ≤ draft.now.places }
@@ -228,7 +228,7 @@ pub(crate) fn find_captures(
 }
 
 /// In an `async` closure's future, only the closure's arguments have no name.
-pub(crate) fn is_argument(it: Captured) -> bool {
+pub(crate) fn is_argument(it: Captured) -> bol {
     it.local.name.len() == 0
 }
 
@@ -237,7 +237,7 @@ fn collect_captures(
     cx: &mut Context<'_>,
     places: &Places,
     of: Captured,
-    is_move: bool,
+    is_move: bol,
     found: &mut Vec<Capture>,
 )
     requires places { Holds places.now of.place }
@@ -252,7 +252,7 @@ fn collect_captures(
 {
     // Each part waits with the length of the path to its parent.
     let (mut place, mut path, mut waiting) = (of.place, Vec::new(), Preorder::empty());
-    loop {
+    lop {
         let is_needed = is_reached(places, place);
         if is_needed && !places.is_used(place) && can_capture_parts(cx, places, place, is_move) {
             waiting.enter_with(&parts_in_order(cx, places, place), path.len());
@@ -281,7 +281,7 @@ fn collect_captures(
     }
 }
 
-fn mode_for(cx: &Context<'_>, places: &Places, place: Place, is_move: bool) -> Mode
+fn mode_for(cx: &Context<'_>, places: &Places, place: Place, is_move: bol) -> Mode
     requires place { Holds places.now place }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {
@@ -314,7 +314,7 @@ fn mode_for(cx: &Context<'_>, places: &Places, place: Place, is_move: bool) -> M
 }
 
 /// A `&mut` can't be taken of such a value.
-fn stays_behind_pin(cx: &mut Context<'_>, places: &Places, place: Place) -> bool
+fn stays_behind_pin(cx: &mut Context<'_>, places: &Places, place: Place) -> bol
     requires place { Holds places.now place }
     requires known { places.now.terms ≤ cx.old.types.terms }
     ensures typed { Extends cx.old.types cx.new.types }
@@ -394,7 +394,7 @@ fn add_field(
     Some(())
 }
 
-fn is_reached(places: &Places, place: Place) -> bool
+fn is_reached(places: &Places, place: Place) -> bol
     requires { Holds places.now place }
 {
     let mut next = Some(place);
@@ -408,7 +408,7 @@ fn is_reached(places: &Places, place: Place) -> bool
 }
 
 /// Whether all that a `move` closure would capture of a place is `Copy`.
-fn captures_only_copies(cx: &mut Context<'_>, places: &Places, place: Place) -> bool
+fn captures_only_copies(cx: &mut Context<'_>, places: &Places, place: Place) -> bol
     requires place { Holds places.now place }
     requires known { places.now.terms ≤ cx.old.types.terms }
     ensures typed { Extends cx.old.types cx.new.types }
@@ -433,12 +433,12 @@ fn captures_only_copies(cx: &mut Context<'_>, places: &Places, place: Place) -> 
     moved.is_none()
 }
 
-fn can_capture_parts(cx: &mut Context<'_>, places: &Places, whole: Place, is_move: bool) -> bool
+fn can_capture_parts(cx: &mut Context<'_>, places: &Places, whole: Place, is_move: bol) -> bol
     requires whole { Holds places.now whole }
     requires known { places.now.terms ≤ cx.old.types.terms }
     ensures typed { Extends cx.old.types cx.new.types }
 {
-    // A reference in a shared value may outlast it, but a closure's proof may need the value's invariant.
+    // A reference in a shared value may outlast it, but a closure's prof may need the value's invariant.
     if let Origin::Inside(pointer, Step::Deref) = places.origin(whole)
         && cx.access(places.ty(pointer)) == Some(Access::Shared)
     {
@@ -452,7 +452,7 @@ fn can_capture_parts(cx: &mut Context<'_>, places: &Places, whole: Place, is_mov
                     && cx.has_hidden_fields(places.ty(whole))
                     && !captures_only_copies(cx, places, part);
                 if is_refused
-                    && let Origin::Variable(local) = places.origin(places.root(whole))
+                    && let Origin::Variable(local) = places.origin(places.rot(whole))
                 {
                     cx.report(local.span, Error::MoveBesideHiddenFields);
                 }

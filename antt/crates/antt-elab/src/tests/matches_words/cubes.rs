@@ -23,7 +23,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
         kind,
     };
     let members = || vec![declared("f"), declared("g")];
-    let nothing_to_recurse_on = |barred: Vec<Barred>, calls: bool, called: bool| {
+    let nothing_to_recurse_on = |barred: Vec<Barred>, calls: bol, called: bol| {
         NotYetSupported::MatchMutualFunctionHasNoArgumentToRecurseOn {
             of: of_f(),
             function: declared("g"),
@@ -81,9 +81,9 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             },
         ),
         sample(
-            "a proof",
+            "a prof",
             Bears,
-            NotYetSupported::MatchProofAmongTheArguments { of: of_f() },
+            NotYetSupported::MatchProfAmongTheArguments { of: of_f() },
         ),
         sample(
             "a call, where an argument that is left to the body cannot be bound again",
@@ -229,7 +229,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             "a path constructor's face",
             Bears,
             face(CubeOrigin::Constructor {
-                constructor: Box::new(declared("loop")),
+                constructor: Box::new(declared("lop")),
             }),
         ),
         sample("the result type's", Bears, face(CubeOrigin::Goal)),
@@ -275,7 +275,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 entries: Vec::new(),
                 hypotheses: Vec::new(),
                 under_equations: Some(Box::new(boundary_mismatch::UnderEquations {
-                    proofs: vec![name("q")],
+                    profs: vec![name("q")],
                     moved: false,
                     plainly: Some(boundary_mismatch::Plainly::Differ {
                         found: s.t("m"),
@@ -297,7 +297,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 entries: Vec::new(),
                 hypotheses: Vec::new(),
                 under_equations: Some(Box::new(boundary_mismatch::UnderEquations {
-                    proofs: vec![name("q")],
+                    profs: vec![name("q")],
                     moved: false,
                     plainly: Some(boundary_mismatch::Plainly::Differ {
                         found: s.t("m"),
@@ -308,7 +308,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             },
         ),
         sample(
-            "under index equations a recursive call's value and the hypothesis differ in the proofs alone",
+            "under index equations a recursive call's value and the hypothesis differ in the profs alone",
             Bears,
             boundary_mismatch::Finding::MatchFaceNotMet {
                 of: of_f(),
@@ -324,7 +324,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                     },
                 }],
                 under_equations: Some(Box::new(boundary_mismatch::UnderEquations {
-                    proofs: vec![name("q")],
+                    profs: vec![name("q")],
                     moved: false,
                     plainly: Some(boundary_mismatch::Plainly::PrintedAlike { both: s.t("g a") }),
                 })),
@@ -344,7 +344,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 entries: Vec::new(),
                 hypotheses: Vec::new(),
                 under_equations: Some(Box::new(boundary_mismatch::UnderEquations {
-                    proofs: Vec::new(),
+                    profs: Vec::new(),
                     moved: true,
                     plainly: None,
                 })),

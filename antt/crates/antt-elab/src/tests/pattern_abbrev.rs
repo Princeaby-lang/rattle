@@ -3,7 +3,7 @@
 
 //! `pattern abbrev`: a marked definition heads a pattern, which is read as what its call computes to.
 
-use super::axioms::{Room, over, run_over};
+use super::axioms::{Rom, over, run_over};
 use crate::session::{LibraryChecked, Status};
 
 const LOW: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ
@@ -434,7 +434,7 @@ it : (Q : Unit {0} → Type 0) (b : Box Bit) → Q (un b)\nit Q (B t) = ?",
 /// The mark and the body are both read: a user follows either from the cache as it does without.
 #[test]
 fn a_user_follows_the_mark_and_the_body() {
-    let room = Room::new("pattern");
+    let rom = Rom::new("pattern");
     let low = format!("{LOW}\npattern abbrev pub S : ℕ → ℕ\nS x = suc x\n");
     let in_a_pattern = "from Low use Bit, Off, i\n\nf : Bit → Bit\nf Off = i\nf i = i\n";
     let in_a_call = "from Low use ℕ, zero, suc, S
@@ -453,7 +453,7 @@ f : ℕ → ℕ\nf zero = zero\nf (suc zero) = zero\nf (suc (suc x)) = f (S x)
             low.clone(),
         ] {
             let texts = [("Low", edited.as_str()), ("Top", top)];
-            let cached = run_over(&texts, &["Top"], over(room.0.join(name), false));
+            let cached = run_over(&texts, &["Top"], over(rom.0.join(name), false));
             assert_eq!(
                 cached.module("Top").expect("reported").verdict().builds(),
                 edited == low,
@@ -686,13 +686,13 @@ fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_warned_of() {
     }
 }
 
-const SPECS: &str = "pub data K : Type 0 where\n  good bad : K\n  wrap : K → K
+const SPECS: &str = "pub data K : Type 0 where\n  god bad : K\n  wrap : K → K
 
-pattern abbrev pub all_fine : K\nall_fine = good
+pattern abbrev pub all_fine : K\nall_fine = god
 
 pattern abbrev pub twice : K → K\ntwice k = wrap (wrap k)
 
-abbrev pub plain : K\nplain = good
+abbrev pub plain : K\nplain = god
 ";
 
 #[test]
@@ -753,7 +753,7 @@ fn a_hosts_unused_variable_behind_a_lent_module_is_warned_of() {
     use crate::session::entry::{Entry, GuestScope, ImportLine};
     use crate::span::Span;
     let said = antt_terms::with_large_stack(|stack| {
-        let src = "f|Specs.K → Specs.K|λ k. elim k [ Specs.wrap all_fine ↦ Specs.good | r ↦ r ]";
+        let src = "f|Specs.K → Specs.K|λ k. elim k [ Specs.wrap all_fine ↦ Specs.god | r ↦ r ]";
         let place = |what: &str| {
             let at = src.find(what).expect("in the text");
             Span::new(at, at + what.len())

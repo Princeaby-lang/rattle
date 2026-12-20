@@ -224,11 +224,11 @@ def main():
     if sys.argv[1:] == ["--cases"]:
         cases()
     resource.setrlimit(resource.RLIMIT_AS, (2_000_000_000, 2_000_000_000))
-    out, roots = sys.argv[1], sys.argv[2:]
+    out, rots = sys.argv[1], sys.argv[2:]
     os.makedirs(out, exist_ok=True)
     files = sorted(
         os.path.join(d, f)
-        for r in roots
+        for r in rots
         for d, _, fs in os.walk(r)
         for f in fs
         if f.endswith(".antt")
@@ -284,9 +284,9 @@ def main():
         base = (
             os.path.relpath(
                 p,
-                os.path.commonpath([os.path.abspath(r) for r in roots])
-                if len(roots) > 1
-                else roots[0],
+                os.path.commonpath([os.path.abspath(r) for r in rots])
+                if len(rots) > 1
+                else rots[0],
             )
             .replace("/", "__")
             .replace(".antt", "")[-90:]

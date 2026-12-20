@@ -15,7 +15,7 @@ use mathlib.Core.Core.Std
 from mathlib.Core.Data.List.Basic use List-Lex-encodes, List-has_le
 from mathlib.Core.GetElem use get_elem, ◌⟬◌⟭'◌, ◌⟬◌⟭?
 from mathlib.Core.Prelude use
-    Array, Bool-decidable_eq, Char, DecidableEq, DecidableRel, Inhabited, List-inhabited, Monad,
+    Array, Bol-decidable_eq, Char, DecidableEq, DecidableRel, Inhabited, List-inhabited, Monad,
     String, dite, if◌then◌else◌, pure⟨◌⟩, ◌>>=⟨◌⟩◌, （◌，◌）
 use mathlib.Core.Prelude.Array
 use mathlib.Core.Prelude.Char
@@ -26,7 +26,7 @@ from mathlib.Core.SizeOf use List-has_size_of, SizeOf, size_of
 from mathlib.Core.Util use panic_with_pos_with_decl
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, List, Lt, U, ap, ap₂, dec, enc, heq_of_eq, in_eq, law, out_eq, out_false,
+    Bol, Coded, El, Fin, List, Lt, U, ap, ap₂, dec, enc, heq_of_eq, in_eq, law, out_eq, out_false,
     out_not, propext, refl, subst, suc, sym, true, zero, Ω, ℕ, -◌, ◌++◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌∈ᵖ◌, ◌∈◌,
     ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊎◌, ⟨◌⟩
 from mathlib.Solve.Omega use nat_arith
@@ -75,7 +75,7 @@ pub mod List where
     -- Safer alternatives include:
     --  * `List.get_last?`, which returns an `Option`,
     --  * `List.get_last_d`, which takes a fallback value for empty lists, and
-    --  * `List.get_last`, which requires a proof that the list is non-empty.
+    --  * `List.get_last`, which requires a prof that the list is non-empty.
     unfoldable pub get_last! : ⦃inhα : Inhabited α⦄ → List α → α
     get_last! l = elim l [
       | [] ↦
@@ -102,7 +102,7 @@ pub mod List where
   -- element given by `Inhabited`.
   --
   -- Safer alternatives include:
-  --   * `List.head`, which requires a proof that the list is non-empty,
+  --   * `List.head`, which requires a prof that the list is non-empty,
   --   * `List.head?`, which returns an `Option`, and
   --   * `List.head_d`, which returns an explicitly-provided fallback value on empty lists.
   unfoldable pub head! {ℓ} : {α : Type ℓ} ⦃inhα : Inhabited α⦄ → List α → α
@@ -233,13 +233,13 @@ pub mod List where
   tail!-cons = refl
 
   mod _ {ℓ} {m : U {0} → Type ℓ} {α : Type 0} ⦃cα : Coded α⦄ ⦃monadm : Monad m⦄
-      (p : α → m ⟨ Bool ⟩) where
+      (p : α → m ⟨ Bol ⟩) where
     -- ### `List.partition_m`
 
     unfoldable pub partition_m-go : List α → Array α → Array α → m ⟨ List α × List α ⟩
     partition_m-go [] acc₁ acc₂ = pure⟨ monadm.to_pure ⟩ （ acc₁.to_list ， acc₂.to_list ）
     partition_m-go (x ∷ xs) acc₁ acc₂ =
-        ◌>>=⟨◌⟩◌ {β = List α × List α} (p x) monadm.to_bind λ (x' : Bool).
+        ◌>>=⟨◌⟩◌ {β = List α × List α} (p x) monadm.to_bind λ (x' : Bol).
           if x' ≡ᵖ true
           then partition_m-go xs (Array.push acc₁ x) acc₂
           else partition_m-go xs acc₁ (Array.push acc₂ x)
@@ -299,7 +299,7 @@ pub mod List where
     map_mono as' f =
         Id.run (map_mono_m {m = λ α. Id' α.carrier} as' λ x. pure⟨ Id.monad.to_pure ⟩ (f x))
 
-    -- ## Additional lemmas required for bootstrapping `Array`.
+    -- ## Additional lemmas required for botstrapping `Array`.
 
     pub get_elem-append_left :
         {i : ℕ} {as' bs : List α} (h : i < length as') {h' : i < length (as' ++ bs)}

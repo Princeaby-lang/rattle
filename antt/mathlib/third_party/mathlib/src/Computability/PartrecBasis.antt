@@ -10,7 +10,7 @@
 -- vector-based definition and the standard `Partrec` definition.
 
 from mathlib.Algebra.Arithmetic.NatPrelude use has_add as Nat-has_add, has_sub as Nat-has_sub
-from mathlib.Base.Data use Bool-coded, ℕ_coded
+from mathlib.Base.Data use Bol-coded, ℕ_coded
 from mathlib.Base.Steps use in_all₂
 use mathlib.Basic.Denumerable.Denumerable
 from mathlib.Computability.Partrec use
@@ -22,7 +22,7 @@ use mathlib.Computability.Partrec.Partrec₂
 use mathlib.Computability.Partrec.Vector
 from mathlib.Computability.PartrecCode use Nat-Partrec-Code-coded, Nat-Partrec-Code-denumerable
 from mathlib.Computability.Primrec.Basic use
-    Primcodable-bool, Primcodable-fin, Primcodable-of_denumerable, Primcodable-option,
+    Primcodable-bol, Primcodable-fin, Primcodable-of_denumerable, Primcodable-option,
     Primcodable-prod, Primcodable-to_encodable, Primrec
 use mathlib.Computability.Primrec.Basic.PrimrecRel
 use mathlib.Computability.Primrec.Basic.Primrec₂
@@ -36,7 +36,7 @@ from mathlib.Data.Vector.Defs use List-Vector-coded, List-Vector-unwrap-cast, Li
 from mathlib.Logic.Encodable.Basic use Encodable-decode, Encodable-encode
 use mathlib.Logic.Encodable.Basic.Encodable
 from mathlib.Prelude.Base use
-    Bool, El, El-mere, Enc, Fin, Mere, Option, ap, dec, enc, encoded, false, fun_ext, in_all,
+    Bol, El, El-mere, Enc, Fin, Mere, Option, ap, dec, enc, encoded, false, fun_ext, in_all,
     in_all₄, in_all₅, in_and, mere, obtain, out_all, prf, refl, some, subst, suc, true, unbox, via,
     zero, Π_encodes, Σ_coded, Ω, ℕ, ⇑, ⇓, ∀ᵖ, ∀₂ᵖ, ∀₄ᵖ, ∃_congr, -◌, ◌+◌, ◌-◌, ◌→ᵖ◌, ◌↔◌, ◌∈◌, ◌∙◌,
     ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟪◌⟫
@@ -83,7 +83,7 @@ mod Primrec where
       comp, const, encode_iff, eq, id, nat-sub, pair
   pub from mathlib.Computability.Primrec.List.Primrec use Vector-head, Vector-of_fn, Vector-tail
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Computability.Partrec use Partrec
 
@@ -117,7 +117,7 @@ pub mod Nat where
     }
 
     instance pub mere : {n : ℕ} {a : List.Vector ℕ n →∙ ℕ} → Mere (Partrec' n a)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub fold : (n : ℕ) (a : List.Vector ℕ n →∙ ℕ)
         → ((P : (n : ℕ) → (List.Vector ℕ n →∙ ℕ) → Ω)
@@ -224,17 +224,17 @@ pub mod Nat where
               (in_all λ _. prf (rfind n x (dec (x' ⬝₀)) (unbox (x' ⬝₁ ⬝ (x' ⬝₀)))))) ⬝₁
         ⬝ t.out)
 
-    pub to_part : {n : ℕ} {f : List.Vector ℕ n →∙ ℕ} (pf : Partrec' n f) → Root.Partrec f
+    pub to_part : {n : ℕ} {f : List.Vector ℕ n →∙ ℕ} (pf : Partrec' n f) → Rot.Partrec f
     unfolding Computableᵖ PFun.lift Partrec₂ᵖ
     to_part {n} {f} pf =
         rec {motive = λ _ f _. El (Partrecᵖ f)} (λ _ _ h. Primrec.to_comp (Primrec'.to_prim h))
           (λ _ _ _ _ _ _ f g.
-            Root.Partrec.bind (Root.Partrec.Vector-m_of_fn g) (Root.Partrec.comp f Computable.snd))
-          (λ n _ _ f. Root.Partrec.rfind (Computable₂.partrec₂ (Computable.to₂ (
+            Rot.Partrec.bind (Rot.Partrec.Vector-m_of_fn g) (Rot.Partrec.comp f Computable.snd))
+          (λ n _ _ f. Rot.Partrec.rfind (Computable₂.partrec₂ (Computable.to₂ (
               Computable.comp
                 (Primrec.to_comp
                   (Primrec₂.comp (PrimrecRel.decide Primrec.eq) Primrec.id (Primrec.const 0)))
-                (Root.Partrec.comp f
+                (Rot.Partrec.comp f
                   (Computable₂.comp Computable.Vector-cons Computable.snd Computable.fst))))))
           pf
 
@@ -373,10 +373,10 @@ pub mod Nat where
             → b ∈ Part.some (pred k) ↔ b ∈ Part.of_option (Denumerable.of_nat (Option ℕ) k)
         step b zero h =
             absurd
-              (subst (λ (x : Bool). elim x [ false ↦ ⊥ | true ↦ Unit ]) (Part.mem-some_iff.0 h) tt)
+              (subst (λ (x : Bol). elim x [ false ↦ ⊥ | true ↦ Unit ]) (Part.mem-some_iff.0 h) tt)
         step b (suc k) h = Iff.rfl
 
-    pub of_part : {n : ℕ} {f : List.Vector ℕ n →∙ ℕ} → Root.Partrec f → Partrec' n f
+    pub of_part : {n : ℕ} {f : List.Vector ℕ n →∙ ℕ} → Rot.Partrec f → Partrec' n f
     unfolding List.Vector.tail Part.of_option Partrecᵖ
     of_part {n} {f} h =
         let g : ℕ →∙ ℕ = λ m.
@@ -397,17 +397,17 @@ pub mod Nat where
             (prim Primrec'.encode))
           λ _. simp (Encodable.encodek _, Part.map-id' λ (_ : ℕ). refl, Part.bind-some)
 
-    pub part_iff : {n : ℕ} {f : List.Vector ℕ n →∙ ℕ} → Partrec' n f ↔ Root.Partrec f
+    pub part_iff : {n : ℕ} {f : List.Vector ℕ n →∙ ℕ} → Partrec' n f ↔ Rot.Partrec f
     part_iff = (to_part, of_part)
 
-    pub part_iff₁ : {f : ℕ →∙ ℕ} → Partrec' 1 (λ v. f (List.Vector.head v)) ↔ Root.Partrec f
+    pub part_iff₁ : {f : ℕ →∙ ℕ} → Partrec' 1 (λ v. f (List.Vector.head v)) ↔ Rot.Partrec f
     part_iff₁ {f} =
         Iff.trans part_iff
           (λ h.
-              Root.Partrec.of_eq
-                (Root.Partrec.comp h (Primrec.to_comp (Primrec.Vector-of_fn λ _. Primrec.id)))
+              Rot.Partrec.of_eq
+                (Rot.Partrec.comp h (Primrec.to_comp (Primrec.Vector-of_fn λ _. Primrec.id)))
                 λ v. ap f (List.Vector.head-of_fn _),
-            λ h. Root.Partrec.comp h Computable.Vector-head)
+            λ h. Rot.Partrec.comp h Computable.Vector-head)
 
     pub part_iff₂ : {f : ℕ → ℕ →∙ ℕ}
         → Partrec' 2 (λ v. f (List.Vector.head v) (
@@ -418,8 +418,8 @@ pub mod Nat where
     part_iff₂ =
         Iff.trans part_iff
           (λ h.
-              Root.Partrec.of_eq
-                (Root.Partrec.comp h (
+              Rot.Partrec.of_eq
+                (Rot.Partrec.comp h (
                   Computable₂.comp Computable.Vector-cons Computable.fst (
                     Computable₂.comp Computable.Vector-cons Computable.snd
                       (Computable.const List.Vector.nil))))

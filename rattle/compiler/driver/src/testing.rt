@@ -8,7 +8,7 @@
 //! programs that call them.
 //!
 //! Each of its other items must keep the same MIR there, so tests run the code that ships. A test's item
-//! can still change what has no MIR, such as a type alias, or anything in a crate whose root is a `.rs` file.
+//! can still change what has no MIR, such as a type alias, or anything in a crate whose rot is a `.rs` file.
 
 use crate::error::{Diagnostic, Error, Failure};
 use crate::outputs::{fail_on, report};
@@ -16,7 +16,7 @@ use crate::session::Session;
 use base::{ItemId, Name, Span};
 use codegen::Unit;
 pub use expansion::Tests;
-use pool::Pool;
+use pol::Pol;
 use resolve::{Expectation, Extension};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -38,17 +38,17 @@ impl Session {
     }
 
     /// Whether its other items must keep their MIR.
-    pub fn tests_what_ships(&self) -> bool {
-        !matches!(self.modules().first(), Some(root) if root.extension() == Extension::Rs)
+    pub fn tests_what_ships(&self) -> bol {
+        !matches!(self.modules().first(), Some(rot) if rot.extension() == Extension::Rs)
     }
 
     /// Refuses each item whose MIR isn't as it is without the tests.
     pub fn check_unchanged(
         &mut self,
         shipped: &[Arc<Unit>],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), Vec<Diagnostic>> {
-        let (mir, mut errors) = (self.check(pool)?, Vec::new());
+        let (mir, mut errors) = (self.check(pol)?, Vec::new());
         report(self, &changed_items(shipped, &mir), &mut errors);
         fail_on(errors)
     }
@@ -58,21 +58,21 @@ impl Session {
         &mut self,
         shipped: &[Arc<Unit>],
         shipped_items: &Items,
-        pool: &Pool,
-    ) -> Result<bool, Vec<Diagnostic>> {
-        let mir = self.check(pool)?;
+        pol: &Pol,
+    ) -> Result<bol, Vec<Diagnostic>> {
+        let mir = self.check(pol)?;
         Ok(has_other_item(self.items(), shipped_items) || !changed_items(&mir, shipped).is_empty())
     }
 
     /// In source order, with those that macros write last.
-    pub fn tests(&mut self, pool: &Pool) -> Result<Vec<Test>, Vec<Diagnostic>> {
-        self.resolve(pool)?;
+    pub fn tests(&mut self, pol: &Pol) -> Result<Vec<Test>, Vec<Diagnostic>> {
+        self.resolve(pol)?;
         match find_tests(self) {
             Some(tests) => Ok(tests),
             None => {
-                let root = ItemId::root(self.name.as_str());
+                let rot = ItemId::rot(self.name.as_str());
                 Err(vec![Diagnostic::new(
-                    root,
+                    rot,
                     Span::new(0, 0),
                     Error::LostTest
                 )])
@@ -81,7 +81,7 @@ impl Session {
     }
 }
 
-fn has_other_item(items: &Items, known: &Items) -> bool {
+fn has_other_item(items: &Items, known: &Items) -> bol {
     for item in items.added() {
         if !matches!(known.find(item.id()), Some(other) if other.is_same(item)) {
             return true;

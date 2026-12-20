@@ -28,7 +28,7 @@ from RattleLemmas.Options use IfSome
 from native.Bits use two-pow-pos
 from native.List use get_elem?
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use [], map
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -38,7 +38,7 @@ mod _ (π : ℕ → Places) (G G' : Graph) (H : Doubled π G G') where
   abbrev P : Plan
   P = H.plan
 
-  mod _ (X : Calls) (Q : Goal (State x64)) (may_stop : Bool) where
+  mod _ (X : Calls) (Q : Goal (State x64)) (may_stop : Bol) where
     abbrev Runs : State x64 → Memory → Type 0
     Runs = R.Runs π G G' H X Q may_stop
 
@@ -92,7 +92,7 @@ mod _ (π : ℕ → Places) (G G' : Graph) (H : Doubled π G G') where
             (λ z. ends-sit P E σ ρ ρ' m r π (jmp b) d) (λ z. r.tied) (λ z. r.small) (λ z. r.small')
             r.bytes
       ended (jcc c a b) {σ} d E ρ ρ' r =
-          let to : Option Bool → Option ℕ = λ o. o >>= λ t. some (cond t a b) in
+          let to : Option Bol → Option ℕ = λ o. o >>= λ t. some (cond t a b) in
           let tests : x64.holds c ρ.gpr ρ.flags ≡ x64.holds c ρ'.gpr ρ'.flags =
             ap (x64.holds c ρ.gpr) r.tied.flags in
           edge (jcc c a b) (λ z. ρ) (λ z. ρ') (state ([], jcc c a b) ρ' old)
@@ -101,12 +101,12 @@ mod _ (π : ℕ → Places) (G G' : Graph) (H : Doubled π G G') where
             (which (x64.holds c ρ.gpr ρ.flags)) (λ z. ends-sit P E σ ρ ρ' m r π (jcc c a b) d)
             (λ z. r.tied) (λ z. r.small) (λ z. r.small') r.bytes
         where
-          which : (o : Option Bool) → IfSome (o >>= λ t. some (cond t a b)) (Next P π (jcc c a b))
+          which : (o : Option Bol) → IfSome (o >>= λ t. some (cond t a b)) (Next P π (jcc c a b))
           which none = tt
           which (some true) = inl refl
           which (some false) = inr refl
       ended (either c c' a b) {σ} d E ρ ρ' r =
-          let to : Option Bool → Option Bool → Option ℕ =
+          let to : Option Bol → Option Bol → Option ℕ =
             λ o o'. o >>= λ t. o' >>= λ u. some (cond (t || u) a b) in
           let tests : x64.holds c ρ.gpr ρ.flags ≡ x64.holds c ρ'.gpr ρ'.flags =
             ap (x64.holds c ρ.gpr) r.tied.flags in
@@ -119,7 +119,7 @@ mod _ (π : ℕ → Places) (G G' : Graph) (H : Doubled π G G') where
             (λ z. ends-sit P E σ ρ ρ' m r π (either c c' a b) d) (λ z. r.tied) (λ z. r.small)
             (λ z. r.small') r.bytes
         where
-          which : (o o' : Option Bool)
+          which : (o o' : Option Bol)
               → IfSome
                   (o >>= λ t. o' >>= λ u. some (cond (t || u) a b))
                   (Next P π (either c c' a b))
@@ -169,7 +169,7 @@ mod _ (π : ℕ → Places) (G G' : Graph) (H : Doubled π G G') where
                   ∙ real-seat P ρ' x (P.of x) (S.apart x below) h)
           same_word (stack k) h = ap (λ (f : ℕ → ℕ). f k) r.tied.ins
 
-          answer : (b : Bool)
+          answer : (b : Bol)
               → restored ρ.gpr old x64.saved ≡ b
               → Answers
                   (cond b (ret (map (word_in ρ ρ.ins) (π G.id).results)) stuck)

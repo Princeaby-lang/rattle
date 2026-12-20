@@ -7,13 +7,13 @@
 --
 -- We define a sequence of functions `Fₙ` to *converge locally uniformly* to a limiting function `f`
 -- with respect to a filter `p`, spelled `TendstoLocallyUniformly F f p`, if for any `x ∈ s` and any
--- entourage of the diagonal `u`, there is a neighborhood `v` of `x` such that `p`-eventually we
+-- entourage of the diagonal `u`, there is a neighborhod `v` of `x` such that `p`-eventually we
 -- have `(f y, Fₙ y) ∈ u` for all `y ∈ v`.
 --
 -- It is important to note that this definition is somewhat non-standard; it is **not** in general
--- equivalent to "every point has a neighborhood on which the convergence is uniform", which is the
+-- equivalent to "every point has a neighborhod on which the convergence is uniform", which is the
 -- definition more commonly encountered in the literature. The reason is that in our definition the
--- neighborhood `v` of `x` can depend on the entourage `u`; so our condition is *a priori* weaker
+-- neighborhod `v` of `x` can depend on the entourage `u`; so our condition is *a priori* weaker
 -- than the usual one, although the two conditions are equivalent if the domain is locally compact.
 -- See `TendstoLocallyUniformlyOn.of_forall_exists_nhds` for the one-way implication; the
 -- equivalence assuming local compactness is part of `TendstoLocallyUniformlyOn.tfae`.
@@ -58,7 +58,7 @@ from mathlib.Topology.Defs.Filter use
     LocallyCompactSpace, nhds_within, ◌~ᵢᵖ◌, ◌~ᵢ◌, 𝓝◌, 𝓝⟨◌⟩
 from mathlib.Topology.Defs.Induced use Subtype-topological_space
 use mathlib.Topology.Inseparable.Inseparable
-from mathlib.Topology.Neighborhoods use nhds_within_mono
+from mathlib.Topology.Neighborhods use nhds_within_mono
 from mathlib.Topology.NhdsWithin use
     nhds_within-le-nhds, nhds_within-univ, pure-le-nhds_within, self_mem-nhds_within
 use mathlib.Topology.Order.Defs.TopologicalSpace
@@ -101,7 +101,7 @@ mod IsCompact where
 pub mod IsOpen where
   pub from mathlib.Topology.Basic.IsOpen use i_union
   pub from mathlib.Topology.Defs.Basic.IsOpen use univ
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
   pub from mathlib.Topology.NhdsWithin.IsOpen use nhds_within-eq
 
 mod List where
@@ -160,7 +160,7 @@ mod _ {ℓ κ μ} {α : Type ℓ} {β : Type κ} {ι : Type μ} ⦃tα : Topolog
 
   -- A sequence of functions `Fₙ` converges locally uniformly on a set `s` to a limiting function
   -- `f` with respect to a filter `p` if, for any entourage of the diagonal `u`, for any `x ∈ s`,
-  -- one has `p`-eventually `(f y, Fₙ y) ∈ u` for all `y` in a neighborhood of `x` in `s`.
+  -- one has `p`-eventually `(f y, Fₙ y) ∈ u` for all `y` in a neighborhod of `x` in `s`.
   abbrev pub TendstoLocallyUniformlyOn : (s : Set α) → Type 0
   TendstoLocallyUniformlyOn s = El (TendstoLocallyUniformlyOnᵖ s)
 
@@ -172,7 +172,7 @@ mod _ {ℓ κ μ} {α : Type ℓ} {β : Type κ} {ι : Type μ} ⦃tα : Topolog
 
   -- A sequence of functions `Fₙ` converges locally uniformly to a limiting function `f` with
   -- respect to a filter `p` if, for any entourage of the diagonal `u`, for any `x`, one has
-  -- `p`-eventually `(f y, Fₙ y) ∈ u` for all `y` in a neighborhood of `x`.
+  -- `p`-eventually `(f y, Fₙ y) ∈ u` for all `y` in a neighborhod of `x`.
   abbrev pub TendstoLocallyUniformly : Type 0
   TendstoLocallyUniformly = El TendstoLocallyUniformlyᵖ
 
@@ -375,10 +375,10 @@ pub mod TendstoLocallyUniformly where
     unfolding ◌≤ᵖ◌
     iff_TendstoUniformly_of_CompactSpace {F} {f} {p} =
         (λ h. TendstoUniformly.fold λ V hV.
-            let c = λ (k : α). Classical.choose (enc («unfold» h V hV k)) in
+            let c = λ (k : α). Classical.chose (enc («unfold» h V hV k)) in
             let hU : (k : α)
                 → c k ∈ 𝓝 k × ∀ᶠ p (λ n. ∀ᵖ λ (y : α). y ∈ᵖ c k →ᵖ （ f y ， F n y ） ∈ᵖ V) =
-              λ k. dec (Classical.choose_spec (enc («unfold» h V hV k))) in
+              λ k. dec (Classical.chose_spec (enc («unfold» h V hV k))) in
             obtain (IsCompact.elim_nhds_subcover' IsCompact.univ (λ (k : α) _. c k) λ k _. (hU k).0)
               λ t ht. Eventually.mono (Eventually.all.1 λ (i : ↥ t). (hU i.0.0).1) λ _ hi.
                 in_all λ x.
@@ -511,7 +511,7 @@ pub mod TendstoLocallyUniformly where
     pi_prod = grind Up.LocallyUniformConvergence.TendstoLocallyUniformly.prod_mk
 
 pub mod TendstoLocallyUniformlyOn where
-  -- If every `x ∈ s` has a neighborhood within `s` on which `F i` tends uniformly to `f`, then
+  -- If every `x ∈ s` has a neighborhod within `s` on which `F i` tends uniformly to `f`, then
   -- `F i` tends locally uniformly on `s` to `f`.
   --
   -- Note this is **not** a tautology, since our definition of `TendstoLocallyUniformlyOn` is
@@ -528,7 +528,7 @@ pub mod TendstoLocallyUniformlyOn where
         (Filter.prod_mono_right p (Filter.le-principal_iff.1 ht.0))
 
 pub mod TendstoLocallyUniformly where
-  -- If every `x` has a neighborhood on which `F i` tends uniformly to `f`, then `F i` tends
+  -- If every `x` has a neighborhod on which `F i` tends uniformly to `f`, then `F i` tends
   -- locally uniformly to `f`. (Special case of `TendstoLocallyUniformlyOn.of_forall_exists_nhds`
   -- where `s ≡ Set.univ`.)
   pub of_forall_exists_nhds {ℓ κ μ} :

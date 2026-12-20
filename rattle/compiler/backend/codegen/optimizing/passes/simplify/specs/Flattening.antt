@@ -18,16 +18,16 @@ from Rattle.mid_flow.specs.Walk use id_at
 from Rattle.mid_flow.types use graph-Graph as Graph
 from Rattle.simplify.specs.Bounds.Marks use row_at
 from Rattle.simplify.specs.Checks.Hoisting use Fit, Total
-from Rattle.simplify.specs.Kept use Good, Kept, SsaBy
+from Rattle.simplify.specs.Kept use God, Kept, SsaBy
 from Rattle.simplify.specs.View use Analyzed, phi_of
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, diamonds-Arm as Arm, diamonds-Diamond as Diamond,
     ssa-roles-Roles as Roles
 from Rattle.simplify_theory.specs.Uses use output
 from Rattle.walk_theory.specs.Walked use ◌∈◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Std-Option, none, some
@@ -40,7 +40,7 @@ abbrev pub rows_of : Func → Run → List Inst
 rows_of f r = rows f.insts r
 
 -- the line writes a phi register
-abbrev pub writes_phi : Roles → Inst → Bool
+abbrev pub writes_phi : Roles → Inst → Bol
 writes_phi roles x = elim (output x) [
   | none ↦ false
   | some d ↦ elim (phi_of roles d) [ none ↦ false | some a ↦ true ]
@@ -172,8 +172,8 @@ ChosenRow f roles d x y =
     (c : List Inst) × Chosen f roles d (x ∷ []) c × (((y ≡ Inst.Nop) × (c ≡ [])) ⊎ (c ≡ y ∷ []))
 
 -- what flatten may push fits the table
-abbrev pub Roomy : Func → Diamond → Type 0
-Roomy f d =
+abbrev pub Romy : Func → Diamond → Type 0
+Romy f d =
     (block_row f d.from.id).insts.len + d.yes.body.len + d.no.body.len + d.yes.inputs.len
     ≤ INSTS - f.ninsts
 
@@ -321,12 +321,12 @@ CostFit (Inst.Call v₁ v₂ v₃) = Unit {0}
 CostFit (Inst.Havoc v₁) = Unit {0}
 
 -- the rows of a run, as push_body pushes them, name registers of the table
-abbrev pub RowsFit : Func → Run → Bool → Type 0
+abbrev pub RowsFit : Func → Run → Bol → Type 0
 RowsFit f r s =
     (k : ℕ) → k < r.len → Fit (cond s speculated (λ x. x) (get_or f.insts (r.first + k) Inst.Nop))
 
 -- the lines that push_body leaves
-pub record PushedTo (f f' : Func) (roles : Roles) (insts : Run) (s : Bool) : Type 0 where
+pub record PushedTo (f f' : Func) (roles : Roles) (insts : Run) (s : Bol) : Type 0 where
   pub sized : Sized f'
   pub blocks : f'.blocks ≡ f.blocks
   pub frame : Frame f f'
@@ -345,7 +345,7 @@ pub record Flat (f₀ f : Func) (g : Graph) (roles : Roles) (b : ℕ) : Type 0 w
 
 -- what the blocks of order below i leave: f is f₀ with some blocks flat
 pub record Flattening (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) : Type 0 where
-  pub good : Good f
+  pub god : God f
   pub frame : Frame f₀ f
   pub blocks : (b : ℕ)
       → b < f₀.nblocks
@@ -354,7 +354,7 @@ pub record Flattening (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) :
 
 -- what one flatten does to f
 pub record Flattened (f f' : Func) (roles : Roles) (d : Diamond) : Type 0 where
-  pub good : Good f'
+  pub god : God f'
   pub frame : Frame f f'
   pub run : Run
   pub row : block_row f' d.from.id ≡ record { insts = run; term = Term.Jump d.merge }
@@ -365,7 +365,7 @@ pub record Flattened (f f' : Func) (roles : Roles) (d : Diamond) : Type 0 where
 abbrev pub FlatStep : Type 0
 FlatStep =
     (f₀ f f' : Func) (a : Analyses) (roles : Roles) (i : ℕ) (d : Diamond)
-    → Good f₀
+    → God f₀
     → Analyzed a f₀
     → Flattening f₀ f a roles i
     → i < a.graph.norder
@@ -378,7 +378,7 @@ FlatStep =
 abbrev pub FlatKeeps : Type 0
 FlatKeeps =
     (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ)
-    → Good f₀
+    → God f₀
     → Analyzed a f₀
     → SsaBy f₀ a roles
     → Flattening f₀ f a roles i

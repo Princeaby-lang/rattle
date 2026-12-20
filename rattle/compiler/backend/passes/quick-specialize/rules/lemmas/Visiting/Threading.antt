@@ -34,14 +34,14 @@ from RattleDenotation.Denotation use Flow
 from RattleDenotation.Expressions use Locals
 from RattleLanguage.Value use Value
 from RattleLists.Cases use both_true, either_true
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Op
 from RattleSpecializer.Meaning use AreAmong, Ready, Target, at, operands_of
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -221,13 +221,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (caller callee : Visit sc
 
     pub opens_arm_block :
         let opened = with_row start (opener Op.block no_index (length start.trail)) in
-        last.floor ≡ start.floor
+        last.flor ≡ start.flor
         → Foresees (inside scene parts) start × Foresees (inside scene within) opened
         → IsInside within arm opened
-    opens_arm_block floor foresees = record {
+    opens_arm_block flor foresees = record {
       way =
           block_opens (inside scene parts) is_world start last ready landing Here (Arrives arm)
-            (outer.way, outer.is_reachable, tt) floor foresees;
+            (outer.way, outer.is_reachable, tt) flor foresees;
       is_reachable = outer.is_reachable;
       is_visit =
           same_targets (inside scene parts) caller (inside scene within) caller
@@ -293,17 +293,17 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (caller callee : Visit sc
     pub closes_arm_block : (closed : State) (more : Ready)
         → IsUnderWay (inside scene within) last more Never × (last.is_reachable ≡ false)
         → ((row last.out (length start.out)).a ≡ length start.trail)
-          × (last.floor ≡ start.floor)
+          × (last.flor ≡ start.flor)
           × Lasts start last
           × AreLike (λ target. target) start.out last.out 0 (length start.out)
         → Closed (inside scene parts) last closed (length start.out)
         → (step : GoesOn (inside scene parts) start closed ready (Arrives arm))
           × (closed.is_reachable ≡ true
               → AreAmong landing step.more × IsTargeted last.out (length start.out))
-    closes_arm_block _ more (way, is_over) (marked, floor, lasts, earlier) closes =
+    closes_arm_block _ more (way, is_over) (marked, flor, lasts, earlier) closes =
         let (step, reached_by) =
           closes start ready landing more Here (Arrives arm) Never
-            (outer.way, outer.is_reachable, tt) (refl, marked, floor, lasts, earlier)
+            (outer.way, outer.is_reachable, tt) (refl, marked, flor, lasts, earlier)
             (names_base scene.world last ready only,
               names_closed scene.world last ready only more way.are_ready
                 outer.way.are_ready.closed,
@@ -382,7 +382,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
               opened last ready Never
             × (last.is_reachable ≡ false)
           → ((row last.out (length start.out)).a ≡ length start.trail)
-            × (last.floor ≡ start.floor)
+            × (last.flor ≡ start.flor)
             × Lasts start last
           → ((row last.out (length start.out)).ty ≡ only_one)
             × IsNamed world last (length start.out)
@@ -392,11 +392,11 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
                 only_one))
             × (closed.is_reachable ≡ true
                 → HasLanded world guest visit.base own only_one step.more × ¬ (only_one ≡ no_index))
-    lands_in_arm closed can (inner, is_over) (marked, floor, lasts) (is_only, named) closes =
+    lands_in_arm closed can (inner, is_over) (marked, flor, lasts) (is_only, named) closes =
         let (step, reached) =
           closes_arm_block scene is_world visit callee number done test ready Here (Ended joint)
             Covers parts arm start last outer is_next closed inner.more (inner.under_way, is_over)
-            (marked, floor, lasts,
+            (marked, flor, lasts,
               like_then start.out _ last.out _ (like_front start.out _ _ (omega only))
                 λ position p q. inner.earlier position p (omega only q))
             closes in
@@ -479,12 +479,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
 
     pub opens_done :
         let opened = with_row start (opener Op.block no_index (length start.trail)) in
-        final.floor ≡ start.floor
+        final.flor ≡ start.flor
         → Foresees scene start × Foresees (inside scene done_parts) opened
         → IsWithin done_parts test.b opened
-    opens_done floor foresees = record {
+    opens_done flor foresees = record {
       way =
-          block_opens scene is_world start final ready there Here (Ended joint) begins floor
+          block_opens scene is_world start final ready there Here (Ended joint) begins flor
             foresees;
       is_reachable = begins.1;
       is_visit =
@@ -525,7 +525,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
         → let opened = with_row start (opener Op.block no_index (length start.trail)) in
           GoesOn (inside scene done_parts) opened final ready Never × (final.is_reachable ≡ false)
           → ((row final.out done).a ≡ length start.trail)
-            × (final.floor ≡ start.floor)
+            × (final.flor ≡ start.flor)
             × Lasts start final
           → (IsTargeted final.out done
               → AreWritten world guest final fewer × AreBelow fewer shape.next)
@@ -535,12 +535,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
           → (step : GoesOn scene start closed ready (Ended joint)) × (closed.is_reachable ≡ true
               → (AreBound world guest step.more fewer × AreBelow fewer shape.next)
                 × (joint < several → IsAtHand world.frame step.more joint))
-    closes_done _ (inner, is_over) (marked, floor, lasts) (landed, named) listed closes =
+    closes_done _ (inner, is_over) (marked, flor, lasts) (landed, named) listed closes =
         let are_ready = inner.under_way.are_ready in
         let base = wanted world guest final ready fewer in
         let (step, reached) =
           closes start ready there inner.more Here (Ended joint) Never begins (is_done, marked,
-              floor, lasts,
+              flor, lasts,
               rw is_done (
                 like_then start.out _ final.out _ (like_front start.out _ _ (omega only))
                   λ position p q. inner.earlier position p (omega only q)))

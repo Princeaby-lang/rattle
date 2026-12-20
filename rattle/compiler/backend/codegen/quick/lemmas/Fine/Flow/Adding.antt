@@ -8,12 +8,12 @@ from Rattle.flat.specs.Internal.Flow use
     Flow, FlowsIn, IsBound, IsEnd, IsJump, IsLabel, IsOpen, IsStart, Running, Written, closing,
     opening
 from Rattle.flat.specs.Internal.Shape use has_label
-from Rattle.flat_ir.specs.Program use is_jump_to, is_label, is_loop, is_loop_end
+from Rattle.flat_ir.specs.Program use is_jump_to, is_label, is_lop, is_lop_end
 from Rattle.flat_ir.types use Kind, Op
 from RattleLists.Cases use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -32,15 +32,15 @@ pub label_names : (label : ℕ) (op : Op) → is_label label op ≡ true → Nam
 label_names _ record { kind = Kind.Label; .. } same = (refl, grind_qf only same)
 label_names _ _ never = absurd (cc only never)
 
-pub start_names : (label : ℕ) (op : Op) → is_loop label op ≡ true → Names op label
-start_names _ record { kind = Kind.Loop; .. } same = (refl, grind_qf only same)
+pub start_names : (label : ℕ) (op : Op) → is_lop label op ≡ true → Names op label
+start_names _ record { kind = Kind.Lop; .. } same = (refl, grind_qf only same)
 start_names _ _ never = absurd (cc only never)
 
-pub end_names : (label : ℕ) (op : Op) → is_loop_end label op ≡ true → Names op label
-end_names _ record { kind = Kind.EndLoop; .. } same = (refl, grind_qf only same)
+pub end_names : (label : ℕ) (op : Op) → is_lop_end label op ≡ true → Names op label
+end_names _ record { kind = Kind.EndLop; .. } same = (refl, grind_qf only same)
 end_names _ _ never = absurd (cc only never)
 
-abbrev pub is_jump : Kind → Bool
+abbrev pub is_jump : Kind → Bol
 is_jump Kind.Jump = true
 is_jump Kind.Branch = true
 is_jump _ = false
@@ -49,12 +49,12 @@ label_stays : (label : ℕ) (op : Op) → is_label label op ≡ true → is_jump
 label_stays _ record { kind = Kind.Label; .. } _ = refl
 label_stays _ _ never = absurd (cc only never)
 
-start_stays : (label : ℕ) (op : Op) → is_loop label op ≡ true → is_jump op.kind ≡ false
-start_stays _ record { kind = Kind.Loop; .. } _ = refl
+start_stays : (label : ℕ) (op : Op) → is_lop label op ≡ true → is_jump op.kind ≡ false
+start_stays _ record { kind = Kind.Lop; .. } _ = refl
 start_stays _ _ never = absurd (cc only never)
 
-end_stays : (label : ℕ) (op : Op) → is_loop_end label op ≡ true → is_jump op.kind ≡ false
-end_stays _ record { kind = Kind.EndLoop; .. } _ = refl
+end_stays : (label : ℕ) (op : Op) → is_lop_end label op ≡ true → is_jump op.kind ≡ false
+end_stays _ record { kind = Kind.EndLop; .. } _ = refl
 end_stays _ _ never = absurd (cc only never)
 
 -- ## Nothing new names a label, and jumps may go
@@ -83,11 +83,11 @@ mod _ {old new : Written} (thins : Thins old new) where
 
   was_start : (label at : ℕ) → IsStart new label at → IsStart old label at
   was_start label at is_it =
-      ap (is_loop label) (sym (thins.were_there at (start_names label (new.op at) is_it).0)) ∙ is_it
+      ap (is_lop label) (sym (thins.were_there at (start_names label (new.op at) is_it).0)) ∙ is_it
 
   was_end : (label at : ℕ) → IsEnd new label at → IsEnd old label at
   was_end label at is_it =
-      ap (is_loop_end label) (sym (thins.were_there at (end_names label (new.op at) is_it).0))
+      ap (is_lop_end label) (sym (thins.were_there at (end_names label (new.op at) is_it).0))
       ∙ is_it
 
   was_bound : (label at : ℕ) → IsBound new label at → IsBound old label at
@@ -96,13 +96,13 @@ mod _ {old new : Written} (thins : Thins old new) where
 
   is_start : (label at : ℕ) → IsStart old label at → IsStart new label at
   is_start label at was =
-      ap (is_loop label)
+      ap (is_lop label)
         (thins.stay at (start_names label (old.op at) was).0 (start_stays label (old.op at) was))
       ∙ was
 
   is_end : (label at : ℕ) → IsEnd old label at → IsEnd new label at
   is_end label at was =
-      ap (is_loop_end label)
+      ap (is_lop_end label)
         (thins.stay at (end_names label (old.op at) was).0 (end_stays label (old.op at) was))
       ∙ was
 
@@ -143,13 +143,13 @@ mod _ {old new : Written} (thins : Thins old new) where
     ];
     go_forward = λ label from to is_it there.
         was.go_forward label from to (was_jump label from is_it) (was_label label to there);
-    stay_inside = λ label start from loop is_it.
+    stay_inside = λ label start from lop is_it.
         let (after, lasts) =
-          was.stay_inside label start from (was_start label start loop)
+          was.stay_inside label start from (was_start label start lop)
             (was_jump label from is_it) in
         (after, λ end ends. lasts end (was_end label end ends));
-    one_way_in = λ outer start label from to loop (is_it, there) (inside, lasts).
-        was.one_way_in outer start label from to (was_start outer start loop)
+    one_way_in = λ outer start label from to lop (is_it, there) (inside, lasts).
+        was.one_way_in outer start label from to (was_start outer start lop)
           (was_jump label from is_it, was_label label to there)
           (inside, λ end ends. lasts end (is_end outer end ends));
     are_running = λ it listed.
@@ -160,7 +160,7 @@ mod _ {old new : Written} (thins : Thins old new) where
         let exists : it.label < old.labels = omega only (was.are_inside it.start named, same) in
         rw (thins.targets it.label exists).1 (was.are_aimed it listed);
     are_nested = was.are_nested;
-    will_end = λ label start loop. elim (was.will_end label start (was_start label start loop)) [
+    will_end = λ label start lop. elim (was.will_end label start (was_start label start lop)) [
       | inl listed ↦ inl listed
       | inr (end, ends) ↦ inr (end, is_end label end ends)
     ];
@@ -198,8 +198,8 @@ mod _ {code : Written} {flow : Flow} (was : FlowsIn code flow) where
   pub end_is_inside : (label at : ℕ) → IsEnd code label at → at < code.size
   end_is_inside label at is_it = (was.are_inside at (end_names label (code.op at) is_it).0).0
 
-  -- Other labels are open, and the loops are the same.
-  pub reopens : (is_open : ℕ → Bool) (since : ℕ → ℕ) (is_unused : ℕ → Bool)
+  -- Other labels are open, and the lops are the same.
+  pub reopens : (is_open : ℕ → Bol) (since : ℕ → ℕ) (is_unused : ℕ → Bol)
       → let now = record flow { is_open = is_open; since = since; is_unused = is_unused } in
         ((label : ℕ) → is_open label ≡ true → IsOpen code now label)
         → ((label from : ℕ)
@@ -255,7 +255,7 @@ closes_unused {flow = flow} label unused was =
             let same : other ≡ label = grind_qf only own in absurd (unused from (rw same at is_it)))
           λ apart. rw (apart, is_open) refl
 
-pub opens_unnamed : {code : Written} {flow : Flow} (label : ℕ) (is_unused : Bool)
+pub opens_unnamed : {code : Written} {flow : Flow} (label : ℕ) (is_unused : Bol)
     → (label < code.labels) × (code.jumps label ≡ 0) × (code.first label ≡ 2 ^ 32 - 1)
     → ((at : ℕ) → ¬ IsJump code label at) × ((at : ℕ) → ¬ IsBound code label at)
     → FlowsIn code flow
@@ -291,7 +291,7 @@ pub record Appends (old new : Written) (op : Op) : Type 0 where
 
 mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
     (was : FlowsIn old flow) where
-  pub old_or_new : (test : Op → Bool) (at : ℕ)
+  pub old_or_new : (test : Op → Bol) (at : ℕ)
       → test (new.op at) ≡ true
       → (test (old.op at) ≡ true) ⊎ ((at ≡ old.size) × (test op ≡ true))
   old_or_new test at holds =
@@ -299,7 +299,7 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
       by_test (eqb at old.size) (λ last. inr (grind_qf only last, rw last at found))
         λ early. inl (rw early at found)
 
-  pub only_old : (test : Op → Bool) (at : ℕ)
+  pub only_old : (test : Op → Bol) (at : ℕ)
       → test op ≡ false
       → test (new.op at) ≡ true
       → test (old.op at) ≡ true
@@ -308,22 +308,22 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
     | inr (_, never) ↦ absurd (cc only (never, other))
   ]
 
-  pub still : (test : Op → Bool) (at : ℕ)
+  pub still : (test : Op → Bol) (at : ℕ)
       → at < old.size
       → test (old.op at) ≡ true
       → test (new.op at) ≡ true
   still _ at early holds =
       let apart : eqb at old.size ≡ false = grind_qf only early in rw (adds.ops at, apart) holds
 
-  pub is_last : (test : Op → Bool) → test op ≡ true → test (new.op old.size) ≡ true
+  pub is_last : (test : Op → Bol) → test op ≡ true → test (new.op old.size) ≡ true
   is_last _ holds =
       let same : eqb old.size old.size ≡ true = grind_qf only in rw (adds.ops old.size, same) holds
 
   pub still_start : (label at : ℕ) → IsStart old label at → IsStart new label at
-  still_start label at it = still (is_loop label) at (bound_is_inside was label at (inr it)).0 it
+  still_start label at it = still (is_lop label) at (bound_is_inside was label at (inr it)).0 it
 
   pub still_end : (label at : ℕ) → IsEnd old label at → IsEnd new label at
-  still_end label at it = still (is_loop_end label) at (end_is_inside was label at it) it
+  still_end label at it = still (is_lop_end label) at (end_is_inside was label at it) it
 
   pub still_bound : (label at : ℕ) → IsBound old label at → IsBound new label at
   still_bound label at (inl it) =
@@ -361,7 +361,7 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
             | inl early ↦ it.is_free at (inl early)
             | inr (_, own) ↦ other (sym (label_names label op own).1)
           ]
-          | inr bound ↦ elim (old_or_new (is_loop label) at bound) [
+          | inr bound ↦ elim (old_or_new (is_lop label) at bound) [
             | inl early ↦ it.is_free at (inr early)
             | inr (_, own) ↦ other (sym (start_names label op own).1)
           ]
@@ -377,7 +377,7 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
 
   pub stay_aimed :
       (old.first op.c < 2 ^ 32 - 1 → new.first op.c < 2 ^ 32 - 1)
-      → (it : Running) → IsIn it flow.loops
+      → (it : Running) → IsIn it flow.lops
       → new.first it.label < 2 ^ 32 - 1
   stay_aimed own it listed =
       by_test (eqb it.label op.c)

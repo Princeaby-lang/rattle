@@ -21,7 +21,7 @@ from RattleThreads.Runs use is_being_filled, is_pinned
 from X86.Base.Bits use toNat
 use X86.Base.Table
 from X86.Init use eqNat, ◌!=◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86.State.Translation use AccessKind
 use X86.Std.List
 use X86.Std.Option
@@ -41,25 +41,25 @@ from X86User.Linux.Monad use errnoOf, forM, isErrno, negErrno, ofWord, orUnmodel
 from X86User.Linux.Signal.Pending use raiseOnSelf
 use X86User.Linux.State
 from X86User.Linux.State use MmState, PageMap-space, UserPage-promised
-from X86User.Machine.AddressSpace use Buffer, Mapping-allows, lookup
+from X86User.Machine.AddressSpace use Buffer, Mapping-allows, lokup
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get, getModifyState
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use pure
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub granted_never_faults : (memory : MmState) (buffer : Buffer) (place : ℕ)
-    → lookup (PageMap-space memory.pages) buffer.kind (toNat buffer.start) ≡ some place
+    → lokup (PageMap-space memory.pages) buffer.kind (toNat buffer.start) ≡ some place
     → MmState-bufferMustFault memory buffer ≡ false
 unfolding MmState-bufferMustFault MmState-mustFault
 granted_never_faults _ buffer _ found = rw found (and_false (buffer.size != 0))
   where
-    and_false : (test : Bool) → test && false ≡ false
+    and_false : (test : Bol) → test && false ≡ false
     and_false true = refl
     and_false false = refl
 
@@ -87,7 +87,7 @@ byte_in_page : (buffer : Buffer) (page : ℕ)
 unfolding pagesUnder PageRange.around PageRange.pagesFor PageRange.nowhere
 byte_in_page buffer page above below = (max (toNat buffer.start) (page * 4096), grind_qf, grind_qf)
 
-keeps_none_between : (test : ℕ → Bool) (first count : ℕ)
+keeps_none_between : (test : ℕ → Bol) (first count : ℕ)
     → ((n : ℕ) → first ≤ n → n < first + count → test n ≡ false)
     → List.filter test (List.range' first count) ≡ []
 keeps_none_between _ _ zero _ = refl
@@ -135,7 +135,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
         in_task_size sees.scene.layout last
           (has_guarded_byte awake buffer.kind last (guards.1 last (grind_qf only has_bytes))).1 in
       (granted_never_faults now.kernel.mm buffer _ (
-          has_pages.looks_up buffer.kind first
+          has_pages.loks_up buffer.kind first
             (has_guarded_byte awake buffer.kind first
               (guards.1 first (grind_qf only has_bytes))).0),
         (omega (is_low, has_bytes), omega is_low))
@@ -176,7 +176,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
           (sees.scene.layout.rights buffer.kind byte.0 granted)
 
 mod _ {setup : Setup} {slot : ℕ} {stay : Stay setup} (Gives : U64 → Stay setup → Type 0) where
-  pub raises_harmlessly : (may_raise : Signo → Bool) (signal : Option Signo) (result : U64)
+  pub raises_harmlessly : (may_raise : Signo → Bol) (signal : Option Signo) (result : U64)
       → is_transfer stay.local.task && is_at_most_sigpipe signal ≡ true
       → Gives result stay
       → Wp slot Gives Never

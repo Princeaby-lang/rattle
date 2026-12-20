@@ -11,7 +11,7 @@ mod writing;
 
 use codegen::BuildError;
 use limits::CompilationConfig;
-use pool::Pool;
+use pol::Pol;
 use samples::{Numbers, USUAL};
 use specializer::{DEFAULT_FUEL, Policy};
 use specializer_programs::{Program, written};
@@ -21,35 +21,35 @@ use specializing::{executable_for, link_parts};
 const LEAST_DIRECT: [(u32, usize); 2] = [(DEFAULT_FUEL, 5700), (4, 5600)];
 
 fn main() {
-    let (pool, written) = (Pool::new(2), written());
-    for program in written.iter().chain(&generated::random(&pool)) {
-        save(&program.name, program, DEFAULT_FUEL, &pool);
+    let (pol, written) = (Pol::new(2), written());
+    for program in written.iter().chain(&generated::random(&pol)) {
+        save(&program.name, program, DEFAULT_FUEL, &pol);
     }
     for program in samples::all().iter().chain(&generated::recursion()) {
         save(
             &format!("{}-usual", program.name),
             program,
             DEFAULT_FUEL,
-            &pool,
+            &pol,
         );
-        save(&format!("{}-shared", program.name), program, 0, &pool);
+        save(&format!("{}-shared", program.name), program, 0, &pol);
     }
 
-    check_thunk(&pool);
-    check_dyn(&pool);
-    check_direct(&written, &pool);
+    check_thunk(&pol);
+    check_dyn(&pol);
+    check_direct(&written, &pol);
     check_threads(&written);
-    check_whole(&pool);
+    check_whole(&pol);
     for fuel in [DEFAULT_FUEL, 0] {
-        check_stale(fuel, &pool);
-        check_missing(fuel, &pool);
-        let verdict = steps::build(&samples::with_thread_local(), fuel, &pool).map(|_| ());
+        check_stale(fuel, &pol);
+        check_missing(fuel, &pol);
+        let verdict = steps::build(&samples::with_thread_local(), fuel, &pol).map(|_| ());
         report(&format!("fuel {}, an unused thread-local", fuel), verdict);
     }
 }
 
-fn save(name: &str, program: &Program, fuel: u32, pool: &Pool) {
-    let is_written = match steps::build(program, fuel, pool) {
+fn save(name: &str, program: &Program, fuel: u32, pol: &Pol) {
+    let is_written = match steps::build(program, fuel, pol) {
         Ok(bytes) => write(name, &bytes),
         Err(error) => {
             eprintln!("{}: {:?}", name, error);
@@ -59,7 +59,7 @@ fn save(name: &str, program: &Program, fuel: u32, pool: &Pool) {
     println!("{}: {}", name, is_written);
 }
 
-fn write(name: &str, bytes: &[u8]) -> bool {
+fn write(name: &str, bytes: &[u8]) -> bol {
     let Some(folder) = std::env::args().nth(1) else {
         return false;
     };
@@ -67,10 +67,10 @@ fn write(name: &str, bytes: &[u8]) -> bool {
 }
 
 /// Both of its functions are compiled directly.
-fn check_thunk(pool: &Pool) {
+fn check_thunk(pol: &Pol) {
     let it = samples::thunk();
-    save("thunk-apart", &it, DEFAULT_FUEL, pool);
-    println!("thunk-apart: direct {}", direct_in(&it, DEFAULT_FUEL, pool));
+    save("thunk-apart", &it, DEFAULT_FUEL, pol);
+    println!("thunk-apart: direct {}", direct_in(&it, DEFAULT_FUEL, pol));
 
     let config = codegen::runtime_config();
     let whole = specializing::build(
@@ -81,7 +81,7 @@ fn check_thunk(pool: &Pool) {
         Policy::with_exposed(DEFAULT_FUEL),
         CompilationConfig::default(),
         config,
-        pool,
+        pol,
     );
     if let Ok(built) = whole {
         println!(
@@ -93,20 +93,20 @@ fn check_thunk(pool: &Pool) {
 }
 
 /// A function that calls a method of a `dyn` has no summary, so it's packed.
-fn check_dyn(pool: &Pool) {
+fn check_dyn(pol: &Pol) {
     let it = samples::dyn_call();
     for name in ["by_dyn", "eight"] {
         println!("{}: summary {:?}", name, samples::has_summary(&it, name));
     }
     for fuel in [DEFAULT_FUEL, 0] {
-        let verdict = steps::build(&it, fuel, pool).map(|_| ());
+        let verdict = steps::build(&it, fuel, pol).map(|_| ());
         report(&format!("fuel {}, a dyn call", fuel), verdict);
     }
 }
 
-fn check_direct(programs: &[Program], pool: &Pool) {
+fn check_direct(programs: &[Program], pol: &Pol) {
     for (fuel, least) in LEAST_DIRECT {
-        let found: usize = programs.iter().map(|it| direct_in(it, fuel, pool)).sum();
+        let found: usize = programs.iter().map(|it| direct_in(it, fuel, pol)).sum();
         eprintln!("fuel {}: direct {}", fuel, found);
         println!(
             "fuel {}: direct at least {}: {}",
@@ -117,23 +117,23 @@ fn check_direct(programs: &[Program], pool: &Pool) {
     }
 }
 
-fn direct_in(program: &Program, fuel: u32, pool: &Pool) -> usize {
-    steps::link(program, fuel, pool).map_or(0, |it| it.direct_functions())
+fn direct_in(program: &Program, fuel: u32, pol: &Pol) -> usize {
+    steps::link(program, fuel, pol).map_or(0, |it| it.direct_functions())
 }
 
 fn check_threads(programs: &[Program]) {
     let mut are_same = true;
     for program in programs {
-        let first = steps::build(program, DEFAULT_FUEL, &Pool::new(1)).ok();
+        let first = steps::build(program, DEFAULT_FUEL, &Pol::new(1)).ok();
         are_same &= first.is_some();
         for threads in [2, 4, 8] {
-            are_same &= steps::build(program, DEFAULT_FUEL, &Pool::new(threads)).ok() == first;
+            are_same &= steps::build(program, DEFAULT_FUEL, &Pol::new(threads)).ok() == first;
         }
     }
     println!("the same bytes on any number of threads: {}", are_same);
 }
 
-fn check_whole(pool: &Pool) {
+fn check_whole(pol: &Pol) {
     let config = codegen::runtime_config();
     let cases = [
         ("layers", samples::layers(USUAL)),
@@ -148,7 +148,7 @@ fn check_whole(pool: &Pool) {
             Policy::with_exposed(DEFAULT_FUEL),
             CompilationConfig::default(),
             config,
-            pool,
+            pol,
         ) {
             Ok(_) => "built",
             Err(_) => "not built",
@@ -157,7 +157,7 @@ fn check_whole(pool: &Pool) {
     }
 }
 
-fn check_stale(fuel: u32, pool: &Pool) {
+fn check_stale(fuel: u32, pol: &Pol) {
     let changes = [
         ("nothing", USUAL),
         (
@@ -183,7 +183,7 @@ fn check_stale(fuel: u32, pool: &Pool) {
         ),
         ("a type", Numbers { size: 9, ..USUAL }),
     ];
-    let Ok(linked) = steps::link(&samples::layers(USUAL), fuel, pool) else {
+    let Ok(linked) = steps::link(&samples::layers(USUAL), fuel, pol) else {
         println!("fuel {}: not linked", fuel);
         return;
     };
@@ -200,10 +200,10 @@ fn check_stale(fuel: u32, pool: &Pool) {
     }
 }
 
-fn check_missing(fuel: u32, pool: &Pool) {
+fn check_missing(fuel: u32, pol: &Pol) {
     let program = samples::layers(USUAL);
     for left_out in 0..program.units.len() + 1 {
-        let verdict = without(&program, left_out, fuel, pool);
+        let verdict = without(&program, left_out, fuel, pol);
         report(
             &format!("fuel {}, without part {}", fuel, left_out),
             verdict,
@@ -211,15 +211,15 @@ fn check_missing(fuel: u32, pool: &Pool) {
     }
 }
 
-fn without(program: &Program, part: usize, fuel: u32, pool: &Pool) -> Result<(), BuildError> {
-    let mut parts = steps::parts_of(program, fuel, pool)?;
+fn without(program: &Program, part: usize, fuel: u32, pol: &Pol) -> Result<(), BuildError> {
+    let mut parts = steps::parts_of(program, fuel, pol)?;
     parts.remove(part);
     let linked = link_parts(
         parts,
         program.main,
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     )?;
     executable_for(
         &program.units,

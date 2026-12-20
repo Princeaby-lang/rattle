@@ -115,7 +115,7 @@ async fn waits(n: u32) {
 
 fn canceled(n: u32) {
     let mut future = Box::pin(waits(n));
-    let _ = future.as_mut().poll(&mut Context::from_waker(Waker::noop()));
+    let _ = future.as_mut().poll(&mut Context::from_waker(Waker::nop()));
     print!("cancel ");
 }
 
@@ -145,7 +145,7 @@ fn chain(n: u32) {
     }
 }
 
-fn loops(mut n: u32) {
+fn lops(mut n: u32) {
     while let Some(it) = some(n) {
         n -= 1;
         if it.0 == 2 {
@@ -230,7 +230,7 @@ fn main() {
         ("canceled", canceled),
         ("let_else", let_else),
         ("chain", chain),
-        ("loops", loops),
+        ("lops", lops),
         ("boxed", boxed),
         ("alternatives", alternatives),
     ];

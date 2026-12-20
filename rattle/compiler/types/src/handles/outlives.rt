@@ -28,7 +28,7 @@ pub struct Outliving<'a> {
     pub ty: TypeRef<'a>,
     pub lifetime: Lifetime,
     /// It comes from a method's `&'a self`.
-    pub is_of_receiver: bool,
+    pub is_of_receiver: bol,
 }
 
 impl<'a> ItemRef<'a> {
@@ -43,7 +43,7 @@ impl<'a> ItemRef<'a> {
                         lasting.push((ty, shorter));
                     }
                 }
-            } else if !matches!(self.kind(), KindRef::Function(it) if is_loose_copy(it, lifetime)) {
+            } else if !matches!(self.kind(), KindRef::Function(it) if is_lose_copy(it, lifetime)) {
                 lasting.push((ty, lifetime));
             }
         }
@@ -68,12 +68,12 @@ impl<'a> ItemRef<'a> {
 
 impl<'a> super::DataRef<'a> {
     /// Whether it is a closure, and this lifetime is its function's. Its captures are parameters of their own.
-    pub fn outlasts_lifetime(self, index: u32) -> bool {
+    pub fn outlasts_lifetime(self, index: u32) -> bol {
         self.captured().is_some_and(|all| !lifetimes_in(all).contains(&Lifetime::Declared(index)))
     }
 
     /// The same for a type parameter or a witness.
-    pub fn outlasts_parameter(self, index: u32) -> bool {
+    pub fn outlasts_parameter(self, index: u32) -> bol {
         let Some(all) = self.captured() else {
             return false;
         };
@@ -102,7 +102,7 @@ impl<'a> super::DataRef<'a> {
 
 impl<'a> TraitRef<'a> {
     /// Whether it is one that closures have, such as `Fn`.
-    pub fn is_for_calls(self) -> bool {
+    pub fn is_for_calls(self) -> bol {
         matches!(
             self.item().lang(),
             Some(LangItem::Fn | LangItem::FnMut | LangItem::FnOnce | LangItem::DynFnOnce)
@@ -110,7 +110,7 @@ impl<'a> TraitRef<'a> {
     }
 
     /// Whether one of its methods assumes that `Self` outlives a lifetime.
-    pub fn lends(self) -> bool {
+    pub fn lends(self) -> bol {
         for method in self.methods() {
             if !method.outlived_by_self().is_empty() {
                 return true;
@@ -120,7 +120,7 @@ impl<'a> TraitRef<'a> {
     }
 
     /// Whether it or one of its supertraits says `Self: 'static`.
-    fn is_for_static_types(self) -> bool {
+    fn is_for_static_types(self) -> bol {
         let (mut seen, mut pending) = (Vec::new(), vec![self]);
         while let Some(next) = pending.pop() {
             if seen.contains(&next.id()) {
@@ -170,12 +170,12 @@ impl<'a> BoundRef<'a> {
 
 impl<'a> FunctionRef<'a> {
     /// Whether it is a closure's method that has no use for this lifetime of its function.
-    pub fn ignores_lifetime(self, index: u32) -> bool {
-        is_loose_copy(self, Lifetime::Declared(index))
+    pub fn ignores_lifetime(self, index: u32) -> bol {
+        is_lose_copy(self, Lifetime::Declared(index))
     }
 
     /// Whether its header has this lifetime only on one parameter's reference, so that its body can shorten it.
-    pub fn has_once(self, index: u32) -> bool {
+    pub fn has_once(self, index: u32) -> bol {
         let own = Lifetime::Declared(index);
         for parameter in self.signature().parameters() {
             if matches!(referent(parameter), Some((_, lifetime)) if lifetime == own) {
@@ -186,7 +186,7 @@ impl<'a> FunctionRef<'a> {
     }
 
     /// Whether it is a trait's method or an impl of one.
-    pub fn is_method(self) -> bool {
+    pub fn is_method(self) -> bol {
         match self.owner() {
             OwnerRef::Trait(..) => true,
             OwnerRef::Impl(owner) => owner.with_trait().is_some(),
@@ -206,7 +206,7 @@ impl<'a> FunctionRef<'a> {
     }
 
     /// Whether it is a method of a closure.
-    pub fn is_of_closure(self) -> bool {
+    pub fn is_of_closure(self) -> bol {
         match self.owner() {
             OwnerRef::Impl(owner) => matches!(origin_of(owner.self_ty()), Origin::Closure(_)),
             _ => false,
@@ -228,7 +228,7 @@ impl<'a> FunctionRef<'a> {
     }
 
     /// Whether this is one of a method's own lifetimes that a bound mentions.
-    pub fn is_picked_with_bounds(self, lifetime: Lifetime) -> bool {
+    pub fn is_picked_with_bounds(self, lifetime: Lifetime) -> bol {
         is_own_lifetime(self, lifetime) && lifetimes_in(bounds_of(self)).contains(&lifetime)
     }
 
@@ -291,7 +291,7 @@ impl<'a> FunctionRef<'a> {
     }
 
     /// Whether this is one of a method's own type parameters, which its trait declares `'static`, perhaps by a bound.
-    pub fn has_static_parameter(self, index: u32) -> bool {
+    pub fn has_static_parameter(self, index: u32) -> bol {
         let (true, Some(own)) = (
             self.is_method(),
             index.checked_sub(self.item().generics().inherited()),
@@ -490,7 +490,7 @@ fn add_lifetimes_in(pairs: &mut Vec<(Lifetime, Lifetime)>, shorter: Lifetime, lo
     }
 }
 
-/// Those in a `dyn` or a function pointer too. A drop assumes these, and a closure can't write them.
+/// Those in a `dyn` or a function pointer to. A drop assumes these, and a closure can't write them.
 fn add_lifetimes_of_code(
     pairs: &mut Vec<(Lifetime, Lifetime)>,
     shorter: Lifetime,
@@ -529,7 +529,7 @@ fn add_pair(pairs: &mut Vec<(Lifetime, Lifetime)>, shorter: Lifetime, longer: Li
 }
 
 /// Whether it is a closure's copy of its function's lifetime, which none of its other types or bounds has.
-fn is_loose_copy(method: FunctionRef<'_>, lifetime: Lifetime) -> bool {
+fn is_lose_copy(method: FunctionRef<'_>, lifetime: Lifetime) -> bol {
     if !method.is_of_closure()
         || lifetime == Lifetime::Static
         || lifetimes_in(bounds_of(method)).contains(&lifetime)
@@ -556,7 +556,7 @@ fn is_loose_copy(method: FunctionRef<'_>, lifetime: Lifetime) -> bool {
     true
 }
 
-pub(super) fn is_own_lifetime(method: FunctionRef<'_>, lifetime: Lifetime) -> bool {
+pub(super) fn is_own_lifetime(method: FunctionRef<'_>, lifetime: Lifetime) -> bol {
     let inherited = match method.owner() {
         OwnerRef::Trait(of, _) => of.item().generics().lifetimes().len(),
         OwnerRef::Impl(owner) => owner.item().generics().lifetimes().len(),
@@ -565,7 +565,7 @@ pub(super) fn is_own_lifetime(method: FunctionRef<'_>, lifetime: Lifetime) -> bo
     matches!(lifetime, Lifetime::Declared(index) if index as usize >= inherited)
 }
 
-fn has_own_parameter(method: FunctionRef<'_>, ty: TypeRef<'_>) -> bool {
+fn has_own_parameter(method: FunctionRef<'_>, ty: TypeRef<'_>) -> bol {
     let (mut walk, inherited) = (ty.parts(), method.item().generics().inherited());
     while let Some(part) = walk.next() {
         if matches!(part.head(), Head::Parameter(index) if index >= inherited) {
@@ -605,7 +605,7 @@ fn with_first<'a>(first: TypeRef<'a>, all: &[TypeRef<'a>]) -> Vec<TypeRef<'a>> {
 }
 
 /// A slice counts.
-fn is_reference(head: HeadRef<'_>) -> bool {
+fn is_reference(head: HeadRef<'_>) -> bol {
     match head {
         HeadRef::Named(it) => matches!(
             it.item().lang(),
@@ -780,7 +780,7 @@ fn returning<'a>(item: ItemRef<'a>, origin: Origin) -> Option<FunctionRef<'a>> {
     None
 }
 
-fn is_ignored_by_drop(ty: TypeRef<'_>, lifetime: Lifetime) -> bool {
+fn is_ignored_by_drop(ty: TypeRef<'_>, lifetime: Lifetime) -> bol {
     let HeadRef::Named(data) = ty.head_ref() else {
         return true;
     };
@@ -818,7 +818,7 @@ fn well_formed_parts<'a>(mut pending: Vec<TypeRef<'a>>) -> Vec<TypeRef<'a>> {
     parts
 }
 
-fn has_well_formed_parts(head: Head) -> bool {
+fn has_well_formed_parts(head: Head) -> bol {
     matches!(
         head,
         Head::Reference(_)
@@ -871,6 +871,6 @@ fn push_children<'a>(types: &mut Vec<TypeRef<'a>>, ty: TypeRef<'a>) {
     }
 }
 
-fn is_among(lifetime: Lifetime, declared: &[u32]) -> bool {
+fn is_among(lifetime: Lifetime, declared: &[u32]) -> bol {
     matches!(lifetime, Lifetime::Declared(index) if declared.contains(&index))
 }

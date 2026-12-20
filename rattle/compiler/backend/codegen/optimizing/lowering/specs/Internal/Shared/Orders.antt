@@ -15,7 +15,7 @@ from Rattle.o3_tracking.specs.Invoking use AreHanded, Calls, Line, row
 from Rattle.o3_tracking.specs.Known use IsSettled, Known, Run, Scope, types
 from Rattle.o3_tracking.specs.Scalars use takes_word
 from Rattle.o3_tracking.specs.Shared.Loans use Source
-from Rattle.o3_tracking.specs.Shared.Open use IsAddress, IsRoom
+from Rattle.o3_tracking.specs.Shared.Open use IsAddress, IsRom
 from Rattle.o3_tracking.specs.Statements use Facts
 from Rattle.o3_tracking.specs.Within use Taken
 from Rattle.to_mid.specs.Internal.Builtins.Acting use Acts, taken_by
@@ -33,11 +33,11 @@ from RattleDenotation.Context use concrete
 from RattleFunction.Processor use function
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 from RattleLanguage.Value use Callee, Value
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option as prelude-Option, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -58,13 +58,13 @@ IsTyped it known = (scope : Scope) × (now : MirState) × IsSettled it scope kno
 
 -- The word says whether values of this type travel as themselves.
 abbrev pub IsFlag : Run → Word → Concrete → MirState → Facts
-IsFlag it flag ty _ regs _ = operand regs flag ≡ of_bool (takes_word it.context.declarations ty)
+IsFlag it flag ty _ regs _ = operand regs flag ≡ of_bol (takes_word it.context.declarations ty)
 
 abbrev pub TellsScalar : (old new : Lowering) → Mir.TermIndex → (result : Word) → Type 1
 TellsScalar old new term result = Finds old new result λ it _ from to.
     (known : Known) (now : MirState) (ty : Concrete)
     → IsRequired it term
-    → lookup it.context.environment term ≡ some ty
+    → lokup it.context.environment term ≡ some ty
     → Prepares it (taken_by old.out) from to known now (IsFlag it result ty)
 
 -- ## The result
@@ -77,38 +77,38 @@ abbrev pub TellsSmall : (old new : Lowering) → Mir.TermIndex → (result : Wor
 TellsSmall old new term result = Finds old new result λ it _ from to.
     (known : Known) (now : MirState) (ty : Concrete)
     → IsRequired it term
-    → lookup it.context.environment term ≡ some ty
+    → lokup it.context.environment term ≡ some ty
     → Prepares it (taken_by old.out) from to known now (IsSmallSize it result ty)
 
 -- Where an open local's value is to be built, and whose bytes those are.
-abbrev pub Room : Type 0
-Room = prelude-Option (Addr × Source)
+abbrev pub Rom : Type 0
+Rom = prelude-Option (Addr × Source)
 
-abbrev pub HasRoom : Run → (local : ℕ) → Room → (start : ℕ) → Type 0
-HasRoom it local None _ = it.plan.is_open local ≡ false
-HasRoom it local (Some room) start = (it.plan.is_open local ≡ true) × IsRoom it local start room.1
+abbrev pub HasRom : Run → (local : ℕ) → Rom → (start : ℕ) → Type 0
+HasRom it local None _ = it.plan.is_open local ≡ false
+HasRom it local (Some rom) start = (it.plan.is_open local ≡ true) × IsRom it local start rom.1
 
-abbrev pub PointsAt : Run → Room → (start : ℕ) → MirState → Facts
+abbrev pub PointsAt : Run → Rom → (start : ℕ) → MirState → Facts
 PointsAt _ None _ _ _ _ = Unit
-PointsAt it (Some room) start _ regs bytes = IsAddress it room.0 start regs bytes
+PointsAt it (Some rom) start _ regs bytes = IsAddress it rom.0 start regs bytes
 
-abbrev pub IsThere : Builder → Room → Type 0
+abbrev pub IsThere : Builder → Rom → Type 0
 IsThere _ None = Unit
-IsThere builder (Some room) = is_earlier_address (count builder) room.0 ≡ true
+IsThere builder (Some rom) = is_earlier_address (count builder) rom.0 ≡ true
 
 -- The code knows the callee, and where its result goes.
-pub record IsAimed (it : Run) (local : ℕ) (room : Room) (start : ℕ) (target : Target)
+pub record IsAimed (it : Run) (local : ℕ) (rom : Rom) (start : ℕ) (target : Target)
     (descriptor : Word) (Found : MirState → Facts) (callee : Callee) (ty : Concrete) (way : ℕ)
     : Type 0 where
-  pub is_room : HasRoom it local room start
+  pub is_rom : HasRom it local rom start
   pub has_type : bind (get_elem? (types it) local) (concrete it.context) ≡ some ty
   pub is_way : IsWay target (Some descriptor) callee way
   pub points : (now : MirState) (regs : Regs) (bytes : Bytes)
       → Found now regs bytes
-      → PointsTo it target (Some descriptor) callee now regs × PointsAt it room start now regs bytes
+      → PointsTo it target (Some descriptor) callee now regs × PointsAt it rom start now regs bytes
 
 -- The call that is to be made, once the arguments are in their words.
-pub record Order (it : Run) (local : ℕ) (room : Room) (target : Target) (descriptor : Word)
+pub record Order (it : Run) (local : ℕ) (rom : Rom) (target : Target) (descriptor : Word)
     (arguments : Arguments) : Type 1 where
   pub start : ℕ
   pub Found : MirState → Facts
@@ -119,7 +119,7 @@ pub record Order (it : Run) (local : ℕ) (room : Room) (target : Target) (descr
   pub passing : Passing
   pub values : List Value
   pub taken : Taken
-  pub is_aimed : IsAimed it local room start target descriptor Found callee ty way
+  pub is_aimed : IsAimed it local rom start target descriptor Found callee ty way
   pub lists : IsListed arguments.slots arguments.locations passings
   pub has_signature :
       signature_in it.call.scene.host.linking (setting_of it.call) (function callee ty way) values
@@ -127,18 +127,18 @@ pub record Order (it : Run) (local : ℕ) (room : Room) (target : Target) (descr
   pub has_depth : taken.depth ≤ it.call.scene.area
 
 abbrev pub Ordered :
-    {it : Run} {local : ℕ} {room : Room} {target : Target} {descriptor : Word}
+    {it : Run} {local : ℕ} {rom : Rom} {target : Target} {descriptor : Word}
     {arguments : Arguments}
-    → Order it local room target descriptor arguments
+    → Order it local rom target descriptor arguments
     → Known
-    → (floor : ℕ) → MirState
+    → (flor : ℕ) → MirState
     → Facts
-Ordered {it} {arguments = arguments} order known floor now regs bytes =
+Ordered {it} {arguments = arguments} order known flor now regs bytes =
     order.Found now regs bytes
-    × AreHanded it known floor order.taken order.passings order.values arguments.words now regs
+    × AreHanded it known flor order.taken order.passings order.values arguments.words now regs
         bytes
 
-pub record CallsInto (old new : Builder) (room : Addr) (target : Target) (descriptor : Word)
+pub record CallsInto (old new : Builder) (rom : Addr) (target : Target) (descriptor : Word)
     (arguments : Arguments) (returned : Passing) (words : List Word) : Type 1 where
   pub first : ℕ
   pub registers : List Reg
@@ -148,13 +148,13 @@ pub record CallsInto (old new : Builder) (room : Addr) (target : Target) (descri
   pub as_many : length registers ≡ length (result_places returned)
   pub acts : Acts old new λ it _ from to.
       (line : Line) × (line.results ≡ map (λ (own : Reg). own.id) registers)
-      × ((local floor : ℕ) (within : Source) (known : Known) (now : MirState)
-            (order : Order it local (Some (room, within)) target descriptor arguments)
+      × ((local flor : ℕ) (within : Source) (known : Known) (now : MirState)
+            (order : Order it local (Some (rom, within)) target descriptor arguments)
           → ((row it local line).results ≡ result_places returned)
-            × (calls : Calls it local line floor
+            × (calls : Calls it local line flor
                 (taken_by old)
                 from to known now
-                (Ordered order known floor)
+                (Ordered order known flor)
                 (function order.callee order.ty order.way)
                 order.values)
             × (calls.address ≡ order.start))

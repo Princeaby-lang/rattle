@@ -15,7 +15,7 @@ ghost { from Rattle.mid.types use Reg-Type as Reg };
 ghost { from Rattle.o3_passes.specs.Internal.Addresses use Recomputed };
 ghost {
   from Rattle.o3_passes.specs.Internal.Rebuilding use
-    Closes, HasRest, HasRoom, HasStarted, IsWrittenTo, Opens, PassesAll, PassesOne, Rewrites,
+    Closes, HasRest, HasRom, HasStarted, IsWrittenTo, Opens, PassesAll, PassesOne, Rewrites,
     rows_in
 };
 ghost {
@@ -24,7 +24,7 @@ ghost {
     IsSurveyed, Notes, is_steady, lines_in
 };
 ghost { from Rattle.o3_passes.types use addresses-Written as Written };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify_theory.specs.Uses use All, OfReg, base as base_operand };
 ghost { from RattleLemmas.Tests use IsTrue };
 ghost { from std.List use map };
@@ -56,7 +56,7 @@ struct Rebuilt {
 }
 
 /// Returns whether it wrote `out`.
-pub fn recompute(function: &Func, out: &mut Func) -> bool
+pub fn recompute(function: &Func, out: &mut Func) -> bol
     ensures recomputed { IsTrue result → Recomputed (graph function.now) (graph out.new) }
     ensures counted { IsTrue result → out.new.ninsts ≤ INSTS }
     ensures untouched { ¬ (IsTrue result) → out.new ≡ out.old }
@@ -101,7 +101,7 @@ fn between(start: usize, end: usize) -> Run
 }
 
 fn survey(function: &Func) -> Vec<Written>
-    requires { Good function.now }
+    requires { God function.now }
     ensures surveyed { IsSurveyed function.now result }
     ensures has_each { length result ≡ function.now.nregs }
 {
@@ -112,7 +112,7 @@ fn survey(function: &Func) -> Vec<Written>
 
 fn note_function(written: &mut [Written], function: &Func)
     requires {
-        Good function.now × (length written.old ≡ function.now.nregs) × HasBases written.old
+        God function.now × (length written.old ≡ function.now.nregs) × HasBases written.old
     }
     ensures { IsSurveyed function.now written.new }
 {
@@ -125,7 +125,7 @@ fn note_function(written: &mut [Written], function: &Func)
 
 fn note_block(written: &mut [Written], function: &Func, block: &Block)
     requires {
-        Good function.now
+        God function.now
         × Within block.now.insts function.now.ninsts
         × (length written.old ≡ function.now.nregs)
         × HasBases written.old
@@ -206,7 +206,7 @@ fn destination(instruction: &Inst) -> Option<Reg>
     }
 }
 
-fn has_address(written: &[Written]) -> bool
+fn has_address(written: &[Written]) -> bol
     requires { HasBases written.now × (length written.now ≤ REGS) }
 {
     for register in 0..written.len() {
@@ -217,7 +217,7 @@ fn has_address(written: &[Written]) -> bool
     false
 }
 
-fn is_steady(written: &[Written], base: Base) -> bool
+fn is_steady(written: &[Written], base: Base) -> bol
     requires { OfReg (λ register. register < length written.now) (base_operand base) }
     ensures { result ≡ is_steady written.now base }
 {
@@ -263,11 +263,11 @@ impl Rebuilt {
 
     fn block(&mut self, function: &Func, written: &[Written], index: usize)
         requires {
-            Good function.now
+            God function.now
             × (index < function.now.nblocks)
             × (function.now.nregs ≤ length self.old.classes)
             × (length written.now ≡ function.now.nregs)
-            × HasRoom self.old
+            × HasRom self.old
             × HasBases written.now
         }
         ensures { Closes function.now written.now index self.old self.new }
@@ -369,8 +369,8 @@ impl Rebuilt {
         Operand::Reg { reg: Reg { id } }
     }
 
-    fn fits(&self) -> bool
-        ensures { IsTrue result → HasRoom self.now }
+    fn fits(&self) -> bol
+        ensures { IsTrue result → HasRom self.now }
     {
         (self.instructions.len() <= INSTS)
             & (self.operands.len() <= LISTS)
@@ -378,7 +378,7 @@ impl Rebuilt {
     }
 
     fn write(&self, out: &mut Func)
-        requires { HasRoom self.now × length self.now.blocks ≤ BLOCKS }
+        requires { HasRom self.now × length self.now.blocks ≤ BLOCKS }
         ensures { IsWrittenTo self.now out.new }
     {
         out.nblocks = copy(&mut out.blocks, &self.blocks);

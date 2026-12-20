@@ -15,7 +15,7 @@ addresses. SDM 3A 3.4, 4.3, 4.4, 6.3 and 6.4, APM 2 4.5, 4.12 and 5.10. -/
 @[expose] public section
 namespace X86
 
-def Segment.allows (s : Segment) : AccessKind → Bool
+def Segment.allows (s : Segment) : AccessKind → Bol
   | .read | .shadowRead => s.readable
   | .write | .shadowWrite => s.writable
   | .execute => true
@@ -23,15 +23,15 @@ def Segment.allows (s : Segment) : AccessKind → Bool
 namespace Segmentation
 
 /-- The address fits the width that CR4.LA57 selects. -/
-def canonical (r : Regs) (la : Bits 64) : Bool := canonicalAt r.cr4.linearBits la
+def canonical (r : Regs) (la : Bits 64) : Bol := canonicalAt r.cr4.linearBits la
 
 abbrev lastByte (la : Bits 64) (size : Nat) : Bits 64 := la + Bits.ofNat 64 (size - 1)
 
-def canonicalRange (r : Regs) (la : Bits 64) (size : Nat) : Bool :=
+def canonicalRange (r : Regs) (la : Bits 64) (size : Nat) : Bol :=
   canonical r la && canonical r (lastByte la size)
 
 /-- CR4.LA57 widens a base only in long mode. -/
-def canonicalBase (r : Regs) (base : Bits 64) : Bool :=
+def canonicalBase (r : Regs) (base : Bits 64) : Bol :=
   if r.efer.lma then canonical r base else canonicalAt 48 base
 
 /-- The bit below the tag is copied over it. Intel keeps bit 63; AMD's tag is the top seven bits. -/
@@ -39,13 +39,13 @@ def untag (r : Regs) (la : Bits 64) : Bits 64 :=
   if r.efer.uaie then Bits.sext 64 (la.slice 0 57)
   else (Bits.sext 64 (la.slice 0 (r.tagStart la))).setBit 63 la.msb
 
-def tagged (r : Regs) (la : Bits 64) : Bool := r.ignoresTags && untag r la != la
+def tagged (r : Regs) (la : Bits 64) : Bol := r.ignoresTags && untag r la != la
 
 /-- CR4.LASS gives the lower half of the addresses to user code and the upper half to the kernel. -/
-def wrongHalf (r : Regs) (acc : Access) (la : Bits 64) : Bool :=
+def wrongHalf (r : Regs) (acc : Access) (la : Bits 64) : Bol :=
   if acc.isUser then la.msb else !la.msb && (acc.isFetch || guardsUserPages r.paging acc)
 
-def lassViolation (r : Regs) (acc : Access) (la : Bits 64) (size : Nat) : Bool :=
+def lassViolation (r : Regs) (acc : Access) (la : Bits 64) (size : Nat) : Bol :=
   r.cr4.lass && r.efer.lma && [la, lastByte la size].any (wrongHalf r acc)
 
 def fault : Seg → Exception
@@ -71,7 +71,7 @@ def start (r : Regs) (seg : Seg) (offset : Bits 64) : Bits 64 :=
 abbrev instructionStart (r : Regs) : Bits 64 := start r .cs r.rip
 
 /-- Base and offset are negative, and the last byte is not. -/
-def wrapsUp (base offset : Bits 64) (size : Nat) : Bool :=
+def wrapsUp (base offset : Bits 64) (size : Nat) : Bol :=
   base.msb && offset.msb && !(lastByte (base + offset) size).msb
 
 def checked (r : Regs) (seg : Seg) (la : Bits 64) (size : Nat) : Prog (Bits 64) :=
@@ -109,9 +109,9 @@ def segmented (r : Regs) (seg : Seg) (offset : Bits 64) (size : Nat)
     (kind : AccessKind) : Prog (Bits 64) := do
   let s := r.segment seg
   let inside := s.contains offset.toNat (offset.toNat + (size - 1))
-  let loose := !inside && s.contains 0 (2 ^ 32 - 1)
+  let lose := !inside && s.contains 0 (2 ^ 32 - 1)
   let based := s.base.field 0 32 != 0 && kind != .execute
-  let excused ← Prog.showsIf (if based then .basedLimitWraps else .largestLimitWraps) loose
+  let excused ← Prog.showsIf (if based then .basedLimitWraps else .largestLimitWraps) lose
   let allowed := s.allows kind || (r.in8086Mode && s.isCode && (seg == .cs || kind == .read))
   if allowed && (inside || excused) then pure (start r seg offset)
   else if seg != .ss || s.readable then refuse seg

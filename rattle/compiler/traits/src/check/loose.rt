@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A type has one way to compare itself, whether code asks for a lawful trait or a loose one.
+//! A type has one way to compare itself, whether code asks for a lawful trait or a lose one.
 
 ghost { from Rattle.traits.specs.Solving use Continues, IsReady };
 ghost { from Rattle.types.specs.Closure.Closed use IsClosed };
@@ -17,7 +17,7 @@ use base::ItemId;
 use types::proved::Inference;
 use types::{Item, ItemKind, Items, LangItem, Origin, Ty};
 
-/// Code with only the lawful bound takes the fallback, and would pass over a loose impl.
+/// Code with only the lawful bound takes the fallback, and would pass over a lose impl.
 pub(crate) fn check_not_lawful(
     solver: &Solver<'_>,
     inference: &mut Inference,
@@ -59,28 +59,28 @@ pub(crate) fn check_not_lawful(
     Ok(())
 }
 
-fn lawful_and_fallback(items: &Items, loose: ItemId) -> Option<(ItemId, ItemId)>
+fn lawful_and_fallback(items: &Items, lose: ItemId) -> Option<(ItemId, ItemId)>
     requires { IsClosed items.now }
     ensures { IfSome result (λ it. IsTrait items.now it.0) }
 {
-    let (lawful, fallback) = match items.find(loose)?.lang()? {
-        LangItem::LoosePartialEq => (
+    let (lawful, fallback) = match items.find(lose)?.lang()? {
+        LangItem::LosePartialEq => (
             items.known_lang(LangItem::PartialEq),
-            LangItem::LooseByPartialEq,
+            LangItem::LoseByPartialEq,
         ),
-        LangItem::LooseEq => (items.known_lang(LangItem::Eq), LangItem::LooseByEq),
-        LangItem::LoosePartialOrd => (
+        LangItem::LoseEq => (items.known_lang(LangItem::Eq), LangItem::LoseByEq),
+        LangItem::LosePartialOrd => (
             items.known_lang(LangItem::PartialOrd),
-            LangItem::LooseByPartialOrd,
+            LangItem::LoseByPartialOrd,
         ),
-        LangItem::LooseOrd => (items.known_lang(LangItem::Ord), LangItem::LooseByOrd),
-        LangItem::LooseHash => (items.known_lang(LangItem::Hash), LangItem::LooseByHash),
+        LangItem::LoseOrd => (items.known_lang(LangItem::Ord), LangItem::LoseByOrd),
+        LangItem::LoseHash => (items.known_lang(LangItem::Hash), LangItem::LoseByHash),
         _ => return None,
     };
     Some((lawful?, items.lang(fallback)?))
 }
 
-fn are_derived(items: &Items, impls: &[ItemId]) -> bool {
+fn are_derived(items: &Items, impls: &[ItemId]) -> bol {
     for &id in impls {
         if let Some(item) = items.find(id)
             && !matches!(item.kind(), ItemKind::Impl(it) if it.origin() == Origin::Derived)

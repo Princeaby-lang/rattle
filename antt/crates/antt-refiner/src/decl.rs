@@ -37,14 +37,14 @@ pub struct State {
     /// the indices of terms in faces against those of their positions, which the kernel compares
     pub landings: Vec<(Cx, [Val; 2], Place)>,
     /// the data type or record stands, though what is derived from it was refused
-    pub stands: bool,
+    pub stands: bol,
     /// each member of the block has its own tree
-    pub apart: bool,
+    pub apart: bol,
     /// of a record's fields
     fields: Vec<(Var, u32)>,
     /// the types of the functions whose bodies are read; whether all are statements, once that is asked
     pub typed: Vec<(Cx, Val)>,
-    pub proves: Option<bool>,
+    pub proves: Option<bol>,
 }
 
 /// The places of a declared telescope, as they are written.
@@ -67,7 +67,7 @@ pub fn binder_sort(sort: Sort) -> Option<BinderSort> {
     match sort {
         Sort::Interval => Some(BinderSort::Interval),
         Sort::Cof => Some(BinderSort::Cofibrations),
-        Sort::Proof => Some(BinderSort::Proofs),
+        Sort::Prof => Some(BinderSort::Profs),
         Sort::Kan(_) | Sort::Pre => None,
     }
 }
@@ -75,9 +75,9 @@ pub fn binder_sort(sort: Sort) -> Option<BinderSort> {
 impl El<'_, '_> {
     /// Before anything of the group is read.
     pub fn begin_group(&mut self) {
-        let root = self.tree.root();
+        let rot = self.tree.rot();
         self.decls.holds = Holds::of(self.tree);
-        self.decls.first = self.whole_name(root);
+        self.decls.first = self.whole_name(rot);
         let elim = |t| matches!(self.tree[TmId::new(t)], Text::Elim { .. });
         if self.tree.calls() > 0 || (0..self.tree.tms()).any(elim) {
             self.m.hand_ages_on();
@@ -98,7 +98,7 @@ impl El<'_, '_> {
     }
 
     pub fn whole_name(&self, d: DeclId) -> String {
-        let prefix = &self.looks.around().prefix;
+        let prefix = &self.loks.around().prefix;
         match self.tree[d].origin {
             Origin::Generated => [prefix, &*self.own_name(d)].concat(),
             _ => [prefix, self.tree.name(self.tree[d].name.name)].concat(),
@@ -132,7 +132,7 @@ impl El<'_, '_> {
         found.map_or(0, |it| it.1)
     }
 
-    pub fn are_of_a_signature(&self, ahead: u32) -> bool {
+    pub fn are_of_a_signature(&self, ahead: u32) -> bol {
         let holds = |from: u32| (from..from + self.places(from).count() as u32).contains(&ahead);
         self.decls.skeletons.iter().any(|it| holds(it.1))
     }
@@ -352,7 +352,7 @@ impl El<'_, '_> {
         self.lifts.states = false;
         let top = self.empty_cx();
         let top = self.unfolding(top, &guard);
-        let (stands, cx) = (self.looks.mark(), self.under_guard(&shared, top, all[0].ty));
+        let (stands, cx) = (self.loks.mark(), self.under_guard(&shared, top, all[0].ty));
         let (mut bodies, owed) = (vec![None; all.len()], self.owed_so_far());
         self.phase(Phase::Terms);
         if !bodiless {
@@ -413,7 +413,7 @@ impl El<'_, '_> {
         if let (true, Some(body)) = (alone, bodies[0]) {
             made.uses = self.uses(&shared, all[0].ty, body);
         }
-        // (the kernel's room is not added to ours)
+        // (the kernel's rom is not added to ours)
         let quiet = !(self.wording || self.sketch || self.mode.hovers || sealing.pattern);
         if quiet
             && self.no_clause_is_noted()
@@ -458,9 +458,9 @@ impl El<'_, '_> {
     }
 
     /// What a name on the line opens is not known while it has a hole.
-    pub fn has_a_hole_on_its_line(&self, d: DeclId) -> bool {
-        let holed = |it: &Named| match self.looks.row(it.item).kernel {
-            Kernel::Def(id) => self.looks.stands_by_its_signature(id),
+    pub fn has_a_hole_on_its_line(&self, d: DeclId) -> bol {
+        let holed = |it: &Named| match self.loks.row(it.item).kernel {
+            Kernel::Def(id) => self.loks.stands_by_its_signature(id),
             _ => false,
         };
         self.tree[self.tree[d].sealing.unfolding].iter().any(holed)
@@ -484,13 +484,13 @@ impl El<'_, '_> {
     }
 
     /// `is_at_a_blocks_level`, of a constructor that states its type.
-    pub fn is_stated_at_a_blocks_level(&self, k: u32) -> bool {
+    pub fn is_stated_at_a_blocks_level(&self, k: u32) -> bol {
         let origin = self.level_origin(FIRST_BLANK + k).1;
         matches!(origin, LevelOrigin::StatedByCon { .. }) && self.is_at_a_blocks_level(k)
     }
 
     /// The level blank stands for a parameter that its head has from the blocks around.
-    fn is_at_a_blocks_level(&self, k: u32) -> bool {
+    fn is_at_a_blocks_level(&self, k: u32) -> bol {
         let (LevelOrigin::Argument {
             head: Thing::Item(g),
             param,
@@ -503,9 +503,9 @@ impl El<'_, '_> {
         else {
             return false;
         };
-        let row = self.looks.row(g);
+        let row = self.loks.row(g);
         let shared = row
-            .shared_with(&self.looks.around().blocks)
+            .shared_with(&self.loks.around().blocks)
             .unwrap_or_default()
             .0;
         let named =
@@ -582,7 +582,7 @@ impl El<'_, '_> {
     }
 
     /// Whether the function is read without the compiler of matches (s4 §4.9).
-    pub fn is_direct(&self, d: DeclId) -> bool {
+    pub fn is_direct(&self, d: DeclId) -> bol {
         let DeclKind::Function { clauses, .. } = self.tree[d].kind else {
             unreachable!("a function")
         };
@@ -612,7 +612,7 @@ impl El<'_, '_> {
     }
 
     /// `applied`: no argument is in sight that a bare name could leave out.
-    fn calls_a_member(&self, e: TmId, applied: bool) -> bool {
+    fn calls_a_member(&self, e: TmId, applied: bol) -> bol {
         let member = |t| matches!(self.tree[t], Text::Sibling(_));
         let call = |t| match self.tree[t] {
             Text::App(head, _) | Text::Section(head, _) => member(head),
@@ -659,7 +659,7 @@ impl El<'_, '_> {
         self.m.meter.probe();
         // (what is left of the type stays a text as long as it shows the next binder)
         let (mut bound, mut rest, mut unfolded) = (Vec::new(), None, false);
-        let body = loop {
+        let body = lop {
             let shows = |&(_, t): &(antt_values::Scope, Tm)| matches!(self.m.node(t), Node::Pi(a, _) if !matches!(self.m.node(a), Node::PrfSort(_)));
             let shown = rest.filter(shows).filter(|_| !pats.is_empty());
             if let (None, Some((at, t))) = (shown, rest) {
@@ -901,7 +901,7 @@ impl El<'_, '_> {
         }
         match self.tree[pats][0] {
             ArgPat::Explicit(first) if pats.len() < arity as usize => {
-                let found = ExpectedFunctionType::ClauseBindsTooFewDimensions {
+                let found = ExpectedFunctionType::ClauseBindsToFewDimensions {
                     writes: pats.len() as u32,
                     arity,
                     expected: self.show(cx, ty),

@@ -25,8 +25,8 @@ from RattleLanguage.Target use Target, address_space, signed_word, x86_64
 from RattleLanguage.Value use Pointer, Provenance, Value, int, ptr, unit
 from RattleMachine.Thread use Computation
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -43,7 +43,7 @@ difference-to_word :
     (a b : ℕ) → (a < 2 ^ 64) × (b < 2 ^ 64) → wrap (a + negate (b + 0)) ≡ to_word (difference a b)
 difference-to_word a b are_words = by_order (leb b a) refl
   where
-    by_order : (is_ahead : Bool)
+    by_order : (is_ahead : Bol)
         → leb b a ≡ is_ahead
         → wrap (a + negate (b + 0)) ≡ to_word (cond is_ahead (pos (a - b)) (negsuc (b - suc a)))
     by_order true holds =
@@ -64,19 +64,19 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
       giving next unit
         (at_address code (poised.takes_answer unit h s poised.ready (no_answer this h.shared _)))
 
-  pub spin_loop_operates :
-      (values : List Value) → Operates at aim h from to s next Intrinsic.spin_loop values
-  spin_loop_operates [] code _ =
+  pub spin_lop_operates :
+      (values : List Value) → Operates at aim h from to s next Intrinsic.spin_lop values
+  spin_lop_operates [] code _ =
       giving next unit
         (go code tt tt refl (poised.takes_answer unit h s poised.ready (no_answer this h.shared _)))
-  spin_loop_operates _ _ _ = no_action next
+  spin_lop_operates _ _ _ = no_action next
 
   pub prefetch_operates :
       (values : List Value) → Operates at aim h from to s next Intrinsic.prefetch values
   prefetch_operates [ ptr _ ] code _ = does_nothing code
   prefetch_operates _ _ _ = no_action next
 
-  only_when : (passes : Bool) (value : Value)
+  only_when : (passes : Bol) (value : Value)
       → At aim (next value) h from s
       → At aim (run_action (cond passes (gives value) none) >>= next) h from s
   only_when true value rest = giving next value rest

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loops over arrays, for the vectorizer and the other loop passes, and recursion that can be a loop.
+//! Lops over arrays, for the vectorizer and the other lop passes, and recursion that can be a lop.
 
 use crate::generator::{Callee, Generator, WORD};
 use crate::program::function_id;
@@ -15,7 +15,7 @@ use mir::{
     Term, Ty, UnaryOp,
 };
 
-/// Room for any array of the longest loop, at the largest offset and stride.
+/// Rom for any array of the longest lop, at the largest offset and stride.
 const BUFFER_WORDS: u64 = 160;
 
 /// An array somewhere in the kernel's one buffer, so that it may overlap another.
@@ -24,10 +24,10 @@ struct Array {
     start: Operand,
     element: Ty,
     stride: u64,
-    is_reversed: bool,
+    is_reversed: bol,
 }
 
-/// What a loop's body can use.
+/// What a lop's body can use.
 #[derive(Drop)]
 struct Kernel {
     arrays: Vec<Array>,
@@ -35,7 +35,7 @@ struct Kernel {
     carried: Vec<(Local, Ty)>,
     count: Operand,
     index: Operand,
-    is_plain: bool,
+    is_plain: bol,
 }
 
 impl Generator {
@@ -45,7 +45,7 @@ impl Generator {
         let seed = self.random.word();
         self.scan(Copy(buffer), Constant(WORD, seed), true);
 
-        // The vectorizer takes few loops that aren't plain.
+        // The vectorizer takes few lops that aren't plain.
         let is_plain = self.random.one_in(2);
         let usual = self.random.pick(&INTEGERS);
         let turns = self.random.pick(&[3, 9, 18, 40, 70, 150]);
@@ -77,11 +77,11 @@ impl Generator {
         let is_nested = self.random.one_in(5);
         if is_nested {
             let rounds = self.maybe_hidden(Ty::Usize, 2);
-            self.open_loop(rounds);
+            self.open_lop(rounds);
         }
-        self.inner_loop(&mut kernel);
+        self.inner_lop(&mut kernel);
         if is_nested {
-            self.close_loop();
+            self.close_lop();
         }
 
         for &(local, ty) in &kernel.carried {
@@ -111,9 +111,9 @@ impl Generator {
     }
 
     /// Hashes the buffer, or fills it with hashes.
-    fn scan(&mut self, buffer: Operand, seed: Operand, fills: bool) -> Operand {
+    fn scan(&mut self, buffer: Operand, seed: Operand, fills: bol) -> Operand {
         let hash = self.variable(WORD, seed);
-        let index = self.open_loop(Constant(Ty::Usize, BUFFER_WORDS));
+        let index = self.open_lop(Constant(Ty::Usize, BUFFER_WORDS));
         let pointer = self.further(buffer, WORD, index);
 
         let word = if fills {
@@ -126,7 +126,7 @@ impl Generator {
         if fills {
             self.store(pointer, WORD, mixed);
         }
-        self.close_loop();
+        self.close_lop();
         Copy(hash)
     }
 
@@ -138,12 +138,12 @@ impl Generator {
     }
 
     fn array_within(&mut self, buffer: Operand, element: Ty, count: u64) -> Array {
-        let room = BUFFER_WORDS * 64 / width(element) as u64;
+        let rom = BUFFER_WORDS * 64 / width(element) as u64;
         let wanted = self.random.pick(&[1, 1, 1, 1, 1, 1, 0, 2, 3, 4]);
-        let stride = if wanted * count + 4 < room { wanted } else { 1 };
+        let stride = if wanted * count + 4 < rom { wanted } else { 1 };
 
         // Arrays that start close together overlap by a few elements.
-        let free = room - stride * count - 3;
+        let free = rom - stride * count - 3;
         let offset =
             self.random.word() % self.random.pick(&[free, free, free.min(40), free.min(4)]);
         let offset = self.maybe_hidden(Ty::Usize, offset);
@@ -158,7 +158,7 @@ impl Generator {
     }
 
     /// Counts up or down.
-    fn inner_loop(&mut self, kernel: &mut Kernel) {
+    fn inner_lop(&mut self, kernel: &mut Kernel) {
         let (zero, one) = (Constant(Ty::Usize, 0), Constant(Ty::Usize, 1));
         let counts_down = self.random.one_in(5);
         let counter = self.variable(Ty::Usize, if counts_down { kernel.count } else { zero });
@@ -201,7 +201,7 @@ impl Generator {
         }
 
         self.exits += 2;
-        self.close_loop();
+        self.close_lop();
     }
 
     fn break_if(&mut self, condition: Operand) {
@@ -375,7 +375,7 @@ impl Generator {
             }
             13 => {
                 let condition = self.condition(kernel, depth);
-                self.compute(ty, Rvalue::Cast(Ty::Bool, ty, condition))
+                self.compute(ty, Rvalue::Cast(Ty::Bol, ty, condition))
             }
             14 => self.exact_arithmetic(kernel, ty, depth),
             _ => self.float_arithmetic(kernel, ty),

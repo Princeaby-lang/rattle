@@ -3,17 +3,17 @@
 -- Authors: Eric Wieser
 -- Modified by Anthropic, 2026-12-13
 --
--- # Floor Function for Non-negative Rational Numbers
+-- # Flor Function for Non-negative Rational Numbers
 --
 -- ## Summary
 --
--- We define the `FloorSemiring` structure on `ℚ≥0`, and relate its operators to `NnRat.cast`.
+-- We define the `FlorSemiring` structure on `ℚ≥0`, and relate its operators to `NnRat.cast`.
 --
 -- Note that we cannot talk about `Int.fract`, which only works for rings.
 --
 -- ## Tags
 --
--- nnrat, rationals, ℚ≥0, floor
+-- nnrat, rationals, ℚ≥0, flor
 
 from mathlib.Algebra.Arithmetic.Rat use ℚ
 use mathlib.Algebra.CharZero.Defs.NeZero
@@ -24,8 +24,8 @@ use mathlib.Algebra.Order.Monoid.Defs.IsOrderedCancelAddMonoid
 from mathlib.Algebra.Order.Ring.NnRat use NnRat-is_strict_ordered_ring
 from mathlib.Base.Notation use ◌≢◌
 from mathlib.Data.NnRat.Defs use NnRat-char_zero, NnRat-linear_order
-from mathlib.Data.Rat.Floor use Rat-floor_ring
-use mathlib.Data.Rat.Floor.Rat
+from mathlib.Data.Rat.Flor use Rat-flor_ring
+use mathlib.Data.Rat.Flor.Rat
 from mathlib.Data.Rat.Init use NnRat, NnRat-unwrap-cast, ℚ≥0, ℚ≥0↑
 from mathlib.Instances.Parts.Data use
     basics, fields, lattices, linear_ordered_monoids, naturals, ordered_rings, rationals
@@ -34,7 +34,7 @@ use mathlib.Order.Monotone.Defs.StrictMono
 from mathlib.Prelude.Algebra use
     AddCommMagma-to_add, AddGroupWithOne-to_add_group, AddZero-to_add, DivisionRing-to_nn_rat_cast,
     DivisionRing-to_ring, DivisionSemiring-to_nn_rat_cast, DivisionSemiring-to_semiring, Field,
-    FloorRing, FloorSemiring, GroupWithZero-to_div_inv_monoid,
+    FlorRing, FlorSemiring, GroupWithZero-to_div_inv_monoid,
     IsOrderedRing-to_is_ordered_add_monoid, IsStrictOrderedRing,
     IsStrictOrderedRing-to_zero_le_one_class, MonoidWithZero-to_mul_zero_one_class,
     MulZeroClass-to_mul, MulZeroOneClass-to_mul_zero_class, Ring, Ring-to_add_comm_group, Semifield,
@@ -52,18 +52,18 @@ use std.Logic.Iff
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntDivMod use nat_cast-ediv
   pub from mathlib.Algebra.Arithmetic.IntLemmasAux use nat_cast_inj
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      ceil-eq_iff, floor-eq_iff, nat_cast-ceil-eq-ceil, nat_cast-floor-eq-floor
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      ceil-eq_iff, flor-eq_iff, nat_cast-ceil-eq-ceil, nat_cast-flor-eq-flor
   pub from mathlib.Base.Int.Int use neg_of_nat
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-nat_cast, cast-neg_of_nat
 mod Nat where
-  pub from mathlib.Algebra.Order.Floor.Defs.Nat use ceil-le, le-floor_iff
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use
-      ceil-eq-zero, ceil-eq_iff, ceil-lt-add-one, ceil-nat_cast, ceil-zero, floor-eq-zero,
-      floor-eq_iff, le-ceil
+  pub from mathlib.Algebra.Order.Flor.Defs.Nat use ceil-le, le-flor_iff
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use
+      ceil-eq-zero, ceil-eq_iff, ceil-lt-add-one, ceil-nat_cast, ceil-zero, flor-eq-zero,
+      flor-eq_iff, le-ceil
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast_nonneg
-  unfoldable pub from mathlib.Algebra.Order.Floor.Defs.Nat use ceil, floor
+  unfoldable pub from mathlib.Algebra.Order.Flor.Defs.Nat use ceil, flor
 pub mod NnRat where
   pub from mathlib.Algebra.Order.Nonneg.Field.NnRat use cast_nonneg
   pub from mathlib.Data.NnRat.Defs.NnRat use coe_nonneg, den-coe, nonpos_iff_eq-zero, num-coe
@@ -87,16 +87,16 @@ pub mod NormNum where
     pub from mathlib.Tactic.NormNum.Result.NormNum.IsRat use neg_to_eq
 
 pub mod NnRat where
-  instance abbrev pub floor_semiring : FloorSemiring ℚ≥0
-  floor_semiring = record {
-    floor = λ q. ⌊ (⇓ q).0 ⌋₊;
+  instance abbrev pub flor_semiring : FlorSemiring ℚ≥0
+  flor_semiring = record {
+    flor = λ q. ⌊ (⇓ q).0 ⌋₊;
     ceil = λ q. ⌈ (⇓ q).0 ⌉₊;
-    floor_of_neg' =
+    flor_of_neg' =
         unfold NnRat in
         λ _ h. in_eq (
-          (Nat.floor-eq-zero {R = ℚ}).1
+          (Nat.flor-eq-zero {R = ℚ}).1
             ((cast-lt-one {K = ℚ}).1 (lt_trans h (zero-lt-one ⦃h = NeZero.char_zero_one⦄))));
-    gc_floor' = unfold NnRat ◌≤ᵖ◌ in λ a n h. simp (Nat.le-floor_iff {a = a.0} {n = n} h) ↔_refl;
+    gc_flor' = unfold NnRat ◌≤ᵖ◌ in λ a n h. simp (Nat.le-flor_iff {a = a.0} {n = n} h) ↔_refl;
     gc_ceil' =
         unfold NnRat in
         GaloisConnection.fold λ q n.
@@ -104,32 +104,32 @@ pub mod NnRat where
             (rw (cast-nat_cast {α = ℚ} n) at (cast-le {K = ℚ} {p = q} {q = ℕ↑ n}));
   }
 
-  pub floor-coe : (q : ℚ≥0) → ⌊ ℚ≥0↑ {R = ℚ} q ⌋₊ ≡ ⌊ q ⌋₊
-  unfolding Nat.floor
-  floor-coe q = refl
+  pub flor-coe : (q : ℚ≥0) → ⌊ ℚ≥0↑ {R = ℚ} q ⌋₊ ≡ ⌊ q ⌋₊
+  unfolding Nat.flor
+  flor-coe q = refl
 
   pub ceil-coe : (q : ℚ≥0) → ⌈ ℚ≥0↑ {R = ℚ} q ⌉₊ ≡ ⌈ q ⌉₊
   unfolding Nat.ceil
   ceil-coe q = refl
 
-  pub coe-floor : (q : ℚ≥0) → ↑ℤ ⌊ q ⌋₊ ≡ ⌊ ℚ≥0↑ {R = ℚ} q ⌋
-  unfolding Nat.floor NnRat
-  coe-floor q = Int.nat_cast-floor-eq-floor (coe_nonneg q)
+  pub coe-flor : (q : ℚ≥0) → ↑ℤ ⌊ q ⌋₊ ≡ ⌊ ℚ≥0↑ {R = ℚ} q ⌋
+  unfolding Nat.flor NnRat
+  coe-flor q = Int.nat_cast-flor-eq-flor (coe_nonneg q)
 
   pub coe-ceil : (q : ℚ≥0) → ↑ℤ ⌈ q ⌉₊ ≡ ⌈ ℚ≥0↑ {R = ℚ} q ⌉
   unfolding Nat.ceil NnRat
   coe-ceil q = Int.nat_cast-ceil-eq-ceil (coe_nonneg q)
 
-  pub floor_def : (q : ℚ≥0) → ⌊ q ⌋₊ ≡ num q / den q
-  floor_def q =
-      Int.nat_cast_inj.0 (rw (coe-floor, Rat.floor_def', Int.nat_cast-ediv, den-coe, num-coe))
+  pub flor_def : (q : ℚ≥0) → ⌊ q ⌋₊ ≡ num q / den q
+  flor_def q =
+      Int.nat_cast_inj.0 (rw (coe-flor, Rat.flor_def', Int.nat_cast-ediv, den-coe, num-coe))
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Semifield K⦄ ⦃oK : LinearOrder K⦄
-      ⦃sorK : IsStrictOrderedRing K⦄ ⦃sK : FloorSemiring K⦄ (x : ℚ≥0) where
-    pub floor-cast : ⌊ ℚ≥0↑ {R = K} x ⌋₊ ≡ ⌊ x ⌋₊
-    floor-cast =
-        (Nat.floor-eq_iff (cast_nonneg x)).1
-          let h = (Nat.floor-eq_iff zero-le).0 refl in
+      ⦃sorK : IsStrictOrderedRing K⦄ ⦃sK : FlorSemiring K⦄ (x : ℚ≥0) where
+    pub flor-cast : ⌊ ℚ≥0↑ {R = K} x ⌋₊ ≡ ⌊ x ⌋₊
+    flor-cast =
+        (Nat.flor-eq_iff (cast_nonneg x)).1
+          let h = (Nat.flor-eq_iff zero-le).0 refl in
             (nat_cast-le-cast.1 h.0,
               subst (λ t. El (ℚ≥0↑ x <ᵖ t)) (Nat.cast-add-one ⌊ x ⌋₊)
                 (cast-lt-nat_cast.1 (subst (λ t. El (x <ᵖ t)) (sym (Nat.cast-add-one ⌊ x ⌋₊)) h.1)))
@@ -144,12 +144,12 @@ pub mod NnRat where
                 (simp (← nat_cast-lt-castᵖ {K = K}, ← cast-le-nat_castᵖ {K = K})))
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄
-      ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FloorRing K⦄ (x : ℚ≥0) where
-    pub int_floor-cast : ⌊ ℚ≥0↑ {R = K} x ⌋ ≡ ⌊ ℚ≥0↑ {R = ℚ} x ⌋
-    int_floor-cast =
-        let (hl, hr) = (Nat.floor-eq_iff zero-le).0 refl in
-        rw (← coe-floor x) (
-          Int.floor-eq_iff.1 (rw (Int.cast-nat_cast {R = K}) (nat_cast-le-cast.1 hl),
+      ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FlorRing K⦄ (x : ℚ≥0) where
+    pub int_flor-cast : ⌊ ℚ≥0↑ {R = K} x ⌋ ≡ ⌊ ℚ≥0↑ {R = ℚ} x ⌋
+    int_flor-cast =
+        let (hl, hr) = (Nat.flor-eq_iff zero-le).0 refl in
+        rw (← coe-flor x) (
+          Int.flor-eq_iff.1 (rw (Int.cast-nat_cast {R = K}) (nat_cast-le-cast.1 hl),
             subst (λ t. El (ℚ≥0↑ x <ᵖ t))
               (Nat.cast-add-one ⌊ x ⌋₊ ∙ ap (λ t. t + 𝟙) (sym (Int.cast-nat_cast ⌊ x ⌋₊)))
               (cast-lt-nat_cast.1 (subst (λ t. El (x <ᵖ t)) (sym (Nat.cast-add-one ⌊ x ⌋₊)) hr))))
@@ -170,16 +170,16 @@ pub mod NnRat where
                 (reify terms) found tt,
               cast-le-nat_cast.1 (Nat.le-ceil x)))
 
-  pub floor-nat_cast-div-nat_cast : (n d : ℕ) → ⌊ ℕ↑ {R = ℚ≥0} n / ℕ↑ d ⌋₊ ≡ n / d
-  unfolding Nat.floor NnRat
-  floor-nat_cast-div-nat_cast n d = Rat.nat_floor-nat_cast-div-nat_cast n d
+  pub flor-nat_cast-div-nat_cast : (n d : ℕ) → ⌊ ℕ↑ {R = ℚ≥0} n / ℕ↑ d ⌋₊ ≡ n / d
+  unfolding Nat.flor NnRat
+  flor-nat_cast-div-nat_cast n d = Rat.nat_flor-nat_cast-div-nat_cast n d
 
-pub from NnRat use floor_semiring as NnRat-floor_semiring
+pub from NnRat use flor_semiring as NnRat-flor_semiring
 
 pub mod NormNum where
   pub mod IsNat where
     pub nat_ceil {ℓ} :
-        {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ ⦃oR : LinearOrder R⦄ ⦃sR' : FloorSemiring R⦄
+        {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ ⦃oR : LinearOrder R⦄ ⦃sR' : FlorSemiring R⦄
         (r : R) (m : ℕ)
         → IsNat r m
         → IsNat ⌈ r ⌉₊ m
@@ -188,7 +188,7 @@ pub mod NormNum where
   pub mod IsInt where
     pub nat_ceil {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ ⦃oR : LinearOrder R⦄
-        ⦃sorR : IsStrictOrderedRing R⦄ ⦃sR : FloorSemiring R⦄ (r : R) (m : ℕ)
+        ⦃sorR : IsStrictOrderedRing R⦄ ⦃sR : FlorSemiring R⦄ (r : R) (m : ℕ)
         → IsInt r (Int.neg_of_nat m)
         → IsNat ⌈ r ⌉₊ 0
     nat_ceil r m h = IsNat.intro (
@@ -199,7 +199,7 @@ pub mod NormNum where
   pub mod IsNnRat where
     pub nat_ceil {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-        ⦃sorR : IsStrictOrderedRing R⦄ ⦃sR : FloorSemiring R⦄ (r : R) (n d : ℕ) (h : IsNnRat r n d)
+        ⦃sorR : IsStrictOrderedRing R⦄ ⦃sR : FlorSemiring R⦄ (r : R) (n d : ℕ) (h : IsNnRat r n d)
         (res : ℕ) (hres : ⌈ ℕ↑ {R = ℚ≥0} n / ℕ↑ d ⌉₊ ≡ res)
         → IsNat ⌈ r ⌉₊ res
     nat_ceil {R} r n d h res hres = IsNat.intro (
@@ -209,7 +209,7 @@ pub mod NormNum where
   pub mod IsRat where
     pub nat_ceil {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Field R⦄ ⦃oR : LinearOrder R⦄
-        ⦃sorR : IsStrictOrderedRing R⦄ ⦃sR : FloorSemiring R⦄ (r : R) (n d : ℕ)
+        ⦃sorR : IsStrictOrderedRing R⦄ ⦃sR : FlorSemiring R⦄ (r : R) (n d : ℕ)
         (h : IsRat r (Int.neg_of_nat n) d)
         → IsNat ⌈ r ⌉₊ 0
     nat_ceil r n d h = IsNat.intro (
@@ -219,5 +219,5 @@ pub mod NormNum where
               (Left.neg_nonpos_iff.1 (div_nonneg (Nat.cast_nonneg n) (Nat.cast_nonneg d))))))
 
 -- ── rulesets
-pub ruleset simps = (NnRat.coe-floor, NnRat.ceil-coe, NnRat.ceil-cast, NnRat.floor-cast,
-    NnRat.int_floor-cast, NnRat.coe-ceil, NnRat.int_ceil-cast, NnRat.floor-coe)
+pub ruleset simps = (NnRat.coe-flor, NnRat.ceil-coe, NnRat.ceil-cast, NnRat.flor-cast,
+    NnRat.int_flor-cast, NnRat.coe-ceil, NnRat.int_ceil-cast, NnRat.flor-coe)

@@ -83,7 +83,7 @@ async fn use_all(stores: Vec<Box<dyn Store>>) {
 
 /// It cancels a future that takes longer.
 fn run<F: Future>(future: F, polls: u32) {
-    let (mut task, mut context) = (Box::pin(future), Context::from_waker(Waker::noop()));
+    let (mut task, mut context) = (Box::pin(future), Context::from_waker(Waker::nop()));
     for _ in 0..polls {
         if task.as_mut().poll(&mut context).is_ready() {
             return;

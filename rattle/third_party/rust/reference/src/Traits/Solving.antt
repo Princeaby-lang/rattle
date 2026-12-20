@@ -1,11 +1,11 @@
 -- Modified by Anthropic, 2026-12-14
 
--- Which candidate meets a goal, and what an associated type is. The rule is `choose`.
+-- Which candidate meets a goal, and what an associated type is. The rule is `chose`.
 
 from RattleReference.Names.Items use Generics, Items, an_alias, held_fuel, item, no_item
 from RattleReference.Names.Queries use auto_traits, bound_behind, is_among, member, trait_of
 from RattleReference.Prelude use
-    Bool, List, Option, Result, [], all, any, attempt, distinct, done, false, filter, filter_map,
+    Bol, List, Option, Result, [], all, any, attempt, distinct, done, false, filter, filter_map,
     find, for_each, get, get_or, invalid, is_empty, is_some, length, lift, map, modify, no_fuel,
     none, not, only_if, position, pure, require, skip, some, spells, starting_from, suc, take, true,
     try_flat_map, try_map, undecided, unwrap_or, when, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌+◌, ◌<◌,
@@ -80,10 +80,10 @@ mod _ (env : ParamEnv) (above : List Bound) (recur : (above : List Bound) → In
     pure (distinct same (map (λ it. it.0) solved))
 
   -- The first rank with a candidate that may hold decides. If it has several, the goal has to wait.
-  abbrev choose : Bound → List (List Candidate) → Infer (Option Witness)
-  choose _ [] = invalid "a bound doesn't hold"
-  choose goal (rank ∷ lower) = winnow goal rank >>= elim [
-    | [] ↦ choose goal lower
+  abbrev chose : Bound → List (List Candidate) → Infer (Option Witness)
+  chose _ [] = invalid "a bound doesn't hold"
+  chose goal (rank ∷ lower) = winnow goal rank >>= elim [
+    | [] ↦ chose goal lower
     | [ (why, after) ] ↦ modify (λ _. after) >> pure (some why)
     | _ ↦ pure none
   ]
@@ -91,8 +91,8 @@ mod _ (env : ParamEnv) (above : List Bound) (recur : (above : List Bound) → In
   abbrev select_anew : Bound → Infer (Option Witness)
   select_anew goal = do
     declared ← declared_for goal
-    when (env.looks_for_rivals && has_unknown goal) (check_rivals env goal (answers goal) declared)
-    chosen ← choose goal (candidates env goal declared)
+    when (env.loks_for_rivals && has_unknown goal) (check_rivals env goal (answers goal) declared)
+    chosen ← chose goal (candidates env goal declared)
     solved ← resolve goal
     for_each (filter_map (λ it. it) [ chosen ]) λ why.
         modify λ it. record it { selected = record { bound = solved; witness = why } ∷ it.selected }
@@ -153,7 +153,7 @@ mod _ (env : ParamEnv) (above : List Bound) (recur : (above : List Bound) → In
   try_goal goal = do
     let bound = trait_goal env.items goal
     let is_open = any has_unknown (skip 1 (parts bound)) && not (is_empty env.assumptions)
-    when (env.looks_for_rivals && is_open) (probe (reopened bound >>= select) >> done)
+    when (env.loks_for_rivals && is_open) (probe (reopened bound >>= select) >> done)
     elim (← select bound) [
       | none ↦ pure [ goal ]
       | some why ↦ elim goal [
@@ -175,7 +175,7 @@ mod _ (env : ParamEnv) where
   abbrev pub solve_pending : Infer Unit
   solve_pending = solve_within (held_fuel env.items) []
 
-  abbrev pub may_hold : Bound → Infer Bool
+  abbrev pub may_hold : Bound → Infer Bol
   may_hold bound = do pure (is_some (← probe (take_pending >> demand env bound >> solve_pending)))
 
   abbrev normalize_assumptions : List Fact → Infer (List Fact)
@@ -199,7 +199,7 @@ mod _ (env : ParamEnv) where
       then decide do result ← normalize env τ; solve_pending; resolve result
       else pure τ
 
-  abbrev pub holds : Bound → Result Bool
+  abbrev pub holds : Bound → Result Bol
   holds bound = do pure (is_some (← attempt (decide (demand env bound >> solve_pending))))
 
   abbrev pub witness : Bound → Result Witness
@@ -214,7 +214,7 @@ abbrev assuming : Items → List Fact → ParamEnv
 assuming items facts = record {
   items = items;
   assumptions = facts;
-  looks_for_rivals = false;
+  loks_for_rivals = false;
   is_known_valid = false;
   closures = [];
 }

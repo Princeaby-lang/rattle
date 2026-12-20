@@ -8,7 +8,7 @@ from Rattle.mid.specs.Shape use Below, end_regs, line_reads, line_writes
 from Rattle.mid.specs.TheConstants use INSTS
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
 from Rattle.simplify.specs.Bounds.Marks use
-    AssumeKept, Closed, Dropped, Linked, Marked, Reason, Rooted, RowsOk, Settled, Steps, begins,
+    AssumeKept, Closed, Dropped, Linked, Marked, Reason, Roted, RowsOk, Settled, Steps, begins,
     effect_of, needed_at, row_at, steps, with_row
 from Rattle.simplify.types use cleanup-dead-Tables as Tables, walk-state-Stage as Stage
 from Rattle.simplify_theory.specs.Lemmas.Reading use End-read, Line-read
@@ -16,11 +16,11 @@ from Rattle.simplify_theory.specs.Lemmas.Sweeping use Frame-same, Frame-then, li
 from Rattle.simplify_theory.specs.Sweeping use Frame, RowFate
 from Rattle.simplify_theory.specs.Swept use Fate, Needed, goes, settles, stays
 from Rattle.simplify_theory.specs.Uses use All, end_inputs, inputs, line_inputs, output
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete
 from native.List use get_or-set_same, length, length-set
-from std.Bool use false, true≢false
+from std.Bol use false, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use none, none-ne-some, some, some-injective
@@ -258,19 +258,19 @@ mod _ (f : Func) (t : Tables) where
   -- the row after a drop
   row_of_nop :
       (g : Func) (row : ℕ) → row < length g.insts → row_at (with_row g row Inst.Nop) row ≡ Inst.Nop
-  row_of_nop g row room = get_or-set_same g.insts row Inst.Nop Inst.Nop room
+  row_of_nop g row rom = get_or-set_same g.insts row Inst.Nop Inst.Nop rom
 
   -- What closes a row: an effect marks what it reads, and a row that writes what is needed reads
   -- only what is needed.
   pub Reason-kept : (stage : Stage) (row : ℕ)
-      → Rooted f t 0
+      → Roted f t 0
       → ((r : ℕ) → r < f.nregs → Passes (needed_at t r) → Closed f t r)
       → row < f.ninsts
       → ((d : ℕ) → output (row_at f row) ≡ some d → d < f.nregs)
       → Reason t (row_at f row) stage
       → Needed (needed_at t) (line_inputs (line_of f (row_at f row)))
-  Reason-kept stage row rooted closed near below reason =
-      let (on_effect, on_rest) = rooted row omega near in
+  Reason-kept stage row roted closed near below reason =
+      let (on_effect, on_rest) = roted row omega near in
       Line-Marked t (line_of f (row_at f row)) (
         ⊎_elim on_effect
           (λ q.
@@ -288,13 +288,13 @@ mod _ (f : Func) (t : Tables) where
       → RowAny g row
       → Dropped t stage g g' row
       → RowDone g' row
-  row_drop stage g g' row room kept any dropped =
+  row_drop stage g g' row rom kept any dropped =
       ⊎_elim
         (λ same.
           ⊎_elim (λ d. rw d.0 (inl (same, kept (rw same at d.1))))
             (λ d. rw d.0 (
               inr (
-                inr (row_of_nop g row room,
+                inr (row_of_nop g row rom,
                   Fate-goes (row_at f row) (rw same at d.1) (rw same at d.2)))))
             dropped)
         (⊎_elim
@@ -302,7 +302,7 @@ mod _ (f : Func) (t : Tables) where
             ⊎_elim (λ d. rw d.0 (inl k))
               (λ d. rw d.0 (
                 inr (
-                  inr (row_of_nop g row room,
+                  inr (row_of_nop g row rom,
                     Fate-goes (row_at f row) (rw k.0 at d.1) (rw k.0 at d.2)))))
               dropped)
           (⊎_elim
@@ -312,11 +312,11 @@ mod _ (f : Func) (t : Tables) where
                   let off : needed_at t s.0.id ≡ false = d.2 s.0.id (rw s.2 refl) in
                   rw d.0 (
                     inr (
-                      inr (row_of_nop g row room, rw s.1 (goes (Inst.Havoc s.0) s.0.id refl off)))))
+                      inr (row_of_nop g row rom, rw s.1 (goes (Inst.Havoc s.0) s.0.id refl off)))))
                 dropped)
             λ o.
               ⊎_elim (λ d. rw d.0 (inr (inr o)))
-                (λ d. rw d.0 (inr (inr (row_of_nop g row room, o.1)))) dropped))
+                (λ d. rw d.0 (inr (inr (row_of_nop g row rom, o.1)))) dropped))
         any
 
   -- ---- what changes a row leaves the others
@@ -380,8 +380,8 @@ mod _ (f : Func) (t : Tables) where
           → Needed (needed_at t) (line_inputs (line_of f (row_at f row))))
       → Dropped t stage g g' row
       → Going g' λ (x : ℕ). P x ⊎ (x ≡ row)
-  Going-drop stage g g' row P s room kept dropped =
-      let now = row_drop stage g g' row room kept (s.rows row) dropped in
+  Going-drop stage g g' row P s rom kept dropped =
+      let now = row_drop stage g g' row rom kept (s.rows row) dropped in
       let others : (x : ℕ) → x ≢ row → row_at g' x ≡ row_at g x = λ x other.
         ⊎_elim (λ d. rw d.0 refl)
           (λ d. rw d.0 (get_or-set_other g.insts row x Inst.Nop Inst.Nop other)) dropped in
@@ -466,8 +466,8 @@ pub rows_write : (g : Func) (w : ℕ) (x : Inst)
     → ((d : ℕ) → output x ≡ some d → d < g.nregs)
     → w < length g.insts
     → RowsOk (with_row g w x)
-rows_write g w x rows reads writes room row l = elim (ℕ_discrete row w) [
-  | yes same ↦ rw (same, get_or-set_same g.insts w x Inst.Nop room) (reads, writes)
+rows_write g w x rows reads writes rom row l = elim (ℕ_discrete row w) [
+  | yes same ↦ rw (same, get_or-set_same g.insts w x Inst.Nop rom) (reads, writes)
   | no other ↦ rw (get_or-set_other g.insts w row x Inst.Nop other) (rows row l)
 ]
 
@@ -476,9 +476,9 @@ pub rows_dropped : (t : Tables) (stage : Stage) (g g' : Func) (row : ℕ)
     → row < length g.insts
     → Dropped t stage g g' row
     → RowsOk g'
-rows_dropped t stage g g' row rows room dropped =
+rows_dropped t stage g g' row rows rom dropped =
     ⊎_elim (λ d. rw d.0 rows)
-      (λ d. rw d.0 (rows_write g row Inst.Nop rows tt (λ e o. absurd (none-ne-some e o)) room))
+      (λ d. rw d.0 (rows_write g row Inst.Nop rows tt (λ e o. absurd (none-ne-some e o)) rom))
       dropped
 
 pub rows_Settled :

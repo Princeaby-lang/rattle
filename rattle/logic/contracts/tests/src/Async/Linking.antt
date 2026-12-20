@@ -10,7 +10,7 @@ from RattleContracts.Forms.RunsMain {0, 𝓁} use RunsMain
 from RattleContracts.Main {𝓁} use
     Executable, IsAdequate, main_call, no_protocol, program_for, runtime
 from RattleContracts.Program {𝓁} use has_no_clash
-from RattleContracts.Proofs.Loading {𝓁} use can_load
+from RattleContracts.Profs.Loading {𝓁} use can_load
 from RattleContracts.Theorem {𝓁} use AllLinkable
 from RattleContractsTests.Async.Library.Interface {𝓁} use a_u8
 from RattleContractsTests.Memory.Heap.Closing {𝓁} use OverHeap, passes_with_heap, with_heap
@@ -28,17 +28,17 @@ from RattleOwnership.Setting {𝓁} use
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleTriples.Memory {𝓁} use Protocol
 from RattleTypes.Marking {𝓁} use FollowsEach
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
 
-abbrev pub ProofOver : ⦃R : Resources⦄ ⦃S : Setting⦄ → Executable → Type (𝓁 + 3)
-ProofOver e = OverHeap e → AllLinkable e.crates × RunsMain (with_heap e)
+abbrev pub ProfOver : ⦃R : Resources⦄ ⦃S : Setting⦄ → Executable → Type (𝓁 + 3)
+ProfOver e = OverHeap e → AllLinkable e.crates × RunsMain (with_heap e)
 
 abbrev pub LinkChecks : List Earned → Executable → Chip → Type (𝓁 + 3)
 LinkChecks impls e chip =
-    ◌≡◌ {A = Bool × Protocol × Exports × Target × Option Rules}
+    ◌≡◌ {A = Bol × Protocol × Exports × Target × Option Rules}
       (has_no_clash e.platform (runtime (with_heap e).globals ∷ (with_heap e).crates), no_protocol,
         e.platform.assumed, target_of chip, some (rules_with (heap_impls ++ impls)))
       (true, e.protocol, no_exports, e.platform.target, (with_heap e).rules)
@@ -62,7 +62,7 @@ pub record EveryChip (impls : List Earned) (e : Chip → Executable) : Type (�
   pub has_impls :
       let Has = λ (chip : Chip). HasImpls (with_heap (e chip)) (heap_impls ++ impls) in
       (Has little32) × (Has little64) × Has big64 × Unit {0}
-  pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) → Followed impls → ProofOver (e chip)
+  pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) → Followed impls → ProfOver (e chip)
 
 pub on_every_chip : (impls : List Earned) (e : Chip → Executable)
     → EveryChip impls e
@@ -73,7 +73,7 @@ on_every_chip impls e it little32 = passes_with_heap (e little32) (record {
   chip = little32;
   checks = it.checks.0;
   loads = it.loads.0;
-  proof = λ over rules. it.proof little32 rules over;
+  prof = λ over rules. it.prof little32 rules over;
 })
 on_every_chip impls e it little64 = passes_with_heap (e little64) (record {
   impls = impls;
@@ -81,7 +81,7 @@ on_every_chip impls e it little64 = passes_with_heap (e little64) (record {
   chip = little64;
   checks = it.checks.1;
   loads = it.loads.1;
-  proof = λ over rules. it.proof little64 rules over;
+  prof = λ over rules. it.prof little64 rules over;
 })
 on_every_chip impls e it big64 = passes_with_heap (e big64) (record {
   impls = impls;
@@ -89,7 +89,7 @@ on_every_chip impls e it big64 = passes_with_heap (e big64) (record {
   chip = big64;
   checks = it.checks.2;
   loads = it.loads.2;
-  proof = λ over rules. it.proof big64 rules over;
+  prof = λ over rules. it.prof big64 rules over;
 })
 
 abbrev pub Gives : Executable → Schedule → ℕ → Type 0

@@ -8,13 +8,13 @@ use crate::session::{Cache, CheckOptions, MemoryModules, check_modules};
 /// All that is said against the modules; empty if they are accepted.
 fn refusals(modules: Vec<(String, String)>, dir: Option<std::path::PathBuf>) -> String {
     antt_terms::with_large_stack(move |stack| {
-        let roots = Vec::from_iter(modules.iter().map(|it| it.0.clone()));
+        let rots = Vec::from_iter(modules.iter().map(|it| it.0.clone()));
         let opts = CheckOptions {
             cache: dir.map(|dir| Cache { dir, threads: 0 }),
             ..CheckOptions::on(stack)
         };
         let mut files = MemoryModules(modules.into_iter().collect());
-        let c = check_modules(&roots, &mut files, opts).expect("it opens");
+        let c = check_modules(&rots, &mut files, opts).expect("it opens");
         let said = c.modules.iter().flat_map(|m| {
             let errors = m.decls.iter().flat_map(|d| &d.errors);
             m.stopped.iter().chain(errors)
@@ -40,8 +40,8 @@ fn each_case_gets_its_verdict_with_a_cache_and_without() {
             let (module, text) = it.split_once('\n').expect("a text");
             (format!("L.{module}"), format!("{text}\n"))
         });
-        let (modules, room) = (Vec::from_iter(modules), super::axioms::Room::new(name));
-        for dir in [None, Some(room.0.clone()), Some(room.0.clone())] {
+        let (modules, rom) = (Vec::from_iter(modules), super::axioms::Rom::new(name));
+        for dir in [None, Some(rom.0.clone()), Some(rom.0.clone())] {
             let said = refusals(modules.clone(), dir);
             let right = match wanted.strip_prefix("no ") {
                 Some(words) => said.contains(words) && !said.contains("a bug in antt"),
@@ -410,7 +410,7 @@ pub mod Map {l} where
 from L.O use N, z
 use L.T z as Up
 from Up.Map {0} use g
-### two-steps-too-many-levels no 2 given
+### two-steps-to-many-levels no 2 given
 == T
 mod T {l} where
 pub mod Map {k} (V : Type k) where
@@ -2578,7 +2578,7 @@ mod _ (a : N) where
   u = nil
 w : X.V
 w = nil
-### params-dropped no too many arguments
+### params-dropped no to many arguments
 == A
 from L.O use N, z, s
 mod X (q : z z) where
@@ -2776,7 +2776,7 @@ mod X where
   pub f : N
   f = z
 from X use *
-### def-private-block no `pub` too
+### def-private-block no `pub` to
 == A
 from L.O use N, z, s
 pub record R : Type 0 where
@@ -3109,7 +3109,7 @@ mod W where
   mod X where
     pub a : N
     a = z
-### def-private-nested no `pub` too
+### def-private-nested no `pub` to
 == A
 from L.O use N, z, s
 pub record R : Type 0 where
@@ -3310,7 +3310,7 @@ a + b = a
 mod X where
   infixr 6 ◌+◌
   pub from L.B use ◌+◌
-### bundle-alone no too many arguments
+### bundle-alone no to many arguments
 == A
 from L.O use N, z, s
 f : N

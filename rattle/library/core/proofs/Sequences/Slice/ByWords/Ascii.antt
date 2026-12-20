@@ -6,38 +6,38 @@ from RattleGenerated.Prelude use ThisTarget
 mod Ascii {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Slice.ByWords.Lanes use marks, none_marked
-from Rattle.core.crate.proofs.Sequences.Slice.ByWords.WordBits use
+from Rattle.core.crate.profs.Sequences.Slice.ByWords.Lanes use marks, none_marked
+from Rattle.core.crate.profs.Sequences.Slice.ByWords.WordBits use
     AreBytes, and_bytes, complement, digits_of_same, or_bytes, same_digits, word
-from Rattle.core.crate.proofs.Sequences.Slice.ByWords.Words {𝓁} use byte_at
+from Rattle.core.crate.profs.Sequences.Slice.ByWords.Words {𝓁} use byte_at
 from Rattle.core.specs.Text.Char use to_ascii_lowercase, to_ascii_uppercase
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with
-from Rattle.core.specs.Numbers.Simd use bitmask, bools
+from Rattle.core.specs.Numbers.Simd use bitmask, bols
 from Rattle.core.specs.Text.Ascii use IsAsciiIn, SameButCaseIn
 from Rattle.core.specs.Text.Bytes use IsWord
 from Rattle.core.specs.Text.Cases use ChangedIn, StartsLetters, in_other_case
 from RattleIntegers.Integer use ℤ
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_or-lt-two-pow, le-bit_or_left, le-bit_or_right
-from native.Bool use eq_of_all_below, eqb, leb, ltb
+from native.Bol use eq_of_all_below, eqb, leb, ltb
 from native.List use
     drop, ext_get_or, get_elem?-eq-get_or, get_or, get_or-append, get_or-append_right, get_or-drop,
     get_or-map, get_or-map_of_lt, get_or-replicate, get_or-take, length, length-map,
     length-replicate, length-take_of_le, lengths, replicate, take
-from std.Bool use Bool, not, true
+from std.Bol use Bol, not, true
 from std.List use List, map, zip_with, ◌++◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- Runs
 
-pub slice-ascii-runs-is_ascii_before-loop-offset-preserved :
-    needs.slice-ascii-runs-is_ascii_before-loop-offset-preserved-goal
-slice-ascii-runs-is_ascii_before-loop-offset-preserved it =
-    let bits = it.loop-offset.bits in
+pub slice-ascii-runs-is_ascii_before-lop-offset-preserved :
+    needs.slice-ascii-runs-is_ascii_before-lop-offset-preserved-goal
+slice-ascii-runs-is_ascii_before-lop-offset-preserved it =
+    let bits = it.lop-offset.bits in
     let byte = it.element-bytes.value in
-    let so_far = it.loop-offset.invariant.1 in
+    let so_far = it.lop-offset.invariant.1 in
     (omega,
       (λ small i other low high found.
           grind (le-bit_or_left bits byte, le-bit_or_right bits byte, λ (h : bits < 0x80). so_far.0 h i other low),
@@ -95,7 +95,7 @@ stand_for_both _ count _ middle _ {one} {other} is ordered (our_count, ours) (th
         let back = theirs.0 λ k below.
           omega only
             (each k below, lane k below, le-bit_or_right (get_or one k 0) (get_or other k 0)) in
-        by_bool (ltb i middle) (λ test. front i byte low (grind_qf only test))
+        by_bol (ltb i middle) (λ test. front i byte low (grind_qf only test))
           λ test. back i byte (grind_qf only test) high,
       λ all k below.
         let front =
@@ -108,12 +108,12 @@ stand_for_both _ count _ middle _ {one} {other} is ordered (our_count, ours) (th
 all_low : (bytes : List ℕ) (count start end : ℕ) {lanes : List ℕ} {mask : List ℤ}
     → mask ≡ marks (λ x y. leb y x) lanes (replicate count 0x80)
     → StandFor lanes count bytes start end
-    → eqb (bitmask (bools mask)) 0 ≡ true ↔ IsAsciiIn bytes start end
+    → eqb (bitmask (bols mask)) 0 ≡ true ↔ IsAsciiIn bytes start end
 all_low _ count _ _ {lanes} is (counted, stands) =
     let none =
       none_marked (λ x y. leb y x) lanes (replicate count 0x80) count counted
         (length-replicate count 0x80) in
-    let same = ap (λ it. bitmask (bools it)) is in
+    let same = ap (λ it. bitmask (bols it)) is in
     let high_bit = λ (k : ℕ) (below : k < count). get_or-replicate {A = ℕ} 0x80 0 count below in
     (λ clear.
         stands.0
@@ -127,12 +127,12 @@ none_high : (bytes : List ℕ) (end count : ℕ) (lanes : List ℕ) (mask : List
     → length lanes ≡ count
     → AreRead lanes bytes end count
     → mask ≡ marks (λ x y. leb y x) lanes (replicate count 0x80)
-    → (eqb (bitmask (bools mask)) 0 ≡ true ↔ IsAsciiIn bytes (end - count) end)
+    → (eqb (bitmask (bols mask)) 0 ≡ true ↔ IsAsciiIn bytes (end - count) end)
 none_high bytes end count _ _ fits counted read is =
     all_low bytes count (end - count) end is
       (stand_for_read bytes (end - count) end counted read (refl, omega only fits, fits.1))
 
-abbrev differs : ℕ → ℕ → Bool
+abbrev differs : ℕ → ℕ → Bol
 differs x y = not (eqb x y)
 
 none_differ : (one other : List ℕ) (end count : ℕ) (ours theirs : List ℕ) (mask : List ℤ)
@@ -142,12 +142,12 @@ none_differ : (one other : List ℕ) (end count : ℕ) (ours theirs : List ℕ) 
     → AreRead ours one end count
     → AreRead theirs other end count
     → mask ≡ marks differs (map to_ascii_lowercase ours) (map to_ascii_lowercase theirs)
-    → (eqb (bitmask (bools mask)) 0 ≡ true ↔ SameButCaseIn one other (end - count) end)
+    → (eqb (bitmask (bols mask)) 0 ≡ true ↔ SameButCaseIn one other (end - count) end)
 none_differ one other end count ours theirs mask fits our_count their_count our_read their_read is =
     let lower = to_ascii_lowercase in
     let none = none_marked differs (map lower ours) (map lower theirs) count
       (length-map ours lower ∙ our_count) (length-map theirs lower ∙ their_count) in
-    let same = ap (λ it. bitmask (bools it)) is in
+    let same = ap (λ it. bitmask (bols it)) is in
     let our = λ (k : ℕ) (below : k < count). get_or-map ours 0 k lower ∙ ap lower (our_read k below) in
     let their = λ (k : ℕ) (below : k < count). get_or-map theirs 0 k lower ∙ ap lower (their_read k below) in
     (λ clear i x y low high found_x found_y.
@@ -281,7 +281,7 @@ covered first old middle new passed start overlaps earlier last =
     let change = in_other_case first in
     ext_get_or 0 _ _ (last.0 ∙ earlier.0 ∙ sym (length-map old change)) λ k within.
       let inside : k < length old = omega only (within, last.0, earlier.0) in
-      by_bool (ltb k start)
+      by_bol (ltb k start)
         (λ test. last.2 k (inl (grind_qf only test)) ∙ earlier.1 k omega (grind_qf only (test, overlaps)))
         (λ test. last.1 k (grind_qf only test) inside)
       ∙ sym (get_or-map_of_lt old 0 0 k change inside)
@@ -300,7 +300,7 @@ slice-ascii-runs-change_case-returns it =
     let old = it.args.bytes.old in
     let lanes = it.read_lanes-2 in
     let read : AreRead lanes.result old (length old) 32 = rw it.len-len.ensures.value at lanes.ensures.value in
-    covered it.args.first old _ _ it.loop-len.passed (length old - 32) omega it.loop-len.invariant.1
+    covered it.args.first old _ _ it.lop-len.passed (length old - 32) omega it.lop-len.invariant.1
       (written it.args.first old _ _ (length old) 32 _ _ (omega, omega) lanes.range-length read
         it.block_in_other_case-last.ensures.value grind)
 

@@ -4,7 +4,7 @@
 --     B: while !done.load() { x.fetch_add(2) }
 --
 -- `main` starts A and then is B. If it can't start A, it returns. A's `or` is either one step or
--- a loop, and `Targets.antt` says when it is which.
+-- a lop, and `Targets.antt` says when it is which.
 
 from Prim.Native.Nat use bit_or, ℕ, ◌+◌
 from RattleBehavior.Behavior use Source
@@ -20,11 +20,11 @@ from RattleLanguage.Syntax use FunctionId, acquire_release
 from RattleLanguage.Target use little_endian
 from RattleLanguage.Value use Pointer, Value, no_provenance
 from RattleMachine.Thread use Computation, Thread, at_node, new_thread
-from RattleTrees.Node use Node, choose, fault, fin, map_children, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-generate, root-node
-from RattleTrees.Tree use generate, node, pure, root
-from native.Bool use eqb
-from std.Bool use cond
+from RattleTrees.Node use Node, chose, fault, fin, map_children, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-generate, rot-node
+from RattleTrees.Tree use generate, node, pure, rot
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use [], ◌∷◌
 from std.Logic use inl
 from std.Option use none, some
@@ -33,7 +33,7 @@ from std.Path use ap, refl, ◌≡◌
 pub data Line : Type 0 where
   spawning polling adding : Line
   one_step_or storing : Line
-  -- The `or` as a load and a loop of compare-exchanges.
+  -- The `or` as a load and a lop of compare-exchanges.
   loading : Line
   trying retrying : (expected : ℕ) → Line
   finished broken : Line
@@ -62,7 +62,7 @@ lines x _ loading = atomically atomic_load x λ old. by_value old trying broken
 lines x _ (trying expected) =
     atomically (update_if expected (changing λ n. bit_or n 1)) x
       λ old. by_value old (λ n. cond (eqb n expected) storing (retrying n)) broken
-lines _ _ (retrying expected) = choose (fin 0) λ _. trying expected
+lines _ _ (retrying expected) = chose (fin 0) λ _. trying expected
 lines _ _ finished = ret success
 lines _ _ broken = fault
 
@@ -105,12 +105,12 @@ mod _ (places : Places) where
 
   abbrev pub thread_at : (first_of_a : Line) → FunctionId → Position → Thread
   thread_at _ id (starting calling) = new_thread (invocation_of id)
-  thread_at first id (starting entering) = at_node (root (node (to_enter first id))) [ pure ]
-  thread_at first id (starting finding_x) = at_node (root (node (to_find_x first id))) [ pure ]
+  thread_at first id (starting entering) = at_node (rot (node (to_enter first id))) [ pure ]
+  thread_at first id (starting finding_x) = at_node (rot (node (to_find_x first id))) [ pure ]
   thread_at first id (starting finding_flag) =
-      at_node (root (node (to_find_flag first id (pointer_of places first_cell)))) [ pure ]
-  thread_at _ _ (on line) = at_node (root (generate lines_at line)) [ pure ]
-  thread_at _ _ ended = at_node (root (pure success)) []
+      at_node (rot (node (to_find_flag first id (pointer_of places first_cell)))) [ pure ]
+  thread_at _ _ (on line) = at_node (rot (generate lines_at line)) [ pure ]
+  thread_at _ _ ended = at_node (rot (pure success)) []
 
   -- The same, with its next operation in view.
   abbrev pub opened : (first_of_a : Line) → FunctionId → Position → Thread
@@ -126,11 +126,11 @@ mod _ (places : Places) where
       → thread_at first_of_a id position ≡ opened first_of_a id position
   opens _ _ (starting calling) = refl
   opens first id (starting entering) =
-      ap (λ top. at_node top [ pure ]) (root-node (to_enter first id))
+      ap (λ top. at_node top [ pure ]) (rot-node (to_enter first id))
   opens first id (starting finding_x) =
-      ap (λ top. at_node top [ pure ]) (root-node (to_find_x first id))
+      ap (λ top. at_node top [ pure ]) (rot-node (to_find_x first id))
   opens first id (starting finding_flag) =
       ap (λ top. at_node top [ pure ])
-        (root-node (to_find_flag first id (pointer_of places first_cell)))
-  opens _ _ (on line) = ap (λ top. at_node top [ pure ]) (root-generate lines_at line)
-  opens _ _ ended = ap (λ top. at_node top []) (root-node (ret success))
+        (rot-node (to_find_flag first id (pointer_of places first_cell)))
+  opens _ _ (on line) = ap (λ top. at_node top [ pure ]) (rot-generate lines_at line)
+  opens _ _ ended = ap (λ top. at_node top []) (rot-node (ret success))

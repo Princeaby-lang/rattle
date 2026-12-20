@@ -28,7 +28,7 @@ ghost { from RattleLemmas.Integers use leb_by_signs as le_z };
 ghost { from RattleLemmas.Tests use Passes as T };
 ghost { from RattleLemmas.Widths use FitsSigned as SFits, bytes, w64 };
 ghost { from native.List use get_or };
-ghost { from std.Bool use cond as pick };
+ghost { from std.Bol use cond as pick };
 
 use crate::roles::kept::stays;
 use crate::roles::{Role, Roles};
@@ -47,7 +47,7 @@ const RANGES: usize = 12;
 /// The most bytes that a range steps by in a turn: 256 floats, a stride that a matrix often has.
 const MAX_STRIDE: u64 = 1024;
 
-/// A loop is vectorized only if its displacements lie within this. A body moves one by up to 8192.
+/// A lop is vectorized only if its displacements lie within this. A body moves one by up to 8192.
 pub const MAX_DISP: i32 = i32::MAX - 8192;
 
 /// The accesses through one base and index. In the first turn they touch the bytes `from .. past`
@@ -60,8 +60,8 @@ pub struct Range {
     pub stride: u64,
     pub from: i64,
     pub past: i64,
-    pub stores: bool,
-    pub against: bool,
+    pub stores: bol,
+    pub against: bol,
 }
 
 impl Range {
@@ -76,7 +76,7 @@ impl Range {
 #[derive(Drop)]
 pub struct Ranges {
     /// A range may run against the counter.
-    pub lax: bool,
+    pub lax: bol,
     pub all: [Range; RANGES],
     pub len: usize,
     /// The range of each row that reads or writes.
@@ -91,7 +91,7 @@ pub struct Item {
     pub before: u32,
 }
 
-/// The displacements of a range that `Ranges::item` looks at lie within this.
+/// The displacements of a range that `Ranges::item` loks at lie within this.
 const NEAR: i64 = 1 << 33;
 
 /// What a row touches.
@@ -99,7 +99,7 @@ const NEAR: i64 = 1 << 33;
 pub struct Touch {
     pub addr: Addr,
     pub w: Width,
-    pub stores: bool,
+    pub stores: bol,
 }
 
 pub fn access(inst: Inst) -> Option<Touch>
@@ -132,7 +132,7 @@ fn scale_of(stride: u64) -> Option<Scale>
     }
 }
 
-fn are_three(stride: u64) -> bool
+fn are_three(stride: u64) -> bol
     ensures { result ≡ true → (stride ≡ 3) ⊎ (stride ≡ 6) }
 {
     stride == 3 || stride == 6
@@ -218,7 +218,7 @@ fn byte_at(addr: Addr, before: u32, k: u32) -> i64
 }
 
 /// Whether an access of this width touches the byte at the displacement `at`.
-fn has_byte(addr: Addr, w: Width, at: i64) -> bool
+fn has_byte(addr: Addr, w: Width, at: i64) -> bol
     requires { Close at }
     ensures {
         T result → at_most addr.disp at × at_most (at +ℤ pos 1) (addr.disp +ℤ pos (bytes (width w)))
@@ -230,7 +230,7 @@ fn has_byte(addr: Addr, w: Width, at: i64) -> bool
 
 /// Whether the row may join the range: one that runs against the counter is touched a stride at a
 /// time.
-fn suits(range: Range, a: Touch) -> bool
+fn suits(range: Range, a: Touch) -> bol
     ensures { result ≡ true → range.against ≡ true → bytes (width a.w) ≡ range.stride }
 {
     !range.against || range.stride == word::bytes(a.w) as u64
@@ -292,7 +292,7 @@ impl Ranges {
     }
 
     /// Opens the range that starts at `addr`, whose start is the address in the first turn.
-    fn open(&mut self, f: &Func, t: &Turn, r: &Roles, out: &mut Func, addr: Addr, way: u64) -> bool
+    fn open(&mut self, f: &Func, t: &Turn, r: &Roles, out: &mut Func, addr: Addr, way: u64) -> bol
         requires {
             InTable f.now t.now × Sized out.old × RangesSized self.old × Wf r.now × DispNear addr
         }
@@ -368,7 +368,7 @@ impl Ranges {
         out: &mut Func,
         row: usize,
         way: u64,
-    ) -> bool
+    ) -> bol
         requires {
             Found f.now t.now
             × Sized out.old
@@ -419,8 +419,8 @@ impl Ranges {
         r: &Roles,
         out: &mut Func,
         way: u64,
-        lax: bool,
-    ) -> bool
+        lax: bol,
+    ) -> bol
         requires { Found f.now t.now × Sized out.old × RangesSized self.old × Wf r.now }
         ensures {
             Sized out.new
@@ -438,13 +438,13 @@ impl Ranges {
                 return false;
             }
         }
-        let _kept = row_end; // The loop's invariant reads this.
+        let _kept = row_end; // The lop's invariant reads this.
         true
     }
 
     /// Whether a row that reads from a place that stays has a range that stays, and a row that
     /// stores has one that moves.
-    fn is_still(&self, f: &Func, t: &Turn, row: usize) -> bool
+    fn is_still(&self, f: &Func, t: &Turn, row: usize) -> bol
         requires { InTable f.now t.now × RangesSized self.now × (row < len_of f.now t.now) }
         ensures { result ≡ true → StillAt f.now t.now self.now row }
     {
@@ -458,7 +458,7 @@ impl Ranges {
         }
     }
 
-    fn are_still(&self, f: &Func, t: &Turn) -> bool
+    fn are_still(&self, f: &Func, t: &Turn) -> bol
         requires { InTable f.now t.now × RangesSized self.now }
         ensures { result ≡ true → Still f.now t.now self.now × Moving f.now t.now self.now }
     {
@@ -487,14 +487,14 @@ impl Ranges {
     }
 
     /// Whether a row stores to the row's range.
-    pub fn is_stored(&self, row: usize) -> bool
+    pub fn is_stored(&self, row: usize) -> bol
         requires { Tabled self.now × (row < 512) }
         ensures { result ≡ (range_of self.now row).stores }
     {
         self.all[self.of[row]].stores
     }
 
-    pub fn is_against(&self, row: usize) -> bool
+    pub fn is_against(&self, row: usize) -> bol
         requires { Tabled self.now × (row < 512) }
         ensures { result ≡ (range_of self.now row).against }
     {
@@ -565,7 +565,7 @@ impl Ranges {
     }
 
     /// Whether the row's range steps by three lanes of this width, which is 8 or 16 bits.
-    pub fn is_third(&self, row: usize, w: Width) -> bool
+    pub fn is_third(&self, row: usize, w: Width) -> bol
         requires { Tabled self.now × (row < 512) }
         ensures {
             result ≡ true → (stride_of self.now row ≡ 3 * bytes (width w)) × (bytes (width w) ≤ 2)
@@ -576,7 +576,7 @@ impl Ranges {
     }
 
     /// Whether some range steps by three lanes.
-    pub fn any_third(&self) -> bool
+    pub fn any_third(&self) -> bol
         requires { RangesSized self.now }
     {
         for k in 0..self.len {
@@ -588,7 +588,7 @@ impl Ranges {
     }
 
     /// Whether a load of the row's range reads the byte at this displacement.
-    fn reads(&self, f: &Func, t: &Turn, row: usize, at: i64) -> bool
+    fn reads(&self, f: &Func, t: &Turn, row: usize, at: i64) -> bol
         requires {
             Found f.now t.now × RangesSized self.now × (row < len_of f.now t.now) × Close at
         }
@@ -676,7 +676,7 @@ impl Ranges {
     }
 
     /// Whether two rows have one range.
-    pub fn is_along(&self, row: usize, other: usize) -> bool
+    pub fn is_along(&self, row: usize, other: usize) -> bol
         requires { Tabled self.now × (row < 512) × (other < 512) }
         ensures { result ≡ true → range_of self.now row ≡ range_of self.now other }
     {
@@ -685,7 +685,7 @@ impl Ranges {
 
     /// Whether the store in row `s` spares what row `other` of the same range touches, where `way`
     /// is the way that the range goes.
-    fn spares(&self, s: usize, a: Touch, other: usize, b: Touch, turns: u32, way: u64) -> bool
+    fn spares(&self, s: usize, a: Touch, other: usize, b: Touch, turns: u32, way: u64) -> bol
         requires { Tabled self.now × (s < 512) × (turns ≤ 1024) × (1 ≤ turns) }
         ensures {
             result ≡ true
@@ -719,7 +719,7 @@ impl Ranges {
     }
 
     /// Whether some range runs against the counter.
-    pub fn any_against(&self) -> bool
+    pub fn any_against(&self) -> bol
         requires { RangesSized self.now }
         ensures {
             result ≡ false
@@ -736,7 +736,7 @@ impl Ranges {
     }
 
     /// Whether the accesses within each range may run side by side.
-    pub fn are_orderly(&self, f: &Func, t: &Turn, turns: u32, way: u64) -> bool
+    pub fn are_orderly(&self, f: &Func, t: &Turn, turns: u32, way: u64) -> bol
         requires { InTable f.now t.now × RangesSized self.now × (turns ≤ 1024) × (1 ≤ turns) }
         ensures { result ≡ true → Spares f.now t.now self.now turns way }
     {
@@ -756,7 +756,7 @@ impl Ranges {
         true
     }
 
-    fn get_along(&self, f: &Func, t: &Turn, s: usize, other: usize, turns: u32, way: u64) -> bool
+    fn get_along(&self, f: &Func, t: &Turn, s: usize, other: usize, turns: u32, way: u64) -> bol
         requires {
             InTable f.now t.now
             × Tabled self.now
@@ -783,7 +783,7 @@ impl Ranges {
     }
 }
 
-/// How far the wide loop goes: `all` turns, `turns` at a time, and `way` is the counter's step.
+/// How far the wide lop goes: `all` turns, `turns` at a time, and `way` is the counter's step.
 #[derive(Clone, Copy)]
 pub struct Trip {
     pub all: Reg,

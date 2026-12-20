@@ -91,7 +91,7 @@ def leastBytes : List (List Byte) → Option (List Byte)
 
 /-- Forms that assemblers avoid outside 16-bit code: 16-bit MOVSXD and XBEGIN, and MOVQ with memory
 through REX.W. -/
-def Form.unusual (f : Form) : Bool :=
+def Form.unusual (f : Form) : Bol :=
   (f.operands.size == some .b16 &&
     (f.opcode == 0x63 || f.variant.conditions.contains (.modrm 0xF8))) ||
   (f.rm.isMemory && f.variant.conditions.contains (.w .size64) &&

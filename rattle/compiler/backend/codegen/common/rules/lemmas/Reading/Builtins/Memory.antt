@@ -8,7 +8,7 @@ from Rattle.o3_interface.specs.Held use memory_of, ◌≼◌
 from Rattle.o3_interface.specs.Lowered use MirState, Points, held_at
 from Rattle.o3_rules.specs.Lemmas.Machine.Accesses use
     HasStepped, HasStored, IsLive, by_load, by_store
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved
 from Rattle.o3_rules.specs.Lemmas.Reading.Following use learning_shared, moved_to, still_agrees
 from Rattle.o3_rules.specs.Lemmas.Reading.Within use finds_moved
 from Rattle.o3_tracking.specs.Activation use
@@ -24,9 +24,9 @@ from Rattle.wide_run.specs.Run use Bytes, perm_of
 from RattleDenotation.Operations use on_memory
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
 from RattleFunction.Operations use IsShared, MayFollow, resumed
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use Slots
-from RattleFunction.Proofs.Moves use may_follow_shared, public_is_shared
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use Slots
+from RattleFunction.Profs.Moves use may_follow_shared, public_is_shared
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.MemoryOp use load, store
@@ -34,12 +34,12 @@ from RattleLanguage.Options use any
 from RattleLanguage.Value use Pointer
 from RattleLemmas.Memory use can_read
 from RattleMachine.Thread use Computation, Thread, at_node
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.View use Extends
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -59,7 +59,7 @@ mod _ (this : Activation) where
   still_reads now later start _ holds_more may i inside =
       (grind_qf only ((may i inside).0, holds_more (start + i)), (may i inside).1)
 
-  -- The runtime's routines may read these too, unlike the program's code.
+  -- The runtime's routines may read these to, unlike the program's code.
   abbrev pub AreHeld : MirState → (start size : ℕ) → Type 0
   AreHeld now start size =
       (i : ℕ)
@@ -136,7 +136,7 @@ mod _ {it : Reader} {points : Points it.call.mid} {now : MirState} {code : it.Co
         let is_at =
           is_running
           ∙ ap (λ top. at_node top it.call.site.callers)
-              (root-node (op (inl (on_memory (load from size align))) next)) in
+              (rot-node (op (inl (on_memory (load from size align))) next)) in
         by_load it.call from size align next it.call.site.callers is_at laid_out may
           λ loaded later stepped is_live facts.
             having_moved it.call.frame it.call.mid _ true false (
@@ -174,7 +174,7 @@ mod _ {it : Reader} {points : Points it.call.mid} {now : MirState} {code : it.Co
         by_store it.call to size align stored next it.call.site.callers
           (is_running
             ∙ ap (λ top. at_node top it.call.site.callers)
-                (root-node (op (inl (on_memory (store to size align stored))) next)))
+                (rot-node (op (inl (on_memory (store to size align stored))) next)))
           laid_out may
           λ later has_stored.
             having_moved it.call.frame it.call.mid _ true false

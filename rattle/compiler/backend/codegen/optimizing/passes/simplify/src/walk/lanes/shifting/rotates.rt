@@ -7,14 +7,14 @@ ghost { from Rattle.mid.types use Operand };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, WalkOk, out_of };
 ghost {
   from Rattle.simplify.specs.Walk.Told.Rotates use
-    BytesMoved, IsTurn, LookedUp, MovedBy, MovedOf, Sources, Through, TurnedBytes, Turns,
-    either_line, look_line
+    BytesMoved, IsTurn, LokedUp, MovedBy, MovedOf, Sources, Through, TurnedBytes, Turns,
+    either_line, lok_line
 };
 ghost { from Rattle.simplify.specs.Walk.Told.Sides use LineOf };
 ghost { from Rattle.simplify.specs.Walk.Told.Units use SameIf, SameWord };
 ghost { from Rattle.simplify.types use walk-state-Dest as Dest };
 
-use crate::walk::lanes::choosing::masks::{defined, is_word};
+use crate::walk::lanes::chosing::masks::{defined, is_word};
 use crate::walk::lanes::sides::Sides;
 use crate::walk::lanes::widths::long::defined_by;
 use crate::walk::lanes::{Line, beside, moved, numbered};
@@ -94,12 +94,12 @@ fn sources(width: Width, bytes: u64) -> u64
     all
 }
 
-fn look(w: &mut Walk, high: bool, table: Operand, at: Operand) -> Operand
+fn lok(w: &mut Walk, high: bol, table: Operand, at: Operand) -> Operand
     requires { WalkOk w.old × Live (out_of w.old) table × Live (out_of w.old) at }
-    ensures { LineOf w.old w.new Dest.Fresh (look_line high table at) result }
+    ensures { LineOf w.old w.new Dest.Fresh (lok_line high table at) result }
 {
     let line = Line {
-        op: LaneOp::Lookup { high },
+        op: LaneOp::Lokup { high },
         w: Width::W8,
         lhs: table,
         rhs: at,
@@ -132,11 +132,11 @@ fn moved_bytes(w: &mut Walk, low: Operand, high: Operand, from: u64) -> Sides
 {
     let below = reg(moved(w, Dest::Fresh, imm(from)));
     let above = reg(moved(w, Dest::Fresh, imm(from | 0x0808_0808_0808_0808)));
-    looked_up(w, low, high, below, above)
+    loked_up(w, low, high, below, above)
 }
 
 /// The bytes of the table of `low` and `high` that two words name.
-fn looked_up(w: &mut Walk, low: Operand, high: Operand, below: Operand, above: Operand) -> Sides
+fn loked_up(w: &mut Walk, low: Operand, high: Operand, below: Operand, above: Operand) -> Sides
     requires {
         WalkOk w.old
         × Live (out_of w.old) low
@@ -144,12 +144,12 @@ fn looked_up(w: &mut Walk, low: Operand, high: Operand, below: Operand, above: O
         × Live (out_of w.old) below
         × Live (out_of w.old) above
     }
-    ensures { LookedUp w.old w.new low high below above result }
+    ensures { LokedUp w.old w.new low high below above result }
 {
-    let a = look(w, false, low, below);
-    let b = look(w, true, high, above);
-    let c = look(w, true, high, below);
-    let d = look(w, false, low, above);
+    let a = lok(w, false, low, below);
+    let b = lok(w, true, high, above);
+    let c = lok(w, true, high, below);
+    let d = lok(w, false, low, above);
     let own = either(w, a, c);
     let mate = either(w, b, d);
     Sides { own, mate }
@@ -166,11 +166,11 @@ const IN_HIGH: u64 = 0x0808_0808_0808_0808;
 
 const PLACES: u64 = 0x0707_0707_0707_0707;
 
-const LOW: LaneOp = LaneOp::Lookup { high: false };
+const LOW: LaneOp = LaneOp::Lokup { high: false };
 
-const HIGH: LaneOp = LaneOp::Lookup { high: true };
+const HIGH: LaneOp = LaneOp::Lokup { high: true };
 
-/// What two look-ups at the same places find, if all the places lie in one word of the table.
+/// What two lok-ups at the same places find, if all the places lie in one word of the table.
 fn moved_by(w: &Walk, low: Line, high: Line) -> Option<Moved>
     requires { WalkOk w.now × Live (out_of w.now) low.rhs }
     ensures { MovedBy w.now low high result }
@@ -216,7 +216,7 @@ fn through(first: u64, then: u64) -> u64
     all
 }
 
-/// The rotate of a word whose bytes were moved before, as one look-up. `beside` is the mate's word.
+/// The rotate of a word whose bytes were moved before, as one lok-up. `beside` is the mate's word.
 fn again(
     w: &mut Walk,
     dst: Reg,
@@ -250,14 +250,14 @@ fn again(
     }
 }
 
-/// Whether the machine has such look-ups.
-fn has_lookup(w: &Walk) -> bool {
+/// Whether the machine has such lok-ups.
+fn has_lokup(w: &Walk) -> bol {
     let high = false;
-    lanes::has(&w.t.lanes, LaneOp::Lookup { high }, Width::W8)
+    lanes::has(&w.t.lanes, LaneOp::Lokup { high }, Width::W8)
 }
 
-/// A rotate by whole bytes as a look-up in the two words of a register, where the machine has
-/// look-ups.
+/// A rotate by whole bytes as a lok-up in the two words of a register, where the machine has
+/// lok-ups.
 pub fn by_bytes(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
         WalkOk w.old
@@ -268,7 +268,7 @@ pub fn by_bytes(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     ensures { TurnedBytes w.old w.new dst line result }
 {
     let found = of_or(w, line)?;
-    if !has_lookup(w) {
+    if !has_lokup(w) {
         return None;
     }
     let other = beside::mate(w, dst)?;

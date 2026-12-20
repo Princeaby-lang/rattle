@@ -3,16 +3,16 @@
 
 -- The path down a preorder shows which block is above which.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either, upto
+from Rattle.bits_theory.specs.Lemmas.Lops use either, upto
 from Rattle.ids.types use Label
 from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid_flow.types use dom-Dom as Dom
 from Rattle.simplify.specs.Checks.Forming use
-    Closed, Listed, Path, Rooted, Tree, Up, depth_of, extent, idom, nth, on_path, place
+    Closed, Listed, Path, Roted, Tree, Up, depth_of, extent, idom, nth, on_path, place
 from Rattle.simplify.specs.View use parent_by
 from Rattle.simplify.types use ssa-check-Tables as Tables
 from Rattle.walk_theory.specs.Walked use here, up
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.List use get_or-set_same, length, set
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
@@ -39,7 +39,7 @@ mod _ (d : Dom) where
     levels = λ k h. absurd omega;
     kin = λ j h. absurd omega;
     deeper = λ j h. absurd omega;
-    root = λ h. absurd omega;
+    rot = λ h. absurd omega;
   }
 
   -- the last block of the path leaves it, and its subtree ends here
@@ -90,7 +90,7 @@ mod _ (d : Dom) where
             | inr w ↦ inr w
           ]);
     deeper = p.deeper;
-    root = p.root;
+    rot = p.rot;
   }
 
   Closed-on : (i j : ℕ) → Closed d i j → Closed d (i + 1) j
@@ -111,7 +111,7 @@ mod _ (d : Dom) where
             × ((k : ℕ) × (k + 1 ≡ t.depth) × (on_path d t k ≡ idom d b.id)))
       → (i ≡ 0 → b.id ≡ 0)
       → Path d (walked t (set t.path t.depth b) (t.depth + 1)) (i + 1)
-  pushes t i b p long room small is at under level parent entry =
+  pushes t i b p long rom small is at under level parent entry =
       let depth = t.depth in
       let deep = p.deep in
       let t' = walked t (set t.path depth b) (depth + 1) in
@@ -183,8 +183,8 @@ mod _ (d : Dom) where
                 let k = up_one.1.0 in
                 let at_k = p.levels k (omega up_one.1.1) in
                 rw (← is, level, ← up_one.1.2, at_k) (omega up_one.1.1);
-        root = λ h.
-            either (depth_of d 0 ≡ 0) 0 i (λ l. p.root l)
+        rot = λ h.
+            either (depth_of d 0 ≡ 0) 0 i (λ l. p.rot l)
               λ l.
                 let none : i ≡ 0 = omega in
                 let e = entry none in
@@ -211,21 +211,21 @@ mod _ (d : Dom) where
   not_entry t i b p entry later at e =
       let zero_at : place d 0 ≡ 0 = rw entry at (p.placed 0 later) in omega (rw e at at)
 
-  pub Rooted-none : (blocks : ℕ) → nth d 0 ≡ 0 → Rooted d 0 blocks
-  Rooted-none blocks entry = record {
+  pub Roted-none : (blocks : ℕ) → nth d 0 ≡ 0 → Roted d 0 blocks
+  Roted-none blocks entry = record {
     entry = entry;
     inside = λ j h. absurd omega;
     parents = λ j h. absurd omega;
     under = λ j h. absurd omega;
   }
 
-  pub Rooted-on : (i blocks : ℕ)
-      → Rooted d i blocks
+  pub Roted-on : (i blocks : ℕ)
+      → Roted d i blocks
       → nth d i < blocks
       → (0 < i → ¬ (nth d i ≡ 0))
       → (0 < i → Listed d i (idom d (nth d i)))
-      → Rooted d (i + 1) blocks
-  Rooted-on i blocks r inside other parent = record {
+      → Roted d (i + 1) blocks
+  Roted-on i blocks r inside other parent = record {
     entry = r.entry;
     inside = upto (λ j. nth d j < blocks) i r.inside inside;
     parents = upto (λ j. 0 < j → Listed d j (idom d (nth d j))) i r.parents parent;
@@ -244,7 +244,7 @@ mod _ (d : Dom) where
     Listed-nth j h = rw (tree.placed j h) (h, refl)
 
     pub Listed-small : (b : ℕ) → Listed d n b → b < blocks
-    Listed-small b l = rw (← l.1) (tree.rooted.inside (place d b) l.0)
+    Listed-small b l = rw (← l.1) (tree.roted.inside (place d b) l.0)
 
     pub span_small : (b : ℕ) → Listed d n b → place d b + extent d b ≤ n
     span_small b l = rw l.1 at (tree.closed (place d b) l.0).0
@@ -263,5 +263,5 @@ mod _ (d : Dom) where
         let later : 0 < place d b =
           either (0 < place d b) 0 (place d b) (λ h. h)
             λ h.
-              let e : place d b ≡ 0 = omega in absurd (omega (rw (e, tree.rooted.entry) at l.1)) in
-        let p = rw l.1 at (tree.rooted.parents (place d b) l.0 later) in (omega (p.0, l.0), p.1)
+              let e : place d b ≡ 0 = omega in absurd (omega (rw (e, tree.roted.entry) at l.1)) in
+        let p = rw l.1 at (tree.roted.parents (place d b) l.0 later) in (omega (p.0, l.0), p.1)

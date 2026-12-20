@@ -31,10 +31,10 @@ from RattleLanguage.Floats use FloatTy, as_float, float_result, is_pattern
 use RattleLanguage.Operators
 from RattleLanguage.Operators use exact, reinterpreted_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, bits_type, eqb_IntTy, fits, to_bits, width
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -49,9 +49,9 @@ mod _ (Holds : Option Value → Type 0) (of_none : Holds none) (format : Format)
       (to : Mir.Ty) (given : Value) (exactly : FloatTy → Option Value)
       (rounding : Mir.Mode → FloatTy → Option Value)
       → IsFloatType format to
-      → ((forgets : Bool) → Holds (exactly (float_type format forgets)))
-      → ((mode : Mir.Mode) (forgets : Bool) → Holds (rounding mode (float_type format forgets)))
-      → ((own : Format) (forgets : Bool)
+      → ((forgets : Bol) → Holds (exactly (float_type format forgets)))
+      → ((mode : Mir.Mode) (forgets : Bol) → Holds (rounding mode (float_type format forgets)))
+      → ((own : Format) (forgets : Bol)
           → Holds (exactly (float_type own forgets))
           → ((mode : Mir.Mode) → Holds (rounding mode (float_type own forgets)))
           → EachCast Holds Holds (cond forgets (Mir.Ty.maybe_nan own) (Mir.Ty.float own)) given)
@@ -66,7 +66,7 @@ mod _ (Holds : Option Value → Type 0) (of_none : Holds none) (format : Format)
 
   pub from_int : (to : Mir.Ty) (ty : Mir.IntTy) (n : ℤ)
       → IsFloatType format to
-      → ((mode : Mir.Mode) (forgets : Bool)
+      → ((mode : Mir.Mode) (forgets : Bol)
           → Holds (float_result mode (float_type format forgets) (of_int format n)))
       → EachCast Holds Holds to (Value.int ty n)
   from_int to ty n is_float holds =
@@ -97,7 +97,7 @@ mod _ (Holds : Option Value → Type 0) (of_none : Holds none) (format : Format)
   abbrev to_nearest : Mir.Mode → FloatTy → Read → Option Value
   to_nearest mode ty it = float_result mode ty (rounded ty.format it.1)
 
-  of_float : (old : Format) (a : Value) (own : Format) (forgets : Bool)
+  of_float : (old : Format) (a : Value) (own : Format) (forgets : Bol)
       → HasFormat old a
       → Holds (bind (as_float a) (if_exact (float_type own forgets)))
       → ((mode : Mir.Mode) → Holds (bind (as_float a) (to_nearest mode (float_type own forgets))))
@@ -129,7 +129,7 @@ mod _ (Holds : Option Value → Type 0) (of_none : Holds none) (format : Format)
   of_float _ _ _ _ never _ _ = absurd never
 
   -- A cast that loses nothing gives what rounding gives.
-  exactly_rounded : (forgets : Bool) (x : Float)
+  exactly_rounded : (forgets : Bol) (x : Float)
       → Compare.eq (rounded format x) x ≡ true
       → float_result Mir.strict (float_type format forgets) (rounded format x)
         ≡ float_result Mir.strict (float_type format forgets) x
@@ -145,7 +145,7 @@ mod _ (Holds : Option Value → Type 0) (of_none : Holds none) (format : Format)
       → IsFloatType format to
       → HasFormat old a
       → as_float a ≡ some it
-      → ((mode : Mir.Mode) (forgets : Bool)
+      → ((mode : Mir.Mode) (forgets : Bol)
           → Holds (to_nearest mode (float_type format forgets) it))
       → EachCast Holds Holds to a
   from_float to old a it is_float has_format reads holds =
@@ -160,31 +160,31 @@ mod _ (Holds : Option Value → Type 0) (of_none : Holds none) (format : Format)
             (holds mode forgets))
         λ own forgets. of_float old a own forgets has_format
 
-  -- No cast takes a Boolean to a float.
-  pub casting_bool :
-      (b : Bool) (to : Mir.Ty) → IsFloatType format to → EachCast Holds Holds to (Value.bool b)
-  casting_bool b (Mir.Ty.float _) _ = record {
+  -- No cast takes a Bolean to a float.
+  pub casting_bol :
+      (b : Bol) (to : Mir.Ty) → IsFloatType format to → EachCast Holds Holds to (Value.bol b)
+  casting_bol b (Mir.Ty.float _) _ = record {
     exact = of_none;
     truncating = of_none;
     rounding = elim [ Mir.any_nan ↦ of_none | _ ↦ of_none ];
     saturating = of_none;
   }
-  casting_bool b (Mir.Ty.maybe_nan _) _ = record {
+  casting_bol b (Mir.Ty.maybe_nan _) _ = record {
     exact = of_none;
     truncating = of_none;
     rounding = elim [ Mir.any_nan ↦ of_none | _ ↦ of_none ];
     saturating = of_none;
   }
-  casting_bool _ _ never = absurd never
+  casting_bol _ _ never = absurd never
 
 -- Casts don't show what a `maybe_nan` forgets.
-rounded-seen : (forgets : Bool) (x : Float) (format : Format)
+rounded-seen : (forgets : Bol) (x : Float) (format : Format)
     → rounded format x ≡ rounded format (seen forgets x)
 rounded-seen true (inf _) _ = refl
 rounded-seen _ _ _ = refl
 
 pub to_signed-seen :
-    (forgets : Bool) (x : Float) (h : ℕ) → to_signed h x ≡ to_signed h (seen forgets x)
+    (forgets : Bol) (x : Float) (h : ℕ) → to_signed h x ≡ to_signed h (seen forgets x)
 to_signed-seen true (inf _) _ = refl
 to_signed-seen _ _ _ = refl
 
@@ -246,30 +246,30 @@ mod _ (ty : Mir.IntTy) where
   }
   to_int _ _ _ _ never _ _ = absurd never
 
-when_some : (word : ℕ) (test : Bool) (value : Value)
+when_some : (word : ℕ) (test : Bol) (value : Value)
     → (test ≡ true → IsNumberOf word value)
     → IsResult true word (only_if test value)
 when_some _ true _ holds = (refl, holds refl)
 when_some _ false _ _ = tt
 
-when_false : (word : ℕ) (test : Bool) (result : Option Value)
+when_false : (word : ℕ) (test : Bol) (result : Option Value)
     → (test ≡ false → IsResult true word result)
     → IsResult true word (cond test none result)
 when_false _ true _ _ = tt
 when_false _ false _ holds = holds refl
 
-word_sized : (w : Width) (signed : Bool) → IsWordSized (int_type w signed)
+word_sized : (w : Width) (signed : Bol) → IsWordSized (int_type w signed)
 word_sized Width.W8 true = tt
 word_sized _ true = tt
 word_sized _ _ = tt
 
-can_convert : (f : Kind) (w : Width) (signed : Bool) (x : ℕ)
+can_convert : (f : Kind) (w : Width) (signed : Bol) (x : ℕ)
     → IsPattern (format_for f) x
     → can_convert_float f w signed x ≡ true
 can_convert f Width.W64 false x is_small = clean f x is_small
 can_convert _ _ _ _ _ = refl
 
-mod _ (floats : Floats) (f : Kind) (w : Width) (signed : Bool) where
+mod _ (floats : Floats) (f : Kind) (w : Width) (signed : Bol) where
   pub casting_int : (n : ℤ) (to : Mir.Ty)
       → IsFloatType (format_for f) to
       → fits (int_type w signed) n ≡ true

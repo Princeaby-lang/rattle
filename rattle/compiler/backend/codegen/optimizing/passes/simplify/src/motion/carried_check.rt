@@ -14,7 +14,7 @@ ghost {
   from Rattle.simplify.specs.Bounds.Copying use
     AvoidsPlans, CarriesAt, Chosen as Chosen_, Forks, Moved as Moved_, PlansFit, load_plan, plan_of
 };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Variants use a_inst_load };
 ghost { from Rattle.simplify_theory.specs.Carried use Carried, Still };
 ghost { from Rattle.simplify_theory.specs.Uses use All };
@@ -36,7 +36,7 @@ use mid_func::operand::{imm, same, same_addr, same_test};
 use mid_func::regs::{edge, edges};
 use support::word;
 
-fn is_planned(plans: &Plans, b: Label) -> bool
+fn is_planned(plans: &Plans, b: Label) -> bol
     requires { PlansFit plans.now × (b.id < BLOCKS) }
     ensures { result ≡ false → plan_of plans.now b.id ≡ none }
 {
@@ -47,8 +47,8 @@ fn is_planned(plans: &Plans, b: Label) -> bool
 }
 
 /// Whether no edge of the block's terminator goes to a block that lost a load.
-fn avoids_plans(f: &Func, plans: &Plans, b: usize) -> bool
-    requires { Good f.now × PlansFit plans.now × (b < f.now.nblocks) }
+fn avoids_plans(f: &Func, plans: &Plans, b: usize) -> bol
+    requires { God f.now × PlansFit plans.now × (b < f.now.nblocks) }
     ensures { T result → AvoidsPlans f.now plans.now b }
 {
     let term = &f.blocks[b].term;
@@ -61,7 +61,7 @@ fn avoids_plans(f: &Func, plans: &Plans, b: usize) -> bool
 }
 
 /// Whether the rows are the same on both sides.
-fn same_rows(source: &Func, target: &Func, first: u32, first2: u32, len: u32) -> bool
+fn same_rows(source: &Func, target: &Func, first: u32, first2: u32, len: u32) -> bol
     requires {
         Sized source.now × Sized target.now × (first + len ≤ INSTS) × (first2 + len ≤ INSTS)
     }
@@ -78,7 +78,7 @@ fn same_rows(source: &Func, target: &Func, first: u32, first2: u32, len: u32) ->
 }
 
 /// Whether the line leaves the bytes at the address alone, and the address's registers.
-fn is_still(inst: &Inst, width: Width, addr: Addr) -> bool
+fn is_still(inst: &Inst, width: Width, addr: Addr) -> bol
     ensures { T result → (f : Func) → Still width addr (line_of f inst.now) }
 {
     if is_nop(inst) {
@@ -93,7 +93,7 @@ fn is_still(inst: &Inst, width: Width, addr: Addr) -> bool
     }
 }
 
-fn all_still(f: &Func, first: u32, len: u32, width: Width, addr: Addr) -> bool
+fn all_still(f: &Func, first: u32, len: u32, width: Width, addr: Addr) -> bol
     requires { Sized f.now × (first + len ≤ INSTS) }
     ensures { T result → All (Still width addr) (lines f.now first (first + len)) }
 {
@@ -105,7 +105,7 @@ fn all_still(f: &Func, first: u32, len: u32, width: Width, addr: Addr) -> bool
     true
 }
 
-fn is_move_of(target: &Func, row: usize, dst: Reg, held: Reg) -> bool
+fn is_move_of(target: &Func, row: usize, dst: Reg, held: Reg) -> bol
     requires { row < INSTS }
     ensures { T result → line_at target.now row ≡ plain (Inst.Move dst (Operand.Reg held)) }
 {
@@ -120,7 +120,7 @@ fn is_move_of(target: &Func, row: usize, dst: Reg, held: Reg) -> bool
 }
 
 /// Whether the row of the source is the load and that of the target the move from `held`.
-fn is_moved(source: &Func, target: &Func, load: Load, row: usize, row2: usize) -> bool
+fn is_moved(source: &Func, target: &Func, load: Load, row: usize, row2: usize) -> bol
     requires { (row < INSTS) × (row2 < INSTS) }
     ensures { T result → Moved_ source.now target.now load row row2 }
 {
@@ -135,10 +135,10 @@ fn is_moved(source: &Func, target: &Func, load: Load, row: usize, row2: usize) -
 }
 
 /// Whether the target's block is the source's with its load now a move.
-fn head_holds(source: &Func, target: &Func, plans: &Plans, b: usize, load: Load) -> bool
+fn head_holds(source: &Func, target: &Func, plans: &Plans, b: usize, load: Load) -> bol
     requires {
-        Good source.now
-        × Good target.now
+        God source.now
+        × God target.now
         × PlansFit plans.now
         × (b < source.now.nblocks)
         × (b < target.now.nblocks)
@@ -188,10 +188,10 @@ fn head_holds(source: &Func, target: &Func, plans: &Plans, b: usize, load: Load)
 }
 
 /// Whether the target's block is the source's.
-fn stays_holds(source: &Func, target: &Func, plans: &Plans, b: usize) -> bool
+fn stays_holds(source: &Func, target: &Func, plans: &Plans, b: usize) -> bol
     requires {
-        Good source.now
-        × Good target.now
+        God source.now
+        × God target.now
         × PlansFit plans.now
         × (b < source.now.nblocks)
         × (b < target.now.nblocks)
@@ -219,7 +219,7 @@ fn stays_holds(source: &Func, target: &Func, plans: &Plans, b: usize) -> bool
     )
 }
 
-fn is_load_of(target: &Func, row: usize, load: Load) -> bool
+fn is_load_of(target: &Func, row: usize, load: Load) -> bol
     requires { row < INSTS }
     ensures { T result → line_at target.now row ≡ plain (a_inst_load load.w load.held load.addr) }
 {
@@ -234,8 +234,8 @@ fn is_load_of(target: &Func, row: usize, load: Load) -> bool
 }
 
 /// Whether the target's block loads for the head, where the source's block only jumps there.
-fn fill_holds(target: &Func, b: usize, to: Label, load: Load) -> bool
-    requires { Good target.now × (b < target.now.nblocks) }
+fn fill_holds(target: &Func, b: usize, to: Label, load: Load) -> bol
+    requires { God target.now × (b < target.now.nblocks) }
     ensures {
         T result
         → code_at target.now b ≡ (plain (a_inst_load load.w load.held load.addr) ∷ [], jump to.id)
@@ -262,7 +262,7 @@ fn is_choice_of(
     test: Test,
     one: Load,
     other: Load,
-) -> bool
+) -> bol
     requires { row + 1 < INSTS }
     ensures { T result → Chosen_ source.now target.now row test one other }
 {
@@ -292,9 +292,9 @@ fn is_choice_of(
 }
 
 /// Whether the target's block is the source's, and then loads for both arms of its branch.
-fn fork_holds(source: &Func, target: &Func, b: usize, test: Test, one: Load, other: Load) -> bool
+fn fork_holds(source: &Func, target: &Func, b: usize, test: Test, one: Load, other: Load) -> bol
     requires {
-        Good source.now × Good target.now × (b < source.now.nblocks) × (b < target.now.nblocks)
+        God source.now × God target.now × (b < source.now.nblocks) × (b < target.now.nblocks)
     }
     ensures { T result → Forks source.now target.now b test one other }
 {
@@ -317,10 +317,10 @@ fn fork_holds(source: &Func, target: &Func, b: usize, test: Test, one: Load, oth
     code2.insts.len == len + 2 && is_choice_of(source, target, row, test, one, other)
 }
 
-fn block_holds(source: &Func, target: &Func, plans: &Plans, b: usize) -> bool
+fn block_holds(source: &Func, target: &Func, plans: &Plans, b: usize) -> bol
     requires {
-        Good source.now
-        × Good target.now
+        God source.now
+        × God target.now
         × PlansFit plans.now
         × (b < source.now.nblocks)
         × (b < target.now.nblocks)
@@ -347,8 +347,8 @@ fn block_holds(source: &Func, target: &Func, plans: &Plans, b: usize) -> bool
 }
 
 /// Whether `target` is `source` with the planned loads moved.
-pub fn holds(source: &Func, target: &Func, plans: &Plans) -> bool
-    requires { Good source.now × Good target.now × PlansFit plans.now }
+pub fn holds(source: &Func, target: &Func, plans: &Plans) -> bol
+    requires { God source.now × God target.now × PlansFit plans.now }
     ensures { T result → Carried (graph source.now) (graph target.now) }
 {
     if source.nblocks != target.nblocks {

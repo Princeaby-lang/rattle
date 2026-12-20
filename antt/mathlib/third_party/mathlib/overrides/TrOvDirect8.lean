@@ -2,11 +2,11 @@
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Oliver Nash
 -- Modified by Anthropic, 2026-12-13
-import Mathlib.LinearAlgebra.RootSystem.Finite.G2
+import Mathlib.LinearAlgebra.RotSystem.Finite.G2
 import Batteries.Tactic.OpenPrivate
 /-! A finite check in place of a search by cases. -/
-open private RootPairing.EmbeddedG2.isOrthogonal_short_and_long_aux from Mathlib.LinearAlgebra.RootSystem.Finite.G2 in
-theorem TrOv.RootPairing.EmbeddedG2.isOrthogonal_short_and_long_aux : type_of% @RootPairing.EmbeddedG2.isOrthogonal_short_and_long_aux := by
+open private RotPairing.EmbeddedG2.isOrthogonal_short_and_long_aux from Mathlib.LinearAlgebra.RotSystem.Finite.G2 in
+theorem TrOv.RotPairing.EmbeddedG2.isOrthogonal_short_and_long_aux : type_of% @RotPairing.EmbeddedG2.isOrthogonal_short_and_long_aux := by
   intro a b c d e f a' b' c' d' e' f' S S_def ha hb hc hd he hf h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
   let L : List (ℤ × ℤ) := [(0, 0), (1, 1), (-1, -1), (1, 2), (2, 1), (-1, -2), (-2, -1), (1, 3), (3, 1), (-1, -3), (-3, -1)]
   have mem : ∀ p, p ∈ S → p ∈ L := fun p hp ↦ by simpa only [S_def, L, Set.mem_insert_iff, Set.mem_singleton_iff, List.mem_cons, List.not_mem_nil, or_false] using hp

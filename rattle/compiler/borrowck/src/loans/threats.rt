@@ -17,11 +17,11 @@ use std::collections::HashMap;
 #[derive(Drop)]
 pub struct Threats {
     /// Whether the next two are this body's.
-    is_outlined: bool,
+    is_outlined: bol,
     /// The steps that end locals, in order, each with the outermost of those.
     exits: Vec<(StepId, LocalId)>,
-    /// The first and the last step of each outermost loop, in order.
-    loops: Vec<(StepId, StepId)>,
+    /// The first and the last step of each outermost lop, in order.
+    lops: Vec<(StepId, StepId)>,
     /// Loans of one kind on one place have the same.
     listed: HashMap<u64, Vec<StepId>>,
 }
@@ -31,7 +31,7 @@ impl Threats {
         Threats {
             is_outlined: false,
             exits: Vec::new(),
-            loops: Vec::new(),
+            lops: Vec::new(),
             listed: HashMap::new(),
         }
     }
@@ -41,12 +41,12 @@ impl Threats {
         if self.is_outlined {
             self.is_outlined = false;
             self.exits.clear();
-            self.loops.clear();
+            self.lops.clear();
             self.listed.clear();
         }
     }
 
-    /// Lists the loan's, unless that takes more than `most` looks.
+    /// Lists the loan's, unless that takes more than `most` loks.
     pub fn list(&mut self, context: &Context<'_>, facts: &Facts, loan: Loan, most: usize)
         requires body { AreOf (body_of context.now) facts.now }
         requires loan { IsLoan facts.now loan }
@@ -66,10 +66,10 @@ impl Threats {
         self.listed.get(&key_of(loan))
     }
 
-    /// The index of the earliest step that may come after this one. Only a loop jumps backward.
+    /// The index of the earliest step that may come after this one. Only a lop jumps backward.
     pub fn earliest_after(&self, step: StepId) -> u32 {
-        let around = self.loops.partition_point(|it| it.1 < step);
-        match self.loops.get(around) {
+        let around = self.lops.partition_point(|it| it.1 < step);
+        match self.lops.get(around) {
             Some(&(head, _)) if head <= step => head.index(),
             _ => step.index().saturating_add(1),
         }
@@ -81,37 +81,37 @@ impl Threats {
         while let Some(step) = steps.pop_front() {
             match facts.step(step).control {
                 Control::Leave { outermost } => self.exits.push((step, outermost)),
-                Control::Label(label) => self.add_loop(facts, label, step),
+                Control::Label(label) => self.add_lop(facts, label, step),
                 _ => {}
             }
         }
     }
 
     /// If the label is the head of one.
-    fn add_loop(&mut self, facts: &Facts, label: LabelId, head: StepId)
+    fn add_lop(&mut self, facts: &Facts, label: LabelId, head: StepId)
         requires { HasLabel facts.now label }
     {
         let Some(jump) = facts.label(label).last_jump else {
             return;
         };
         let last = facts.jump(jump).from;
-        match self.loops.last_mut() {
+        match self.lops.last_mut() {
             Some(outer) if head <= outer.1 => outer.1 = outer.1.max(last),
-            _ if head <= last => self.loops.push((head, last)),
+            _ if head <= last => self.lops.push((head, last)),
             _ => {}
         }
     }
 
     /// Control leaves the lender's scope only by a step that ends it, so no other step counts.
-    fn add_exits(&self, facts: &Facts, loan: Loan, most: usize, steps: &mut Vec<StepId>) -> bool
+    fn add_exits(&self, facts: &Facts, loan: Loan, most: usize, steps: &mut Vec<StepId>) -> bol
         requires { IsLoan facts.now loan }
     {
         let scope = facts.local(loan.local).scope;
         let first = self.exits.partition_point(|it| it.0 < scope.start());
-        for (looks, &(step, outermost)) in self.exits.iter().skip(first).enumerate() {
+        for (loks, &(step, outermost)) in self.exits.iter().skip(first).enumerate() {
             if step >= scope.end() {
                 return true;
-            } else if looks >= most {
+            } else if loks >= most {
                 return false;
             } else if is_ended(facts, loan, outermost) {
                 steps.push(step);

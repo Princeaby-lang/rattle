@@ -7,7 +7,7 @@ from Rattle.format.specs.Bits use msb
 from Rattle.format.specs.Huffman use bl_count, code_of, count, next_code, word
 from Rattle.lemmas.specs.Base use
     List, Option, T, [], add-lt-add_of_le_of_lt, add-sub_of_le, add-suc, add-zero, add_left_cancel,
-    ap, append_assoc, ap₂, by_bool, eqb_no, eqb_refl, eqb_yes, get_or, get_or-set_other,
+    ap, append_assoc, ap₂, by_bol, eqb_no, eqb_refl, eqb_yes, get_or, get_or-set_other,
     get_or-set_same, get_or-take, get_or_past, le-add_right, le-div_iff_mul-le, le_antisymm,
     le_of_eq, le_of_lt, le_of_suc-le-suc, le_refl, le_trans, length, length-append, length-set,
     length-take-le, lt_irrefl, lt_of_lt_of_le, ltb, ltb_no, ltb_yes, mul-le-mul_right, mul-one,
@@ -43,7 +43,7 @@ rank_lt (x ∷ xs) zero h =
 rank_lt (x ∷ xs) (suc v) h =
     let l : ℕ = get_or xs v zero in
     let ih : count (take v xs) l < count xs l = rank_lt xs v (le_of_suc-le-suc h) in
-    by_bool (x == l)
+    by_bol (x == l)
       (λ t.
         subst₂ (λ (a b : ℕ). a < b) (sym (count_yes x l (take v xs) t)) (sym (count_yes x l xs t))
           (suc-le-suc ih))
@@ -86,16 +86,16 @@ next_grows ls l j =
 
 pub record Code (ls : List ℕ) : Type 0 where
   pub short : (v : ℕ) → get_or ls v zero ≤ 15
-  pub room : used ls 15 ≤ 2 ^ 15
+  pub rom : used ls 15 ≤ 2 ^ 15
 
-pub room_at : {ls : List ℕ} → Code ls → (l : ℕ) → l ≤ 15 → used ls l ≤ 2 ^ l
+pub rom_at : {ls : List ℕ} → Code ls → (l : ℕ) → l ≤ 15 → used ls l ≤ 2 ^ l
 unfolding used
-room_at {ls} c l h =
+rom_at {ls} c l h =
     let j : ℕ = 15 - l in
     let e : l + j ≡ 15 = add-sub_of_le h in
     let a : used ls l * 2 ^ j ≤ 2 ^ l * 2 ^ j = le_trans (used_grows ls l j) (
       subst (λ (n : ℕ). used ls n ≤ 2 ^ l * 2 ^ j) (sym e)
-        (le_trans c.room (le_of_eq (ap (λ (n : ℕ). 2 ^ n) (sym e) ∙ pow-add 2 l j)))) in
+        (le_trans c.rom (le_of_eq (ap (λ (n : ℕ). 2 ^ n) (sym e) ∙ pow-add 2 l j)))) in
     le_of_mul-le-mul_left
       (subst₂ (λ (x y : ℕ). x ≤ y) (mul_comm (used ls l) (2 ^ j)) (mul_comm (2 ^ l) (2 ^ j)) a)
       (pow_pos j)
@@ -124,7 +124,7 @@ pub Has-short : {ls : List ℕ} → Code ls → (v b : ℕ) → Has ls v b → s
 Has-short {ls} c v b h = subst (λ (l : ℕ). l ≤ 15) h.1 (c.short v)
 
 pub Code-fits : {ls : List ℕ} → Code ls → (v b : ℕ) → Has ls v b → code_at ls v (suc b) < 2 ^ suc b
-Code-fits {ls} c v b h = lt_of_lt_of_le (code_lt ls v b h) (room_at c (suc b) (Has-short c v b h))
+Code-fits {ls} c v b h = lt_of_lt_of_le (code_lt ls v b h) (rom_at c (suc b) (Has-short c v b h))
 
 -- ---- no word is the start of another
 
@@ -157,9 +157,9 @@ same_length {ls} c u v b hu hv r s e =
         (length-msb (suc b) cv) e') in
     let ranks : count (take u ls) (suc b) ≡ count (take v ls) (suc b) =
       add_left_cancel (next_code ls (suc b)) same in
-    by_bool (ltb u v) (λ t. absurd (same_rank ls u v b hu hv ranks (ltb_yes t)))
+    by_bol (ltb u v) (λ t. absurd (same_rank ls u v b hu hv ranks (ltb_yes t)))
       λ t.
-        by_bool (ltb v u) (λ t'. absurd (same_rank ls v u b hv hu (sym ranks) (ltb_yes t')))
+        by_bol (ltb v u) (λ t'. absurd (same_rank ls v u b hv hu (sym ranks) (ltb_yes t')))
           λ t'. le_antisymm (ltb_no t') (ltb_no t)
 
 no_longer : {ls : List ℕ}
@@ -204,10 +204,10 @@ pub unique : {ls : List ℕ}
     → (r s : List ℕ) → word ls u ++ r ≡ word ls v ++ s
     → u ≡ v
 unique {ls} c u v a b hu hv r s e =
-    by_bool (ltb a b)
+    by_bol (ltb a b)
       (λ t. absurd (no_longer c u v a (b - suc a) hu (longer ls v a b (ltb_yes t) hv) r s e))
       λ t.
-        by_bool (ltb b a)
+        by_bol (ltb b a)
           (λ t'.
             absurd (no_longer c v u b (a - suc b) hv (longer ls u b a (ltb_yes t') hu) s r (sym e)))
           λ t'.
@@ -220,7 +220,7 @@ unfolding after
 after_was [] bs r e = some-injective bs r e
 after_was (x ∷ w) [] r e = absurd (none-ne-some r e)
 after_was (x ∷ w) (b ∷ bs) r e =
-    by_bool (x == b)
+    by_bol (x == b)
       (λ t.
         ap₂ (λ (y : ℕ) (l : List ℕ). y ∷ l) (sym (eqb_yes t))
           (after_was w bs r (sym (pick_yes (x == b) (after w bs) none t) ∙ e)))
@@ -378,7 +378,7 @@ get_or-assign next (x ∷ xs) (suc i) h k =
       subst (λ (n : ℕ). get_or xs j zero < n) (sym (length-set next x (suc (get_or next x zero))))
         (k (suc j)))
     ∙ ap (msb l) (
-        by_bool (x == l)
+        by_bol (x == l)
           (λ t.
             ap (λ (n : ℕ). n + count (take i xs) l)
               (subst

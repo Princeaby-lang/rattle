@@ -44,9 +44,9 @@ END
 
 # prove_app BINDERS, of a definition that cites a goal.
 prove_app() {
-  cat > "$work/proofs.antt" << END
+  cat > "$work/profs.antt" << END
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 use Rattle.app.crate.goals as goals
 from Rattle.lib.contracts use Holder-read-Hidden
 from RattleAssertions.Assertion use Resources
@@ -54,7 +54,7 @@ from RattleOwnership.Setting use Setting
 same {𝓁} : $1 ⦃R : Resources {𝓁}⦄ ⦃S : Setting {𝓁}⦄ → goals.keep {𝓁} → goals.keep {𝓁}
 same it = it
 END
-  proving_step theorem app "${below[@]}" --contracts "$work/app.contracts" --antt "Lib.antt=$work/proofs.antt"
+  proving_step theorem app "${below[@]}" --contracts "$work/app.contracts" --antt "Lib.antt=$work/profs.antt"
 }
 
 step logic lib "${logic[@]}"
@@ -72,8 +72,8 @@ binder='⦃the-Holder-read : Holder-read-Hidden {𝓁}⦄'
 refused "$binder" prove_app ''
 prove_app "$binder"
 
-# prove_loop BINDERS, of an invariant that mentions no hidden type.
-prove_loop() {
+# prove_lop BINDERS, of an invariant that mentions no hidden type.
+prove_lop() {
   cat > "$work/invariants.antt" << END
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
@@ -85,9 +85,9 @@ END
   proving_step theorem app "${below[@]}" --contracts "$work/app.contracts" --antt "Invariants.antt=$work/invariants.antt"
 }
 
-echo "pub fn spin() { 'forever: loop {} }" > "$work/app.rt"
+echo "pub fn spin() { 'forever: lop {} }" > "$work/app.rt"
 proving_step contracts app "${below[@]}"
-refused '`spin` takes `Holder-read-Hidden`' prove_loop "$binder →"
+refused '`spin` takes `Holder-read-Hidden`' prove_lop "$binder →"
 
 # Two variants can't share a model's function.
 cat > "$work/lib.rt" << END

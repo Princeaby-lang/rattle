@@ -14,25 +14,25 @@ from RattleLanguage.Operators use cast_value
 from RattleLanguage.Syntax use strict
 from RattleLanguage.Value use Value
 from RattleOwnership.Values use float_ty
-from RattleSep.Proofs.Floats use
+from RattleSep.Profs.Floats use
     Computes, Denotes, MayGive, a_pattern, denoted_fits, finite_bounds, rounded_same, same_value,
     strictly
-from RattleSep.Proofs.Ieee.Class use NotNan, fits
-from RattleSep.Proofs.Ieee.Fits use down_pos, inf-fits, rounded-fits, up_pos
-from RattleSep.Proofs.Ieee.Nan use Canonical
-from RattleSep.Proofs.Ieee.Numbers use and_i, and_l, and_r, eqb_refl, eqb→eq, is_true, le→leb
+from RattleSep.Profs.Ieee.Class use NotNan, fits
+from RattleSep.Profs.Ieee.Fits use down_pos, inf-fits, rounded-fits, up_pos
+from RattleSep.Profs.Ieee.Nan use Canonical
+from RattleSep.Profs.Ieee.Numbers use and_i, and_l, and_r, eqb_refl, eqb→eq, is_true, le→leb
 from RattleTriples.Tests use T
 from RattleTyping.Scalars {𝓁} use IsExact
-from native.Bool use eqb, leb, ltb, ltb-eq-true_iff
+from native.Bol use eqb, leb, ltb, ltb-eq-true_iff
 from native.Nat use mul-pos
-from std.Bool use Bool, beq, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, beq, cond, false, true, ◌&&◌, ◌||◌
 from std.Option use none
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 is_less : (m n : ℕ) → m < n → T (ltb m n)
 is_less m n less = subst T (sym ((ltb-eq-true_iff m n).1 less)) tt
 
-widens : (format : Format) (s : Bool) (m : ℕ) (e : ℤ)
+widens : (format : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits format (fin s m e))
     → T (fits binary64 (fin s m e))
 unfolding fits
@@ -80,13 +80,13 @@ rounds_to_itself binary32 binary64 (fin s m e) it _ =
     is_kept binary64 (fin s m e) (widens binary32 s m e it) tt
 
 -- Only the two zeros are equal and differ in sign.
-same_sign : (t s : Bool) (size : ℕ) → 0 < size → T (beq t s || eqb size 0) → t ≡ s
+same_sign : (t s : Bol) (size : ℕ) → 0 < size → T (beq t s || eqb size 0) → t ≡ s
 same_sign true true _ _ _ = refl
 same_sign false false _ _ _ = refl
 same_sign _ _ size positive it =
     let clash : ⊥ = omega only (positive, eqb→eq size 0 it) in absurd clash
 
-any_zero : (from to : Format) (s : Bool) (e : ℤ)
+any_zero : (from to : Format) (s : Bol) (e : ℤ)
     → T (fits from (fin s zero e))
     → T (fits to (fin s zero e))
 unfolding fits
@@ -118,7 +118,7 @@ fits_if_equal from to (fin t n d) (fin s (suc m) e) first second same =
         (widens from s (suc m) e second) (sign, equal) in
     (subst (λ y. T (fits to y)) is_near first, tt)
 
-cast_on : {from : FloatTy} {a : Value} {x : Float} (format : Format) (is_maybe_nan : Bool)
+cast_on : {from : FloatTy} {a : Value} {x : Float} (format : Format) (is_maybe_nan : Bol)
     → Denotes from a x
     → let to : FloatTy = record { format = format; is_maybe_nan = is_maybe_nan } in
       cast_value (float_ty to) a ≡ cond (eq (rounded format x) x) (float_result strict to x) none
@@ -126,7 +126,7 @@ cast_on _ true (a_pattern _ _) = refl
 cast_on _ false (a_pattern _ _) = refl
 cast_on _ _ _ = refl
 
-is_a_result : (is_maybe_nan : Bool) (format : Format) (x : Float)
+is_a_result : (is_maybe_nan : Bol) (format : Format) (x : Float)
     → NotNan x
     → Canonical x × MayGive (record { format = format; is_maybe_nan = is_maybe_nan }) x
 is_a_result _ _ (nan _ _ _) clash = absurd clash

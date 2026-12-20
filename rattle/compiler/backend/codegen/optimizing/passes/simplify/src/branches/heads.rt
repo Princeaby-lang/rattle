@@ -5,7 +5,7 @@
 //! after a tie was broken. Those lines are cut from the rest, and each way gets a copy of them, in
 //! which the walk tests the way's own values.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::blocks::row_in;
@@ -24,7 +24,7 @@ const MAX_WAYS: u32 = 6;
 /// How many blocks above a way are searched for what it brings.
 const MAX_ABOVE: u32 = 2;
 
-fn tests(test: Test, r: Reg) -> bool {
+fn tests(test: Test, r: Reg) -> bol {
     match test {
         Test::Int { lhs, rhs, .. } => same(lhs, reg(r)) && is_imm(rhs),
         Test::Float { .. } => false,
@@ -100,7 +100,7 @@ fn source(f: &Func, insts: Run, of: Operand) -> Operand {
 }
 
 /// Whether the way gives the phi register a number, or what it picks among numbers.
-fn brings_number(f: &Func, a: &Analyses, from: Label, phi: Reg) -> bool {
+fn brings_number(f: &Func, a: &Analyses, from: Label, phi: Reg) -> bol {
     let (mut b, mut at) = (from.id as usize, reg(phi));
     for counter in 0..MAX_ABOVE {
         at = source(f, f.blocks[b % BLOCKS].insts, at);
@@ -109,7 +109,7 @@ fn brings_number(f: &Func, a: &Analyses, from: Label, phi: Reg) -> bool {
     is_imm(at)
 }
 
-fn all_bring(f: &Func, a: &Analyses, b: Label, phi: Reg) -> bool {
+fn all_bring(f: &Func, a: &Analyses, b: Label, phi: Reg) -> bol {
     let ways = a.graph.preds[b.id as usize % BLOCKS];
     for k in 0..ways.len {
         let from = a.graph.sources[(ways.first as usize % EDGES + k as usize % EDGES) % EDGES];
@@ -124,8 +124,8 @@ fn all_bring(f: &Func, a: &Analyses, b: Label, phi: Reg) -> bool {
 fn rows_to_copy(f: &Func, a: &Analyses, b: Label) -> u32 {
     let at = b.id as usize % BLOCKS;
     let (insts, ways) = (f.blocks[at].insts, a.graph.preds[at].len);
-    let is_join = 2 <= ways && ways <= MAX_WAYS && !a.loops.is_head[at];
-    if !is_join || a.loops.depth[at] == 0 || insts.len > MAX_ROWS {
+    let is_join = 2 <= ways && ways <= MAX_WAYS && !a.lops.is_head[at];
+    if !is_join || a.lops.depth[at] == 0 || insts.len > MAX_ROWS {
         return 0;
     }
     for k in 0..insts.len {
@@ -145,15 +145,15 @@ fn rows_to_copy(f: &Func, a: &Analyses, b: Label) -> u32 {
 }
 
 /// Whether the block is such lines alone.
-pub fn is_head(f: &Func, a: &Analyses, b: Label) -> bool {
+pub fn is_head(f: &Func, a: &Analyses, b: Label) -> bol {
     let block = f.blocks[b.id as usize % BLOCKS];
     let rows = rows_to_copy(f, a, b);
     rows > 0 && rows == block.insts.len && matches!(block.term, Term::Jump { .. })
 }
 
 /// Says where each such join is to be cut. Returns whether there is one.
-pub fn search(f: &Func, a: &Analyses, cuts: &mut [Run; BLOCKS]) -> bool
-    requires { Good f.now }
+pub fn search(f: &Func, a: &Analyses, cuts: &mut [Run; BLOCKS]) -> bol
+    requires { God f.now }
 {
     let mut any = false;
     for b in 0..f.nblocks {

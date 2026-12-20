@@ -11,7 +11,7 @@ use antt_terms::syntax::{LevelArgs, Name, Terms, Tm, TmId};
 use antt_text::digest::RefNames;
 use std::collections::HashMap;
 
-/// Closes one root's stream inside a message.
+/// Closes one rot's stream inside a message.
 pub const END: u8 = 255;
 
 /// The primitives: fixed width, little-endian; what varies in length has a `u64` length before it.
@@ -71,13 +71,13 @@ enum Todo {
     Name(Name),
 }
 
-/// Append the stream of the term at `root`, and [`END`]. A node that is the same tree as one written before under this root is
+/// Append the stream of the term at `rot`, and [`END`]. A node that is the same tree as one written before under this rot is
 /// written as tag 0 and that one's ordinal.
-pub fn root(ts: &Terms, names: &dyn RefNames, root: TmId, out: &mut impl Bytes) {
-    let trees = trees_under(ts, names, root);
+pub fn rot(ts: &Terms, names: &dyn RefNames, rot: TmId, out: &mut impl Bytes) {
+    let trees = trees_under(ts, names, rot);
     let mut met: HashMap<usize, u32> = HashMap::new();
     // (a list of what is left and no recursion: a term is as deep as its source nests)
-    let mut todo = vec![Todo::Node(root)];
+    let mut todo = vec![Todo::Node(rot)];
     while let Some(next) = todo.pop() {
         let t = match next {
             Todo::Name(f) => {
@@ -109,10 +109,10 @@ pub fn root(ts: &Terms, names: &dyn RefNames, root: TmId, out: &mut impl Bytes) 
     out.u8(END);
 }
 
-/// A number for each node under `root`, the same for two nodes exactly if they are one tree.
-fn trees_under(ts: &Terms, names: &dyn RefNames, root: TmId) -> HashMap<TmId, usize> {
+/// A number for each node under `rot`, the same for two nodes exactly if they are one tree.
+fn trees_under(ts: &Terms, names: &dyn RefNames, rot: TmId) -> HashMap<TmId, usize> {
     let (mut trees, mut records) = (HashMap::new(), HashMap::<Vec<u8>, usize>::new());
-    let (mut todo, mut after) = (vec![root], Vec::new());
+    let (mut todo, mut after) = (vec![rot], Vec::new());
     while let Some(&t) = todo.last() {
         if trees.contains_key(&t) {
             todo.pop();

@@ -79,7 +79,7 @@ impl<'a> Split<'a> {
             least: Least {
                 length,
                 count: all.count.checked_sub(fewer)?,
-                proof: x.apply(counts, &[length, all.length, adds_up, all.proof]),
+                prof: x.apply(counts, &[length, all.length, adds_up, all.prof]),
             },
             adds_up,
             is_part: x.apply(lemma, &[x.field(ensured, "before")]),
@@ -118,7 +118,7 @@ impl<'a> Split<'a> {
         Some(Item {
             index,
             value: item.value,
-            proof: x.apply(lemma, &[is_long, item.proof]),
+            prof: x.apply(lemma, &[is_long, item.prof]),
         })
     }
 
@@ -140,16 +140,16 @@ impl<'a> Split<'a> {
         let lists = x.apply(lemma, &[self.ty, self.list, x.field(rest, "old")]);
         Some(x.apply(
             lists,
-            &[x.field(element, "old"), item.value, before, item.proof],
+            &[x.field(element, "old"), item.value, before, item.prof],
         ))
     }
 }
 
 impl<'a> Builder<'a> {
     /// Whether a pattern calls it to move elements out of an array. Its `requires` adds up three numbers.
-    fn takes_from_array(&self, called: &Called<'a>) -> bool {
+    fn takes_from_array(&self, called: &Called<'a>) -> bol {
         let (item, lengths) = (called.function.item(), called.arguments.iter().skip(1));
-        let core = ItemId::root(item.krate());
+        let core = ItemId::rot(item.krate());
         for length in lengths {
             if !matches!(length.head, types::Head::Number(_)) {
                 return false;
@@ -171,7 +171,7 @@ impl<'a> Builder<'a> {
             _ => return None,
         };
         let core = function.item().krate();
-        let slice = ItemId::root(core).child("slice");
+        let slice = ItemId::rot(core).child("slice");
         let is_in_core = self.plan.items().lang(LangItem::RefSlice)
             == Some(slice.child("RefSlice"));
         (is_in_core && function.id() == slice.child("patterns").child(name)).then_some(kind)
@@ -216,12 +216,12 @@ impl<'a> Builder<'a> {
         if self.takes_from_array(called) {
             return Some(self.exprs.convert(claim.term, self.exprs.refl(), true));
         }
-        if let Some(proof) = self.models_fit(called, values) {
-            return Some(proof);
+        if let Some(prof) = self.models_fit(called, values) {
+            return Some(prof);
         }
         let (x, split) = (self.exprs, self.split_by(called, values)?);
-        let proof = split.least.shows(x, split.front.checked_add(split.back)?)?;
-        Some(claim.backward(x, x.convert(claim.term, proof, true)))
+        let prof = split.least.shows(x, split.front.checked_add(split.back)?)?;
+        Some(claim.backward(x, x.convert(claim.term, prof, true)))
     }
 
     /// After any call that ensures `claim`. Gives its result as later goals see it.
@@ -236,7 +236,7 @@ impl<'a> Builder<'a> {
         let Some(split) = self.split_by(called, values) else {
             return returned;
         };
-        let (x, Some(ensured)) = (self.exprs, self.known_proof(claim)) else {
+        let (x, Some(ensured)) = (self.exprs, self.known_prof(claim)) else {
             return returned;
         };
         let items = self.items_of(split.ty, split.list);
@@ -267,7 +267,7 @@ impl<'a> Builder<'a> {
         for (position, item) in items.iter().enumerate() {
             if let Some(it) = split.moved(x, left, *item) {
                 let claim = x.call("IsItem", &[split.ty, left.list, it.index, it.value]);
-                self.add_part(entry, &format!("keeps-{position}"), claim, it.proof);
+                self.add_part(entry, &format!("keeps-{position}"), claim, it.prof);
             }
         }
     }
@@ -275,7 +275,7 @@ impl<'a> Builder<'a> {
     fn note_least(&mut self, entry: Entry<'a>, least: Least<'a>) {
         if least.count > 0 {
             let claim = is_at_least(self.exprs, least.length, least.count);
-            self.add_part(entry, LEAST, claim, least.proof);
+            self.add_part(entry, LEAST, claim, least.prof);
         }
     }
 
@@ -286,14 +286,14 @@ impl<'a> Builder<'a> {
         ty: Expr<'a>,
         pair: Typed<'a>,
         tested: Expr<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Typed<'a> {
         let x = self.exprs;
         let reference = pair.field(x, "0");
         let claim = x.call("Equal", &[ty, x.field(reference.term, "old"), tested]);
         let old = Typed {
             term: tested,
-            path: x.on(self.add_part(entry, "is_tested", claim, proof)),
+            path: x.on(self.add_part(entry, "is_tested", claim, prof)),
         };
         let fields = [
             (String::from("old"), old),
@@ -320,7 +320,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Or indexed in a temporary, since a pattern's last loan needs no split.
-    fn is_split(&self, mut slice: Variable<'a>) -> bool {
+    fn is_split(&self, mut slice: Variable<'a>) -> bol {
         for point in self.function.body().points() {
             slice = self.holder_after(self.function.statement(point), slice);
             if let Statement::Call(_, callee, operands) = self.function.statement(point)
@@ -358,7 +358,7 @@ impl<'a> Builder<'a> {
             let is = claim.forward(x, self.recall_array_length(array, &it.ty));
             self.carry_from_end(length.term, least, x.call("as_typed", &[claim.term, is]));
 
-            let (entry, proof) = (
+            let (entry, prof) = (
                 self.begin_entry("array"),
                 x.call("at_least_equal", &[count, length.term, is]),
             );
@@ -367,7 +367,7 @@ impl<'a> Builder<'a> {
                 Least {
                     length: length.term,
                     count: least,
-                    proof,
+                    prof,
                 },
             );
         }

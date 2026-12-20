@@ -15,8 +15,8 @@ const REACH: usize = 24;
 /// Which numbers mean the same after a pass as before it.
 #[derive(Clone, Copy)]
 pub struct Kept {
-    pub variables: bool,
-    pub blocks: bool,
+    pub variables: bol,
+    pub blocks: bol,
 }
 
 impl Kept {
@@ -90,7 +90,7 @@ pub fn carry_past_moves(old: &[Line], new: &mut [Line], kept: Kept, frames: &[Fr
     }
 }
 
-fn serves(line: &Line, next: &Line) -> bool {
+fn serves(line: &Line, next: &Line) -> bol {
     line.block == next.block && (next.kind == Kind::Call || next.uses(line.writes))
 }
 
@@ -102,7 +102,7 @@ fn without_moves(lines: &[Line]) -> Vec<Line> {
         .collect()
 }
 
-fn have_same_keys(old: &[Line], new: &[Line]) -> bool {
+fn have_same_keys(old: &[Line], new: &[Line]) -> bol {
     old.len() == new.len() && (0..old.len()).all(|at| old[at].key == new[at].key)
 }
 
@@ -192,14 +192,14 @@ impl<'a> Matcher<'a> {
             self.anchor(Likeness::KindAndOperands, Among::Free);
             self.spread();
         } else if !self.kept.blocks {
-            for likeness in [Likeness::Neighborhood, Likeness::Key] {
+            for likeness in [Likeness::Neighborhod, Likeness::Key] {
                 self.anchor(likeness, Among::Free);
                 self.spread();
             }
         }
 
         // What is left may be a copy under new names.
-        self.anchor(Likeness::Neighborhood, Among::All);
+        self.anchor(Likeness::Neighborhod, Among::All);
         self.spread();
 
         self.guess_the_rest();
@@ -319,7 +319,7 @@ impl<'a> Matcher<'a> {
     }
 
     /// Zero rules it out.
-    fn score(&self, at: usize, source: usize, is_in_place: bool) -> u32 {
+    fn score(&self, at: usize, source: usize, is_in_place: bol) -> u32 {
         let (line, old) = (&self.new[at], &self.old[source]);
         let same_key = line.key == old.key;
         let same_kind = line.kind == old.kind && line.kind != Kind::Value;

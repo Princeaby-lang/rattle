@@ -38,7 +38,7 @@ from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, is_below
 from RattleSpecializer.Meaning use Ready, Target
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -285,14 +285,14 @@ mod _ (source : Source) (old new : Reader) where
             → here ≤ position
             → (is_made new position ≡ true → (position < later) × IsValue source new position)
               × (later ≤ position → owner_at new position ≡ owner_at old position))
-        → (here ≤ later) × (new.own.rooms.released ≤ later)
+        → (here ≤ later) × (new.own.roms.released ≤ later)
         → IsReady source new later
     ready_after here later ready lengths early late (more, released) = record {
       counts = (lengths.0 ∙ ready.counts.0, lengths.1 ∙ ready.counts.1,
           rw goes.variables ready.counts.2);
       last_uses = goes.last_uses;
       made = λ position made.
-          by_test (native.Bool.ltb position here)
+          by_test (native.Bol.ltb position here)
             (λ test.
               let below : position < here = grind_qf only test in
               let (value, owner) = early position below in
@@ -305,7 +305,7 @@ mod _ (source : Source) (old new : Reader) where
           (late position (omega only (range, more))).1 range.0
           ∙ ready.unread position (omega only (range, more));
       is_scoped = goes.is_scoped;
-      rooms = (goes.are_held, released);
+      roms = (goes.are_held, released);
       variables = λ number inside.
           let (is_variable, form) = ready.variables number inside in
           rw goes.variables
@@ -326,7 +326,7 @@ mod _ (source : Source) (old new : Reader) where
     pub ready_again : (here : ℕ)
         → (new.own.values ≡ old.own.values)
           × (new.own.owners ≡ old.own.owners)
-          × (new.own.rooms.released ≤ here)
+          × (new.own.roms.released ≤ here)
         → IsReady source old here
         → IsReady source new here
     ready_again here (values, owners, released) ready =
@@ -337,14 +337,14 @@ mod _ (source : Source) (old new : Reader) where
               λ _. rw owners refl))
           (omega only, released)
 
-mod _ (old new : Reader) (rooms : new.own.rooms ≡ old.own.rooms)
+mod _ (old new : Reader) (roms : new.own.roms ≡ old.own.roms)
     (objects : IsStart old.l.b.objects new.l.b.objects) where
   pub held_later : (object until : ℕ) → IsHeld old object until → IsHeld new object until
   held_later object _ held =
       let (_, found) = at_below old.l.b.objects object held.exists.0 in
       record {
         exists = (is_below new.l.b.objects object (objects object _ found), held.exists.1);
-        how = rw rooms held.how;
+        how = rw roms held.how;
       }
 
   around_later :
@@ -358,8 +358,8 @@ mod _ (old new : Reader) (rooms : new.own.rooms ≡ old.own.rooms)
       → AreHeld old
       → AreHeld new
   all_held_later inward held = record {
-    are_shared = rw rooms λ it listed. inside_first objects (held.are_shared it listed);
-    are_nested = rw rooms λ first second outer inner order one other.
+    are_shared = rw roms λ it listed. inside_first objects (held.are_shared it listed);
+    are_nested = rw roms λ first second outer inner order one other.
         around_later (held.are_nested first second outer inner order one other);
     inner = elim held.inner [
       | inl lasts ↦ elim inward [
@@ -368,7 +368,7 @@ mod _ (old new : Reader) (rooms : new.own.rooms ≡ old.own.rooms)
       ]
       | inr (shares, around) ↦ inr (elim inward [
         | inl same ↦
-            rw (same, rooms)
+            rw (same, roms)
               (elim shares [ inl top ↦ inl top | inr outer ↦ inr (inside_first objects outer) ],
                 λ it listed. around_later (around it listed))
         | inr (_, inside) ↦
@@ -376,7 +376,7 @@ mod _ (old new : Reader) (rooms : new.own.rooms ≡ old.own.rooms)
               | inl top ↦ rw (← top) inside
               | inr outer ↦ further (inside_first objects outer) inside
             ]),
-              rw rooms λ it listed. inr (elim (around it listed) [
+              rw roms λ it listed. inr (elim (around it listed) [
                 | inl same ↦ rw same inside
                 | inr outer ↦ further (inside_first objects outer) inside
               ]))
@@ -389,15 +389,15 @@ pub goes_on : {source : Source} {here fresh : ℕ} (old new : Reader)
     → ExtendsFrom old.l new.l fresh × Follows old.l.b new.l.b
     → (new.own.variables ≡ old.own.variables)
       × (new.own.last_uses ≡ old.own.last_uses)
-      × (new.own.rooms ≡ old.own.rooms)
+      × (new.own.roms ≡ old.own.roms)
     → GoesOn source old new
-goes_on old new ready (extends, follows) (variables, last_uses, rooms) = record {
+goes_on old new ready (extends, follows) (variables, last_uses, roms) = record {
   words = extends.words;
   follows = follows;
   result = extends.result;
   is_scoped = omega only (ready.is_scoped, extends.numbers.0, extends.objects);
-  are_held = all_held_later old new rooms extends.rooms extends.inner ready.rooms.0;
-  still_held = held_later old new rooms extends.rooms;
+  are_held = all_held_later old new roms extends.roms extends.inner ready.roms.0;
+  still_held = held_later old new roms extends.roms;
   variables = variables;
   last_uses = rw last_uses ready.last_uses;
 }
@@ -409,7 +409,7 @@ pub record LeavesTables (old new : State) : Type 0 where
   pub owners : new.r.own.owners ≡ old.r.own.owners
   pub variables : new.r.own.variables ≡ old.r.own.variables
   pub last_uses : new.r.own.last_uses ≡ old.r.own.last_uses
-  pub rooms : new.r.own.rooms ≡ old.r.own.rooms
+  pub roms : new.r.own.roms ≡ old.r.own.roms
   pub owes : (term : ℕ) → is_owed old.s term ≡ true → is_owed new.s term ≡ true
 
 pub only_lowerer : (old : State) (l : Lowerer) → LeavesTables old (with_lowerer old l)
@@ -418,7 +418,7 @@ only_lowerer _ _ = record {
   owners = refl;
   variables = refl;
   last_uses = refl;
-  rooms = refl;
+  roms = refl;
   owes = λ _ owed. owed;
 }
 
@@ -446,8 +446,8 @@ mod _ {source : Source} (closing around : List Target) (before : Ready) (here fr
     is_ready =
         ready_again source old.r new.r
           (goes_on old.r new.r ready (extends, builds.follows)
-            (tables.variables, tables.last_uses, tables.rooms))
-          here (tables.values, tables.owners, rw tables.rooms ready.rooms.1) ready;
+            (tables.variables, tables.last_uses, tables.roms))
+          here (tables.values, tables.owners, rw tables.roms ready.roms.1) ready;
     names = λ _ _ never. absurd (omega only never);
     does = does;
   }

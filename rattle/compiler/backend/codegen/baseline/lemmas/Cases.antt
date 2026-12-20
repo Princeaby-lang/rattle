@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas for the proofs of `src/statement/cases.rt`.
+-- Lemmas for the profs of `src/statement/cases.rt`.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Appends, Binds, Draft, Label, Nothing, RefersToLabel, ◌▹◌
@@ -22,12 +22,12 @@ from Rattle.x64_refinement.specs.Internal.Statement use arm_cases
 from Rattle.x64_refinement.specs.Internal.Statement.Cases use
     Case, EnterTable, Entries, JumpIfAtLeast, JumpOnCases, JumpToCase, JumpWithin, by_halves,
     by_table, by_tests, target_of, with_label
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Quantifiers use
     All-Contains, All-append, All-head, All-map, All-nil, All-tail, All_weaken
 from RattleLemmas.Quantifiers use All
 from native.List use drop, get_or, get_or_irrel, length, take
 from native.Numerals use add-one
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, reverse, reverse-append, ◌++◌, ◌∷◌
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -38,7 +38,7 @@ pub still_made : (old new : Draft) (cases : List Case) (default : Label)
 still_made _ _ _ _ made grows =
     (λ k d is_index. omega only (made.0 k d is_index, grows), omega only (made.1, grows))
 
-mod _ {is_long : Bool} {cases : List Case} {default : Label} {a b c : Codegen} where
+mod _ {is_long : Bol} {cases : List Case} {default : Label} {a b c : Codegen} where
   pub tests_all :
       Adds a b (JumpOnCases is_long cases)
       → Adds b c (RefersToLabel Jump default)
@@ -165,7 +165,7 @@ Ascends count end [] = end ≡ count
 Ascends count end (next ∷ rest) =
     (0 < end) × (end < next.1) × (next.1 ≤ count) × Ascends count next.1 rest
 
-mod _ (is_long : Bool) (cases : List Case) (default : Label) (first : Codegen) where
+mod _ (is_long : Bol) (cases : List Case) (default : Label) (first : Codegen) where
   record Owes (pass : Codegen) (start end : ℕ) (later : List (Label × ℕ)) : Type 0 where
     rest : pass ≡ record first { asm = pass.asm }
     are_open : open_labels pass.asm.labels ≡ map (λ it. it.0) later ++ open_labels first.asm.labels
@@ -183,7 +183,7 @@ mod _ (is_long : Bool) (cases : List Case) (default : Label) (first : Codegen) w
     pub made : AreMade pass.asm cases default
     pub inside : (start ≤ end) × (end ≤ length cases) × (0 < start → start < end)
 
-mod _ {is_long : Bool} {cases : List Case} {default : Label} {first : Codegen} where
+mod _ {is_long : Bol} {cases : List Case} {default : Label} {first : Codegen} where
   pub starts_searching :
       AreMade first.asm cases default
       → IsSearching is_long cases default first first 0 (length cases) []
@@ -301,7 +301,7 @@ mod _ {is_long : Bool} {cases : List Case} {default : Label} {first : Codegen} w
           inside = omega only (between, so_far.inside);
         }
 
-pub replaced : {old new : Codegen} {is_long : Bool} {cases thinned : List Case} {default : Label}
+pub replaced : {old new : Codegen} {is_long : Bol} {cases thinned : List Case} {default : Label}
     → Replaces thinned cases
     → Adds old new (JumpToCase is_long thinned default)
     → Adds old new (JumpToCase is_long cases default)

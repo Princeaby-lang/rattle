@@ -16,11 +16,11 @@ from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, IsScoped, Names
 from Rattle.mir_optimizer.specs.Traversal.Taming use IsTame
 from Rattle.mir_optimizer.specs.Traversal.Walking use IsLeaf
 from Rattle.mir_optimizer.specs.Traversal.Writing use after_writing
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Body, Local, Operand, Statement, known, skip, ◌⨾◌
 from RattleMirOptimizer.Copying use in_block, passing
 from native.List use length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -37,9 +37,9 @@ pub after_own_leaf : {own size : ℕ} (depth : ℕ) (it : Statement) (old : Body
     → own ≤ size
     → (count : ℕ) → size ≤ count
     → (size ≤ count) × (IsScoped count old → IsScoped count new)
-after_own_leaf {own} depth it old same leaf names fewer count room = (room,
+after_own_leaf {own} depth it old same leaf names fewer count rom = (rom,
     after_statement count it old same
-      (names_more {P = below own} (λ _ h. omega only (h, fewer, room)) it names,
+      (names_more {P = below own} (λ _ h. omega only (h, fewer, rom)) it names,
         nothing_within (NamesOnly (below count)) depth it leaf))
 
 mod _ (count : ℕ) where
@@ -48,10 +48,10 @@ mod _ (count : ℕ) where
       → All (IsAllowed (below count)) arguments
       → IsScoped count (passing first arguments skip)
   passing_is_scoped _ [] _ _ = tt
-  passing_is_scoped first (_ ∷ rest) room h = (((omega only room, (h.0, tt)), tt), tt,
-      passing_is_scoped (suc first) rest (omega only room) h.1)
+  passing_is_scoped first (_ ∷ rest) rom h = (((omega only rom, (h.0, tt)), tt), tt,
+      passing_is_scoped (suc first) rest (omega only rom) h.1)
 
-  pub in_block_is_scoped : (has_block : Bool) (body : Body)
+  pub in_block_is_scoped : (has_block : Bol) (body : Body)
       → IsScoped count body
       → IsScoped count (in_block has_block body)
   in_block_is_scoped true _ h = ((tt, tt), h, tt)
@@ -73,7 +73,7 @@ mod _ (count : ℕ) where
   passing_is_typed _ [] _ = tt
   passing_is_typed first (_ ∷ rest) h = (h.0, tt, passing_is_typed (suc first) rest h.1)
 
-  pub in_block_is_typed : (has_block : Bool) (body : Body)
+  pub in_block_is_typed : (has_block : Bol) (body : Body)
       → IsTyped count body
       → IsTyped count (in_block has_block body)
   in_block_is_typed true _ h = (tt, h, tt)
@@ -95,7 +95,7 @@ passing_is_tame _ _ [] = tt
 passing_is_tame depth first (_ ∷ rest) = (tt, passing_is_tame depth (suc first) rest)
 
 -- The block is the target of the exits that stand for returns.
-pub in_block_is_tame : (depth : ℕ) (has_block : Bool) (body : Body)
+pub in_block_is_tame : (depth : ℕ) (has_block : Bol) (body : Body)
     → ((more : ℕ) → (has_block ≡ true → 1 ≤ more) → IsTame more body)
     → IsTame depth (in_block has_block body)
 in_block_is_tame depth true _ h = (h (suc depth) λ _. omega only, tt)

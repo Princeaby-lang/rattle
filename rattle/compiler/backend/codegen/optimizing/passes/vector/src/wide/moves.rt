@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that only copies, an item a turn, becomes one copy of all its bytes, where no turn reads
+//! A lop that only copies, an item a turn, becomes one copy of all its bytes, where no turn reads
 //! what an earlier one wrote. `expand` spells that line.
 
 ghost { from Rattle.expand_theory.specs.Running use Begun };
@@ -30,7 +30,7 @@ use crate::wide::guards::{require_count, require_starts};
 use crate::{Plan, Tables};
 use expand::emit::{bin, bin_to, branch, test};
 use expand::moves::{Move, NARROWEST, VECTOR};
-use expand::sites::{Lines, is_framed, share_root};
+use expand::sites::{Lines, is_framed, share_rot};
 use ids::{Class, Label};
 use machine::Size;
 use mid::{Addr, Base, BinOp, Cond, Func, Inst, Lengths, Operand, Reg, Term, Work};
@@ -60,7 +60,7 @@ pub struct Item {
 }
 
 /// Whether the row touches bytes from `at` on of the item at `place`.
-fn is_at(f: &Func, t: &Turn, p: &Plan, row: usize, place: Place, bytes: u64, at: u64) -> bool
+fn is_at(f: &Func, t: &Turn, p: &Plan, row: usize, place: Place, bytes: u64, at: u64) -> bol
     requires { InTable f.now t.now × Tabled p.now.ranges × (row < len_of f.now t.now) × (at ≤ 64) }
     ensures { result ≡ true → Placed f.now t.now p.now.ranges row place bytes at }
 {
@@ -147,7 +147,7 @@ fn stored_after(f: &Func, t: &Turn, p: &Plan, row: usize, item: Item, done: u64)
 }
 
 /// Whether the stores write the item in order, each what was loaded at its place in the item.
-fn copies(f: &Func, t: &Turn, p: &Plan, item: Item) -> bool
+fn copies(f: &Func, t: &Turn, p: &Plan, item: Item) -> bol
     requires { InTable f.now t.now × Tabled p.now.ranges × (item.bytes ≤ 64) }
     ensures { result ≡ true → Parts f.now t.now p.now.ranges item (len_of f.now t.now) item.bytes }
 {
@@ -159,7 +159,7 @@ fn copies(f: &Func, t: &Turn, p: &Plan, item: Item) -> bool
         };
         done = more;
     }
-    let _kept = row_end; // The loop's invariant reads this.
+    let _kept = row_end; // The lop's invariant reads this.
     done == item.bytes
 }
 
@@ -308,7 +308,7 @@ fn work_for(way: u64) -> Work
 
 /// Writes the copy, which takes every turn, and fills the block of tests. Returns whether that
 /// leads to the copy.
-pub fn write(f: &Func, out: &mut Func, tables: &Tables, t: &Turn, y: Try, item: Item) -> bool
+pub fn write(f: &Func, out: &mut Func, tables: &Tables, t: &Turn, y: Try, item: Item) -> bol
     requires {
         Sized out.old
         × Plain f.now t.now tables.now y
@@ -358,13 +358,13 @@ pub fn write(f: &Func, out: &mut Func, tables: &Tables, t: &Turn, y: Try, item: 
     ok
 }
 
-/// Whether the loop may repeat what it has just written, as a match of LZ77 does. Lanes take such
-/// a loop where it reads far enough back. All locals share the frame, so that tells nothing.
-pub fn may_repeat(f: &Func, lines: &Lines, item: Item, way: u64) -> bool {
+/// Whether the lop may repeat what it has just written, as a match of LZ77 does. Lanes take such
+/// a lop where it reads far enough back. All locals share the frame, so that tells nothing.
+pub fn may_repeat(f: &Func, lines: &Lines, item: Item, way: u64) -> bol {
     way == 1
         && item.bytes == 1
         && !is_framed(f, lines, item.base)
-        && share_root(f, lines, item.base, item.to_base)
+        && share_rot(f, lines, item.base, item.to_base)
 }
 
 /// As `write`, but where the stores start within the bytes to load, the tests go to the block that

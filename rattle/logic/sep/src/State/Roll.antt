@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `triples/src/State/Roll.antt`.
+-- What profs need about `triples/src/State/Roll.antt`.
 mod Roll {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
@@ -18,16 +18,16 @@ from RattleSep.Script {𝓁} use refute, using_world
 from RattleSep.State.Halves {𝓁} use
     all_names, by_replaced, halves_agree, halves_initial, halves_set, replaced, replaced_elsewhere,
     replaced_here
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, first, forget, itself, mono,
     rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepStateRoll {𝓁} use if_counted
+from RattleSpecs.Profs.SepStateRoll {𝓁} use if_counted
 from RattleTriples.Memory {𝓁} use
     Machine, Stake, all_joined, deposit, enrolled, has_retired, has_stake, held, released, running,
     vacant
@@ -35,7 +35,7 @@ from RattleTriples.Milestones {𝓁} use leaving
 from RattleTriples.Obligations use are_joined, is_leaving
 from RattleTriples.State.Blocks {𝓁} use halves, halves_from
 from RattleTriples.State.Roll {𝓁} use all_slots, gate, roll, slot, slots_below
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -90,7 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   -- ---- The roll
 
-  gate_begins : (retires : Bool)
+  gate_begins : (retires : Bol)
       → M.retires_main ≡ retires
       → Update emp
           (variable M.closing 0 whole false ∗ running whole)
@@ -100,7 +100,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   gate_begins true _ = by do
     begin [ "gate", "whole" ]
     update [ "gate" ] [ "gate" ] (basic (change _ _ _ true))
-    have [ "gate" ] [ "gate" ] (choosing _ whole itself ⨾ same all_joined)
+    have [ "gate" ] [ "gate" ] (chosing _ whole itself ⨾ same all_joined)
     finish [ "gate", "whole" ] (on_right _ ⨾ same gate ⨾ alone)
 
   pub roll_initial :
@@ -116,20 +116,20 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "stakes" ] [ "stakes", "threads" ] (halves_initial M.stakes vacant)
     have [ "receipts" ] [ "slots" ] (
         all_names M.receipts tt
-        ⨾ choosing _ (0, λ _ _. refl) add_emp
+        ⨾ chosing _ (0, λ _ _. refl) add_emp
         ⨾ same (all_slots λ _. vacant))
     have [ "gate" ] [ "gate" ] (all_names M.closing false ⨾ next_name _ _ _ ⨾ first _)
     update [ "gate", "whole" ] [ "gate", "whole" ] (gate_begins M.retires_main refl)
     have [ "stakes", "slots" ] [ "page" ] itself
-    have [ "page", "gate" ] [ "roll" ] (mono (choosing _ (λ _. vacant) itself) itself ⨾ same roll)
+    have [ "page", "gate" ] [ "roll" ] (mono (chosing _ (λ _. vacant) itself) itself ⨾ same roll)
     finish [ "roll", "threads", "whole" ] itself
 
   -- A `main` with no share gets its own stake, with which it retires.
-  abbrev pub first_share : (retires : Bool) → Assertion
+  abbrev pub first_share : (retires : Bol) → Assertion
   first_share retires = cond retires (has_stake 0 vacant) (running whole)
 
   pub as_first_share :
-      (retires : Bool) → has_stake 0 vacant ∗ cond retires emp (running whole) ⊢ first_share retires
+      (retires : Bol) → has_stake 0 vacant ∗ cond retires emp (running whole) ⊢ first_share retires
   as_first_share true = first _
   as_first_share false = second _
 
@@ -140,7 +140,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   share_is_uncounted q retires = by_claim M.joins_all refl
     where
       by_claim :
-          (joins : Bool) → M.joins_all ≡ joins → roll ∗ running q ⊢ truth (M.joins_all ≡ false)
+          (joins : Bol) → M.joins_all ≡ joins → roll ∗ running q ⊢ truth (M.joins_all ≡ false)
       by_claim false detaches = forget ⨾ give detaches
       by_claim true joins = by do
         from [ "roll", "share" ]
@@ -156,11 +156,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       → ((t : ThreadId) → n ≤ t → vacant ≡ stakes t)
       → (k : ℕ) → slots_below n stakes ⊢ exists λ m. given (n + k ≡ m) (slots_below m stakes)
   unfolding enrolled
-  more_slots stakes n rest zero = choosing _ n (give omega)
+  more_slots stakes n rest zero = chosing _ n (give omega)
   more_slots stakes n rest (suc k) =
       more_slots stakes n rest k
-      ⨾ for_each λ m. for_each λ e. choosing _ (suc m) (
-          choosing _ omega (
+      ⨾ for_each λ m. for_each λ e. chosing _ (suc m) (
+          chosing _ omega (
             mono itself (next_name _ _ _ ⨾ mono (along (slot m) (rest m omega)) itself)
             ⨾ rotate _ _ _
             ⨾ assoc' _ _ _))
@@ -184,7 +184,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                 ⨾ assoc _ _ _
                 ⨾ mono itself (applied _)
                 ⨾ comm _ _
-                ⨾ choosing _ (m, rest) itself)))
+                ⨾ chosing _ (m, rest) itself)))
 
   -- A thread's stake changes. The caller gives the new stake's slot and gets the old one's.
   restake : (t : ThreadId) (old new : Stake)
@@ -202,12 +202,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         update [ "stakes", "mine" ] [ "stakes", "mine" ] (halves_set _ _ M.stakes stakes new)
         have [ "stakes", "slots" ] [ "page" ] itself
         have [ "page", "gate" ] [ "roll" ]
-            (mono (choosing _ (replaced stakes t new) itself) itself ⨾ same roll)
+            (mono (chosing _ (replaced stakes t new) itself) itself ⨾ same roll)
         finish [ "roll", "mine", "old" ] itself)
 
   as_retired : (t : ThreadId) → has_stake t released ⊢ has_retired t
   unfolding has_stake has_retired
-  as_retired t = choosing _ (half whole) itself
+  as_retired t = chosing _ (half whole) itself
 
   pub roll_enrolls : (t : ThreadId) (p : Share)
       → Update roll (has_stake t vacant ∗ running p) (deposit t p ∗ enrolled t)
@@ -251,7 +251,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           _ ← obtain "gate" itself
           update [ "gate" ] [ "gate" ] (basic (change _ _ _ true))
           have [ "gate" ] [ "gate", "copy" ]
-              (choosing _ whole itself ⨾ same all_joined ⨾ reached_twice are_joined)
+              (chosing _ whole itself ⨾ same all_joined ⨾ reached_twice are_joined)
           have [ "gate", "whole" ] [ "gate" ] (on_right _ ⨾ same gate)
           have [ "page", "gate" ] [ "roll" ] (same roll)
           finish [ "roll", "copy" ] itself
@@ -277,7 +277,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         have [ "stakes", "back", "slot" ] [ "page" ]
             (mono (along (halves M.stakes) as_before) (applied _))
         have [ "page", "gate" ] [ "roll" ]
-            (mono (choosing _ (replaced stakes t released) itself) itself ⨾ same roll)
+            (mono (chosing _ (replaced stakes t released) itself) itself ⨾ same roll)
         finish [ "roll", "p", "copy" ] itself)
 
   -- Once every share is in, each thread that was ever started is bound to end.

@@ -26,14 +26,14 @@ from Rattle.to_mid.specs.Internal.Inputs use inputs_in
 from Rattle.to_mid.specs.Lemmas.Control.Inputs use same_inputs
 from RattleLanguage.Options use all
 use RattleLanguage.Syntax as Mir
-from native.Bool use leb
-from std.Bool use Bool, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap₂, sym, ◌∙◌, ◌≡◌
 
 mod _ (count : ℕ) where
   -- The test passes exactly if there are so many locals.
-  abbrev Tells : Bool → (named : ℕ) → Type 0
+  abbrev Tells : Bol → (named : ℕ) → Type 0
   Tells test named = test ≡ leb named count
 
   tells_nothing : Tells true 0
@@ -45,20 +45,20 @@ mod _ (count : ℕ) where
   within_both : (a b : ℕ) → (leb a count && leb b count) ≡ leb (max a b) count
   within_both _ _ = grind_qf only
 
-  tells_both : {first second : Bool} (a b : ℕ)
+  tells_both : {first second : Bol} (a b : ℕ)
       → Tells first a
       → Tells second b
       → Tells (first && second) (max a b)
   tells_both a b first second = ap₂ ◌&&◌ first second ∙ within_both a b
 
-  tells_three : {first second third : Bool} (a b c : ℕ)
+  tells_three : {first second third : Bol} (a b c : ℕ)
       → Tells first a
       → Tells second b
       → Tells third c
       → Tells (first && second && third) (max a (max b c))
   tells_three _ _ _ first second third = grind_qf only (first, second, third)
 
-  tells_all : {A B : Type 0} (meaning : A → B) (test : B → Bool) (named : A → ℕ)
+  tells_all : {A B : Type 0} (meaning : A → B) (test : B → Bol) (named : A → ℕ)
       → ((item : A) → Tells (test (meaning item)) (named item))
       → (items : List A) → Tells (all test (map meaning items)) (greatest named items)
   tells_all _ _ _ _ [] = tells_nothing
@@ -74,7 +74,7 @@ mod _ (count : ℕ) where
       → Tells (all (is_closed (leb count)) (map operand_of sources)) (greatest named_by sources)
   tells_operands = tells_all operand_of (is_closed (leb count)) named_by tells_operand
 
-  same_count : {test : Bool} (named other : ℕ) → named ≡ other → Tells test named → Tells test other
+  same_count : {test : Bol} (named other : ℕ) → named ≡ other → Tells test named → Tells test other
   same_count _ _ same tells = rw (← same) tells
 
   tells_steps : (steps : List Projection) (place : Mir.Place) (named : ℕ)
@@ -134,7 +134,7 @@ mod _ (count : ℕ) where
   tells_rvalue (Rvalue-variants.SaturatingCast _ _ it) = tells_operand it
   tells_rvalue (Rvalue-variants.BitCast _ _ it) = tells_operand it
   tells_rvalue (Rvalue-variants.RoundingCast _ _ _ it) = tells_operand it
-  tells_rvalue (Rvalue-variants.ChooseBits _ it) = tells_operand it
+  tells_rvalue (Rvalue-variants.ChoseBits _ it) = tells_operand it
   tells_rvalue (Rvalue-variants.Construct _ _ fields) = tells_operands fields
   tells_rvalue (Rvalue-variants.Extract it _ _) = tells_operand it
   tells_rvalue (Rvalue-variants.VariantOf it) = tells_operand it

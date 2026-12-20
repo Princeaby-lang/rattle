@@ -21,7 +21,7 @@ What you write in AnTT for tests goes in one of these files, or below it, as in 
 | For the crate | For its tests |
 |---|---|
 | `specs/Lib.antt` | `specs/ForTests.antt`, which a clause calls `ForTests` |
-| `proofs/Lib.antt` | `proofs/ForTests.antt`, but a default tactic stays in `Lib.antt` |
+| `profs/Lib.antt` | `profs/ForTests.antt`, but a default tactic stays in `Lib.antt` |
 | `Invariants.antt` or `Impls.antt` | `Invariants/ForTests.antt` or `Impls/ForTests.antt` |
 
 To leave a module of tests unproved, name it in the crate's `unproved_tests`, with a nested one as `a-b`. Its `rattle_test` then has to say `proved = False`, as it does for tests in an `unproved` module or crate. Such a test can pass with undefined behavior, so run it in a sandbox.
@@ -42,13 +42,13 @@ fn writes_it_all()
 
 It still has to prove its callee's `requires io`, and a default tactic answers its trivial goals. It can't call unconfined code, such as `println!`.
 
-These tests get an executable of their own, which proves each one's `requires io` with `auto`. So it is `rattle_test` that refuses a false one, and not the crate's build. A crate with no such test skips that executable's proof, unless it calls foreign code.
+These tests get an executable of their own, which proves each one's `requires io` with `auto`. So it is `rattle_test` that refuses a false one, and not the crate's build. A crate with no such test skips that executable's prof, unless it calls foreign code.
 
 ## Tests don't ship
 
 An ordinary build reads a crate with its tests erased, and reads no `ForTests.antt`. So editing a test changes nothing that the crate ships, nor what its contracts mean. With `--tests` the same steps build a second library, whose theorem is of the whole crate again, and `bazel/harness` has the programs that call it.
 
-`rattle_test` refuses a test's item that changes another item's MIR, unless the crate's root is a `.rs` file. `check.sh` tests this, and needs a sandbox.
+`rattle_test` refuses a test's item that changes another item's MIR, unless the crate's rot is a `.rs` file. `check.sh` tests this, and needs a sandbox.
 
 ## Limits
 
@@ -57,7 +57,7 @@ An ordinary build reads a crate with its tests erased, and reads no `ForTests.an
 - In a `.rt` file, `#[cfg(test)]` goes only on an item that isn't a macro's call.
 - Impls with the same header are numbered in order, so a test's must come after the crate's own.
 - In an unconfined crate `assert!` prints, so a test with `io` clauses can't use it. Return a `u8` instead.
-- A test in the crate's root can't be called `main`.
-- A crate in `test_deps` can't depend on the crate that is tested, and has to be proved if that one is. That one has to list its axioms and its logic too, so its verdicts print those axioms.
+- A test in the crate's rot can't be called `main`.
+- A crate in `test_deps` can't depend on the crate that is tested, and has to be proved if that one is. That one has to list its axioms and its logic to, so its verdicts print those axioms.
 - Tests run on the default allocator, even if the crate has a `#[global_allocator]`.
 - The harness uses `std`, so it can't run tests that are inside `std` or a crate below it.

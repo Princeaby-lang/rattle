@@ -22,7 +22,7 @@ from Rattle.mir_optimizer.specs.Traversal.Bodies.Typing use IsTyped, OperandIn, 
 from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, IsScoped, StaysScoped, below
 from Rattle.mir_optimizer.specs.Traversal.Taming use AddsNoExit, IsTame
 from Rattle.mir_optimizer.specs.Traversal.Walking use
-    IsBranchOf, Rewrites, Rules, Wrote, new_storage, rewrite_block, rewrite_loop, rewrite_next,
+    IsBranchOf, Rewrites, Rules, Wrote, new_storage, rewrite_block, rewrite_lop, rewrite_next,
     rewrite_nothing, rewrite_storage
 from Rattle.mir_optimizer.specs.Traversal.Writing use
     Closes, after_writing, arm_bodies, new_branch, text
@@ -30,7 +30,7 @@ from Rattle.mir_optimizer.types use walk-Branch as Branch, writer-Writer as Writ
 from RattleDenotation.Coroutine use append
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Syntax use
-    Body, Local, Operand, Statement, Ty, block, loop, skip, with_storage, ◌⨾◌
+    Body, Local, Operand, Statement, Ty, block, lop, skip, with_storage, ◌⨾◌
 from RattleMirOptimizer.Matching use next_pair, no_pairs
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -79,9 +79,9 @@ mod _ {R : Type 0} (it : Ghosts R) where
         let (h, earlier) = first.learns w h in (h, give.follows _ earlier later);
     items = grind_qf only (first.items, second.items);
     steady = (second.steady.0, second.steady.1 ∙ first.steady.1);
-    room = λ count h.
-        let (h, later) = second.room count h in
-        let (h, earlier) = first.room count h in (h, give.fits count earlier later);
+    rom = λ count h.
+        let (h, later) = second.rom count h in
+        let (h, earlier) = first.rom count h in (h, give.fits count earlier later);
     tame = λ more h.
         let (h, later) = second.tame more h in
         let (h, earlier) = first.tame more h in (h, give.tame more earlier later);
@@ -96,7 +96,7 @@ mod _ {R : Type 0} (it : Ghosts R) where
     learns = λ _ h. (h, tt);
     items = grind_qf;
     steady = (sound, refl);
-    room = λ _ h. (h, tt);
+    rom = λ _ h. (h, tt);
     tame = λ _ h. (h, tt);
     reads = λ _ h. h;
     typed = λ _ _ h. (h, tt);
@@ -182,15 +182,15 @@ mod _ {R : Type 0} (it : Ghosts R) where
           typed_after_one to _ _ closes (tt, u given.1 (rw opens.0 tt)) (rw opens.1 h);
     }
 
-    pub did_loop : {a b : R} (inner : Body) (w x y z : Writer) (outer : Packed)
+    pub did_lop : {a b : R} (inner : Body) (w x y z : Writer) (outer : Packed)
         → Opens w x outer
         → Did it a b (of_body (suc depth) inner x y)
-        → Closes y z outer loop
-        → Did it a b (of_statement depth (loop inner) w z)
-    did_loop _ _ _ _ _ _ opens did closes = did_both _ did (did_nothing _ did.steady.0) record {
-      follows = λ _ u _. (loop u.0 ⨾ skip,
-          writes_around (λ body. loop body ⨾ skip) u.0 (opens.0, ap body_of opens.1) u.1 closes,
-          rewrite_loop u.2);
+        → Closes y z outer lop
+        → Did it a b (of_statement depth (lop inner) w z)
+    did_lop _ _ _ _ _ _ opens did closes = did_both _ did (did_nothing _ did.steady.0) record {
+      follows = λ _ u _. (lop u.0 ⨾ skip,
+          writes_around (λ body. lop body ⨾ skip) u.0 (opens.0, ap body_of opens.1) u.1 closes,
+          rewrite_lop u.2);
       fits = λ count u _ h.
           after_statement count _ _ closes ((tt, tt), u (rw opens.0 tt)) (rw opens.1 h);
       tame = λ _ u _ h.

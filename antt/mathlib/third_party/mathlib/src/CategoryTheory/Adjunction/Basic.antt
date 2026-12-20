@@ -11,7 +11,7 @@
 -- We provide various useful constructors:
 -- * `Adjunction.mk_of_hom_equiv`
 -- * `Adjunction.mk'`: construct an adjunction from the data of a hom set equivalence, unit and
---   counit natural transformations together with proofs of the equalities
+--   counit natural transformations together with profs of the equalities
 --   `Adjunction.hom_equiv-unit` and `Adjunction.hom_equiv-counit` relating them to each other.
 -- * `Adjunction.left_adjoint_of_equiv` / `Adjunction.right_adjoint_of_equiv`
 --   construct a left/right adjoint of a given functor given the action on objects and
@@ -155,7 +155,7 @@ mod ULift where
   pub from mathlib.Core.Ext.ULift use ext
   pub from mathlib.Core.Prelude.ULift use up
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Equivalence where
@@ -166,7 +166,7 @@ mod Root where
 --
 -- We use the unit-counit definition of an adjunction. There is a constructor `Adjunction.mk'` which
 -- constructs an adjunction from the data of a hom set equivalence, a unit, and a counit, together
--- with proofs of the equalities `Adjunction.hom_equiv-unit` and `Adjunction.hom_equiv-counit`
+-- with profs of the equalities `Adjunction.hom_equiv-unit` and `Adjunction.hom_equiv-counit`
 -- relating them to each other.
 --
 -- There is also a constructor `Adjunction.mk_of_hom_equiv` which constructs an adjunction from a
@@ -234,7 +234,7 @@ pub mod Functor where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsLeftAdjoint left)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (exists_right_adjoint : El (∃ᵖ λ (right : 𝒟 ⥤ 𝒞). Nonemptyᵖ (left ⊣ right)))
           → IsLeftAdjoint left
@@ -268,7 +268,7 @@ pub mod Functor where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsRightAdjoint right)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (exists_left_adjoint : El (∃ᵖ λ (left : 𝒞 ⥤ 𝒟). Nonemptyᵖ (left ⊣ right)))
           → IsRightAdjoint right
@@ -288,10 +288,10 @@ pub mod Functor where
       ⦃𝒟 : Category {μ, ν} D⦄ (R : 𝒟 ⥤ 𝒞) where
     -- A chosen left adjoint to a functor that is a right adjoint.
     abbrev pub left_adjoint : ⦃raR : IsRightAdjoint R⦄ → 𝒞 ⥤ 𝒟
-    left_adjoint ⦃raR⦄ = Exists.choose (in_exists (IsRightAdjoint.exists_left_adjoint ⦃i = raR⦄))
+    left_adjoint ⦃raR⦄ = Exists.chose (in_exists (IsRightAdjoint.exists_left_adjoint ⦃i = raR⦄))
 
     abbrev pub right_adjoint : ⦃laR : IsLeftAdjoint R⦄ → 𝒞 ⥤ 𝒟
-    right_adjoint ⦃laR⦄ = Exists.choose (in_exists (IsLeftAdjoint.exists_right_adjoint ⦃i = laR⦄))
+    right_adjoint ⦃laR⦄ = Exists.chose (in_exists (IsLeftAdjoint.exists_right_adjoint ⦃i = laR⦄))
 
 pub from Functor.IsLeftAdjoint use
     encodes as Functor-IsLeftAdjoint-encodes, mere as Functor-IsLeftAdjoint-mere
@@ -305,12 +305,12 @@ pub mod Adjunction where
     unfoldable pub of_is_left_adjoint :
         (left : 𝒞 ⥤ 𝒟) ⦃h : Functor.IsLeftAdjoint left⦄ → left ⊣ Functor.right_adjoint left
     of_is_left_adjoint left =
-        Nonempty.some (Exists.choose_spec (in_exists Functor.IsLeftAdjoint.exists_right_adjoint))
+        Nonempty.some (Exists.chose_spec (in_exists Functor.IsLeftAdjoint.exists_right_adjoint))
 
     unfoldable pub of_is_right_adjoint :
         (right : 𝒞 ⥤ 𝒟) ⦃h : Functor.IsRightAdjoint right⦄ → Functor.left_adjoint right ⊣ right
     of_is_right_adjoint right =
-        Nonempty.some (Exists.choose_spec (in_exists Functor.IsRightAdjoint.exists_left_adjoint))
+        Nonempty.some (Exists.chose_spec (in_exists Functor.IsRightAdjoint.exists_left_adjoint))
 
     pub left_triangle_components_assoc :
         {F : 𝒞 ⥤ 𝒟} {G : 𝒟 ⥤ 𝒞} (s : F ⊣ G) (X : C) {Z : D} (h : F.obj X ⟶⟨ 𝒟 ⟩ Z)
@@ -850,7 +850,7 @@ pub mod Adjunction where
     mod _ {κ μ ν} ⦃𝒞 : Category {ℓ, κ} C⦄ {D : Type μ} ⦃cD : Coded D⦄ ⦃𝒟 : Category {μ, ν} D⦄
         {F : 𝒞 ⥤ 𝒟} {G : 𝒟 ⥤ 𝒞} (adj : CoreHomEquivUnitCounit F G) where
       -- Construct an adjunction from the data of a `CoreHomEquivUnitCounit`, i.e. a hom
-      -- set equivalence, unit and counit natural transformations together with proofs of the
+      -- set equivalence, unit and counit natural transformations together with profs of the
       -- equalities `hom_equiv-unit` and `hom_equiv-counit` relating them to
       -- each other.
       unfoldable pub mk' : F ⊣ G
@@ -1706,7 +1706,7 @@ pub mod Equivalence where
       IsRightAdjoint-inverse =
           Functor.IsRightAdjoint.mk (in_ex e.functor (Nonempty.intro (to_adjunction e)))
 
-    pub refl_to_adjunction : to_adjunction (Root.Equivalence.refl 𝒞) ≡ Adjunction.id 𝒞
+    pub refl_to_adjunction : to_adjunction (Rot.Equivalence.refl 𝒞) ≡ Adjunction.id 𝒞
     unfolding Adjunction.id to_adjunction
     refl_to_adjunction = refl
 
@@ -1722,7 +1722,7 @@ pub mod Functor where
   mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆} {C : Type ℓ₁} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₁, ℓ₂} C⦄ {D : Type ℓ₃}
       ⦃cD : Coded D⦄ ⦃𝒟 : Category {ℓ₃, ℓ₄} D⦄ {E : Type ℓ₅} ⦃cE : Coded E⦄
       ⦃ℰ : Category {ℓ₅, ℓ₆} E⦄ where
-    -- If `F` and `G` are left adjoints then `F ⋙ G` is a left adjoint too.
+    -- If `F` and `G` are left adjoints then `F ⋙ G` is a left adjoint to.
     pub is_left_adjoint_comp :
         (F : 𝒞 ⥤ 𝒟) (G : 𝒟 ⥤ ℰ) ⦃laF : IsLeftAdjoint F⦄ ⦃laG : IsLeftAdjoint G⦄
         → IsLeftAdjoint (F ⋙ G)
@@ -1731,7 +1731,7 @@ pub mod Functor where
           Nonempty.intro
             (Adjunction.comp (Adjunction.of_is_left_adjoint F) (Adjunction.of_is_left_adjoint G))))
 
-    -- If `F` and `G` are right adjoints then `F ⋙ G` is a right adjoint too.
+    -- If `F` and `G` are right adjoints then `F ⋙ G` is a right adjoint to.
     pub is_right_adjoint_comp :
         {F : 𝒞 ⥤ 𝒟} {G : 𝒟 ⥤ ℰ} ⦃raF : IsRightAdjoint F⦄ ⦃raG : IsRightAdjoint G⦄
         → IsRightAdjoint (F ⋙ G)

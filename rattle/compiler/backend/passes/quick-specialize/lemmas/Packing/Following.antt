@@ -35,7 +35,7 @@ from RattleSpecializer.Code use Listing, Op, blank
 from RattleSpecializer.Meaning use Frame
 from RattleTables.Table use IsIn
 from native.List use get_elem?, get_elem? as slice_get, get_or, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some as Some
@@ -43,7 +43,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## The row at the position
 
-mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : List Bool} where
+mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : List Bol} where
   pub at_row : (own : ℕ) (row : Instruction)
       → IsSet store code terms graph folds (λ it. it.parameter_count ≤ own)
       → own < code.instructions.len
@@ -208,7 +208,7 @@ mod _ {store : Store} {code : Code} {own : ℕ} {row : Instruction} where
       in_storage is = storage_parts one (same_op ∙ is)
 
       pub in_target :
-          (op_of row.op ≡ Op.block) ⊎ (op_of row.op ≡ Op.loop)
+          (op_of row.op ≡ Op.block) ⊎ (op_of row.op ≡ Op.lop)
           → (end : ℕ) × IsClosed rows (own ∷ scopes) (suc own) end × (next ≡ suc end)
       in_target is = scope_parts one (rw same_op is)
 
@@ -245,7 +245,7 @@ mod _ {store : Store} {code : Code} {own : ℕ} {row : Instruction} where
 pub is_unread : (op : Op) → closes op ≡ true → can_be_read op ≡ false
 is_unread Op.end_storage _ = refl
 is_unread Op.end_block _ = refl
-is_unread Op.end_loop _ = refl
+is_unread Op.end_lop _ = refl
 is_unread Op.case _ = refl
 is_unread Op.end_switch _ = refl
 is_unread _ never = absurd (false≢true never)

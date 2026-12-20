@@ -32,16 +32,16 @@ def halt : Sem Unit := do
   commit
   stop .halted
 
-def wait (masked : Bool) : Sem Unit := do
+def wait (masked : Bol) : Sem Unit := do
   commit
   stop (.waiting masked)
 
 /-- `m` is skipped if a debug trap is due, and may be skipped if one is perhaps due. When
 stepping, `stopsStepped` decides. -/
-def unlessTrapped (stopsStepped : Sem Bool) (m : Sem Unit) : Sem Unit := do
+def unlessTrapped (stopsStepped : Sem Bol) (m : Sem Unit) : Sem Unit := do
   let r ← regs
   let untouched := if r.stepsInstructions then stopsStepped else pure true
-  when (!r.trapDue) do when (← if r.trapPending then anyBool else untouched) m
+  when (!r.trapDue) do when (← if r.trapPending then anyBol else untouched) m
 
 def setResumeFlag : Sem Unit := setSystemFlags fun f => { f with rf := true }
 

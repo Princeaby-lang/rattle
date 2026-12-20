@@ -18,8 +18,8 @@ from RattleX86Decoding.Addresses use decoder_state
 from RattleX86Decoding.Fields use
     Fields, HasOperand, HasReg, Immediate, IsEncodedBy, IsValid, Operand, after_opcode, has_modrm
 from RattleX86Decoding.Heads use IsOrdinary
-from RattleX86Decoding.Proofs.Addresses use reads_without_sib
-from RattleX86Words.Proofs.Words use zext_self
+from RattleX86Decoding.Profs.Addresses use reads_without_sib
+from RattleX86Words.Profs.Words use zext_self
 from X86.Base.Bits use Byte, ofNat
 from X86.Base.Size use Size16Up
 from X86.Config.Config use CpuModel
@@ -28,12 +28,12 @@ use X86.Decode.DecodeM as R
 from X86.Decode.DecodeM use PrefixField, TupleType, eqPrefixField
 from X86.Decode.Head use Head, empty
 from X86.Init use ◌!=◌
-from X86.Proofs.Encode.Feed use Parser-feed
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.State.Regs use Seg
 from X86.Std.List use filter
 from X86.Syntax.Operand use AddrOrigin, Address, Scale
-from native.Bool use ltb
-from std.Bool use Bool, false, true, ◌||◌
+from native.Bol use ltb
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], map
 from std.Logic use inl
 from std.Option use none, some
@@ -43,8 +43,8 @@ pub record Known : Type 0 where
   pub regMax : ℕ
   pub rmMax : ℕ
   pub vvMax : ℕ
-  pub lowReg : Bool
-  pub lowRm : Bool
+  pub lowReg : Bol
+  pub lowRm : Bol
   pub constant : Immediate
 
 -- What ModRM names.
@@ -73,7 +73,7 @@ abbrev pub vv_of : Operands → ℕ
 vv_of (Operands.Vex r s l q) = s
 vv_of _ = 0
 
-abbrev pub is_legacy : Operands → Bool
+abbrev pub is_legacy : Operands → Bol
 is_legacy (Operands.Vex r s l q) = false
 is_legacy _ = true
 
@@ -111,7 +111,7 @@ pub after : Place → Trailer → List Byte
 after (memory m) t = map byte (M.after m (lay_tail t []))
 after _ t = tail t
 
-pub found : CpuModel → Bool → Head → ℕ → Place → Immediate → R.ModrmAddress
+pub found : CpuModel → Bol → Head → ℕ → Place → Immediate → R.ModrmAddress
 found c apx h r (memory m) k = M.parts c apx h r m
 found c apx h r _ k = record {
   ripRelative = true;
@@ -126,7 +126,7 @@ operand_of nowhere _ _ = Operand.no_modrm
 operand_of (register n) _ _ = Operand.in_register n
 operand_of _ parts it = Operand.in_memory parts it
 
-abbrev pub seen : CpuModel → Bool → List Feature → Known → Head → Operands → Trailer → Fields
+abbrev pub seen : CpuModel → Bol → List Feature → Known → Head → Operands → Trailer → Fields
 seen c apx fs K h ops t = record {
   cpu = c;
   has_apx = apx;
@@ -144,11 +144,11 @@ seen c apx fs K h ops t = record {
   immediate_bytes = left (place ops) t;
 }
 
-abbrev pub view : CpuModel → Bool → List Feature → Known → Parts → Fields
+abbrev pub view : CpuModel → Bol → List Feature → Known → Parts → Fields
 view c apx fs K p =
     seen c apx fs K (head_of p.prefix p.force_rex p.rex_w p.operands p.opcode) p.operands p.tail
 
-pub record Bounds (K : Known) (force : Bool) (ops : Operands) : Type 0 where
+pub record Bounds (K : Known) (force : Bol) (ops : Operands) : Type 0 where
   pub reg : reg_of ops < K.regMax
   pub rm : rm_of (place ops) < K.rmMax
   pub vv : vv_of ops < K.vvMax
@@ -162,12 +162,12 @@ pub record Knows (K : Known) (p : Parts) : Type 0 where
   pub spelt : IsEncodedBy K.constant (tail p.tail)
   pub distance : Distance (place p.operands) K.constant
 
-bare : (p : Prefix) (b w : Bool) (ops : Operands) (o : ℕ) → IsOrdinary (head_of p b w ops o)
+bare : (p : Prefix) (b w : Bol) (ops : Operands) (o : ℕ) → IsOrdinary (head_of p b w ops o)
 unfolding empty
 bare p b w ops o = grind_qf
 
 relative :
-    (c : CpuModel) (apx : Bool) (h : Head) (r : ℕ) (k : Immediate) (bs : List Byte) (t : TupleType)
+    (c : CpuModel) (apx : Bol) (h : Head) (r : ℕ) (k : Immediate) (bs : List Byte) (t : TupleType)
     (l : List PrefixField)
     → IsOrdinary h
     → h.prefix67 ≡ false
@@ -189,7 +189,7 @@ relative c apx h r k bs t l b wide s =
         (reads_without_sib c apx h (first r rip) b (rw top) l bs {displacement = s.0} {rest = []}
           (rw low) (rw (top, low) s.1)))
 
-mod _ (c : CpuModel) (apx : Bool) (fs : List Feature) (K : Known) (p : Prefix) (b w : Bool) (o : ℕ)
+mod _ (c : CpuModel) (apx : Bol) (fs : List Feature) (K : Known) (p : Prefix) (b w : Bol) (o : ℕ)
     (t : Trailer) where
   abbrev Goal : Operands → Type 0
   Goal ops =
@@ -242,7 +242,7 @@ mod _ (c : CpuModel) (apx : Bool) (fs : List Feature) (K : Known) (p : Prefix) (
   unfolding empty
   fresh ops ok = grind_qf
 
-mod _ (c : CpuModel) (apx : Bool) (fs : List Feature) (K : Known) (p : Parts) where
+mod _ (c : CpuModel) (apx : Bol) (fs : List Feature) (K : Known) (p : Parts) where
   pub valid : Real p.operands → Knows K p → Has c fs → IsValid (view c apx fs K p)
   valid ok k has =
       let shown =

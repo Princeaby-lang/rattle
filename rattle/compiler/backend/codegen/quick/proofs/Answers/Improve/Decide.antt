@@ -18,14 +18,14 @@ from Rattle.flat_ir.specs.Program use nothing
 from Rattle.flat_ir.types use Op
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleLemmas.Proofs.Rules use elements
-from native.Bool use eqb, leb, ltb
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleLemmas.Profs.Rules use elements
+from native.Bol use eqb, leb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-set-ne, get_or-set_same, length, length-set
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List
 from std.Option use some as Some, some-injective
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -73,32 +73,32 @@ pub improve-decide-impl-Decider-replace-note-requires :
     goal.improve-decide-impl-Decider-replace-note-requires-goal
 improve-decide-impl-Decider-replace-note-requires known = grind (usual, elements)
 
-pub improve-decide-impl-Decider-replace-loop-index-preserved :
-    goal.improve-decide-impl-Decider-replace-loop-index-preserved-goal
-improve-decide-impl-Decider-replace-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub improve-decide-impl-Decider-replace-lop-index-preserved :
+    goal.improve-decide-impl-Decider-replace-lop-index-preserved-goal
+improve-decide-impl-Decider-replace-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (put, covers, _) =
             (simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0 in
           let widens = known.note.ensures.widens in
-          let here = known.args.start + known.loop-index.index in
-          let size : length known.borrow-put.new ≡ length known.loop-index.b-ops =
-            rw known.put.ensures.items (length-set known.loop-index.b-ops here _) in
+          let here = known.args.start + known.lop-index.index in
+          let size : length known.borrow-put.new ≡ length known.lop-index.b-ops =
+            rw known.put.ensures.items (length-set known.lop-index.b-ops here _) in
           let at_here : get_or known.borrow-put.new here nothing ≡ known.item-op.result =
             rw known.put.ensures.items
-              (get_or-set_same known.loop-index.b-ops here _ nothing known.put.ensures.in_range) in
+              (get_or-set_same known.lop-index.b-ops here _ nothing known.put.ensures.in_range) in
           bridge.but known.len.result (
             simp known.len.ensures.value
               (let elsewhere : (position : ℕ)
                       → eqb position here ≡ false
                       → get_or known.borrow-put.new position nothing
-                        ≡ get_or known.loop-index.b-ops position nothing =
+                        ≡ get_or known.lop-index.b-ops position nothing =
                     λ position other. rw known.put.ensures.items (
-                      get_or-set-ne known.loop-index.b-ops here position _ nothing
+                      get_or-set-ne known.lop-index.b-ops here position _ nothing
                         (grind_qf only other)) in
                   (record {
                     rest = refl;
@@ -108,10 +108,10 @@ improve-decide-impl-Decider-replace-loop-index-preserved known =
                           (λ is_here.
                             let same : position ≡ here = grind_qf only is_here in
                             let inside : (leb known.args.start here
-                                  && ltb here (known.args.start + (known.loop-index.index + 1)))
+                                  && ltb here (known.args.start + (known.lop-index.index + 1)))
                                 ≡ true =
                               grind_qf only in
-                            let index : here - known.args.start ≡ known.loop-index.index =
+                            let index : here - known.args.start ≡ known.lop-index.index =
                               omega only in
                             rw (same, inside, index)
                               (at_here
@@ -121,15 +121,15 @@ improve-decide-impl-Decider-replace-loop-index-preserved known =
                                       ).2)
                                     (is_fresh
                                       (record known.args.self.old {
-                                        uses = known.loop-index.self-uses;
+                                        uses = known.lop-index.self-uses;
                                         planner = known.args.self.old.planner;
                                         cells = known.args.self.old.cells;
                                         new_cells = known.args.self.old.new_cells;
                                       }).planner.fresh
-                                      known.loop-index.index _ known.item-op.ensures.value)))
+                                      known.lop-index.index _ known.item-op.ensures.value)))
                           λ other.
                             let alike : (leb known.args.start position
-                                  && ltb position (known.args.start + (known.loop-index.index + 1)))
+                                  && ltb position (known.args.start + (known.lop-index.index + 1)))
                                 ≡ (leb known.args.start position && ltb position here) =
                               grind_qf only other in
                             rw alike (elsewhere position other ∙ put.ops position);

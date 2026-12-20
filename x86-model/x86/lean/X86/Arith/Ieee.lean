@@ -23,16 +23,16 @@ structure FloatResult (n : Nat) where
 
 /-- A finite magnitude is a number of units; the unit is the smallest subnormal. -/
 inductive FloatValue
-  | finite (negative : Bool) (units : Nat)
-  | infinity (negative : Bool)
-  | nan (signaling : Bool)
+  | finite (negative : Bol) (units : Nat)
+  | infinity (negative : Bol)
+  | nan (signaling : Bol)
   deriving DecidableEq
 
 /-- The exact result of an operation on operands that are not NaN. A ratio counts units. -/
 inductive ExactResult
-  | ratio (negative : Bool) (numerator denominator : Nat)
-  | infinite (negative : Bool)
-  | dividedByZero (negative : Bool)
+  | ratio (negative : Bol) (numerator denominator : Nat)
+  | infinite (negative : Bol)
+  | dividedByZero (negative : Bol)
   | invalid
 
 inductive FloatOrder | less | equal | greater | unordered
@@ -45,7 +45,7 @@ abbrev bfloat16 : FloatFormat := ⟨8, 7⟩
 abbrev single : FloatFormat := ⟨8, 23⟩
 abbrev double : FloatFormat := ⟨11, 52⟩
 
-def raisedIf (b : Bool) (e : FloatException) : List FloatException := if b then [e] else []
+def raisedIf (b : Bol) (e : FloatException) : List FloatException := if b then [e] else []
 
 /-- The number one, in units. -/
 def one (t : FloatFormat) : Nat := 2 ^ (2 ^ (t.exponent - 1) - 2 + t.fraction)
@@ -53,10 +53,10 @@ def smallestNormal (t : FloatFormat) : Nat := 2 ^ t.fraction
 /-- The encoding of infinity without its sign. -/
 def infinityCode (t : FloatFormat) : Nat := (2 ^ t.exponent - 1) * 2 ^ t.fraction
 
-def pack (t : FloatFormat) (negative : Bool) (code : Nat) : Bits t.width :=
+def pack (t : FloatFormat) (negative : Bol) (code : Nat) : Bits t.width :=
   Bits.setBit (Bits.ofNat t.width code) (t.width - 1) negative
 
-def isInfinity (t : FloatFormat) (x : Bits t.width) : Bool :=
+def isInfinity (t : FloatFormat) (x : Bits t.width) : Bol :=
   Bits.field x 0 (t.width - 1) == infinityCode t
 
 def quiet (t : FloatFormat) (x : Bits t.width) : Bits t.width := Bits.setBit x (t.fraction - 1) true
@@ -72,7 +72,7 @@ def unpack (t : FloatFormat) (c : Mxcsr) (x : Bits t.width) : FloatValue :=
   else if m == 0 then .infinity (Bits.msb x)
   else .nan (!Bits.bit x (t.fraction - 1))
 
-def subnormal (t : FloatFormat) : FloatValue → Bool
+def subnormal (t : FloatFormat) : FloatValue → Bol
   | .finite _ units => units != 0 && units <ᵇ smallestNormal t
   | _ => false
 
@@ -80,22 +80,22 @@ def subnormal (t : FloatFormat) : FloatValue → Bool
 def asRead (t : FloatFormat) (c : Mxcsr) (x : Bits t.width) : Bits t.width :=
   if c.denormalsAreZero && Bits.field x t.fraction t.exponent == 0 then pack t (Bits.msb x) 0 else x
 
-def isNan : FloatValue → Bool
+def isNan : FloatValue → Bol
   | .nan _ => true
   | _ => false
 
-def isSignaling : FloatValue → Bool
+def isSignaling : FloatValue → Bol
   | .nan signaling => signaling
   | _ => false
 
 /-- The mode rounds every inexact magnitude of this sign up. -/
-def away (negative : Bool) : RoundMode → Bool
+def away (negative : Bol) : RoundMode → Bol
   | .down => negative
   | .up => !negative
   | _ => false
 
 /-- `a / b` rounded to a whole number. -/
-def roundDiv (mode : RoundMode) (negative : Bool) (a b : Nat) : Nat :=
+def roundDiv (mode : RoundMode) (negative : Bol) (a b : Nat) : Nat :=
   let twice := 2 * (a % b)
   let up := match mode with
     | .nearest => b <ᵇ twice || (b == twice && a / b % 2 == 1)
@@ -106,16 +106,16 @@ def roundDiv (mode : RoundMode) (negative : Bool) (a b : Nat) : Nat :=
 def excess (t : FloatFormat) (a b : Nat) : Nat := Nat.log2 (a / b) - t.fraction
 
 /-- `a / b` would be exact if the exponent were unbounded. -/
-def fitsSignificand (t : FloatFormat) (a b : Nat) : Bool :=
+def fitsSignificand (t : FloatFormat) (a b : Nat) : Bol :=
   let scaled := a * 2 ^ (Nat.log2 b + t.fraction + 1)
   scaled % (b * 2 ^ excess t scaled b) == 0
 
-def overflowCode (t : FloatFormat) (negative : Bool) : RoundMode → Nat
+def overflowCode (t : FloatFormat) (negative : Bol) : RoundMode → Nat
   | .nearest => infinityCode t
   | mode => if away negative mode then infinityCode t else infinityCode t - 1
 
 /-- Round `a / b` units. Tininess is detected after rounding. -/
-def round (t : FloatFormat) (c : Mxcsr) (negative : Bool) (a b : Nat) : FloatResult t.width :=
+def round (t : FloatFormat) (c : Mxcsr) (negative : Bol) (a b : Nat) : FloatResult t.width :=
   let shift := excess t a b
   let code := shift * smallestNormal t + roundDiv c.mode negative a (b * 2 ^ shift)
   let lost := a % (b * 2 ^ shift) != 0
@@ -184,12 +184,12 @@ def mulAdd (t : FloatFormat) (mode : RoundMode) (a b c : FloatValue) : ExactResu
   | .infinite s, _ => add mode (.infinity s) c
   | e, _ => e
 
-/-- An irrational root is replaced by a ratio that no rounding can tell from it. -/
+/-- An irrational rot is replaced by a ratio that no rounding can tell from it. -/
 def sqrt (t : FloatFormat) : FloatValue → ExactResult
   | .finite s u =>
-    let root := Nat.sqrt (4 * u * one t)
+    let rot := Nat.sqrt (4 * u * one t)
     if s && u != 0 then .invalid
-    else .ratio s (if root * root == 4 * u * one t then 2 * root else 2 * root + 1) 4
+    else .ratio s (if rot * rot == 4 * u * one t then 2 * rot else 2 * rot + 1) 4
   | .infinity false => .infinite false
   | _ => .invalid
 

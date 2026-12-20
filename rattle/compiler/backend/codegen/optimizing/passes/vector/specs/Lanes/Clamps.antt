@@ -12,7 +12,7 @@ from Rattle.mid.types use BinOp, Cond, Func, Inst, Operand, Reg-Type as Reg, Tes
 from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs, of_test
 from Rattle.support.specs.Support use width_of
 from Rattle.vector.specs.Lanes.Distance use picked
-from Rattle.vector.specs.View use Alike, len_of, loop_of, row_at, written_by
+from Rattle.vector.specs.View use Alike, len_of, lop_of, row_at, written_by
 from Rattle.vector.types use
     rows-clamps-Held as Held, rows-clamps-Order as Order, rows-clamps-Side as Side,
     rows-clamps-saturated-Below as Below, turn-Turn as Turn
@@ -23,14 +23,14 @@ from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use Width as W, bits, bytes, sign_place, to_ℤ, w64
 from RattleLemmas.Words use sign_bit, truncate
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
 from std.Path use ◌≡◌
 
--- the lesser and the greater of two signed numbers of w bits, as `Choose` gives them
+-- the lesser and the greater of two signed numbers of w bits, as `Chose` gives them
 abbrev pub least : W → ℕ → ℕ → ℕ
 least w a b = cond (compare Cond.Slt w a b) a b
 
@@ -62,7 +62,7 @@ abbrev pub low_of : Width → Regs → Operand → ℕ
 low_of w ρ a = truncate (width w) (operand ρ a)
 
 -- the nearest signed number to a sum or a difference
-abbrev pub near_of : Bool → Width → ℕ → ℕ → ℕ
+abbrev pub near_of : Bol → Width → ℕ → ℕ → ℕ
 near_of true w x y = near_sum w x y
 near_of false w x y = near_difference w x y
 
@@ -110,7 +110,7 @@ Tight (Held.Magnitude x w) c p q ρ =
     → Fills w (picked ρ c p q)
 
 -- the test says that one number is below another, as signed numbers
-abbrev pub below_at : Below → Regs → Bool
+abbrev pub below_at : Below → Regs → Bol
 below_at b ρ = compare Cond.Slt (width b.w) (low_of b.w ρ b.less) (low_of b.w ρ b.more)
 
 abbrev pub BelowOf : Test → Option Below → Type 0
@@ -118,10 +118,10 @@ BelowOf c Option.none = Unit {0}
 BelowOf c (Option.some b) = (ρ : Regs) → test ρ c ≡ below_at b ρ
 
 -- the least signed number, or the greatest
-abbrev pub end_at : Width → Bool → ℕ
+abbrev pub end_at : Width → Bol → ℕ
 end_at w least = cond least (2 ^ sign_place (width w)) (2 ^ sign_place (width w) - 1)
 
-abbrev pub AddsOf : BinOp → Option Bool → Type 0
+abbrev pub AddsOf : BinOp → Option Bol → Type 0
 AddsOf op Option.none = Unit {0}
 AddsOf op (Option.some adds) = op ≡ cond adds BinOp.Add BinOp.Sub
 
@@ -130,12 +130,12 @@ abbrev pub Narrower : Width → Width → Type 0
 Narrower u w = bytes (width u) ≤ bytes (width w)
 
 -- x lies past a bound, above it or below it
-abbrev pub past : Bool → ℤ → ℤ → Bool
+abbrev pub past : Bol → ℤ → ℤ → Bol
 past above x b = cond above (ltb_by_signs b x) (ltb_by_signs x b)
 
 -- v is the bound or the rest. As signed numbers, it is the bound where x lies past it, and else the
 -- rest. A test of unsigned numbers says that of numbers that are not negative.
-abbrev pub Limits : Bool → Bool → W → ℕ → ℕ → ℕ → ℕ → Type 0
+abbrev pub Limits : Bol → Bol → W → ℕ → ℕ → ℕ → ℕ → Type 0
 Limits above unsigned w b x r v =
     ((v ≡ b) ⊎ (v ≡ r))
     × ((unsigned ≡ true
@@ -144,10 +144,10 @@ Limits above unsigned w b x r v =
           × (Passes (past (not above) (to_ℤ w x) (to_ℤ w b)) → v ≡ r))
 
 -- what first_arm and second_arm say of a test against bits, with the bound in that arm
-abbrev pub ArmSide : (Bool × Bool) → Type 0
+abbrev pub ArmSide : (Bol × Bol) → Type 0
 ArmSide p = p.0 ≡ false → p.1 ≡ false
 
-abbrev pub FirstArm : Cond → Width → ℕ → ℕ → Option (Bool × Bool) → Type 0
+abbrev pub FirstArm : Cond → Width → ℕ → ℕ → Option (Bol × Bol) → Type 0
 FirstArm c w bits₀ bound Option.none = Unit {0}
 FirstArm c w bits₀ bound (Option.some p) =
     ArmSide p
@@ -157,7 +157,7 @@ FirstArm c w bits₀ bound (Option.some p) =
         → Limits p.0 p.1 (width w) (truncate (width w) bound) x r
             (cond (compare c (width w) x (truncate (width w) bits₀)) (truncate (width w) bound) r))
 
-abbrev pub SecondArm : Cond → Width → ℕ → ℕ → Option (Bool × Bool) → Type 0
+abbrev pub SecondArm : Cond → Width → ℕ → ℕ → Option (Bol × Bol) → Type 0
 SecondArm c w bits₀ bound Option.none = Unit {0}
 SecondArm c w bits₀ bound (Option.some p) =
     ArmSide p
@@ -204,7 +204,7 @@ OrderOf c p q (Option.some o) =
 mod _ (f : Func) (t : Turn) where
   -- after each whole turn
   abbrev pub Always : (Regs → Type 0) → Type 0
-  Always P = From (loop_of f t) (len_of f t) λ area F j. P (F (suc j))
+  Always P = From (lop_of f t) (len_of f t) λ area F j. P (F (suc j))
 
   -- the low w bits of the two are the same after each turn
   abbrev pub AlikeIn : Width → Operand → Operand → Type 0
@@ -269,7 +269,7 @@ mod _ (f : Func) (t : Turn) where
   Negative b w y = (b.w ≡ w) × (b.more ≡ Operand.Imm 0) × Alike f t b.less y
 
   -- a is an end of the range, which the sign of y picks
-  abbrev pub LimitOf : Operand → Width → Operand → Bool → Type 0
+  abbrev pub LimitOf : Operand → Width → Operand → Bol → Type 0
   LimitOf a w y adds = Always λ ρ.
       operand ρ a
       ≡ cond (compare Cond.Slt (width w) (low_of w ρ y) (truncate (width w) 0)) (end_at w adds)

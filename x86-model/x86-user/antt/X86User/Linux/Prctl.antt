@@ -4,7 +4,7 @@
 use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, Nat, [], divNat, eqBits, eqNat, min, some, subBits, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
+  Bol, Nat, [], divNat, eqBits, eqNat, min, some, subBits, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
   ◌&&&◌, ◌&&◌, ◌++◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Msr.XsaveOffsets.{tileDataOnly}
@@ -28,7 +28,7 @@ use X86User.Linux.Interface.Chance.{featureMissing, zombieFound}
 use X86User.Linux.Mm.PageRange
 use X86User.Linux.Mm.PageRange.{pageOf}
 use X86User.Linux.Mm.Pages.{
-  MmState-frame, MmState-isStack, MmState-stackFloor, demandUserAddress, noteChange,
+  MmState-frame, MmState-isStack, MmState-stackFlor, demandUserAddress, noteChange,
 }
 use X86User.Linux.Mm.UserCopy.{copyToUser}
 use X86User.Linux.Monad.{
@@ -45,7 +45,7 @@ use X86User.Machine.KernelOps.{get, getModifyState}
 use X86User.Machine.KernelProg.{pure, ◌>>=◌, ◌>>◌}
 
 -- Options of `prctl` that Linux does not have on x86.
-unfoldable pub foreignOption : (option : Nat) → Bool
+unfoldable pub foreignOption : (option : Nat) → Bol
 foreignOption option =
     List.contains foreignPrctls option
     || (PR_FUTEX_HASH <ᵇ option
@@ -82,7 +82,7 @@ getAuxv a size world = do
 unfoldable pub noteName : (a size : U64) → M Unit
 noteName a size = modifyMm λ x.
     let y = noteChange Sysno.prctl (PageRange.of a size) x in
-    if PageRange.stop (PageRange.of a size) ≤ᵇ MmState-stackFloor x
+    if PageRange.stop (PageRange.of a size) ≤ᵇ MmState-stackFlor x
     then y
     else record y { stack.seam = min x.stack.seam (pageOf a) }
 
@@ -102,7 +102,7 @@ prctl i option a b c world = do
 
 -- ## `arch_prctl`
 
-unfoldable pub State-altStacksHold : (x : State) (least : U64) (ended : Bool) → Bool
+unfoldable pub State-altStacksHold : (x : State) (least : U64) (ended : Bol) → Bol
 State-altStacksHold x least ended =
     List.all
       (List.map (λ (t : KernelTask). t.altStack.size) x.tasks
@@ -116,8 +116,8 @@ State-altStacksHold x least ended =
 unfoldable pub requestTiles : (feature : U64) → M Unit
 requestTiles feature = do
   when (feature != XFEATURE_XTILE_DATA) (failAmong EOPNOTSUPP [ EINVAL ])
-  failIf (! has (← get).boot.xfeatures tileDataOnly) EOPNOTSUPP
-  least ← orUnmodelled (List.lookup AT_MINSIGSTKSZ (← get).savedAuxv)
+  failIf (! has (← get).bot.xfeatures tileDataOnly) EOPNOTSUPP
+  least ← orUnmodelled (List.lokup AT_MINSIGSTKSZ (← get).savedAuxv)
   let header = if (← chance featureMissing) then 0 # 64 else fregsBytes
   let later = least - FP_XSTATE_MAGIC2_SIZE - header
   ended ← chance zombieFound
@@ -141,7 +141,7 @@ archPrctlGet u code a =
       demand (code == ARCH_GET_XCOMP_SUPP || code == ARCH_GET_XCOMP_PERM)
       x ← get
       let barred = flagIf (code == ARCH_GET_XCOMP_PERM && Option.isNone x.tileGrant) tileDataOnly
-      let all = x.boot.xfeatures
+      let all = x.bot.xfeatures
       mask ← if all == 0 # 64 then anyBits 64 else pure (all &&& ~~~ barred)
       copyToUser a (Bits.toBytes mask)
 

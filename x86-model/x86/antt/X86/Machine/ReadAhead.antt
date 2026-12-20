@@ -11,7 +11,7 @@ use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Config.Config.{CpuModel}
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqBool, eqList, eqNat, false, modNat, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqBol, eqList, eqNat, false, modNat, mulNat, none,
   some, subBits, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌>>>◌,
   ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
@@ -32,7 +32,7 @@ use X86.Machine.Request.Req.{
 use X86.Machine.Tlb
 use X86.State.Paging.{Paging}
 use X86.State.Translation.{
-  Access, Access-isFetch, Access-isUser, Access-stores, Lookup, Privilege, eqPrivilege,
+  Access, Access-isFetch, Access-isUser, Access-stores, Lokup, Privilege, eqPrivilege,
 }
 use X86.Std.List
 use X86.Std.Option
@@ -44,11 +44,11 @@ pub record EarlyRead : Type 0 where
   pub la : Bits 64
   -- They have passed a user access, so they may no longer serve a supervisor access, unless it is
   -- `implicit`.
-  pub user : Bool
+  pub user : Bol
   -- The present instruction has translated an access that they may serve.
-  pub claimed : Bool
+  pub claimed : Bol
   -- They were fetched, not loaded.
-  pub code : Bool
+  pub code : Bol
   pub bytes : Bytes
 
 -- One watched page entry, and what was read while watching it.
@@ -65,7 +65,7 @@ pub record ReadAhead : Type 0 where
 
 -- The access is in the same page and could use the same walks. If it also stores, the bytes start
 -- within its first 16 bytes. If it is a fetch, they start in the same aligned 8 bytes.
-unfoldable pub EarlyRead-serves : (x : EarlyRead) (r : Paging) (la : Bits 64) (acc : Access) → Bool
+unfoldable pub EarlyRead-serves : (x : EarlyRead) (r : Paging) (la : Bits 64) (acc : Access) → Bol
 EarlyRead-serves x r la acc =
     x.la >>> 12 == la >>> 12
     && Option.any (λ w. WalkPair-permits w r acc) x.walks
@@ -102,26 +102,26 @@ Bytes-unmark bytes missed =
           (List.filter (λ z. z.addr == y.0) missed)))
       bytes
 
-unfoldable pub Bytes-read : (bytes : Bytes) (code : Bool) → MemEvent
+unfoldable pub Bytes-read : (bytes : Bytes) (code : Bol) → MemEvent
 Bytes-read bytes true =
     fetch (Bytes-loc (List.reverse bytes)) (some (List.map (λ y. y.1) (List.reverse bytes)))
 Bytes-read bytes false = load bytes
 
 -- Where bytes at `la` may be read.
 unfoldable pub Mmu-sources :
-    (m : Mmu) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64) → List (Option WalkPair × PAddr)
+    (m : Mmu) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64) → List (Option WalkPair × PAddr)
 Mmu-sources m isRam r la =
     List.map (λ x. (some x.0, x.1)) (Mmu.targets isRam r m la)
     ++ (if r.inGuest && isRam (Bits.toNat la) then [ (none, Bits.toNat la) ] else [])
 
--- Look at the watched entry again, or start to watch another.
+-- Lok at the watched entry again, or start to watch another.
 unfoldable pub see : (entry : PAddr) (value : PageEntry) (old : Option ReadAhead) → ReadAhead
 see entry value old = elim (Option.filter (λ x. x.entry == entry) old) [
   | some x ↦ record x { last = value }
   | none ↦ record { entry = entry; first = value; last = value; marked = []; reads = [] }
 ]
 
-unfoldable pub changed : (x : ReadAhead) → Bool
+unfoldable pub changed : (x : ReadAhead) → Bol
 changed x = x.first != x.last
 
 -- Drop what was read. Flags may still be missed.
@@ -132,7 +132,7 @@ unread x = record x { reads = [] }
 abbrev pub wrote : (x : ReadAhead) (loc : Loc) → ReadAhead
 wrote x loc = record x { marked = List.filter (λ y. ! List.contains loc y.addr) x.marked }
 
-module _ (x : ReadAhead) (r : Paging) (marks : Bool) where
+module _ (x : ReadAhead) (r : Paging) (marks : Bol) where
   -- What is left after an ordinary answer to a request. Nothing is left after a request that is not
   -- listed, such as an empty load, or a translation that `marks` its page dirty.
   unfoldable pub after : Req → Option ReadAhead
@@ -169,7 +169,7 @@ module _ (x : ReadAhead) (r : Paging) (marks : Bool) where
   after _ = none
 
 -- The oldest bytes, if they may serve `loc`.
-unfoldable pub oldest : (x : ReadAhead) (code : Bool) (loc : Loc) → Option (List Byte)
+unfoldable pub oldest : (x : ReadAhead) (code : Bol) (loc : Loc) → Option (List Byte)
 oldest x code loc =
     Option.map (λ y. List.map (λ z. z.1) y.bytes)
       (Option.filter (λ y. changed x && y.claimed && y.code == code && Bytes-loc y.bytes == loc)
@@ -203,10 +203,10 @@ note x (walkUpdate changes) = record x {
 note x _ = x
 
 -- Steps taken while an access to `waiting` has no translation yet.
-module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (waiting : Bits 64)
+module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (waiting : Bits 64)
     (acc : Access) (m : Mmu) (old : Option ReadAhead) where
   pub data Step : MemEvent → Mmu → ReadAhead → Type 0 where
-    -- Look at an entry on the path of the waiting access.
+    -- Lok at an entry on the path of the waiting access.
     watch :
         (a : PAddr) (level : PageLevel) (e : PageEntry)
         (next : (a, level) ∈ Mmu.entries cpu r m waiting acc)
@@ -222,11 +222,11 @@ module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (w
     -- Set a dirty flag in the second table for the waiting access.
     dirty :
         (x : ReadAhead) (e : MemEvent) (m' : Mmu) (watching : old ≡ some x)
-        (marked : Mmu.SetDirty p cpu r m (Lookup.linear waiting acc) true e m')
+        (marked : Mmu.SetDirty p cpu r m (Lokup.linear waiting acc) true e m')
         → Step e m' (note x e)
     read :
         (x : ReadAhead) (w : Option WalkPair) (la : Bits 64) (a : PAddr) (values : List Byte)
-        (missed : Nat) (code : Bool) (watching : old ≡ some x)
+        (missed : Nat) (code : Bol) (watching : old ≡ some x)
         (target : (w, a) ∈ Mmu-sources m isRam r la)
         (inPage : (! List.isEmpty values
             && Bits.toNat la % pageBytes + List.length values ≤ᵇ pageBytes)

@@ -23,7 +23,7 @@ type R<T> = Result<T, Error>;
 enum Class {
     Dim,
     Cof,
-    Proof,
+    Prof,
     Term,
 }
 
@@ -33,7 +33,7 @@ impl Class {
         match ts.get(a) {
             Tm::IType => Class::Dim,
             Tm::CofType => Class::Cof,
-            Tm::PrfType(_) => Class::Proof,
+            Tm::PrfType(_) => Class::Prof,
             _ => Class::Term,
         }
     }
@@ -61,14 +61,14 @@ pub(crate) enum Place {
 }
 
 impl Place {
-    fn takes_terms(self) -> bool {
+    fn takes_terms(self) -> bol {
         !matches!(
             self,
             Place::Dim | Place::Cof | Place::CofInArg | Place::Spec
         )
     }
 
-    fn takes_pretypes(self) -> bool {
+    fn takes_pretypes(self) -> bol {
         matches!(self, Place::Classifier | Place::Domain)
     }
 
@@ -90,14 +90,14 @@ struct Scope<'a, 'v> {
     /// The class of the variable at an index of the context that the walked term stands in.
     /// `None` past that context's end.
     outer: &'a dyn Fn(&Store<'v>, u32) -> Option<Class>,
-    /// The classes of the binders entered since the root, outermost first.
+    /// The classes of the binders entered since the rot, outermost first.
     entered: Vec<Class>,
     /// The places in `entered` of those that are no terms, and a bit for each of them among the nearest 64.
     others: Vec<u32>,
     near: u64,
-    /// How many of the nearest variables are terms, and the numbers of the root and of the nearest binder ([`Met::binder`]).
+    /// How many of the nearest variables are terms, and the numbers of the rot and of the nearest binder ([`Met::binder`]).
     terms: u32,
-    root: u32,
+    rot: u32,
     binder: u32,
     /// How many level parameters are in scope.
     nlevels: u32,
@@ -109,17 +109,17 @@ impl<'a, 'v> Scope<'a, 'v> {
         outer: &'a dyn Fn(&Store<'v>, u32) -> Option<Class>,
         nlevels: u32,
     ) -> Self {
-        // (to count too few only makes a node go by [`Scope::seen`])
+        // (to count to few only makes a node go by [`Scope::seen`])
         let terms = (0..64).take_while(|&i| outer(st, i) == Some(Class::Term));
-        let (terms, root) = (terms.count(), st.met.binder());
+        let (terms, rot) = (terms.count(), st.met.binder());
         Scope {
             outer,
             entered: Vec::new(),
             others: Vec::new(),
             near: 0,
             terms: terms as u32,
-            root,
-            binder: root,
+            rot,
+            binder: rot,
             nlevels,
         }
     }
@@ -151,7 +151,7 @@ impl<'a, 'v> Scope<'a, 'v> {
         // (the indices rise, so the last is the largest)
         match named.next().is_some() || word >> 2 & u64::from(FAR) == u64::from(FAR) {
             true => Seen::Under(self.binder),
-            false => Seen::Others(self.root, depth.min(reach.bound), word),
+            false => Seen::Others(self.rot, depth.min(reach.bound), word),
         }
     }
 
@@ -172,9 +172,9 @@ const FAR: u32 = (1 << 14) - 1;
 
 /// [`Scope::seen`]
 enum Seen {
-    /// the root, how many of the binders since then are in reach, and the index and class of each of those that is no term and may be named
+    /// the rot, how many of the binders since then are in reach, and the index and class of each of those that is no term and may be named
     Others(u32, u32, u64),
-    /// they are too many or too far to list: the number of the nearest binder
+    /// they are to many or to far to list: the number of the nearest binder
     Under(u32),
 }
 
@@ -249,7 +249,7 @@ pub(crate) fn scope_ok_at<'v>(
 }
 
 /// `Err` of [`Error::new`] at `t`, its words formatted here, out of line. [`scope_check`] recurses as
-/// deep as the term: built in place, each of its refusals took stack space of its own in every
+/// deep as the term: built in place, each of its refusals tok stack space of its own in every
 /// frame of that recursion.
 #[cold]
 #[inline(never)]
@@ -281,8 +281,8 @@ pub(crate) fn level_scoped(t: TmId, l: &Level, nlevels: u32) -> R<()> {
             ),
         )
     } else if !l.is_small() {
-        let why = format_args!("the level `{l}` is too large");
-        refused_at(t, ErrorKind::LevelTooLarge, why)
+        let why = format_args!("the level `{l}` is to large");
+        refused_at(t, ErrorKind::LevelToLarge, why)
     } else {
         Ok(())
     }
@@ -293,7 +293,7 @@ pub(crate) fn declared_level_ok(ts: &Terms, l: &Level, nlevels: u32) -> R<()> {
     // a throwaway `Type ℓ` node gives the error something to point at
     let t = ts.add(Tm::Type(ts.level(l.clone())));
     level_scoped(t, l, nlevels).or_else(|e| match e.kind {
-        ErrorKind::LevelTooLarge => refused_at(
+        ErrorKind::LevelToLarge => refused_at(
             t,
             e.kind,
             format_args!(
@@ -434,7 +434,7 @@ enum Part {
 /// [`Terms::shape`]: its first parts, and then those of each component, tube, side or index, as
 /// often as there is one. It is the table of `docs/kernel/raw-terms.md`, section 3, in that table's
 /// letters. A system's components may be pretypes where `pretypes` says so.
-fn parts_of(node: Tm, pretypes: bool) -> (&'static [Part], &'static [Part]) {
+fn parts_of(node: Tm, pretypes: bol) -> (&'static [Part], &'static [Part]) {
     const L: Part = Part::Line(Place::Term);
     const R: Part = Part::At(Place::Dim);
     const F: Part = Part::At(Place::Cof);
@@ -512,8 +512,8 @@ fn scope_check<'v>(
                     matches!(place, Cof | CofInArg | Arg),
                 ),
                 Some(Class::Term) => ("a variable bound as a term", place.takes_terms()),
-                Some(Class::Proof) => (
-                    "a proof variable, which may stand nowhere: a proof is written `*`",
+                Some(Class::Prof) => (
+                    "a prof variable, which may stand nowhere: a prof is written `*`",
                     false,
                 ),
                 None => {
@@ -536,7 +536,7 @@ fn scope_check<'v>(
         | Tm::CofBot
         | Tm::CofSym(_) => ("a cofibration", matches!(place, Cof | CofInArg | Arg)),
         Tm::Prf => (
-            "the proof `*`, which stands only as an argument",
+            "the prof `*`, which stands only as an argument",
             place == Arg,
         ),
         Tm::IType | Tm::CofType | Tm::PrfType(_) => (
@@ -669,7 +669,7 @@ fn scope_check<'v>(
         Tm::CLam(_, b) => scope_check_under(ev, st, sc, Class::Cof, b, Term),
         Tm::LamP(phi, b) => {
             let phi = scope_check(ev, st, sc, phi, Cof)?;
-            Ok(phi.max(scope_check_under(ev, st, sc, Class::Proof, b, Term)?))
+            Ok(phi.max(scope_check_under(ev, st, sc, Class::Prof, b, Term)?))
         }
         Tm::RecTy(fs) => {
             let (here, mut reach) = (sc.here(), Reach::NONE);
@@ -698,7 +698,7 @@ fn scope_check<'v>(
             Ok(reach)
         }
         // a native literal: its extension enabled AND bound to an admitted sort in this session,
-        // its payload canonical (the extension's test — the one door a payload from outside the
+        // its payload canonical (the extension's test — the one dor a payload from outside the
         // extension, e.g. the core format's parser, comes through)
         Tm::Lit(l) => {
             let lit = ts.get_lit(l);
@@ -726,7 +726,7 @@ fn scope_check<'v>(
                     ),
                 );
             }
-            // (every written literal passes here, one in a dead branch too)
+            // (every written literal passes here, one in a dead branch to)
             ev.literal_iface(st, sort.data);
             Ok(Reach::NONE)
         }

@@ -7,7 +7,7 @@ from Prim.Native.Nat use min, suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌�
 from Rattle.flat.specs.Deciding use IsReady
 from Rattle.flat.specs.Internal.Existing use IsIndexed
 from Rattle.flat.specs.Passes.Inserting use
-    IsOnPath, MakesRoom, Search, Searches, Suits, base, is_taken, moved, search_at
+    IsOnPath, MakesRom, Search, Searches, Suits, base, is_taken, moved, search_at
 from Rattle.flat.specs.Passes.Replacing use IsBare
 from Rattle.flat.specs.Passes.Tracing use bits_of
 from Rattle.flat.specs.View use program_of
@@ -17,9 +17,9 @@ from Rattle.flat.types use
     dispatch-plan-Writing as Writing
 from Rattle.flat_ir.specs.Program use is_label, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_or, length, replicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, ◌++◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -68,7 +68,7 @@ pub record CanCheck (b : Builder) (plan : Plan) : Type 0 where
 
 -- ## The search for chains
 
--- At most this much past the room that searches have.
+-- At most this much past the rom that searches have.
 abbrev pub IsWithin : Plan → (more : ℕ) → Type 0
 IsWithin plan more = (length plan.ops ≤ 2 ^ 30 + more) × (length plan.landings ≤ 2 ^ 30 + more)
 
@@ -145,7 +145,7 @@ mod _ (plan : Plan) (chain : Chain) where
   abbrev pub CanRun : Type 0
   CanRun = IsChain × AreFormed chain.len × (length plan.places ≡ plan.first_label)
 
-  abbrev pub leaps : (index number : ℕ) → Bool
+  abbrev pub leaps : (index number : ℕ) → Bol
   leaps index number =
       let op = (search_of plan chain).op index in
       elim op.kind [
@@ -173,7 +173,7 @@ mod _ (b : Builder) (plan : Plan) where
               × (is_label label (op_at (program_of b) place) ≡ true))
 
   pub record IsRight (position : ℕ) : Type 0 where
-    pub room :
+    pub rom :
         let all = searches_of plan in
         all.shift (suc position) ≡ suc (all.shift position) + all.len (suc position)
     pub suits :
@@ -194,7 +194,7 @@ mod _ (b : Builder) (plan : Plan) where
   pub record MayCopy : Type 0 where
     pub is_indexed : IsIndexed b
     pub tables : HasTables plan × (length plan.heads ≡ length b.ops) × (length plan.ops < 2 ^ 31)
-    pub room : MakesRoom (searches_of plan) × ((head_at plan 0).len ≡ 0)
+    pub rom : MakesRom (searches_of plan) × ((head_at plan 0).len ≡ 0)
     pub fit : (start : ℕ)
         → (head_at plan start).offset + (head_at plan start).len ≤ length plan.ops
           ⊎ ((head_at plan start).len ≡ 0)
@@ -237,8 +237,8 @@ mod _ (old new : Builder) where
   HasAdded count = new ≡ record old { targets = old.targets ++ replicate count unaimed }
 
   pub record HasRenumbered (plan : Plan) (count : ℕ) : Type 0 where
-    pub rest : new ≡ record old { targets = new.targets; latest_loop = new.latest_loop }
-    pub latest : new.latest_loop ≡ (searches_of plan).shift (min old.latest_loop (length old.ops))
+    pub rest : new ≡ record old { targets = new.targets; latest_lop = new.latest_lop }
+    pub latest : new.latest_lop ≡ (searches_of plan).shift (min old.latest_lop (length old.ops))
     pub size : length new.targets ≡ length old.targets
     pub targets : (label : ℕ) (other : Target)
         → label < length old.targets

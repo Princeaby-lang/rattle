@@ -10,7 +10,7 @@ ghost { from Rattle.mir.types use rvalue-Rvalue as Rvalue_variants_ };
 ghost { from Rattle.o3_tracking.specs.Shared.Open use own_loan };
 ghost {
   from Rattle.to_mid.specs.Internal.Control.Laying use
-    FindsInSpot, HasSize, IsInPlace, IsRoot, IsWhole, PassesOn, Shares, UsesLaid
+    FindsInSpot, HasSize, IsInPlace, IsRot, IsWhole, PassesOn, Shares, UsesLaid
 };
 ghost { from Rattle.to_mid.specs.Internal.Control.Overlays use IsSpot };
 ghost {
@@ -33,7 +33,7 @@ use crate::{Declined, loans, value};
 use mid::Addr;
 use mir::{Local, Operand, Place, Rvalue, Statement};
 
-fn holds(loans: &[Loan], local: Local) -> bool
+fn holds(loans: &[Loan], local: Local) -> bol
     ensures { IsTrue result → IsIn (own_loan local) (loans_of loans.now) }
 {
     match loans::find(loans, local) {
@@ -42,7 +42,7 @@ fn holds(loans: &[Loan], local: Local) -> bool
     }
 }
 
-fn is_whole(pass: &Lowering<'_>, place: &Place<'_>, spot: Spot) -> bool
+fn is_whole(pass: &Lowering<'_>, place: &Place<'_>, spot: Spot) -> bol
     ensures { IsTrue result → IsWhole pass.now place.now spot }
 {
     match pass.layouts.shape(place.ty) {
@@ -53,7 +53,7 @@ fn is_whole(pass: &Lowering<'_>, place: &Place<'_>, spot: Spot) -> bool
     }
 }
 
-fn shares(pass: &Lowering<'_>, local: Local, spot: Spot) -> bool
+fn shares(pass: &Lowering<'_>, local: Local, spot: Spot) -> bol
     ensures { IsTrue result → Shares pass.now local spot }
 {
     match find(pass, local) {
@@ -86,7 +86,7 @@ pub(super) fn taker(pass: &Lowering<'_>, statement: &Statement<'_>, spot: Spot) 
     }
 }
 
-fn is_loaded(pass: &Lowering<'_>, value: &Rvalue<'_>, spot: Spot, local: Local) -> bool
+fn is_loaded(pass: &Lowering<'_>, value: &Rvalue<'_>, spot: Spot, local: Local) -> bol
     ensures {
         IsTrue result
         → (place : _) × (value.now ≡ Rvalue_variants_.Load place)
@@ -96,7 +96,7 @@ fn is_loaded(pass: &Lowering<'_>, value: &Rvalue<'_>, spot: Spot, local: Local) 
     matches!(value, Rvalue::Load(place) if is_same(pass, place, spot, local))
 }
 
-fn is_same(pass: &Lowering<'_>, place: &Place<'_>, spot: Spot, local: Local) -> bool
+fn is_same(pass: &Lowering<'_>, place: &Place<'_>, spot: Spot, local: Local) -> bol
     ensures { IsTrue result → IsWhole pass.now place.now spot × Shares pass.now local spot }
 {
     is_whole(pass, place, spot) && shares(pass, local, spot)
@@ -109,7 +109,7 @@ where
     requires { IsSet_ pass.old × Knows pass.old (suc taker) }
     ensures value {
         (statement : _) (pointer : _) (spot : _)
-        → IsRoot pass.old pointer spot
+        → IsRot pass.old pointer spot
         → IsInPlace pass.old statement spot taker
         → PassesOn pass.old pass.new pointer (statement_of statement)
     }
@@ -220,7 +220,7 @@ where
 }
 
 /// A store to a part keeps the rest, so that has to be there.
-fn may_store(lent: &[Loan], spot: Spot, size: u64) -> bool
+fn may_store(lent: &[Loan], spot: Spot, size: u64) -> bol
     ensures {
         IsTrue result
         → (0 < size) × (IsIn (own_loan spot.local) (loans_of lent.now) ⊎ (size ≡ spot.size))
@@ -248,8 +248,8 @@ where
     ensures value { FindsInSpot pass.old pass.new place spot result }
     ensures exists { Stays pass.old pass.new × HasAddress pass.new.out result }
 {
-    let Some(root) = pass.layouts.shape(place.ty) else {
-        return address::nowhere(&mut pass.out, Declined::TooLarge);
+    let Some(rot) = pass.layouts.shape(place.ty) else {
+        return address::nowhere(&mut pass.out, Declined::ToLarge);
     };
     let value::Source::Memory(first) = pass.home(spot.local).source else {
         unreachable!()
@@ -262,7 +262,7 @@ where
         ty: place.ty,
         projections: place.projections,
     };
-    match address::locate(&mut pass.out, pass.layouts, root, moved) {
+    match address::locate(&mut pass.out, pass.layouts, rot, moved) {
         Some(found) => found.0,
         None => address::nowhere(&mut pass.out, Declined::IllTyped),
     }

@@ -17,14 +17,14 @@ use limits::{
     WATCH_GLANCE_FILES, WATCH_GLANCE_MILLISECONDS, WATCH_LONGEST_LOOK_MILLISECONDS,
     WATCH_PAUSE_MILLISECONDS, WATCH_PAUSE_PER_LOOK,
 };
-use pool::Pool;
+use pol::Pol;
 use std::io::{self, Read, Write};
 use std::thread;
 use std::time::{Duration, UNIX_EPOCH};
 
 #[never_panics]
 #[unconfined]
-pub fn run(arguments: &Arguments<'_>, listed: &[Crate<'_>], pool: &Pool) -> Result<(), String> {
+pub fn run(arguments: &Arguments<'_>, listed: &[Crate<'_>], pol: &Pol) -> Result<(), String> {
     let mut build = Build {
         crates: Vec::new(),
         bases: Bases::new(),
@@ -38,7 +38,7 @@ pub fn run(arguments: &Arguments<'_>, listed: &[Crate<'_>], pool: &Pool) -> Resu
         build.crates.push(Some(kept));
     }
 
-    let outcome = build.serve(arguments, listed, pool);
+    let outcome = build.serve(arguments, listed, pol);
     let cleaned = build.executable.clean_up();
 
     // The process is about to exit, so freeing this would only waste time.
@@ -65,16 +65,16 @@ impl Build {
         &mut self,
         arguments: &Arguments<'_>,
         listed: &[Crate<'_>],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), String> {
-        // A build skips the dependents of a crate that fails, and those would then look new.
+        // A build skips the dependents of a crate that fails, and those would then lok new.
         if arguments.watches {
-            self.take_changes(listed, pool);
+            self.take_changes(listed, pol);
         }
 
-        loop {
-            let outcome = self.rebuild(arguments, listed, pool);
-            match self.answer_and_wait(&outcome, arguments.watches, listed, pool) {
+        lop {
+            let outcome = self.rebuild(arguments, listed, pol);
+            match self.answer_and_wait(&outcome, arguments.watches, listed, pol) {
                 Ok(true) => {}
                 Ok(false) => {
                     return outcome.map_err(|_| String::from("error: the last build failed"));
@@ -90,32 +90,32 @@ impl Build {
     fn answer_and_wait(
         &mut self,
         outcome: &Result<(), String>,
-        watches: bool,
+        watches: bol,
         listed: &[Crate<'_>],
-        pool: &Pool,
-    ) -> io::Result<bool> {
+        pol: &Pol,
+    ) -> io::Result<bol> {
         answer(outcome)?;
         if !watches {
             return wait_for_line();
         }
 
-        self.wait_for_change(listed, pool);
+        self.wait_for_change(listed, pol);
         Ok(true)
     }
 
     #[never_panics]
     #[unconfined]
-    fn wait_for_change(&mut self, listed: &[Crate<'_>], pool: &Pool) {
-        // On one thread, a look's time is all that it costs.
-        let alone = pool.alone();
-        loop {
+    fn wait_for_change(&mut self, listed: &[Crate<'_>], pol: &Pol) {
+        // On one thread, a lok's time is all that it costs.
+        let alone = pol.alone();
+        lop {
             let start = milliseconds();
-            round::look(listed, &mut self.crates, &alone);
-            if self.take_changes(listed, pool) {
+            round::lok(listed, &mut self.crates, &alone);
+            if self.take_changes(listed, pol) {
                 return;
             }
             if self.pause(pause_after(milliseconds().saturating_sub(start)))
-                && self.take_changes(listed, pool)
+                && self.take_changes(listed, pol)
             {
                 return;
             }
@@ -125,7 +125,7 @@ impl Build {
     /// It ends early, and says so, if a file that was edited lately has other times.
     #[never_panics]
     #[unconfined]
-    fn pause(&mut self, milliseconds: u64) -> bool {
+    fn pause(&mut self, milliseconds: u64) -> bol {
         for _glance in 0..milliseconds / WATCH_GLANCE_MILLISECONDS {
             let _ = thread::try_sleep(Duration::from_millis(WATCH_GLANCE_MILLISECONDS));
             for &(position, file) in &self.edited {
@@ -139,14 +139,14 @@ impl Build {
         false
     }
 
-    /// Reads what a look has found.
+    /// Reads what a lok has found.
     #[never_panics]
     #[unconfined]
-    fn take_changes(&mut self, listed: &[Crate<'_>], pool: &Pool) -> bool {
+    fn take_changes(&mut self, listed: &[Crate<'_>], pol: &Pol) -> bol {
         let mut has_changed = false;
         for it in listed {
             if let Some(Some(kept)) = self.crates.get_mut(it.position) {
-                has_changed |= kept.look_for_changes(it, pool);
+                has_changed |= kept.lok_for_changes(it, pol);
                 if let Some(file) = kept.sources.take_edited() {
                     remember(&mut self.edited, (it.position, file));
                 }
@@ -161,7 +161,7 @@ impl Build {
         &mut self,
         arguments: &Arguments<'_>,
         listed: &[Crate<'_>],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), String> {
         self.executable.set_aside()?;
 
@@ -171,9 +171,9 @@ impl Build {
             &mut self.bases,
             &mut self.offered,
             arguments,
-            pool,
+            pol,
         )?;
-        let outcome = self.executable.link(objects, arguments, pool);
+        let outcome = self.executable.link(objects, arguments, pol);
         if outcome.is_err() && self.forget_patched() {
             let objects = round::run(
                 listed,
@@ -181,9 +181,9 @@ impl Build {
                 &mut self.bases,
                 &mut self.offered,
                 arguments,
-                pool,
+                pol,
             )?;
-            self.executable.link(objects, arguments, pool)?;
+            self.executable.link(objects, arguments, pol)?;
         } else {
             outcome?;
         }
@@ -192,7 +192,7 @@ impl Build {
 
     /// Copies that nothing wants any more may be to blame for a failed link.
     #[never_panics]
-    fn forget_patched(&mut self) -> bool {
+    fn forget_patched(&mut self) -> bol {
         let mut has_any = false;
         for kept in self.crates.iter_mut().flatten() {
             has_any |= kept.forget_object_if_patched();
@@ -219,8 +219,8 @@ fn milliseconds() -> u64 {
 }
 
 #[never_panics]
-fn pause_after(look: u64) -> u64 {
-    let counted = look.min(WATCH_LONGEST_LOOK_MILLISECONDS);
+fn pause_after(lok: u64) -> u64 {
+    let counted = lok.min(WATCH_LONGEST_LOOK_MILLISECONDS);
     let pause = counted.saturating_mul(WATCH_PAUSE_PER_LOOK);
     pause.max(WATCH_PAUSE_MILLISECONDS)
 }
@@ -240,7 +240,7 @@ fn answer(outcome: &Result<(), String>) -> io::Result<()> {
 
 #[never_panics]
 #[unconfined]
-fn wait_for_line() -> io::Result<bool> {
+fn wait_for_line() -> io::Result<bol> {
     let mut byte = [0u8];
     while byte[0] != b'\n' {
         if io::stdin().read(&mut byte)? == 0 {

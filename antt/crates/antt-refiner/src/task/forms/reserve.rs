@@ -46,7 +46,7 @@ impl El<'_, '_> {
         let (since, forms, trial) = (self.mark(), self.forms_lifted(), self.begin_trial());
         let mut found = self.check(tried, first, goal);
         let in_vain =
-            |el: &Self, it: &Res<Out>| it.as_ref().is_err_and(|no| el.has_looked_in_vain(no));
+            |el: &Self, it: &Res<Out>| it.as_ref().is_err_and(|no| el.has_loked_in_vain(no));
         // (a fault in what was read is told)
         if found.is_ok() || in_vain(self, &found) {
             found = (self.horizon(since, Ends::AnEntry(Ending::Tried))).and(found);
@@ -71,7 +71,7 @@ impl El<'_, '_> {
     }
 
     /// The refusal may have the term around undone, so what is written before it has to be read now.
-    pub fn may_be_given_up(&self, cx: Cx, no: &Finding) -> bool {
+    pub fn may_be_given_up(&self, cx: Cx, no: &Finding) -> bol {
         self.standing(cx).reserve && self.no_of(no).is_some()
     }
 
@@ -94,14 +94,14 @@ impl El<'_, '_> {
     }
 
     /// In a plain body, where all that serves has its term.
-    fn spares_a_hole(&self, cx: Cx, text: TmId, since: Mark) -> bool {
+    fn spares_a_hole(&self, cx: Cx, text: TmId, since: Mark) -> bol {
         let mut blanks = (since.blanks..self.mark().blanks).map(BlankId);
         !(self.stands(cx).in_a_type || self.in_an_entry(cx) || self.standing(cx).aside)
             && !blanks.any(|b| self.is_open(b) && self.role(b) == Role::StandIn)
             && !self.is_in_a_recursive_call(text)
     }
 
-    fn is_in_a_recursive_call(&self, text: TmId) -> bool {
+    fn is_in_a_recursive_call(&self, text: TmId) -> bol {
         let tree = self.tree;
         let recurs = |mut t: TmId| {
             while let Text::App(head, _) | Text::Section(head, _) = tree[t] {

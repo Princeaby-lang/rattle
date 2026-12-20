@@ -10,22 +10,22 @@ from Rattle.object.specs.Types.Contents use Contents
 from Rattle.object.types use contents-Contents as Kinds, symbol-Symbol as Symbol
 from Rattle.runtime_theory.specs.Lemmas.Memory.Items use
     Mapped, address_of, image_of, local_has_offset
-from Rattle.runtime_theory.specs.Lemmas.Memory.Locals use FitsRoom
+from Rattle.runtime_theory.specs.Lemmas.Memory.Locals use FitsRom
 from Rattle.runtime_theory.specs.Lemmas.Memory.Statics use IsEmitted, each_weaken
 from Rattle.runtime_theory.specs.Lemmas.Start use Space
 from Rattle.runtime_theory.specs.Lemmas.Theorem.Backend use HasStatics
 use Rattle.x86_processor.specs.Instruction as Processor
 use RattleBehavior.Behavior
-from RattleBehavior.Locals use layout_of_local, room_for_local
+from RattleBehavior.Locals use layout_of_local, rom_for_local
 from RattleDenotation.Context use Context, concrete, type_layout
 from RattleDenotation.Program use Program
 from RattleFunction.Agreement use Encodes, block_is, is_real
 from RattleFunction.Processor use Encoding, Routine
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Rules use Extent
 from RattleLanguage.Options use all, bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Static, StaticId, Term, ThreadLocal, Ty
 from RattleLanguage.Target use address_space
 from RattleLanguage.Types use Concrete, Declarations, Environment, instantiate
@@ -36,14 +36,14 @@ from RattleMini.Chunks use Chunk, Datum, contents_of, is_zero, pointers_in
 from RattleMini.Data use chunks_of, closed_context, local_contents, static_datum
 from RattleMini.Item use Places, descriptor_item, local_item, static_item, table_item
 from RattleMini.Layouts use extent
-from RattleMiniProof.Data.Constants use AreRight, gives
-from RattleMiniProof.Data.Given use Defines, IsGiven
-from RattleMiniProof.Data.Loaded use address_in, holds_datum, is_addressed, is_at_address, is_mapped
-from RattleMiniProof.Host use Describes, IsAt
-from RattleMiniProof.Objects.Layouts use extent_agrees
-from native.Bool use eqb
+from RattleMiniProf.Data.Constants use AreRight, gives
+from RattleMiniProf.Data.Given use Defines, IsGiven
+from RattleMiniProf.Data.Loaded use address_in, holds_datum, is_addressed, is_at_address, is_mapped
+from RattleMiniProf.Host use Describes, IsAt
+from RattleMiniProf.Objects.Layouts use extent_agrees
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -81,13 +81,13 @@ mod _ (declarations : Declarations) where
       (next : Context → Concrete → Extent → Option A) (a : A) : Type 0 where
     environment : Environment
     own : Concrete
-    room : Extent
+    rom : Extent
     has_environment :
         instantiate declarations (record { parameter_count = 0; terms = terms }) []
         ≡ some environment
     is_type : concrete (context_with environment) ty ≡ some own
-    has_room : extent declarations own ≡ some room
-    gives : next (context_with environment) own room ≡ some a
+    has_rom : extent declarations own ≡ some rom
+    gives : next (context_with environment) own rom ≡ some a
 
   is_laid_out :
       {A : Type 0} (terms : List Term) (ty : Ty) (next : Context → Concrete → Extent → Option A)
@@ -108,14 +108,14 @@ mod _ (declarations : Declarations) where
       let (own, is_type, rest) =
         bind_found (concrete context ty) (then context)
           (ap first (some-injective _ _ same) ∙ more) in
-      let (room, has_room, last) = bind_found (extent declarations own) (next context own) rest in
+      let (rom, has_rom, last) = bind_found (extent declarations own) (next context own) rest in
       record {
         environment = environment;
         own = own;
-        room = room;
+        rom = rom;
         has_environment = has_environment;
         is_type = is_type;
-        has_room = has_room;
+        has_rom = has_rom;
         gives = last;
       }
 
@@ -126,7 +126,7 @@ mod _ (declarations : Declarations) where
   unfolding local_contents
   local_found id contents found =
       let next : Context → Concrete → Extent → Option Contents =
-        λ _ _ room. some (Kinds.ThreadLocal room.size room.align) in
+        λ _ _ rom. some (Kinds.ThreadLocal rom.size rom.align) in
       let (item, is_item, more) =
         bind_found (declarations.thread_locals id)
           (λ item. bind (closed_context declarations item.terms) λ context.
@@ -134,7 +134,7 @@ mod _ (declarations : Declarations) where
               λ own. bind (extent declarations own) (next context own))
           found in
       let it = is_laid_out item.terms item.type next contents more in
-      let (layout, has_layout, size, align) = has_extent it.own it.room it.has_room in
+      let (layout, has_layout, size, align) = has_extent it.own it.rom it.has_rom in
       (layout,
         ap
             (λ (found : Option ThreadLocal). bind found λ one.
@@ -152,10 +152,10 @@ mod _ (declarations : Declarations) where
   pub local_fits : (id : StaticId) (it : Definition)
       → symbol_of it ≡ Symbol.ThreadLocal id
       → local_contents declarations id ≡ some it.contents
-      → FitsRoom declarations it
+      → FitsRom declarations it
   local_fits id it has_symbol found =
       let (layout, has_layout, same) = local_found id it.contents found in
-      let fits : slot_size it.contents < room_for_local declarations id =
+      let fits : slot_size it.contents < rom_for_local declarations id =
         rw (same, has_layout) omega in
       rw has_symbol fits
 
@@ -172,7 +172,7 @@ datum_is_shared places datum _ found =
         ap is_thread_local (sym (some-injective _ _ same))
         ∙ by_test datum.is_writable (λ is. rw is) λ is_not. rw is_not
 
-mod _ (mapped : Mapped) {program : Program} {places : Places} {is_listed : StaticId → Bool}
+mod _ (mapped : Mapped) {program : Program} {places : Places} {is_listed : StaticId → Bol}
     (given : IsGiven mapped program places is_listed) where
   mod _ (space : Space) (symbol_for : Routine → Option Symbol) where
     pub static_address : (id : StaticId) (address : ℕ)
@@ -261,27 +261,27 @@ mod _ (mapped : Mapped) {program : Program} {places : Places} {is_listed : Stati
       let declarations = program.declarations in
       let (datum, is_datum, has_contents) =
         bind_found (static_datum declarations is_listed places item) _ defines.has_contents in
-      let with_chunks : Extent → List Chunk → Option Datum = λ room chunks.
-        some (record { chunks = chunks; align = room.align; is_writable = item.writable }) in
+      let with_chunks : Extent → List Chunk → Option Datum = λ rom chunks.
+        some (record { chunks = chunks; align = rom.align; is_writable = item.writable }) in
       let laid =
         is_laid_out declarations item.terms item.type
-          (λ context own room.
-            bind (chunks_of is_listed places context own item.initial) (with_chunks room))
+          (λ context own rom.
+            bind (chunks_of is_listed places context own item.initial) (with_chunks rom))
           datum is_datum in
       let environment = laid.environment in
       let ty = laid.own in
-      let room = laid.room in
+      let rom = laid.rom in
       let context = context_with declarations environment in
       let (chunks, are_chunks, same) =
-        bind_found (chunks_of is_listed places context ty item.initial) (with_chunks room)
+        bind_found (chunks_of is_listed places context ty item.initial) (with_chunks rom)
           laid.gives in
-      let (layout, has_layout, size, align) = has_extent declarations ty room laid.has_room in
+      let (layout, has_layout, size, align) = has_extent declarations ty rom laid.has_rom in
       let (value, is_value, represents) =
         gives program placement item.id is_listed places (address_in mapped places) Stands
           (are_right item.id) environment item.initial ty chunks layout are_chunks has_layout in
       let own : Datum = record {
         chunks = chunks;
-        align = room.align;
+        align = rom.align;
         is_writable = item.writable;
       } in
       let holds =
@@ -322,7 +322,7 @@ mod _ (mapped : Mapped) {program : Program} {places : Places} {is_listed : Stati
   }
 
 mod _ (source : Behavior.Source) (host : Processor.Host) (mapped : Mapped) {places : Places}
-    {is_listed : StaticId → Bool} (given : IsGiven mapped source.program places is_listed) where
+    {is_listed : StaticId → Bol} (given : IsGiven mapped source.program places is_listed) where
   pub has_statics : HasStatics source host mapped (Describes mapped.program.base places) [] Unit
   has_statics = record {
     placement = placement mapped given;

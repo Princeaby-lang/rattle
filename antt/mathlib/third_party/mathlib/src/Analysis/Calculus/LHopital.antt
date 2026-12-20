@@ -6,9 +6,9 @@
 -- # L'Hôpital's rule for 0/0 indeterminate forms
 --
 -- In this file, we prove several forms of "L'Hôpital's rule" for computing 0/0
--- indeterminate forms. The proof of `HasDerivAt.lhopital_zero_right_on_Ioo`
+-- indeterminate forms. The prof of `HasDerivAt.lhopital_zero_right_on_Io`
 -- is based on the one given in the corresponding
--- [Wikibooks](https://en.wikibooks.org/wiki/Calculus/L%27H%C3%B4pital%27s_Rule)
+-- [Wikiboks](https://en.wikiboks.org/wiki/Calculus/L%27H%C3%B4pital%27s_Rule)
 -- chapter, and all other statements are derived from this one by composing by
 -- carefully chosen functions.
 --
@@ -62,8 +62,8 @@ from mathlib.Prelude.Basic use
     LinearOrder-to_max, SemilatticeInf-to_partial_order, Set, by_contradiction, le-max_left,
     le-max_right, le_of_lt, lt_of_le_of_lt, lt_trans, ne_of_gt, nonempty_of_inhabited, ｛◌｝ˢ
 from mathlib.Prelude.Topology use
-    ContinuousOn, EventuallyEqᵖ, Eventuallyᵖ, Filter, Iio-mem-nhds, Ioi-mem-nhds, Ioo-mem-nhds,
-    Tendsto, at_bot, at_top, closure_mono, nhds_within-Ioo-eq-nhds_gt, nhds_within-Ioo-eq-nhds_lt,
+    ContinuousOn, EventuallyEqᵖ, Eventuallyᵖ, Filter, Iio-mem-nhds, Ioi-mem-nhds, Io-mem-nhds,
+    Tendsto, at_bot, at_top, closure_mono, nhds_within-Io-eq-nhds_gt, nhds_within-Io-eq-nhds_lt,
     ∀ᶠ, 𝓝<◌, 𝓝>◌, 𝓝≠◌, 𝓝◌, 𝓝⟨◌⟩
 from mathlib.Topology.ClusterPt use mem-closure_iff_nhds_within-NeBot
 use mathlib.Topology.Continuous.ContinuousAt
@@ -71,7 +71,7 @@ use mathlib.Topology.ContinuousOn.ContinuousWithinAt
 use mathlib.Topology.Defs.Filter.ContinuousOn
 from mathlib.Topology.NhdsWithin use nhds_within-empty, nhds_within-union, self_mem-nhds_within
 from mathlib.Topology.Order.LeftRightNhds use
-    mem-nhds_gt_iff_exists_Ioo-subset, mem-nhds_lt_iff_exists_Ioo-subset
+    mem-nhds_gt_iff_exists_Io-subset, mem-nhds_lt_iff_exists_Io-subset
 mod Convex where
   pub from mathlib.Analysis.Convex.Basic.Convex use ici, iic, univ
   pub from mathlib.Analysis.Convex.Topology.Convex use
@@ -101,12 +101,12 @@ mod Set where
   pub from mathlib.Data.Set.Basic.Set use
       eq-empty-or-Nonempty, inter-union_distrib_left, mem-inter_iff, union_self
   pub from mathlib.Data.Set.Operations.Set use sdiff-eq
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use compl-eq-univ-sdiff, sdiff-subset
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use compl-eq-univ-sdiff, sdiff-subset
   pub from mathlib.Order.Interval.Set.Basic.Set use left_mem-Ico, right_mem-Ioc
-  pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Ioc, mem-Iio, mem-Ioi, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Ioc, mem-Iio, mem-Ioi, mem-Io
   pub from mathlib.Order.Interval.Set.LinearOrder.Set use Iio-union-Ioi
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iio, Ioi, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iio, Ioi, Io
 
   pub mod Ici where
     pub from mathlib.Order.Interval.Set.Basic.Set.Ici use sdiff_left
@@ -114,8 +114,8 @@ mod Set where
   pub mod Iic where
     pub from mathlib.Order.Interval.Set.Basic.Set.Iic use sdiff_right
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Ico_self, subset-Ioc_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Ico_self, subset-Ioc_self
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use «unfold»
@@ -126,7 +126,7 @@ mod Tendsto where
   pub from mathlib.Topology.Algebra.Group.Order.Tendsto use neg-nhds_gt-neg, neg-nhds_lt
   pub from mathlib.Topology.Algebra.Order.Field.Tendsto use
       inv-at_top-nhds_gt-zero, inv-nhds_gt-zero
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.NhdsWithin.Tendsto use
       nhds_within_congr, nhds_within_of_Tendsto-nhds,
       nhds_within_of_Tendsto-nhds_of_Eventually_within
@@ -138,39 +138,39 @@ mod Tendsto where
 -- to be satisfied on an explicitly-provided interval.
 
 pub mod HasDerivAt where
-  pub lhopital_zero_right_on_Ioo :
+  pub lhopital_zero_right_on_Io :
       {a b : ℝ} {l : Filter ℝ} {f f' g g' : ℝ → ℝ} (hab : a < b)
-      (hff' : (x : ℝ) → x ∈ Set.Ioo a b → HasDerivAt f (f' x) x)
-      (hgg' : (x : ℝ) → x ∈ Set.Ioo a b → HasDerivAt g (g' x) x)
-      (hg' : (x : ℝ) → x ∈ Set.Ioo a b → g' x ≢ 𝟘) (hfa : Tendsto f (𝓝> a) (𝓝 𝟘))
+      (hff' : (x : ℝ) → x ∈ Set.Io a b → HasDerivAt f (f' x) x)
+      (hgg' : (x : ℝ) → x ∈ Set.Io a b → HasDerivAt g (g' x) x)
+      (hg' : (x : ℝ) → x ∈ Set.Io a b → g' x ≢ 𝟘) (hfa : Tendsto f (𝓝> a) (𝓝 𝟘))
       (hga : Tendsto g (𝓝> a) (𝓝 𝟘)) (hdiv : Tendsto (λ x. f' x / g' x) (𝓝> a) l)
       → Tendsto (λ x. f x / g x) (𝓝> a) l
-  lhopital_zero_right_on_Ioo {a} {b} {l} {f} {f'} {g} {g'} hab hff' hgg' hg' hfa hga hdiv =
-      k (λ x. Classical.choose (in_exists (E x))) λ x. dec (Classical.choose_spec (in_exists (E x)))
+  lhopital_zero_right_on_Io {a} {b} {l} {f} {f'} {g} {g'} hab hff' hgg' hg' hfa hga hdiv =
+      k (λ x. Classical.chose (in_exists (E x))) λ x. dec (Classical.chose_spec (in_exists (E x)))
     where
-      o : {x y z : ℝ} → z ∈ Set.Ioo x y → (x < z) × (z < y)
-      o h = Set.mem-Ioo.0 h
+      o : {x y z : ℝ} → z ∈ Set.Io x y → (x < z) × (z < y)
+      o h = Set.mem-Io.0 h
 
       t : {F : ℝ → ℝ} {d x : ℝ} {S : Set ℝ} → HasDerivAt F d x → Tendsto F (𝓝⟨ S ⟩ x) (𝓝 (F x))
       t h = Tendsto.nhds_within_of_Tendsto-nhds (ContinuousAt.tendsto (continuous_at h))
 
-      s : {x y : ℝ} → x ∈ Set.Ioo a b → y ∈ Set.Ioo a x → y ∈ Set.Ioo a b
-      s hx hy = Set.mem-Ioo.1 ((o hy).0, lt_trans (o hy).1 (o hx).1)
+      s : {x y : ℝ} → x ∈ Set.Io a b → y ∈ Set.Io a x → y ∈ Set.Io a b
+      s hx hy = Set.mem-Io.1 ((o hy).0, lt_trans (o hy).1 (o hx).1)
 
-      hg : {x : ℝ} → x ∈ Set.Ioo a b → g x ≢ 𝟘
+      hg : {x : ℝ} → x ∈ Set.Io a b → g x ≢ 𝟘
       hg {x} hx h =
           obtain
             (exists_HasDerivAt-eq-zero' (o hx).0 hga
               (subst (λ z. Tendsto g (𝓝< x) (𝓝 z)) h
-                (subst (λ F. Tendsto g F (𝓝 (g x))) (nhds_within-Ioo-eq-nhds_lt (o hx).0)
+                (subst (λ F. Tendsto g F (𝓝 (g x))) (nhds_within-Io-eq-nhds_lt (o hx).0)
                   (t (hgg' x hx))))
               λ y hy. hgg' y (s hx hy))
             λ y hy. hg' y (s hx hy.0) hy.1
 
       E : (x : ℝ)
-          → ∃ λ (c : ℝ). El (x ∈ᵖ Set.Ioo a b →ᵖ (c ∈ᵖ Set.Ioo a x ∧ᵖ f x * g' c ≡ᵖ g x * f' c))
+          → ∃ λ (c : ℝ). El (x ∈ᵖ Set.Io a b →ᵖ (c ∈ᵖ Set.Io a x ∧ᵖ f x * g' c ≡ᵖ g x * f' c))
       E x =
-          by_em (x ∈ Set.Ioo a b)
+          by_em (x ∈ Set.Io a b)
             (λ hx.
               ∥∥₁_map
                 (exists_ratio_HasDerivAt-eq_ratio_slope' g g' (o hx).0 f f'
@@ -181,9 +181,9 @@ pub mod HasDerivAt where
             λ n. ∣ (𝟘, in_all λ hx. absurd (n hx)) ∣₁
 
       k : (c : ℝ → ℝ)
-          → ((x : ℝ) → x ∈ Set.Ioo a b → c x ∈ Set.Ioo a x × f x * g' (c x) ≡ g x * f' (c x))
+          → ((x : ℝ) → x ∈ Set.Io a b → c x ∈ Set.Io a x × f x * g' (c x) ≡ g x * f' (c x))
           → Tendsto (λ x. f x / g x) (𝓝> a) l
-      k c hc = rw (← nhds_within-Ioo-eq-nhds_gt hab) (
+      k c hc = rw (← nhds_within-Io-eq-nhds_gt hab) (
           Tendsto.nhds_within_congr
             (λ x hx.
               (div-eq-div_iff (hg' (c x) (s hx (hc x hx).0)) (hg hx)).1
@@ -197,41 +197,41 @@ pub mod HasDerivAt where
                 (Eventually.nhds_within_of_forall λ x hx. Set.mem-Ioi.1 (o (hc x hx).0).0))))
 
   mod _ {a b : ℝ} {l : Filter ℝ} {f f' g g' : ℝ → ℝ} (hab : a < b)
-      (hff' : (x : ℝ) → x ∈ Set.Ioo a b → HasDerivAt f (f' x) x)
-      (hgg' : (x : ℝ) → x ∈ Set.Ioo a b → HasDerivAt g (g' x) x) where
+      (hff' : (x : ℝ) → x ∈ Set.Io a b → HasDerivAt f (f' x) x)
+      (hgg' : (x : ℝ) → x ∈ Set.Io a b → HasDerivAt g (g' x) x) where
     pub lhopital_zero_right_on_Ico :
         (hcf : ContinuousOn f (Set.Ico a b)) (hcg : ContinuousOn g (Set.Ico a b))
-        (hg' : (x : ℝ) → x ∈ Set.Ioo a b → g' x ≢ 𝟘) (hfa : f a ≡ 𝟘) (hga : g a ≡ 𝟘)
+        (hg' : (x : ℝ) → x ∈ Set.Io a b → g' x ≢ 𝟘) (hfa : f a ≡ 𝟘) (hga : g a ≡ 𝟘)
         (hdiv : Tendsto (λ x. f' x / g' x) (𝓝> a) l)
         → Tendsto (λ x. f x / g x) (𝓝> a) l
     lhopital_zero_right_on_Ico hcf hcg hg' hfa hga hdiv =
-        lhopital_zero_right_on_Ioo hab hff' hgg' hg'
-          (rw (hfa, nhds_within-Ioo-eq-nhds_gt hab) at
+        lhopital_zero_right_on_Io hab hff' hgg' hg'
+          (rw (hfa, nhds_within-Io-eq-nhds_gt hab) at
             (ContinuousWithinAt.tendsto (
               ContinuousWithinAt.mono (ContinuousOn.unfold hcf a (Set.left_mem-Ico.1 hab))
-                Set.Ioo.subset-Ico_self)))
-          (rw (hga, nhds_within-Ioo-eq-nhds_gt hab) at
+                Set.Io.subset-Ico_self)))
+          (rw (hga, nhds_within-Io-eq-nhds_gt hab) at
             (ContinuousWithinAt.tendsto (
               ContinuousWithinAt.mono (ContinuousOn.unfold hcg a (Set.left_mem-Ico.1 hab))
-                Set.Ioo.subset-Ico_self)))
+                Set.Io.subset-Ico_self)))
           hdiv
 
-    pub lhopital_zero_left_on_Ioo :
-        (hg' : (x : ℝ) → x ∈ Set.Ioo a b → g' x ≢ 𝟘) (hfb : Tendsto f (𝓝< b) (𝓝 𝟘))
+    pub lhopital_zero_left_on_Io :
+        (hg' : (x : ℝ) → x ∈ Set.Io a b → g' x ≢ 𝟘) (hfb : Tendsto f (𝓝< b) (𝓝 𝟘))
         (hgb : Tendsto g (𝓝< b) (𝓝 𝟘)) (hdiv : Tendsto (λ x. f' x / g' x) (𝓝< b) l)
         → Tendsto (λ x. f x / g x) (𝓝< b) l
-    lhopital_zero_left_on_Ioo hg' hfb hgb hdiv =
+    lhopital_zero_left_on_Io hg' hfb hgb hdiv =
         subst (λ F. Tendsto F (𝓝< b) l) (fun_ext λ x. ap (λ y. f y / g y) (neg-neg x))
           (Tendsto.comp h Tendsto.neg-nhds_lt)
       where
-        mem : (x : ℝ) → x ∈ Set.Ioo (- b) (- a) → - x ∈ Set.Ioo a b
+        mem : (x : ℝ) → x ∈ Set.Io (- b) (- a) → - x ∈ Set.Io a b
         mem x hx =
-            let k = Set.mem-Ioo.0 hx in
-            Set.mem-Ioo.1 (rw (neg-neg a) at (neg-lt-neg k.1), rw (neg-neg b) at (neg-lt-neg k.0))
+            let k = Set.mem-Io.0 hx in
+            Set.mem-Io.1 (rw (neg-neg a) at (neg-lt-neg k.1), rw (neg-neg b) at (neg-lt-neg k.0))
 
         h : Tendsto (λ x. f (- x) / g (- x)) (𝓝> (- b)) l
         h =
-            lhopital_zero_right_on_Ioo {a = - b} {b = - a} {f' = λ x. f' (- x) * - 𝟙}
+            lhopital_zero_right_on_Io {a = - b} {b = - a} {f' = λ x. f' (- x) * - 𝟙}
               {g' = λ x. g' (- x) * - 𝟙} (neg-lt-neg hab)
               (λ x hx. comp x (hff' (- x) (mem x hx)) (has_deriv_at-neg x))
               (λ x hx. comp x (hgg' (- x) (mem x hx)) (has_deriv_at-neg x))
@@ -246,22 +246,22 @@ pub mod HasDerivAt where
 
   pub lhopital_zero_left_on_Ioc :
       {a b : ℝ} {l : Filter ℝ} {f f' g g' : ℝ → ℝ} (hab : a < b)
-      (hff' : (x : ℝ) → x ∈ Set.Ioo a b → HasDerivAt f (f' x) x)
-      (hgg' : (x : ℝ) → x ∈ Set.Ioo a b → HasDerivAt g (g' x) x)
+      (hff' : (x : ℝ) → x ∈ Set.Io a b → HasDerivAt f (f' x) x)
+      (hgg' : (x : ℝ) → x ∈ Set.Io a b → HasDerivAt g (g' x) x)
       (hcf : ContinuousOn f (Set.Ioc a b)) (hcg : ContinuousOn g (Set.Ioc a b))
-      (hg' : (x : ℝ) → x ∈ Set.Ioo a b → g' x ≢ 𝟘) (hfb : f b ≡ 𝟘) (hgb : g b ≡ 𝟘)
+      (hg' : (x : ℝ) → x ∈ Set.Io a b → g' x ≢ 𝟘) (hfb : f b ≡ 𝟘) (hgb : g b ≡ 𝟘)
       (hdiv : Tendsto (λ x. f' x / g' x) (𝓝< b) l)
       → Tendsto (λ x. f x / g x) (𝓝< b) l
   lhopital_zero_left_on_Ioc {b} hab hff' hgg' hcf hcg hg' hfb hgb hdiv =
-      lhopital_zero_left_on_Ioo hab hff' hgg' hg'
-        (rw (hfb, nhds_within-Ioo-eq-nhds_lt hab) at
+      lhopital_zero_left_on_Io hab hff' hgg' hg'
+        (rw (hfb, nhds_within-Io-eq-nhds_lt hab) at
           (ContinuousWithinAt.tendsto (
             ContinuousWithinAt.mono (ContinuousOn.unfold hcf b (Set.right_mem-Ioc.1 hab))
-              Set.Ioo.subset-Ioc_self)))
-        (rw (hgb, nhds_within-Ioo-eq-nhds_lt hab) at
+              Set.Io.subset-Ioc_self)))
+        (rw (hgb, nhds_within-Io-eq-nhds_lt hab) at
           (ContinuousWithinAt.tendsto (
             ContinuousWithinAt.mono (ContinuousOn.unfold hcg b (Set.right_mem-Ioc.1 hab))
-              Set.Ioo.subset-Ioc_self)))
+              Set.Io.subset-Ioc_self)))
         hdiv
 
   pub lhopital_zero-at_top_on_Ioi :
@@ -271,14 +271,14 @@ pub mod HasDerivAt where
       (hg' : (x : ℝ) → x ∈ Set.Ioi a → g' x ≢ 𝟘) (hftop : Tendsto f at_top (𝓝 𝟘))
       (hgtop : Tendsto g at_top (𝓝 𝟘)) (hdiv : Tendsto (λ (x : ℝ). f' x / g' x) at_top l)
       → Tendsto (λ (x : ℝ). f x / g x) at_top l
-  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Ioi Set.Ioo ◌∈ᵖ◌
+  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Ioi Set.Io ◌∈ᵖ◌
   lhopital_zero-at_top_on_Ioi {a} {l} {f} {g} hff' hgg' hg' hftop hgtop hdiv =
       let ha : a < 𝟙 + max a 𝟘 =
         lt_of_le_of_lt (le-max_left a 𝟘) (lt-one-add ⦃h = NeZero.char_zero_one⦄ _) in
       let h0 : 𝟘 < 𝟙 + max a 𝟘 =
         lt_of_le_of_lt (le-max_right a 𝟘) (lt-one-add ⦃h = NeZero.char_zero_one⦄ _) in
       let T : Tendsto (λ (x : ℝ). f (x ⁻¹) / g (x ⁻¹)) (𝓝> 𝟘) l =
-        lhopital_zero_right_on_Ioo (inv-pos_of_pos h0)
+        lhopital_zero_right_on_Io (inv-pos_of_pos h0)
           (λ x hx. comp x (hff' _ (m ha h0 x hx)) (has_deriv_at-inv (n x hx)))
           (λ x hx. comp x (hgg' _ (m ha h0 x hx)) (has_deriv_at-inv (n x hx)))
           (λ x hx. mul-ne-zero (hg' _ (m ha h0 x hx)) (c x (dec (hx ⬝₀))))
@@ -295,10 +295,10 @@ pub mod HasDerivAt where
       c : (x : ℝ) → 𝟘 < x → - (x ^ₙ 2) ⁻¹ ≢ 𝟘
       c x h = neg-ne-zero.1 (inv-ne-zero (pow-ne-zero 2 (ne_of_gt h)))
 
-      m : {b : ℝ} → a < b → 𝟘 < b → (x : ℝ) → x ∈ Set.Ioo 𝟘 (b ⁻¹) → x ⁻¹ ∈ Set.Ioi a
+      m : {b : ℝ} → a < b → 𝟘 < b → (x : ℝ) → x ∈ Set.Io 𝟘 (b ⁻¹) → x ⁻¹ ∈ Set.Ioi a
       m ha h0 x hx = lt_trans ha ((lt-inv_comm₀ h0 (dec (hx ⬝₀))).1 (dec (hx ⬝₁)))
 
-      n : {b : ℝ} (x : ℝ) → x ∈ Set.Ioo 𝟘 b → x ≢ 𝟘
+      n : {b : ℝ} (x : ℝ) → x ∈ Set.Io 𝟘 b → x ≢ 𝟘
       n x hx = ne_of_gt (dec (hx ⬝₀))
 
   pub lhopital_zero-at_bot_on_Iio :
@@ -331,17 +331,17 @@ pub mod HasDerivAt where
               (Tendsto.comp hdiv Tendsto.neg-at_top-at_bot))
 
 mod _ {a b : ℝ} {l : Filter ℝ} {f g : ℝ → ℝ} (hab : a < b)
-    (hdf : DifferentiableOn ℝ f (Set.Ioo a b)) where
-  pub deriv-lhopital_zero_right_on_Ioo :
-      (hg' : (x : ℝ) → x ∈ Set.Ioo a b → deriv g x ≢ 𝟘) (hfa : Tendsto f (𝓝> a) (𝓝 𝟘))
+    (hdf : DifferentiableOn ℝ f (Set.Io a b)) where
+  pub deriv-lhopital_zero_right_on_Io :
+      (hg' : (x : ℝ) → x ∈ Set.Io a b → deriv g x ≢ 𝟘) (hfa : Tendsto f (𝓝> a) (𝓝 𝟘))
       (hga : Tendsto g (𝓝> a) (𝓝 𝟘)) (hdiv : Tendsto (λ x. deriv f x / deriv g x) (𝓝> a) l)
       → Tendsto (λ x. f x / g x) (𝓝> a) l
-  unfolding Set.Ioo Set.Unwrapᵖ ◌∈ᵖ◌
-  deriv-lhopital_zero_right_on_Ioo hg' hfa hga hdiv =
-      HasDerivAt.lhopital_zero_right_on_Ioo hab
+  unfolding Set.Io Set.Unwrapᵖ ◌∈ᵖ◌
+  deriv-lhopital_zero_right_on_Io hg' hfa hga hdiv =
+      HasDerivAt.lhopital_zero_right_on_Io hab
         (λ x hx. DifferentiableAt.has_deriv_at (
           DifferentiableWithinAt.differentiable_at (DifferentiableOn.unfold hdf x hx)
-            (Ioo-mem-nhds (dec (hx ⬝₀)) (dec (hx ⬝₁)))))
+            (Io-mem-nhds (dec (hx ⬝₀)) (dec (hx ⬝₁)))))
         (λ x hx.
           DifferentiableAt.has_deriv_at
             (by_contradiction λ h. hg' x hx (deriv-zero_of_not-DifferentiableAt h)))
@@ -349,31 +349,31 @@ mod _ {a b : ℝ} {l : Filter ℝ} {f g : ℝ → ℝ} (hab : a < b)
 
   pub deriv-lhopital_zero_right_on_Ico :
       (hcf : ContinuousOn f (Set.Ico a b)) (hcg : ContinuousOn g (Set.Ico a b))
-      (hg' : (x : ℝ) → x ∈ Set.Ioo a b → deriv g x ≢ 𝟘) (hfa : f a ≡ 𝟘) (hga : g a ≡ 𝟘)
+      (hg' : (x : ℝ) → x ∈ Set.Io a b → deriv g x ≢ 𝟘) (hfa : f a ≡ 𝟘) (hga : g a ≡ 𝟘)
       (hdiv : Tendsto (λ x. deriv f x / deriv g x) (𝓝> a) l)
       → Tendsto (λ x. f x / g x) (𝓝> a) l
   deriv-lhopital_zero_right_on_Ico hcf hcg hg' hfa hga hdiv =
-      deriv-lhopital_zero_right_on_Ioo hg'
-        (rw (hfa, nhds_within-Ioo-eq-nhds_gt hab) at
+      deriv-lhopital_zero_right_on_Io hg'
+        (rw (hfa, nhds_within-Io-eq-nhds_gt hab) at
           (ContinuousWithinAt.tendsto (
             ContinuousWithinAt.mono (ContinuousOn.unfold hcf a (Set.left_mem-Ico.1 hab))
-              Set.Ioo.subset-Ico_self)))
-        (rw (hga, nhds_within-Ioo-eq-nhds_gt hab) at
+              Set.Io.subset-Ico_self)))
+        (rw (hga, nhds_within-Io-eq-nhds_gt hab) at
           (ContinuousWithinAt.tendsto (
             ContinuousWithinAt.mono (ContinuousOn.unfold hcg a (Set.left_mem-Ico.1 hab))
-              Set.Ioo.subset-Ico_self)))
+              Set.Io.subset-Ico_self)))
         hdiv
 
-  pub deriv-lhopital_zero_left_on_Ioo :
-      (hg' : (x : ℝ) → x ∈ Set.Ioo a b → deriv g x ≢ 𝟘) (hfb : Tendsto f (𝓝< b) (𝓝 𝟘))
+  pub deriv-lhopital_zero_left_on_Io :
+      (hg' : (x : ℝ) → x ∈ Set.Io a b → deriv g x ≢ 𝟘) (hfb : Tendsto f (𝓝< b) (𝓝 𝟘))
       (hgb : Tendsto g (𝓝< b) (𝓝 𝟘)) (hdiv : Tendsto (λ x. deriv f x / deriv g x) (𝓝< b) l)
       → Tendsto (λ x. f x / g x) (𝓝< b) l
-  unfolding Set.Ioo Set.Unwrapᵖ ◌∈ᵖ◌
-  deriv-lhopital_zero_left_on_Ioo hg' hfb hgb hdiv =
-      HasDerivAt.lhopital_zero_left_on_Ioo hab
+  unfolding Set.Io Set.Unwrapᵖ ◌∈ᵖ◌
+  deriv-lhopital_zero_left_on_Io hg' hfb hgb hdiv =
+      HasDerivAt.lhopital_zero_left_on_Io hab
         (λ x hx. DifferentiableAt.has_deriv_at (
           DifferentiableWithinAt.differentiable_at (DifferentiableOn.unfold hdf x hx)
-            (Ioo-mem-nhds (dec (hx ⬝₀)) (dec (hx ⬝₁)))))
+            (Io-mem-nhds (dec (hx ⬝₀)) (dec (hx ⬝₁)))))
         (λ x hx.
           DifferentiableAt.has_deriv_at
             (by_contradiction λ h. hg' x hx (deriv-zero_of_not-DifferentiableAt h)))
@@ -430,10 +430,10 @@ pub mod HasDerivAt where
           obtain (Eventually.iff_exists_mem.0 hgg') λ s₂ (hs₂, h₂).
             obtain (Eventually.iff_exists_mem.0 hg') λ s₃ (hs₃, h₃).
               obtain
-                (mem-nhds_gt_iff_exists_Ioo-subset.0
+                (mem-nhds_gt_iff_exists_Io-subset.0
                   (Filter.inter-mem {f = 𝓝> a} (Filter.inter-mem {f = 𝓝> a} hs₁ hs₂) hs₃))
                 λ u (hu, hb).
-                  lhopital_zero_right_on_Ioo hu (λ x hx. h₁ x (m (Set.Subset.unfold hb x hx)).0.0)
+                  lhopital_zero_right_on_Io hu (λ x hx. h₁ x (m (Set.Subset.unfold hb x hx)).0.0)
                     (λ x hx. h₂ x (m (Set.Subset.unfold hb x hx)).0.1)
                     (λ x hx. dec (h₃ x (m (Set.Subset.unfold hb x hx)).1)) hfa hga hdiv
       where
@@ -453,10 +453,10 @@ pub mod HasDerivAt where
           obtain (Eventually.iff_exists_mem.0 hgg') λ s₂ (hs₂, h₂).
             obtain (Eventually.iff_exists_mem.0 hg') λ s₃ (hs₃, h₃).
               obtain
-                (mem-nhds_lt_iff_exists_Ioo-subset.0
+                (mem-nhds_lt_iff_exists_Io-subset.0
                   (Filter.inter-mem {f = 𝓝< a} (Filter.inter-mem {f = 𝓝< a} hs₁ hs₂) hs₃))
                 λ u (hu, hb).
-                  lhopital_zero_left_on_Ioo hu (λ x hx. h₁ x (m (Set.Subset.unfold hb x hx)).0.0)
+                  lhopital_zero_left_on_Io hu (λ x hx. h₁ x (m (Set.Subset.unfold hb x hx)).0.0)
                     (λ x hx. h₂ x (m (Set.Subset.unfold hb x hx)).0.1)
                     (λ x hx. dec (h₃ x (m (Set.Subset.unfold hb x hx)).1)) hfa hga hdiv
       where

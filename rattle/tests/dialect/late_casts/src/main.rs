@@ -27,7 +27,7 @@ fn numbers() {
     assert!(double(Level::High as _) == 18);
 
     let (flag, bit, address) = (true as _, true as _, &7u8 as *const u8 as _);
-    let (flag, bit, address): (bool, u8, u64) = (flag, bit, address);
+    let (flag, bit, address): (bol, u8, u64) = (flag, bit, address);
     assert!(flag && bit == 1 && address != 0);
 
     // A literal keeps its default type.

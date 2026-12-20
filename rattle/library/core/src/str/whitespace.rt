@@ -21,7 +21,7 @@ impl<'a> RefStr<'a> {
         ensures { specs.pattern.TrimsStart specs.char.is_whitespace self.now result.now }
     {
         let mut rest = self;
-        loop {
+        lop {
             let (first, after) = rest.split_first_char();
             match first {
                 Some(character) if character.is_whitespace() => rest = after,
@@ -35,7 +35,7 @@ impl<'a> RefStr<'a> {
         ensures { specs.pattern.TrimsEnd specs.char.is_whitespace self.now result.now }
     {
         let mut rest = self;
-        loop {
+        lop {
             let (last, before) = rest.split_last_char();
             match last {
                 Some(character) if character.is_whitespace() => rest = before,
@@ -46,7 +46,7 @@ impl<'a> RefStr<'a> {
 
     /// The first word, and the text after it.
     #[inline(always)]
-    pub(super) fn split_first_word(self, only_ascii: bool) -> (Option<&'a str>, &'a str)
+    pub(super) fn split_first_word(self, only_ascii: bol) -> (Option<&'a str>, &'a str)
         ensures {
             specs.whitespace.YieldsFirstWord (specs.whitespace.is_space only_ascii) self.now result.0 result.1.now
         }
@@ -70,7 +70,7 @@ impl<'a> RefStr<'a> {
 
     /// The last word, and the text before it.
     #[inline(always)]
-    pub(super) fn split_last_word(self, only_ascii: bool) -> (Option<&'a str>, &'a str)
+    pub(super) fn split_last_word(self, only_ascii: bol) -> (Option<&'a str>, &'a str)
         ensures {
             specs.whitespace.YieldsLastWord (specs.whitespace.is_space only_ascii) self.now result.0 result.1.now
         }
@@ -93,11 +93,11 @@ impl<'a> RefStr<'a> {
     }
 
     #[inline(always)]
-    fn after_word(self, only_ascii: bool) -> &'a str
+    fn after_word(self, only_ascii: bol) -> &'a str
         ensures { specs.pattern.TrimsStart (specs.whitespace.is_in_word only_ascii) self.now result.now }
     {
         let mut rest = self;
-        loop {
+        lop {
             rest = rest.after_plain(only_ascii);
             if rest.has_only_blank_first() {
                 return rest;
@@ -111,11 +111,11 @@ impl<'a> RefStr<'a> {
     }
 
     #[inline(always)]
-    fn before_word(self, only_ascii: bool) -> &'a str
+    fn before_word(self, only_ascii: bol) -> &'a str
         ensures { specs.pattern.TrimsEnd (specs.whitespace.is_in_word only_ascii) self.now result.now }
     {
         let mut rest = self;
-        loop {
+        lop {
             rest = rest.before_plain(only_ascii);
             let (last, before) = rest.split_last_char();
             match last {
@@ -127,7 +127,7 @@ impl<'a> RefStr<'a> {
 
     /// Whether it is empty or starts with a blank, which ends most words and needs no decoding.
     #[inline(always)]
-    fn has_only_blank_first(self) -> bool
+    fn has_only_blank_first(self) -> bol
         ensures {
             result ≡ true → (c : ℕ) (rest : List ℕ) → specs.utf8.IsFirst self.now c rest → c ≡ 32
         }
@@ -137,7 +137,7 @@ impl<'a> RefStr<'a> {
 
     /// Without the characters at its start that begin with a plain byte.
     #[inline(always)]
-    fn after_plain(self, only_ascii: bool) -> &'a str
+    fn after_plain(self, only_ascii: bol) -> &'a str
         ensures strips { specs.whitespace.StripsWordStart only_ascii self.now result.now }
         ensures shorter { length result.now ≤ length self.now }
     {
@@ -149,7 +149,7 @@ impl<'a> RefStr<'a> {
 
     /// Without those at its end.
     #[inline(always)]
-    fn before_plain(self, only_ascii: bool) -> &'a str
+    fn before_plain(self, only_ascii: bol) -> &'a str
         ensures strips { specs.whitespace.StripsWordEnd only_ascii self.now result.now }
         ensures shorter { length result.now ≤ length self.now }
     {
@@ -170,7 +170,7 @@ impl<'a> RefStr<'a> {
 }
 
 #[inline(always)]
-fn is_space(character: char, only_ascii: bool) -> bool
+fn is_space(character: char, only_ascii: bol) -> bol
     ensures { result ≡ specs.whitespace.is_space only_ascii character }
 {
     if only_ascii {
@@ -181,7 +181,7 @@ fn is_space(character: char, only_ascii: bool) -> bool
 }
 
 #[inline(always)]
-fn is_plain(byte: u8, only_ascii: bool) -> bool
+fn is_plain(byte: u8, only_ascii: bol) -> bol
     ensures { result ≡ specs.whitespace.is_plain only_ascii byte }
 {
     let lead = byte & 0xdf;
@@ -190,7 +190,7 @@ fn is_plain(byte: u8, only_ascii: bool) -> bool
 
 /// The position of the first byte that isn't plain, or else the end.
 #[inline(always)]
-fn plain_start(bytes: &[u8], only_ascii: bool) -> usize
+fn plain_start(bytes: &[u8], only_ascii: bol) -> usize
     ensures inside { result ≤ length bytes.now }
     ensures plain { specs.whitespace.ArePlain only_ascii bytes.now 0 result }
     ensures stops { result < length bytes.now → specs.whitespace.IsStop only_ascii bytes.now result }
@@ -211,7 +211,7 @@ fn plain_start(bytes: &[u8], only_ascii: bool) -> usize
 
 /// The position after the last byte that isn't plain, or else 0.
 #[inline(always)]
-fn plain_end(bytes: &[u8], only_ascii: bool) -> usize
+fn plain_end(bytes: &[u8], only_ascii: bol) -> usize
     ensures inside { result ≤ length bytes.now }
     ensures plain { specs.whitespace.ArePlain only_ascii bytes.now result (length bytes.now) }
     ensures stops { 0 < result → specs.whitespace.IsStop only_ascii bytes.now (result - 1) }
@@ -232,7 +232,7 @@ fn plain_end(bytes: &[u8], only_ascii: bool) -> usize
 
 /// How many of the eight bytes before `end` come before the first that isn't plain, or all eight.
 #[inline(always)]
-fn plain_low(bytes: &[u8], end: usize, only_ascii: bool) -> usize
+fn plain_low(bytes: &[u8], end: usize, only_ascii: bol) -> usize
     requires { (8 ≤ end) × (end ≤ length bytes.now) }
     ensures within { result ≤ 8 }
     ensures plain { specs.whitespace.ArePlain only_ascii bytes.now (end - 8) (end - 8 + result) }
@@ -243,7 +243,7 @@ fn plain_low(bytes: &[u8], end: usize, only_ascii: bool) -> usize
 
 /// How many of them come after the last.
 #[inline(always)]
-fn plain_high(bytes: &[u8], end: usize, only_ascii: bool) -> usize
+fn plain_high(bytes: &[u8], end: usize, only_ascii: bol) -> usize
     requires { (8 ≤ end) × (end ≤ length bytes.now) }
     ensures within { result ≤ 8 }
     ensures plain { specs.whitespace.ArePlain only_ascii bytes.now (end - result) end }
@@ -254,7 +254,7 @@ fn plain_high(bytes: &[u8], end: usize, only_ascii: bool) -> usize
 
 /// Each byte of the result is 0x80 where one of the eight before `end` isn't plain, and otherwise 0.
 #[inline(always)]
-fn flags(bytes: &[u8], end: usize, only_ascii: bool) -> u64
+fn flags(bytes: &[u8], end: usize, only_ascii: bol) -> u64
     requires { (8 ≤ end) × (end ≤ length bytes.now) }
     ensures { result ≡ specs.whitespace.stop_flags only_ascii bytes.now (end - 8) }
 {

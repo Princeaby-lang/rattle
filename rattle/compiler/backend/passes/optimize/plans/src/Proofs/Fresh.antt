@@ -13,8 +13,8 @@ from RattleLanguage.Layout.Scalars use Layout, is_byte, maybe_uninit_layout
 from RattleLanguage.Layout.Shapes use
     Shape, aggregate_layout, array_shape, decode_fields, read_variant, variant_of_tag
 from RattleLanguage.Options use all, bind, is_some, only_if, repeat
-from RattleLanguage.Proofs.Bytes use same_type_iff
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Bytes use same_type_iff
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     IntTy, Local, Ty, TypeDefinition, assign, constant, isize, maybe_uninit, non_null, operand,
     raw_pointer, simd, skip, u8, usize, ◌⨾◌
@@ -24,13 +24,13 @@ from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar, s
 from RattleLanguage.Value use
     Byte, Value, Values, aggregate, any_bytes, bits_type, next_value, no_values, uninit, unit, width
 from RattleMirOptimizer.Promote.Parts use NewLocals, blank_value, field_type, field_types
-from RattleMirOptimizer.Proofs.Promote.Fields use FieldValues, IsLaid, tag_at, taken_apart
+from RattleMirOptimizer.Profs.Promote.Fields use FieldValues, IsLaid, tag_at, taken_apart
 from RattlePlans.Code use WholeStarts, has_digits
 from RattlePlans.Plan use HasTag, IsDefinedAs, NeedsBytes
-from RattlePlans.Proofs.Trees use as_defined
-from native.Bool use eqb, ltb
+from RattlePlans.Profs.Trees use as_defined
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -52,7 +52,7 @@ mod _ (context : Context) where
   declarations = context.declarations
 
   scalar_faults : (ty : Ty) → has_digits ty ≡ true → blank_value declarations (scalar ty) ≡ none
-  scalar_faults Ty.bool _ = unreadable declarations.target.endianness 1 _ omega
+  scalar_faults Ty.bol _ = unreadable declarations.target.endianness 1 _ omega
   scalar_faults (Ty.int ty) _ =
       unreadable declarations.target.endianness (width ty / 8) _ (int_has_bytes ty)
   scalar_faults (Ty.float format) _ =
@@ -84,7 +84,7 @@ mod _ (context : Context) where
       → is_vector (scalar ty) count ≡ true
       → blank_value declarations (scalar ty) ≡ none
   lane_faults Ty.unit _ wrong = absurd (false≢true wrong)
-  lane_faults Ty.bool _ _ = scalar_faults Ty.bool refl
+  lane_faults Ty.bol _ _ = scalar_faults Ty.bol refl
   lane_faults (Ty.int ty) _ _ = scalar_faults (Ty.int ty) refl
   lane_faults (Ty.float format) _ _ = scalar_faults (Ty.float format) refl
   lane_faults (Ty.maybe_nan format) _ _ = scalar_faults (Ty.maybe_nan format) refl
@@ -110,7 +110,7 @@ mod _ (context : Context) where
   abbrev vector_shape : Layout → (count : ℕ) → Shape
   vector_shape layout count = record (array_shape layout count) { align = count * layout.size }
 
-  first_lane_faults : (ty : Concrete) (layout : Layout) (others : ℕ) (is_small : Bool)
+  first_lane_faults : (ty : Concrete) (layout : Layout) (others : ℕ) (is_small : Bol)
       → layout.decode (λ _. uninit) ≡ none
       → Faults (
           bind
@@ -141,7 +141,7 @@ mod _ (context : Context) where
   vector_faults _ zero (some layout) empty _ = absurd (none-ne-some layout (sym (empty refl)))
   vector_faults ty (suc others) (some layout) _ faults = first_lane_faults ty layout others _ faults
 
-  checked_lane : (lane : Concrete) (count : ℕ) (is : Bool)
+  checked_lane : (lane : Concrete) (count : ℕ) (is : Bol)
       → is_vector lane count ≡ is
       → let found =
           bind (only_if is lane) (layout_within declarations declarations.limits.max_type_depth) in

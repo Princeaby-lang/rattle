@@ -7,21 +7,21 @@ from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
     Function, IntTy, Intrinsic, Ty, binary, black_box, bulk, compare_bytes, constant, copy, eq,
     fill_bytes, i8, int, intrinsic, isize, load, lt, non_null, offset, raw_pointer, return,
-    saturating_cast, skip, spin_loop, store, transmute, u16, u32, u8, unaligned, usize,
+    saturating_cast, skip, spin_lop, store, transmute, u16, u32, u8, unaligned, usize,
     with_storage, ◌⨾◌
 from RattleMachineTests.Build use at, generic_fn, over, ◌≔◌
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use [], ◌∷◌
 
 --     fn main() -> u8 {
---         spin_loop();
---         black_box(select(transmute::<u8, bool>(1), 7, 0))
+--         spin_lop();
+--         black_box(select(transmute::<u8, bol>(1), 7, 0))
 --     }
-abbrev pub choosing_seven : (byte : ℕ) (other_arm : IntTy) → Function
-choosing_seven byte other_arm =
-    generic_fn (over 0 []) [] (int u8) [ Ty.unit, Ty.bool, int u8 ] λ done flag result.
-      done ≔ intrinsic spin_loop []
-      ⨾ flag ≔ intrinsic (transmute (int u8) Ty.bool) [ constant (int u8) byte ]
+abbrev pub chosing_seven : (byte : ℕ) (other_arm : IntTy) → Function
+chosing_seven byte other_arm =
+    generic_fn (over 0 []) [] (int u8) [ Ty.unit, Ty.bol, int u8 ] λ done flag result.
+      done ≔ intrinsic spin_lop []
+      ⨾ flag ≔ intrinsic (transmute (int u8) Ty.bol) [ constant (int u8) byte ]
       ⨾ result ≔ intrinsic (Intrinsic.select (int u8))
           [ copy flag, constant (int u8) 7, constant (int other_arm) 0 ]
       ⨾ result ≔ intrinsic (black_box (int u8)) [ copy result ]
@@ -35,7 +35,7 @@ choosing_seven byte other_arm =
 --     }
 abbrev pub ordering_bytes : (filled : ℕ) → Function
 ordering_bytes filled =
-    generic_fn (over 0 []) [] (int u8) [ non_null, non_null, Ty.unit, int i8, Ty.bool, int u8 ]
+    generic_fn (over 0 []) [] (int u8) [ non_null, non_null, Ty.unit, int i8, Ty.bol, int u8 ]
       λ x y done order test result.
         with_storage x (int u8) (
           with_storage y (int u8) (
@@ -59,12 +59,12 @@ ordering_bytes filled =
 --         odd.write_unaligned(7);
 --         odd.read_unaligned().saturating_cast()
 --     }
-abbrev pub at_an_odd_address : (marks_store marks_load : Bool) → Function
+abbrev pub at_an_odd_address : (marks_store marks_load : Bol) → Function
 at_an_odd_address marks_store marks_load =
     generic_fn (over 0 []) [] (int u8) [ non_null, raw_pointer, int u16, int u8 ]
       λ word odd wide result.
         let place =
-          λ (is_marked : Bool). cond is_marked (unaligned (at odd (int u16))) (at odd (int u16)) in
+          λ (is_marked : Bol). cond is_marked (unaligned (at odd (int u16))) (at odd (int u16)) in
         with_storage word (int u32) (
           odd ≔ intrinsic offset [ copy word, constant isize 1 ]
           ⨾ store (place marks_store) (constant (int u16) 7)

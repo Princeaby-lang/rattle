@@ -29,18 +29,18 @@ from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Instructions use
     FitsDestination, FitsSource, KeepsRanges, OutcomeFits, gives, to_gpr, to_mem, to_vec, to_whole
-from RattleLemmas.Proofs.Lanes.Joining use lanewise3-lt, map_lanes-lt
-from RattleLemmas.Proofs.Tests use lt_of_numerals
-from RattleLemmas.Proofs.Words use cond-lt, fits_register, low_part-lt, replace_low-lt, truncate-lt
+from RattleLemmas.Profs.Lanes.Joining use lanewise3-lt, map_lanes-lt
+from RattleLemmas.Profs.Tests use lt_of_numerals
+from RattleLemmas.Profs.Words use cond-lt, fits_register, low_part-lt, replace_low-lt, truncate-lt
 from RattleLemmas.Widths use
-    Width as W, bits, bytes, of_bool, w128, w16, w32, w64, w8, width_of, width_of as the-width_of
+    Width as W, bits, bytes, of_bol, w128, w16, w32, w64, w8, width_of, width_of as the-width_of
 from RattleLemmas.Words use low_part
 from X86.Syntax.General use Sign
 from X86.Syntax.Operand use Length
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or
 from native.Nat use lt_trans
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -82,9 +82,9 @@ word w (Rm.Mem m) a h k = bytes_word w a h k
 pub cut : (w : W) (p : Rm) (a : ℕ) → bits w ≤ 64 → FitsSource (rm w p) a → low_part w a < 2 ^ bits w
 cut w p a h k = low_part-lt w a (word w p a h k)
 
-room : (w : W) (p : Rm) (v : ℕ) → v < 2 ^ 64 → FitsDestination (to_rm w p) v
-room w (Rm.Reg r) v h = h
-room w (Rm.Mem m) v h = tt
+rom : (w : W) (p : Rm) (v : ℕ) → v < 2 ^ 64 → FitsDestination (to_rm w p) v
+rom w (Rm.Reg r) v h = h
+rom w (Rm.Mem m) v h = tt
 
 Every-some : {A : Type 0} (o : Option A) (w : List Dst) (k : A → Result)
     → ((t : A) → OutcomeFits w (k t))
@@ -95,37 +95,37 @@ Every-some (some t) w k h = h t
 sized : (s : Size) {a : ℕ} → a < 2 ^ bits (size s) → a < 2 ^ 64
 sized s = fits_register (size s) (sz s)
 
-written_good : (op : AluOp) (d : Dst) (v : ℕ) (f : Flags)
+written_god : (op : AluOp) (d : Dst) (v : ℕ) (f : Flags)
     → FitsDestination d v
     → OutcomeFits (alu_writes op d) (gives v f)
-written_good AluOp.Cmp d v f r = tt
-written_good _ d v f r = (r, tt)
+written_god AluOp.Cmp d v f r = tt
+written_god _ d v f r = (r, tt)
 
-alu-Good : (op : AluOp) (w : W) (d : Dst) (a b : ℕ) (f : Flags)
+alu-God : (op : AluOp) (w : W) (d : Dst) (a b : ℕ) (f : Flags)
     → bits w ≤ 64
     → ((v : ℕ) → v < 2 ^ 64 → FitsDestination d v)
     → a < 2 ^ 64
     → OutcomeFits (alu_writes op d) (alu op w a b f)
-alu-Good op w d a b f h r u = Every-some (carry op f) (alu_writes op d) _ λ c.
-    written_good op d _ (alu_flags op c w (low_part w a) (low_part w b))
+alu-God op w d a b f h r u = Every-some (carry op f) (alu_writes op d) _ λ c.
+    written_god op d _ (alu_flags op c w (low_part w a) (low_part w b))
       (r _ (put-lt w a _ h u (alu_lt op c w (low_part w a) (low_part w b))))
 
-unary-Good : (op : UnaryOp) (w : W) (p : Rm) (a : ℕ) (f : Flags)
+unary-God : (op : UnaryOp) (w : W) (p : Rm) (a : ℕ) (f : Flags)
     → bits w ≤ 64
     → a < 2 ^ 64
     → OutcomeFits [ to_rm w p ] (unary op w a f)
-unary-Good UnaryOp.Not w p a f h u = (room w p _ (put-lt w a _ h u (not-lt w _)), tt)
-unary-Good UnaryOp.Swap w p a f h u = (room w p _ (put-lt w a _ h u (swap-lt w a)), tt)
-unary-Good _ w p a f h u = (room w p _ (put-lt w a _ h u (alu_lt _ 0 w _ _)), tt)
+unary-God UnaryOp.Not w p a f h u = (rom w p _ (put-lt w a _ h u (not-lt w _)), tt)
+unary-God UnaryOp.Swap w p a f h u = (rom w p _ (put-lt w a _ h u (swap-lt w a)), tt)
+unary-God _ w p a f h u = (rom w p _ (put-lt w a _ h u (alu_lt _ 0 w _ _)), tt)
 
-bit_good : (op : BitOp) (s : Size) (d a n : ℕ)
+bit_god : (op : BitOp) (s : Size) (d a n : ℕ)
     → OutcomeFits (bit_writes op (to_gpr d)) (one_bit op (size s) a n)
-bit_good BitOp.Test s d a n = tt
-bit_good op s d a n = (sized s (bit_lt op (size s) _ _), tt)
+bit_god BitOp.Test s d a n = tt
+bit_god op s d a n = (sized s (bit_lt op (size s) _ _), tt)
 
-dividing-Good : (g : Sign) (s : Size) (lo hi b : ℕ)
+dividing-God : (g : Sign) (s : Size) (lo hi b : ℕ)
     → OutcomeFits {I = isa} [ to_gpr 0, to_gpr 2 ] (dividing g (size s) lo hi b)
-dividing-Good g s lo hi b = go _ (divided_lt g (bits (size s)) hi lo b)
+dividing-God g s lo hi b = go _ (divided_lt g (bits (size s)) hi lo b)
   where
     go : (o : Option (ℕ × ℕ))
         → ((q : ℕ × ℕ) → o ≡ some q → (q.0 < 2 ^ bits (size s)) × (q.1 < 2 ^ bits (size s)))
@@ -133,24 +133,24 @@ dividing-Good g s lo hi b = go _ (divided_lt g (bits (size s)) hi lo b)
     go none h = tt
     go (some q) h = (sized s (h q refl).0, (sized s (h q refl).1, tt))
 
-wide-Good : (o : WideOp) (s : Size) (lo hi b : ℕ)
+wide-God : (o : WideOp) (s : Size) (lo hi b : ℕ)
     → OutcomeFits {I = isa} [ to_gpr 0, to_gpr 2 ] (wide o (size s) lo hi b)
-wide-Good WideOp.Mul s lo hi b =
+wide-God WideOp.Mul s lo hi b =
     (sized s (low_half-lt _ _ lo b), (sized s (high_half-lt _ _ lo b), tt))
-wide-Good WideOp.Div s lo hi b = dividing-Good Sign.unsigned s lo hi b
-wide-Good WideOp.Idiv s lo hi b = dividing-Good Sign.signed s lo hi b
-wide-Good WideOp.Imul s lo hi b =
+wide-God WideOp.Div s lo hi b = dividing-God Sign.unsigned s lo hi b
+wide-God WideOp.Idiv s lo hi b = dividing-God Sign.signed s lo hi b
+wide-God WideOp.Imul s lo hi b =
     (sized s (low_half-lt _ _ lo b), (sized s (high_half-lt _ _ lo b), tt))
 
-Bool-lt : (t : Bool) → of_bool t < 2 ^ 8
-Bool-lt true = omega
-Bool-lt false = omega
+Bol-lt : (t : Bol) → of_bol t < 2 ^ 8
+Bol-lt true = omega
+Bol-lt false = omega
 
 float_vec : (t : Float) (a : ℕ) → a < 256 ^ bytes (width_of (format t)) → a < 2 ^ 128
 float_vec Float.F32 a h = lt_trans h (lt_of_numerals tt)
 float_vec Float.F64 a h = lt_trans h (lt_of_numerals tt)
 
-guarded : (d : Dst) (t : Bool) (a : ℕ) (f : Flags)
+guarded : (d : Dst) (t : Bol) (a : ℕ) (f : Flags)
     → FitsDestination d a
     → OutcomeFits [ d ] (only_if t a >>= λ v. gives v f)
 guarded d true a f h = (h, tt)
@@ -184,23 +184,23 @@ sound (Op.Movsxd d p) = λ vs fit f. (extend-lt w32 w64 _, tt)
 sound (Op.Lea s d m) = λ vs fit f. (sized s (low_part-lt (size s) _ fit.0), tt)
 sound (Op.Prefetch m) = λ vs fit f. tt
 sound (Op.Alu op w d p) = λ vs fit f.
-    alu-Good op (width w) (to_gpr d.n) (get_or vs 0 0) (get_or vs 1 0) f (wd w) (λ x l. l) fit.0
+    alu-God op (width w) (to_gpr d.n) (get_or vs 0 0) (get_or vs 1 0) f (wd w) (λ x l. l) fit.0
 sound (Op.AluTo op w p r) = λ vs fit f.
-    alu-Good op (width w) (to_rm (width w) p) (get_or vs 0 0) (get_or vs 1 0) f (wd w)
-      (room (width w) p) (word (width w) p _ (wd w) fit.0)
+    alu-God op (width w) (to_rm (width w) p) (get_or vs 0 0) (get_or vs 1 0) f (wd w)
+      (rom (width w) p) (word (width w) p _ (wd w) fit.0)
 sound (Op.AluImm op p i) = λ vs fit f.
-    alu-Good op (imm_width i) (to_rm (imm_width i) p) (get_or vs 0 0) (imm_val i) f (im i)
-      (room (imm_width i) p) (word (imm_width i) p _ (im i) fit.0)
+    alu-God op (imm_width i) (to_rm (imm_width i) p) (get_or vs 0 0) (imm_val i) f (im i)
+      (rom (imm_width i) p) (word (imm_width i) p _ (im i) fit.0)
 sound (Op.Test w p r) = λ vs fit f. tt
 sound (Op.TestImm p i) = λ vs fit f. tt
 sound (Op.Unary op w p) =
-    λ vs fit f. unary-Good op (width w) p (get_or vs 0 0) f (wd w) (word (width w) p _ (wd w) fit.0)
-sound (Op.Shift op s p n) = λ vs fit f. (room (size s) p _ (sized s (shift-lt op (size s) _ _)), tt)
-sound (Op.ShiftCl op s p) = λ vs fit f. (room (size s) p _ (sized s (shift-lt op (size s) _ _)), tt)
+    λ vs fit f. unary-God op (width w) p (get_or vs 0 0) f (wd w) (word (width w) p _ (wd w) fit.0)
+sound (Op.Shift op s p n) = λ vs fit f. (rom (size s) p _ (sized s (shift-lt op (size s) _ _)), tt)
+sound (Op.ShiftCl op s p) = λ vs fit f. (rom (size s) p _ (sized s (shift-lt op (size s) _ _)), tt)
 sound (Op.Imul s d p) = λ vs fit f. (sized s (low_half-lt _ _ _ _), tt)
 sound (Op.ImulImm s d p z) = λ vs fit f. (sized s (low_half-lt _ _ _ _), tt)
 sound (Op.Wide op s p) = λ vs fit f.
-    wide-Good op s (low_part (size s) (get_or vs 0 0)) (low_part (size s) (get_or vs 1 0))
+    wide-God op s (low_part (size s) (get_or vs 0 0)) (low_part (size s) (get_or vs 1 0))
       (low_part (size s) (get_or vs 2 0))
 sound (Op.Mulx s h l p) =
     λ vs fit f. (sized s (low_half-lt _ _ _ _), (sized s (high_half-lt _ _ _ _), tt))
@@ -208,12 +208,12 @@ sound (Op.Cdq s) = λ vs fit f. (sized s (spread-lt (size s) _), tt)
 sound (Op.Bits op s d p) = λ vs fit f. (sized s (bits-lt op (size s) _), tt)
 sound (Op.Three op s d p r) = λ vs fit f. (sized s (three_lt op (size s) _ _), tt)
 sound (Op.Rorx s d p n) = λ vs fit f. (sized s (rorx-lt (size s) _ n), tt)
-sound (Op.Bit op s d r) = λ vs fit f. bit_good op s d.n (get_or vs 0 0) (get_or vs 1 0)
+sound (Op.Bit op s d r) = λ vs fit f. bit_god op s d.n (get_or vs 0 0) (get_or vs 1 0)
 sound (Op.Set k p) = λ vs fit f.
     let a = get_or vs 0 0 in
     let u = fit.0 in
     Every-some (holds k f) [ to_rm w8 p ] _
-      λ t. (room w8 p _ (put-lt w8 a (of_bool t) omega (word w8 p a omega u) (Bool-lt t)), tt)
+      λ t. (rom w8 p _ (put-lt w8 a (of_bol t) omega (word w8 p a omega u) (Bol-lt t)), tt)
 sound (Op.Cmov k s d p) = λ vs fit f.
     let a = get_or vs 0 0 in
     let b = get_or vs 1 0 in

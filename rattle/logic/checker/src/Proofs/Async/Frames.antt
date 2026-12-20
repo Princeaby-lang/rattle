@@ -12,16 +12,16 @@ from RattleChecker.Async.Frames {𝓁} use
 from RattleChecker.Async.Framing {𝓁} use Framing, memory_of
 from RattleChecker.Async.Lowering {𝓁} use point_at, set_state, whole_frame
 from RattleChecker.Async.Rules {𝓁} use
-    fits_in, has_field_like, has_resident, has_room_for, has_same_mir, is_a_state, is_in_frame,
+    fits_in, has_field_like, has_resident, has_rom_for, has_same_mir, is_a_state, is_in_frame,
     is_in_slot, is_same_name, own_residents, slots_of, taken_slots, with_arguments, without_resident
 from RattleChecker.Invariant {𝓁} use Around, Holds, World, addresses_of
 from RattleChecker.Meaning {𝓁} use Laws, Scene, concrete_for, with_frame, with_storages
 from RattleChecker.Places {𝓁} use same_resident
-from RattleChecker.Proofs.Async.Overlap {𝓁} use room_at_start
-from RattleChecker.Proofs.Invariant.Stored {𝓁} use points_there
-from RattleChecker.Proofs.Paths {𝓁} use dereferenced
-from RattleChecker.Proofs.Regions {𝓁} use type_laws
-from RattleChecker.Proofs.Tests {𝓁} use
+from RattleChecker.Profs.Async.Overlap {𝓁} use rom_at_start
+from RattleChecker.Profs.Invariant.Stored {𝓁} use points_there
+from RattleChecker.Profs.Paths {𝓁} use dereferenced
+from RattleChecker.Profs.Regions {𝓁} use type_laws
+from RattleChecker.Profs.Tests {𝓁} use
     by_truth, fewer, in_or_beyond, is_itself, never_both, none_fewer, passed, resident_is,
     residents_are, same_number, when_so
 from RattleChecker.Steps {𝓁} use Housing, Resident, State, Variable, in_slot, resident
@@ -29,7 +29,7 @@ from RattleChecker.Tables {𝓁} use
     LocalUse, Scheme, a_value, an_address, field_scheme, field_schemes, info, is_data, scheme
 from RattleChecker.Tests use Passes, nth, passes
 from RattleCoroutines.Frames {𝓁} use fslot, in_use, vacant, with_slot
-from RattleCoroutines.Proofs.Frames {𝓁} use frame_at, frame_slot
+from RattleCoroutines.Profs.Frames {𝓁} use frame_at, frame_slot
 from RattleCoroutines.Suspending {𝓁} use fin_state, state_value
 from RattleDescriptions.Mode {𝓁} use beyond
 from RattleLanguage.Options use bind, only_if
@@ -40,7 +40,7 @@ from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Formula {𝓁} use Formula, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Place {𝓁} use rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace, field_pointer, int_type, non_null_type, or_else, unit_type
@@ -55,18 +55,18 @@ from RattleSep.Statements.Symbolic use
     Assigned, constant_in, field_type, field_types, is_restricted, local_type, local_value,
     place_in, type_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assuming, comm, drop_emp, forget, itself, mono, rotate, second,
     ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, Plain, by, exact, from, held, hypothesis, remove, ◌>>=◌, ◌>>◌
 from RattleTyping.Context {𝓁} use activation
 from RattleTyping.Loans {𝓁} use has_key
-from RattleTyping.Proofs.Loans {𝓁} use each_of, one_of
-from native.Bool use eqb
+from RattleTyping.Profs.Loans {𝓁} use each_of, one_of
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -87,7 +87,7 @@ still_other : (i j : ℕ) → eqb j i ≡ false → eqb (suc j) (suc i) ≡ fals
 still_other i j = grind_qf
 
 -- Two sets of taken slots that differ in just this one.
-one_vacancy : (concrete : ℕ → Concrete) (all : List LocalUse) (f g : ℕ → Bool) (slot : ℕ)
+one_vacancy : (concrete : ℕ → Concrete) (all : List LocalUse) (f g : ℕ → Bol) (slot : ℕ)
     → slot < length all
     → ((j : ℕ) → eqb j slot ≡ false → f j ≡ g j)
     → (get_elem? (vacancies concrete all f) slot
@@ -119,7 +119,7 @@ either_order : (a b : Housing) (rest : List ℕ) (j : ℕ)
     → has_key (slots_of a (slots_of b rest)) j ≡ has_key (slots_of b (slots_of a rest)) j
 either_order (in_slot a) (in_slot b) rest j = swapped (eqb j a) (eqb j b) (has_key rest j)
   where
-    swapped : (x y z : Bool) → (x || (y || z)) ≡ (y || (x || z))
+    swapped : (x y z : Bol) → (x || (y || z)) ≡ (y || (x || z))
     swapped x y z = grind_qf
 either_order _ _ _ _ = refl
 
@@ -141,7 +141,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → slot < length M.slots
         → has_key taken slot ≡ false
         → mean (fvacant M taken)
-          ⊢ room (slot_type M slot) (slot_at M slot) ∗ mean (fvacant M (slot ∷ taken))
+          ⊢ rom (slot_type M slot) (slot_at M slot) ∗ mean (fvacant M (slot ∷ taken))
     taking_slot taken slot in_range is_vacant_now =
         let it =
           one_vacancy M.concrete M.slots (has_key taken) (has_key (slot ∷ taken)) slot in_range
@@ -160,18 +160,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
     pub returning_slot : (taken : List ℕ) (slot : ℕ)
         → slot < length M.slots
-        → room (slot_type M slot) (slot_at M slot) ∗ mean (fvacant M (slot ∷ taken))
+        → rom (slot_type M slot) (slot_at M slot) ∗ mean (fvacant M (slot ∷ taken))
           ⊢ mean (fvacant M taken)
     returning_slot taken slot in_range =
         let it =
           one_vacancy M.concrete M.slots (has_key (slot ∷ taken)) (has_key taken) slot in_range
             λ j differs i. differs i || has_key taken j in
-        let new = λ (b : Bool). cond b in_use vacant in
-        let as_it_was : room (slot_type M slot) (slot_at M slot)
+        let new = λ (b : Bol). cond b in_use vacant in
+        let as_it_was : rom (slot_type M slot) (slot_at M slot)
             ⊢ mean (fslot (slot_at M slot) (slot_type M slot) (new (has_key taken slot))) =
           elim (has_key taken slot)
             as (λ b.
-              room (slot_type M slot) (slot_at M slot)
+              rom (slot_type M slot) (slot_at M slot)
               ⊢ mean (fslot (slot_at M slot) (slot_type M slot) (new b))) [
                 | true ↦ forget
                 | false ↦ itself
@@ -269,10 +269,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         at_variant (_ ∷ _) zero _ = refl
         at_variant (_ ∷ rest) (suc i) h = at_variant rest i (fewer i (length rest) h)
 
-    abbrev pub HasRoomFor : Pointer → (outer inner : ℕ) → Type (𝓁 + 1)
-    HasRoomFor p outer inner =
+    abbrev pub HasRomFor : Pointer → (outer inner : ℕ) → Type (𝓁 + 1)
+    HasRomFor p outer inner =
         let c = concrete_for Z.types in
-        room (c outer) p ⊢ room (c inner) p ∗ mean (fgives_back (c inner) (c outer) p)
+        rom (c outer) p ⊢ rom (c inner) p ∗ mean (fgives_back (c inner) (c outer) p)
 
     pub same_concrete : (type other : ℕ)
         → has_same_mir Z.tables type other ≡ true
@@ -287,23 +287,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           ∙ ap (type_in Z.typing.frame) (name_is a.mir b.mir same)
           ∙ when_so _ next (type_laws laws other).is_mir)
 
-    room_within : (p : Pointer) (fuel outer inner : ℕ)
-        → has_room_for Z.tables fuel outer inner ≡ true
-        → HasRoomFor p outer inner
-    room_within _ zero _ _ e = never_both refl e
-    room_within p (suc fuel) outer inner e =
+    rom_within : (p : Pointer) (fuel outer inner : ℕ)
+        → has_rom_for Z.tables fuel outer inner ≡ true
+        → HasRomFor p outer inner
+    rom_within _ zero _ _ e = never_both refl e
+    rom_within p (suc fuel) outer inner e =
         let is_wrapper = λ (k : ℕ).
           is_data (info Z.tables outer) && eqb (length (field_schemes Z.tables outer k)) 1 in
-        let fits_if = λ (k : ℕ) (b : Bool). elim b as (λ _. Bool) [
-          | true ↦ has_room_for Z.tables fuel (field_scheme Z.tables outer k 0).type inner
+        let fits_if = λ (k : ℕ) (b : Bol). elim b as (λ _. Bol) [
+          | true ↦ has_rom_for Z.tables fuel (field_scheme Z.tables outer k 0).type inner
           | false ↦ false
         ] in
         let fits = λ (k : ℕ). fits_if k (is_wrapper k) in
         let through = λ (k : ℕ).
-          by_truth (is_wrapper k) (λ b. fits_if k b ≡ true → HasRoomFor p outer inner)
+          by_truth (is_wrapper k) (λ b. fits_if k b ≡ true → HasRomFor p outer inner)
             (λ wraps found.
-              room_at_start (variant_known Z.typing.frame.known _ k _ (one_field k wraps)) 0 refl p
-              ⨾ mono (room_within p fuel (field_scheme Z.tables outer k 0).type inner found) itself
+              rom_at_start (variant_known Z.typing.frame.known _ k _ (one_field k wraps)) 0 refl p
+              ⨾ mono (rom_within p fuel (field_scheme Z.tables outer k 0).type inner found) itself
               ⨾ assoc _ _ _
               ⨾ mono itself (
                   assuming _ _ _
@@ -312,7 +312,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         let is_alike = has_same_mir Z.tables outer inner in
         let c = concrete_for Z.types in
         let whole = λ (same : c outer ≡ c inner).
-          subst (λ it. room (c outer) p ⊢ room it p ∗ mean (fgives_back it (c outer) p)) same
+          subst (λ it. rom (c outer) p ⊢ rom it p ∗ mean (fgives_back it (c outer) p)) same
             (alone ⨾ mono itself (assuming _ _ _ drop_emp)) in
         elim (one_of (eqb outer inner) (is_alike || (fits 0 || fits 1)) e) [
           | inl h ↦ whole (ap c (same_number outer inner h))
@@ -363,32 +363,32 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           | inr h ↦ let (index, is_there) = field_like inner rest h in (suc index, is_there)
         ]
 
-    room_in_struct : (p : Pointer) (outer inner : ℕ)
+    rom_in_struct : (p : Pointer) (outer inner : ℕ)
         → is_data (info Z.tables outer) ≡ true
         → has_field_like Z.tables inner (field_schemes Z.tables outer 0) ≡ true
-        → HasRoomFor p outer inner
-    room_in_struct p outer inner has_fields e =
+        → HasRomFor p outer inner
+    rom_in_struct p outer inner has_fields e =
         let (index, is_there) = field_like inner (field_schemes Z.tables outer 0) e in
         elim (in_or_beyond [] (info Z.tables outer).variants 0) [
           | inl in_range ↦
-              room_at_start
+              rom_at_start
                 (variant_known Z.typing.frame.known _ 0 _
                   (fields_known outer 0 has_fields in_range))
                 index is_there p
           | inr beyond ↦ never_both (λ i. has_field_like Z.tables inner (sym beyond.1 i)) e
         ]
 
-    pub room_to_fit : (p : Pointer) (outer inner : ℕ)
+    pub rom_to_fit : (p : Pointer) (outer inner : ℕ)
         → Passes (fits_in Z.tables (a_value outer) inner)
-        → HasRoomFor p outer inner
-    room_to_fit p outer inner e =
+        → HasRomFor p outer inner
+    rom_to_fit p outer inner e =
         let fuel = length Z.tables.types in
         let has_fields = is_data (info Z.tables outer) in
         let has_one = has_field_like Z.tables inner (field_schemes Z.tables outer 0) in
-        elim (one_of (has_room_for Z.tables fuel outer inner) (has_fields && has_one) e) [
-          | inl h ↦ room_within p fuel outer inner h
+        elim (one_of (has_rom_for Z.tables fuel outer inner) (has_fields && has_one) e) [
+          | inl h ↦ rom_within p fuel outer inner h
           | inr h ↦
-              let both = each_of has_fields has_one h in room_in_struct p outer inner both.0 both.1
+              let both = each_of has_fields has_one h in rom_in_struct p outer inner both.0 both.1
         ]
 
     mod _ (F : Framing Z) where
@@ -446,7 +446,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               others_with around (F.is_its i)
                 (residents_are s.residents (with_arguments Z.tables (own_residents s)) test.0 i))
           ⨾ (frame_apart (frunning around (own_residents s)) around.storages).0
-          ⨾ for_each_beside _ _ λ found. choosing _ found itself
+          ⨾ for_each_beside _ _ λ found. chosing _ found itself
 
       pub frame_in : (own : List Resident) (around : Around)
           → HasArguments around
@@ -489,7 +489,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   field_pointer F.type 0 i F.address),
                 true)
       field_is A found i in_range =
-          let as_field = λ (outer : (Concrete × Pointer) × Bool) (c : Concrete).
+          let as_field = λ (outer : (Concrete × Pointer) × Bol) (c : Concrete).
             some ((c, field_pointer outer.0.0 0 i outer.0.1), outer.1) in
           let here = as_field ((F.type, F.address), true) in
           (λ j.

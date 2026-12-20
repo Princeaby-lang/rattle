@@ -6,7 +6,7 @@ public import X86User.Abi.Elf
 public import X86User.Abi.Limits
 public import X86User.Abi.Sysno
 
-/-! The numbers that depend on how Linux is built and booted. -/
+/-! The numbers that depend on how Linux is built and boted. -/
 
 @[expose] public section
 namespace X86.User.Linux
@@ -27,25 +27,25 @@ structure Settings where
   vdsoStack : Nat
   /-- The mappings for data below the vDSO have no more pages, used or not. -/
   vvar : Nat
-  /-- Linux marked some processor at boot to run without the tick (`tick_nohz_full_enabled`), online
+  /-- Linux marked some processor at bot to run without the tick (`tick_nohz_full_enabled`), online
   or not. -/
-  nohzFull : Bool
+  nohzFull : Bol
   /-- What a user or group with no number in the namespace shows as (`overflowuid`). It counts
   only with `Launch.keepsIds`. -/
   (overflowUid overflowGid : Nat)
 
 /-- Files end by five sixths of the space. The last sixth holds the shifts of the heap and the
 stack, the gap, and this many bytes for the stack. -/
-def Settings.stackRoom (c : Settings) : Nat :=
+def Settings.stackRom (c : Settings) : Nat :=
   taskSize / 6 - c.guard * pageBytes - stackShift - stackJitter - brkShift
 
 /-- The second GiB, which `MAP_32BIT` searches, may be mapped. A gap keeps a buffer from running out
 of a mapping into unreached stack. `execve` maps less than `STK_LIM` of stack. The vDSO's stack and
 the return address span at most two pages. -/
-def Settings.valid (c : Settings) : Bool :=
+def Settings.valid (c : Settings) : Bol :=
   NR_syscalls ≤ᵇ c.calls && c.calls ≤ᵇ X32_SYSCALL_BIT
     && 0 <ᵇ c.lowestPage && c.lowestPage ≤ᵇ gibPages
-    && 0 <ᵇ c.guard && STK_LIM.toNat ≤ᵇ c.stackRoom
+    && 0 <ᵇ c.guard && STK_LIM.toNat ≤ᵇ c.stackRom
     && c.vdsoStack + 8 ≤ᵇ pageBytes && c.vvar * pageBytes ≤ᵇ KERNEL_IMAGE_SIZE
 
 /-- Linux 6.18 as it is usually built. -/

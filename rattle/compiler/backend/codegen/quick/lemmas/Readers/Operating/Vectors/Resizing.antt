@@ -22,16 +22,16 @@ from Rattle.x64_theory.specs.Lemmas.Packed use
 from Rattle.x64_theory.specs.Lemmas.Shuffles use broadcast_law
 from RattleLemmas.Lanes use
     interleave, interleave_low, join_lanes, lanes, ones_if, saturate_unsigned
-from RattleLemmas.Proofs.Numbers use mod-two-pow-add
+from RattleLemmas.Profs.Numbers use mod-two-pow-add
 from RattleLemmas.Widths use bits, bytes, w16, w32, w64, w8
 from RattleLemmas.Words use sign_bit, truncate
 from RattleLists.Cases use by_test
 from X86.Syntax.Operand use Length
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, get_or-append, get_or-append_right, length, length-append
 from native.Nat use div-div-eq-div-mul, mod-eq_of_lt, mul_comm, pow-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -140,13 +140,13 @@ mod _ (w : Width) where
 
 -- ## To twice the width
 
-abbrev pub above : (size : ℕ) (is_signed : Bool) (n : ℕ) → ℕ
+abbrev pub above : (size : ℕ) (is_signed : Bol) (n : ℕ) → ℕ
 above size is_signed n =
     cond is_signed (ones_if (width (lane_of size)) (sign_bit (width (lane_of size)) n)) 0
 
 has_above : (size : ℕ)
     → IsNarrow size
-    → (is_signed : Bool) (x i : ℕ) → i < 16 / size
+    → (is_signed : Bol) (x i : ℕ) → i < 16 / size
     → lane (lane_of size) (upper is_signed size x) i
       ≡ above size is_signed (lane (lane_of size) x i)
 unfolding lanes join_lanes
@@ -186,7 +186,7 @@ unpacks _ (inl one) = rw one (unpacks_as Width.W8 Width.W16 Doubles.bytes_halves
 unpacks _ (inr (inl two)) = rw two (unpacks_as Width.W16 Width.W32 Doubles.halves_quarters)
 unpacks _ (inr (inr four)) = rw four (unpacks_as Width.W32 Width.W64 Doubles.quarters_word)
 
-mod _ (size : ℕ) (narrow : IsNarrow size) (is_signed : Bool) (x i : ℕ) (inside : i < 8 / size) where
+mod _ (size : ℕ) (narrow : IsNarrow size) (is_signed : Bol) (x i : ℕ) (inside : i < 8 / size) where
   abbrev Extends : (code from : ℕ) → Type 0
   Extends code from =
       let own = lane (lane_of size) x (from + i) in

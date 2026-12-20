@@ -19,9 +19,9 @@ use limits::MAX_OFFSET;
 /// Objects whose scopes don't overlap share their bytes. There are three areas: for the objects in
 /// the function's scopes, for those under `SHARED`, and for the lasting ones.
 #[total]
-pub fn place(a: &mut Allocator, b: &Builder, calls: bool) -> bool
+pub fn place(a: &mut Allocator, b: &Builder, calls: bol) -> bol
     requires objects { (length a.old.offsets ≡ length b.now.objects) × AreTidy b.now.objects }
-    requires room { a.old.frame_size < 2 ^ 31 }
+    requires rom { a.old.frame_size < 2 ^ 31 }
     ensures { IsTrue result → AreLaid b.now.objects calls a.old a.new }
 {
     if !are_narrow(&a.offsets, &b.objects) {
@@ -55,7 +55,7 @@ pub fn place(a: &mut Allocator, b: &Builder, calls: bool) -> bool
 
 /// Whether the frame, which is aligned to 16, will do for each object that needs a place.
 #[total]
-fn are_narrow(offsets: &Table<u32>, objects: &Table<Room>) -> bool
+fn are_narrow(offsets: &Table<u32>, objects: &Table<Rom>) -> bol
     requires { length offsets.now ≡ length objects.now }
     ensures { IsTrue result → AreNarrow objects.now offsets.now (length objects.now) }
 {
@@ -70,7 +70,7 @@ fn are_narrow(offsets: &Table<u32>, objects: &Table<Room>) -> bool
 /// The objects that have no place take addresses in the shadow of the others' area, which has
 /// 2^15 for each of its bytes.
 #[total]
-fn least_area(offsets: &Table<u32>, objects: &Table<Room>, calls: bool) -> u64
+fn least_area(offsets: &Table<u32>, objects: &Table<Rom>, calls: bol) -> u64
     requires { (length offsets.now ≡ length objects.now) × AreTidy objects.now }
     ensures { IsEnough objects.now offsets.now calls result }
 {
@@ -89,9 +89,9 @@ fn least_area(offsets: &Table<u32>, objects: &Table<Room>, calls: bool) -> u64
 /// and `aside` says that it is the one for what is under `SHARED`. Returns whether an object is
 /// left for the other area, if the frame is small enough.
 #[total]
-fn nest(a: &mut Allocator, objects: &Table<Room>, first: u32, aside: bool) -> Option<bool>
+fn nest(a: &mut Allocator, objects: &Table<Rom>, first: u32, aside: bol) -> Option<bol>
     requires objects { (length a.old.offsets ≡ length objects.now) × AreTidy objects.now }
-    requires room { (first ≤ a.old.frame_size) × (a.old.frame_size < 2 ^ 31) }
+    requires rom { (first ≤ a.old.frame_size) × (a.old.frame_size < 2 ^ 31) }
     ensures count { length a.new.offsets ≡ length a.old.offsets }
     ensures rest {
         a.new ≡ record a.old {
@@ -110,21 +110,21 @@ fn nest(a: &mut Allocator, objects: &Table<Room>, first: u32, aside: bool) -> Op
     let mut left = false;
     a.waiting.clear();
     for index in 0..objects.len() {
-        let room = objects.item(index);
+        let rom = objects.item(index);
         // `NONE` is for the other area.
-        let mut end = if room.outer < SHARED {
-            low(a.waiting.item(room.outer))
-        } else if (room.outer == SHARED) == aside {
+        let mut end = if rom.outer < SHARED {
+            low(a.waiting.item(rom.outer))
+        } else if (rom.outer == SHARED) == aside {
             first
         } else {
             NONE
         };
-        if a.offsets.item(index) != NONE && room.outer != LASTING {
+        if a.offsets.item(index) != NONE && rom.outer != LASTING {
             if end == NONE {
                 left = true;
             } else {
-                let offset = round_up(end, room.align);
-                end = offset + room.size.max(1);
+                let offset = round_up(end, rom.align);
+                end = offset + rom.size.max(1);
                 if end > MAX_OFFSET {
                     return None;
                 }
@@ -139,7 +139,7 @@ fn nest(a: &mut Allocator, objects: &Table<Room>, first: u32, aside: bool) -> Op
 
 /// Puts the lasting objects one after another, and returns where the last ends.
 #[total]
-fn stack(offsets: &mut Table<u32>, objects: &Table<Room>, from: u64) -> u64
+fn stack(offsets: &mut Table<u32>, objects: &Table<Rom>, from: u64) -> u64
     requires objects { (length offsets.old ≡ length objects.now) × AreTidy objects.now }
     requires start { (from < 2 ^ 32) × (from % 8 ≡ 0) }
     ensures {
@@ -149,10 +149,10 @@ fn stack(offsets: &mut Table<u32>, objects: &Table<Room>, from: u64) -> u64
 {
     let mut end = from;
     for index in 0..objects.len() {
-        let room = objects.item(index);
-        if offsets.item(index) != NONE && room.outer == LASTING {
+        let rom = objects.item(index);
+        if offsets.item(index) != NONE && rom.outer == LASTING {
             offsets.put(index, low(end));
-            end += room.size.max(8) as u64;
+            end += rom.size.max(8) as u64;
         }
     }
     end

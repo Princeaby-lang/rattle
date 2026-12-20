@@ -17,21 +17,21 @@ from RattleLanguage.Layout.Scalars use Layout, no_niche, restricted
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, encode_fields, tags_differ, with_tag
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Copying use copies_lose, ignores_nans
-from RattleLanguage.Proofs.EveryLayout use of_every_layout
-from RattleLanguage.Proofs.Layout use same_type_found
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Copying use copies_lose, ignores_nans
+from RattleLanguage.Profs.EveryLayout use of_every_layout
+from RattleLanguage.Profs.Layout use same_type_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Repr, Ty, TypeDefinition
 from RattleLanguage.Types use
     Concrete, Declarations, array_of, instance_of, maybe_uninit_of, same_type, scalar, simd_of
 from RattleLanguage.Value use
     Pointer, Value, Values, aggregate, have_nan, int, maybe_nan, next_value, no_values
-from RattleMirOptimizer.Proofs.Hiding.Relation use Known
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
-from RattleMirOptimizer.Proofs.Promote.Layouts use LaysOut, Pairwise, next_pair
+from RattleMirOptimizer.Profs.Hiding.Relation use Known
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Promote.Layouts use LaysOut, Pairwise, next_pair
 from native.List use get_elem?
 from native.Nat use zero-div
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -62,7 +62,7 @@ mod _ (declarations : Declarations) where
       }
       | Ty.int _ ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
       | Ty.unit ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
-      | Ty.bool ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
+      | Ty.bol ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
       | Ty.float _ ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
       | Ty.raw_pointer ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
       | Ty.non_null ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
@@ -219,7 +219,7 @@ mod _ (declarations : Declarations) where
       none-ne-some bytes (rw (← some-injective _ layout found) at p)
   no_aggregate (scalar Ty.unit) layout _ _ _ _ bytes _ found p =
       none-ne-some bytes (rw (← some-injective _ layout found) at p)
-  no_aggregate (scalar Ty.bool) layout _ _ _ _ bytes _ found p =
+  no_aggregate (scalar Ty.bol) layout _ _ _ _ bytes _ found p =
       none-ne-some bytes (rw (← some-injective _ layout found) at p)
   no_aggregate (scalar (Ty.float _)) layout _ _ _ _ bytes _ found p =
       none-ne-some bytes (rw (← some-injective _ layout found) at p)
@@ -273,7 +273,7 @@ mod _ (declarations : Declarations) where
   only_variant _ zero types found = sym (some-injective _ types found)
   only_variant _ (suc _) types never = absurd (none-ne-some types never)
 
-  passed : (test : Bool) (result : Option Bytes) (bytes : Bytes)
+  passed : (test : Bol) (result : Option Bytes) (bytes : Bytes)
       → cond test result none ≡ some bytes
       → test ≡ true
   passed true _ _ _ = refl

@@ -23,11 +23,11 @@ from Rattle.assembler.types use
 from Rattle.object.types use symbol-Symbol as Symbol
 from RattleFunction.Processor use Access, Image, plain
 from RattleLanguage.Bytes use range
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-pub data Runs (image : Image) (readable writable : ℕ → Bool) (Then : (pc : ℕ) → Core → Type 0)
+pub data Runs (image : Image) (readable writable : ℕ → Bol) (Then : (pc : ℕ) → Core → Type 0)
     : (pc : ℕ) → Core → Type 0 where
   stops : {pc : ℕ} {s : Core} → Then pc s → Runs image readable writable Then pc s
   goes_on : {at : Placement} {i : Instruction} {from to : ℕ} {s : Core}
@@ -39,7 +39,7 @@ pub data Runs (image : Image) (readable writable : ℕ → Bool) (Then : (pc : �
           → Runs image readable writable Then (destination i to s) (execute i to result s))
       → Runs image readable writable Then from s
 
-mod _ (readable writable : ℕ → Bool)
+mod _ (readable writable : ℕ → Bol)
     (may_read : (address : ℕ) → writable address ≡ true → readable address ≡ true) where
   allows_more : (access : Option Access)
       → Allows (plain writable writable) access
@@ -61,7 +61,7 @@ mod _ (readable writable : ℕ → Bool)
       goes_on has_code is can (allows_more (access_of i s) allowed)
         λ result. reads_less implies (rest result)
 
--- Application, so that a proof reads as one rule for each instruction.
+-- Application, so that a prof reads as one rule for each instruction.
 infixr 1 ◌◁◌
 abbrev pub ◌◁◌ : {A B : Type 0} → (A → B) → A → B
 rule ◁ rest = rule rest
@@ -86,8 +86,8 @@ pub record Site : Type 0 where
 -- What that code may touch, and where it has to get to.
 pub record Task : Type 1 where
   pub site : Site
-  pub readable : ℕ → Bool
-  pub writable : ℕ → Bool
+  pub readable : ℕ → Bol
+  pub writable : ℕ → Bol
   pub Then : (pc : ℕ) → Core → Type 0
 
 abbrev pub RunsFrom : Task → (pc : ℕ) → Core → Type 0
@@ -131,14 +131,14 @@ pub labeled : {task : Task} {Code : Label → Fragment} {s : Core}
 labeled next = record { from = λ code. (next code.label).from code.code }
 
 -- The code may jump ahead to a label.
-pub looking_ahead : {task : Task} {Code Other : Fragment} {label : Label} {s : Core}
+pub loking_ahead : {task : Task} {Code Other : Fragment} {label : Label} {s : Core}
     → Has Code label Other
     → (((there : Core)
           → Performs task Other there
           → RunsFrom task (label_address task.site.at label) there)
         → Performs task Code s)
     → Performs task Code s
-looking_ahead has next = record {
+loking_ahead has next = record {
   from = λ code. (next λ _ rest. rest.from (has.find code)).from code;
 }
 
@@ -355,7 +355,7 @@ mod _ {task : Task} {Rest : Fragment} {s : Core} where
   branches_to {c} label known taken not_taken = record {
     from = λ code.
         let (_, is, target) = code.first in
-        let either : (b : Bool)
+        let either : (b : Bol)
             → test c s.flags ≡ b
             → RunsFrom task (cond b (label_address task.site.at label) code.middle) s =
           elim [ true ↦ taken | false ↦ λ fails. (not_taken fails).from code.rest ] in
@@ -378,7 +378,7 @@ mod _ {task : Task} {Rest : Fragment} {s : Core} where
       → (test c s.flags ≡ false → Performs task Rest s)
       → Performs task (RefersToLabel (JumpIf c) label ▹ Rest) s
   branches {label} has known taken not_taken =
-      looking_ahead (later has)
+      loking_ahead (later has)
         λ there. branches_to label known (λ holds. there s (taken holds)) not_taken
 
 -- The same as `◁`, for a rule about the start of a larger fragment.

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ
 from RattleDenotation.Context use as_pointer
 from RattleDenotation.Expressions use
-    Locals, as_witness, callee_too_deep, declares_method, holds_of, part_too_deep, read, read_any,
+    Locals, as_witness, callee_to_deep, declares_method, holds_of, part_to_deep, read, read_any,
     read_as, read_callee, read_generic, read_known, read_pointee, scalar_value, update
 from RattleDenotation.Intrinsics use as_c_callee, as_callee
 from RattleLanguage.Options use bind, is_some, traverse
@@ -17,27 +17,27 @@ from RattleLanguage.Value use
     Value, Values, from_values, next_value, no_values, ptr, to_c_function, to_function, to_table,
     to_values, uninit
 from RattlePruning.Names use in_argument, in_callee, in_operand, in_type
-from RattlePruning.Proofs.Code.Contexts use same_has_type, type_layouts_agree
-from RattlePruning.Proofs.Code.Operators use constant_is_live
-from RattlePruning.Proofs.Code.Types use
-    concrete_is_live, lookup_is_live, methods_agree, parts_agree, witness_impls_agree
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Contexts use same_has_type, type_layouts_agree
+from RattlePruning.Profs.Code.Operators use constant_is_live
+from RattlePruning.Profs.Code.Types use
+    concrete_is_live, lokup_is_live, methods_agree, parts_agree, witness_impls_agree
+from RattlePruning.Profs.Live use
     Agree, Chosen, Every, LiveCallee, LiveLocals, LiveNames, LivePointer, LiveTerms, LiveType,
     LiveValue, LiveValues, Scene, new_context, old, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_itself, agree_none, agree_only_if, agree_some, agree_traverse,
     cond_holds, every_cons, every_gathered, every_head, every_repeat, every_tail, everything,
     no_element
 from RattlePruning.Selections use by_callee
 from RattleTables.Table use gather
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, not, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub same_test : {A : Type 0} {P : A → Type 0} (new old : Option A) (f g : A → Bool)
+pub same_test : {A : Type 0} {P : A → Type 0} (new old : Option A) (f g : A → Bol)
     → Agree P new old
     → ((a : A) → P a → f a ≡ g a)
     → holds_of new f ≡ holds_of old g
@@ -150,7 +150,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
           (LiveType scene)
           (read_generic (new_context scene terms) locals source)
           (read_generic (old_context scene terms) locals source)
-  generics_agree (Mir.known index) _ = lookup_is_live scene terms index live_terms
+  generics_agree (Mir.known index) _ = lokup_is_live scene terms index live_terms
   generics_agree (Mir.from_table source) names = witnesses_agree source names
   generics_agree (Mir.table_part source index) names =
       agree_bind _ _ _ _ (witnesses_agree source names)
@@ -169,7 +169,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
 
   known_is_live : (source : GenericArg)
       → Holds (LiveType scene) (read_known (old_context scene terms) locals source)
-  known_is_live (Mir.known index) = lookup_is_live scene terms index live_terms
+  known_is_live (Mir.known index) = lokup_is_live scene terms index live_terms
   known_is_live _ = agree_none
 
   all_known : (sources : List GenericArg)
@@ -206,24 +206,24 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
   pointees_agree (Mir.indirect_c _) _ _ = agree_none
   pointees_agree name chosen names = callees_agree name chosen names
 
-  pub same_part_too_deep : (source : GenericArg)
+  pub same_part_to_deep : (source : GenericArg)
       → LiveNames scene (in_argument source)
-      → part_too_deep (new_context scene terms) locals source
-        ≡ part_too_deep (old_context scene terms) locals source
-  same_part_too_deep (Mir.table_part source index) names = λ i.
+      → part_to_deep (new_context scene terms) locals source
+        ≡ part_to_deep (old_context scene terms) locals source
+  same_part_to_deep (Mir.table_part source index) names = λ i.
       not (is_some ((generics_agree (Mir.table_part source index) names).same i))
       && holds_of
           ((agree_bind _ _ _ _ (witnesses_agree source names) (witness_impls_agree scene)).same i)
           λ impl. ltb index (length impl.parts)
-  same_part_too_deep _ _ = refl
+  same_part_to_deep _ _ = refl
 
-  pub same_callee_too_deep : (name : FunctionRef)
+  pub same_callee_to_deep : (name : FunctionRef)
       → Chosen scene (by_callee name)
       → LiveNames scene (in_callee name)
-      → callee_too_deep (new_context scene terms) locals name
-        ≡ callee_too_deep (old_context scene terms) locals name
-  same_callee_too_deep (Mir.method source trait index _) chosen names = λ i.
-      same_part_too_deep source names i
+      → callee_to_deep (new_context scene terms) locals name
+        ≡ callee_to_deep (old_context scene terms) locals name
+  same_callee_to_deep (Mir.method source trait index _) chosen names = λ i.
+      same_part_to_deep source names i
       || same_test _ _ _ _ (generics_agree source names)
           (λ witness live j.
             not (is_some (
@@ -232,4 +232,4 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
             && holds_of ((witness_impls_agree scene witness live).same j)
                 (declares_method witness trait index))
           i
-  same_callee_too_deep _ _ _ = refl
+  same_callee_to_deep _ _ _ = refl

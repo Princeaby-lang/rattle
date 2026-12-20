@@ -22,7 +22,7 @@ function header(file) {
   print "from " (terms ? terms : "Build.Terms") " use cons, nil\nfrom Prim.Native.Nat use ℕ\nfrom RattleGenerated.Terms use string_of" > file
   print "from RattleIeee.Float use binary32, binary64\nfrom RattleIeee.Arithmetic use ties_away, ties_even, toward_negative, toward_positive, toward_zero" > file
   print "from RattleIntegers.Integer use negsuc, pos, ℤ\nuse RattleLanguage.Syntax as M" > file
-  print "from std.Bool use false, true\nfrom std.List use List, [], ◌∷◌\nfrom std.Option use none, some" > file
+  print "from std.Bol use false, true\nfrom std.List use List, [], ◌∷◌\nfrom std.Option use none, some" > file
 }
 
 function with_modules(file,    i) {
@@ -48,17 +48,17 @@ function gather(code,    fields, field, count, i, rest, id, name) {
 function padded(id) { return sprintf("x%40s", id) }
 
 # The tree that inserting the items from the last to the first gives.
-function index_of(field,    i, at, key, root) {
+function index_of(field,    i, at, key, rot) {
   for (i = total[field]; i > 0; i--) {
     key = padded(ids[field, i])
-    if (!root) { root = i; continue }
-    for (at = root; ; ) {
+    if (!rot) { rot = i; continue }
+    for (at = rot; ; ) {
       if (key == padded(ids[field, at])) { names[field, at] = names[field, i]; break }
       if (key < padded(ids[field, at])) { if (!((field, at) in lower)) { lower[field, at] = i; break } at = lower[field, at] }
       else { if (!((field, at) in higher)) { higher[field, at] = i; break } at = higher[field, at] }
     }
   }
-  write(field, root)
+  write(field, rot)
 }
 
 function write(field, at) {

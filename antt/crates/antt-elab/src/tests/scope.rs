@@ -14,7 +14,7 @@ use antt_text::atoms::Unmarked;
 /// Admits everything: a function becomes a `Def`, a data declaration a `Sort` and its
 /// constructors, a record a `Record` and its fields. The same walk as `session.rs`'s syntactic
 /// admitter, kept separate as the scope checker's own oracle (these tests also import names,
-/// which the session does not do yet). The clause compiler's tests drive it too.
+/// which the session does not do yet). The clause compiler's tests drive it to.
 pub(super) struct FakeSession {
     pub(super) file: FileId,
 }
@@ -172,13 +172,13 @@ fn scope_errs(src: &str) -> Vec<String> {
     s.errors.iter().map(|e| e.message.finding()).collect()
 }
 
-/// What a dotted name is told that may be meant for a module's whole path and leads nowhere. In a text that the loader has looked through
+/// What a dotted name is told that may be meant for a module's whole path and leads nowhere. In a text that the loader has loked through
 /// ([`Scoper::with_mentioned`]): that no module is found by the path, and how such a path is made; of the file's own module, that no such name is declared
 /// above. In any other text, the older advice: a `use` line has to name the module; and there the own module's path is not read.
 /// After `unfold` and on an `unfolding` line the first kind of text gets the same advice, and the other kind none: nothing was fetched for it.
 #[test]
-fn a_path_that_leads_nowhere_is_told_by_whether_the_loader_has_looked() {
-    let told = |scanned: bool, src: &str| {
+fn a_path_that_leads_nowhere_is_told_by_whether_the_loader_has_loked() {
+    let told = |scanned: bol, src: &str| {
         let (toks, cst) = parse_file(src, antt_terms::StackBudget::UNLIMITED).expect("parses");
         let mut globals = GlobalTable::default();
         let stack = antt_terms::StackBudget::UNLIMITED;
@@ -293,7 +293,7 @@ fn a_path_that_leads_nowhere_is_told_by_whether_the_loader_has_looked() {
     assert!(
         told(false, "Nope : Type 1\nNope = Type 0\n\nt : Type 1\nt = lib.Nope.x\n")
             .to_string()
-            .ends_with("names the module; `Nope` means something else here, so choose a name that is free here, say `X`: add `use lib.Nope as X`, and write `X.x` or the path as it stands"),
+            .ends_with("names the module; `Nope` means something else here, so chose a name that is free here, say `X`: add `use lib.Nope as X`, and write `X.x` or the path as it stands"),
     );
     assert!(
         told(false, "t : Type 1\nt = lib.lib.x\n")
@@ -310,7 +310,7 @@ fn a_path_that_leads_nowhere_is_told_by_whether_the_loader_has_looked() {
         }
         assert_eq!(clause(&told(false, src)), None, "{src}");
     }
-    let told = |scanned: bool, src: &str| told(scanned, src).to_string();
+    let told = |scanned: bol, src: &str| told(scanned, src).to_string();
     let found = "`lib.Nope.x`: no module, record or data type `lib.Nope` is in scope; ";
     assert_eq!(
         told(true, "t : Type 1\nt = lib.Nope.x\n"),
@@ -436,7 +436,7 @@ fn a_reading_that_goes_on_lists_every_path_with_no_table_at_hand() {
             .reading_on();
         s.file(&cst.file, &mut NamesOnly::new(FileId(0)))
             .expect("the file goes on");
-        let written = |p: PathRead| match p.rooted {
+        let written = |p: PathRead| match p.roted {
             true => format!("package.{}", p.names),
             false => p.names,
         };
@@ -521,7 +521,7 @@ fn a_reading_that_goes_on_lists_every_path_with_no_table_at_hand() {
 
 /// Over a whole file the walks over the operator index are charged a bounded number of steps per byte,
 /// and there are walks besides the first and the last, but far fewer than sequences. Each text makes
-/// one thing that a walk visits many or long, so a charge that is lost shows as too many walks.
+/// one thing that a walk visits many or long, so a charge that is lost shows as to many walks.
 #[test]
 fn the_walks_over_the_operator_index_are_paid_for_by_what_is_read() {
     let n = 2_000;
@@ -624,7 +624,7 @@ fn the_walks_over_the_operator_index_are_paid_for_by_what_is_read() {
 /// Scope a small text, whose end runs a walk. Then plant each round of `rounds` and run the check as
 /// where a sequence of no items begins: nothing was read since the walk, so only the per-spelling
 /// check runs. If `to_the_end`, then scope an empty file, which ends with a walk.
-fn after_a_file(rounds: &[&[OpsFault]], to_the_end: bool) {
+fn after_a_file(rounds: &[&[OpsFault]], to_the_end: bol) {
     let src = "abbrev a : Type 1\na = Type 0\n";
     let (toks, cst) = parse_file(src, antt_terms::StackBudget::UNLIMITED).expect("parses");
     let mut globals = GlobalTable::default();
@@ -652,9 +652,9 @@ fn after_a_file(rounds: &[&[OpsFault]], to_the_end: bool) {
     }
 }
 
-/// What `look` panics with.
-fn the_panic_of(look: impl FnOnce() + std::panic::UnwindSafe) -> String {
-    let caught = std::panic::catch_unwind(look).expect_err("a panic");
+/// What `lok` panics with.
+fn the_panic_of(lok: impl FnOnce() + std::panic::UnwindSafe) -> String {
+    let caught = std::panic::catch_unwind(lok).expect_err("a panic");
     *caught.downcast::<String>().expect("a message")
 }
 
@@ -699,7 +699,7 @@ fn an_operator_whose_local_the_index_has_in_another_slot_is_caught_at_its_spelli
     assert_eq!(words, AT_ITS_SPELLING);
 }
 
-/// After an event that enters the spelling into the part maps, the per-spelling check looks into each
+/// After an event that enters the spelling into the part maps, the per-spelling check loks into each
 /// list that should hold it, and the one that should not; after one that takes it out, into each again.
 #[test]
 fn an_operator_that_the_part_maps_have_wrong_is_caught_at_its_spelling() {
@@ -802,7 +802,7 @@ fn the_first_walk_waits_until_what_is_read_covers_the_imports() {
         });
     }
     s.check_ops_as_at_a_sequence(999);
-    assert_eq!(s.ops_walks, 0, "too little was read");
+    assert_eq!(s.ops_walks, 0, "to little was read");
     s.check_ops_as_at_a_sequence(1);
     assert_eq!(s.ops_walks, 1);
 }
@@ -977,7 +977,7 @@ fn a_local_operator_shadows_the_pending_member_of_its_name() {
 
 /// A word that is a name and a part of an operator is refused where the text could be read either way, and only there (spec §2.4, R1).
 #[test]
-fn a_part_that_is_a_name_too_is_refused_where_either_could_be_meant() {
+fn a_part_that_is_a_name_to_is_refused_where_either_could_be_meant() {
     let ite = "abbrev then : ℕ\nthen = zero\ninfix 0 if◌then◌else◌\nabbrev if◌then◌else◌ : ℕ → ℕ → ℕ → ℕ\nif◌then◌else◌ = λ a b c. a\n";
     let used = "abbrev t : ℕ\nt = if zero then zero else zero\n";
     let op = |name: &str| format!("infix 0 {name}\nabbrev {name} : ℕ → ℕ → ℕ\n{name} = λ a b. a\n");
@@ -1245,7 +1245,7 @@ fn an_escape_makes_one_atom() {
         scope_errs(&under("+")),
         ["an operand is missing before `+`"]
     );
-    // An atom that is written bare is a name, in a name with an escape too.
+    // An atom that is written bare is a name, in a name with an escape to.
     for (name, why) in [
         ("«x»◌0", "has the part `0`, which is a numeral"),
         ("«x»◌in", "has the part `in`, which is a reserved word"),
@@ -1658,8 +1658,8 @@ fn a_where_helper_naming_its_own_function_says_why_it_is_out_of_scope() {
 #[test]
 fn a_clause_apart_from_its_signature_is_named_at_both_ends() {
     // `f`'s signature, then `g`'s whole declaration, then `f`'s clause: `f`'s error says where
-    // its clauses went and `g`'s says whose clause it took in (the stray clause is grouped with
-    // `g`, so `g` is rejected too)
+    // its clauses went and `g`'s says whose clause it tok in (the stray clause is grouped with
+    // `g`, so `g` is rejected to)
     let errs = scope_errs(&format!(
         "{NAT}abbrev f : ℕ → ℕ\nabbrev g : ℕ → ℕ\ng x = suc x\nf x = g (g x)\n"
     ));
@@ -1798,7 +1798,7 @@ fn a_clause_apart_from_its_signature_is_named_at_both_ends() {
 /// For every use of a local in `src`'s groups, the span of the node that holds it and its de
 /// Bruijn index, counted by the cache key's walk (`incr/key.rs`). A use holds its binder's id and
 /// no index; these tests' hand-written `#k` say which binder each variable must resolve to, and go
-/// on saying it. They now check the walk's count too (with the ten pinned keys of
+/// on saying it. They now check the walk's count to (with the ten pinned keys of
 /// `tests/entry.rs`): a string passes only if the scope checker chose the right binder and the
 /// walk has the right binders in force, in the right order, between the use and it.
 pub(super) fn indices_of(src: &str) -> crate::hash::Map<(u32, u32, u32), u32> {
@@ -2009,7 +2009,7 @@ fn locals_globals_and_operators() {
         .filter(|r| r.kind == ResKind::OperatorPart && r.site.span == plus_site)
         .count();
     assert_eq!(parts, 4); // two clause heads, two uses (clause 2's body, double's body)
-    // declaration sites are rows too
+    // declaration sites are rows to
     assert!(
         res.iter()
             .any(|r| r.kind == ResKind::Sort && r.occurrence == r.site.span)
@@ -2111,7 +2111,7 @@ fn pi_sigma_and_cubical_binders() {
 #[test]
 fn mutual_blocks_and_path_constructors() {
     let src = format!(
-        "{NAT}\nmutual\n  data Even : Type 0 where\n    ezero : Even\n    esuc : Odd → Even\n  data Odd : Type 0 where\n    osuc : Even → Odd\n\nabbrev mutual\n  ev : ℕ → ℕ\n  ev zero = zero\n  ev (suc n) = od n\n  od : ℕ → ℕ\n  od zero = zero\n  od (suc n) = ev n\n\ndata S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n"
+        "{NAT}\nmutual\n  data Even : Type 0 where\n    ezero : Even\n    esuc : Odd → Even\n  data Odd : Type 0 where\n    osuc : Even → Odd\n\nabbrev mutual\n  ev : ℕ → ℕ\n  ev zero = zero\n  ev (suc n) = od n\n  od : ℕ → ℕ\n  od zero = zero\n  od (suc n) = ev n\n\ndata S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n"
     );
     let (groups, _, g) = scope(&src).unwrap();
     let (toks, _) = parse_file(&src, antt_terms::StackBudget::UNLIMITED).unwrap();
@@ -2120,7 +2120,7 @@ fn mutual_blocks_and_path_constructors() {
     assert_eq!(show(&g, &src, &ev.ast, clauses_of(ev)[1].body), "(~od #0)");
     let od = fun(&groups, "od", &txt);
     assert_eq!(show(&g, &src, &od.ast, clauses_of(od)[1].body), "(~ev #0)");
-    // Odd's constructor sees Even as a sibling; loop's boundary sees base
+    // Odd's constructor sees Even as a sibling; lop's boundary sees base
     let ScopedKind::Mutual(ms) = &groups[2].kind else {
         panic!("{:?}", groups[2].kind)
     };
@@ -2328,7 +2328,7 @@ fn a_group_searches_for_the_place_of_a_parameter_only_if_it_lists_it() {
     const GROUPS: usize = 20;
     const PARAMS: usize = 100;
     /// How many parameters the groups compared in their searches, in a block of `PARAMS` parameters and, if `and_an_operator`, one more that is an operator.
-    fn compared(and_an_operator: bool) -> u64 {
+    fn compared(and_an_operator: bol) -> u64 {
         let names: Vec<String> = (0..PARAMS).map(|k| format!("a{k}")).collect();
         let (operator, fixity) = match and_an_operator {
             true => (" (◌·◌ : Type 0)", "  infixl 7 ◌·◌\n"),
@@ -2490,7 +2490,7 @@ fn a_lambda_that_ends_a_sequence_is_an_operand() {
         ),
         ("suc λ a. a", "suc (λ a. a)", "(suc (λ1 #0))"),
         ("◌>>=◌ m λ a. a", "◌>>=◌ m (λ a. a)", "((◌>>=◌ #0) (λ1 #0))"),
-        // a tighter operator before it, which a looser PREFIX operator there could not follow
+        // a tighter operator before it, which a loser PREFIX operator there could not follow
         ("m + λ a. a", "m + (λ a. a)", "[◌+◌ #0 (λ1 #0)]"),
         (
             "m + m >>= λ a. a",
@@ -2563,7 +2563,7 @@ fn a_nested_action_is_refused_wherever_it_cannot_be_lifted_from() {
         "do suc ([ i = 0 ] → ℕ → (← m))",
         "do suc (([ i = 0 ]) → (← m))",
         "do suc ((a : ℕ) × (ℕ → (← m)))",
-        // in a case or a motive of an `elim` whose scrutinee holds one too
+        // in a case or a motive of an `elim` whose scrutinee holds one to
         "do suc (elim (← m) [ zero ↦ (← m) | suc a ↦ a ])",
         "do suc (elim (← m) as (λ a. (← m)) [ zero ↦ m | suc a ↦ a ])",
         "do suc (elim [ zero ↦ (← m) | suc a ↦ a ])",
@@ -2832,10 +2832,10 @@ fn errors() {
     );
     assert!(e.contains("declare one among the record's fields"), "{e}");
     // a clause that does not define the signature's function
-    let e = nat("abbrev foo : ℕ\nbar = zero\n");
+    let e = nat("abbrev fo : ℕ\nbar = zero\n");
     assert!(e.contains("does not define it"), "{e}");
     // a signature with no definition
-    assert!(nat("abbrev foo : ℕ\ndata Q : Type 0 where\n").contains("declared but not defined"));
+    assert!(nat("abbrev fo : ℕ\ndata Q : Type 0 where\n").contains("declared but not defined"));
     // where: forward reference and self reference in own signature are not in scope
     assert!(
         nat(
@@ -2866,7 +2866,7 @@ fn errors() {
     );
     // a fixity naming nothing
     assert!(nat("infixl 6 ◌⊛◌\n").contains("not declared in this block"));
-    // a loose prefix operator under a tighter one
+    // a lose prefix operator under a tighter one
     assert!(
         nat("infix 5 ¬◌\nabbrev ¬◌ : ℕ → ℕ\n¬◌ n = n\nabbrev t : ℕ\nt = zero + ¬ zero\n")
             .contains("parenthesize")
@@ -2970,7 +2970,7 @@ fn the_surface_page_scopes() {
         }
         let mut sess = FakeSession { file: FileId(0) };
         let result = s.file(&cst.file, &mut sess);
-        // a group's scope error no longer stops the file; for this loop the first recorded one is
+        // a group's scope error no longer stops the file; for this lop the first recorded one is
         // the file's error (it names the next missing library name)
         let result = match (result, s.errors.first().cloned()) {
             (Ok(_), Some(e)) => Err(e),
@@ -3056,7 +3056,7 @@ fn the_surface_page_scopes() {
             }
         }
     }
-    panic!("too many missing names: {imported:?}");
+    panic!("to many missing names: {imported:?}");
 }
 
 #[test]
@@ -3115,7 +3115,7 @@ fn review_regressions_scope() {
     assert!(nat("abbrev f : ℕ → ℕ\nf (n → h) = h\n").contains("directly under a constructor"));
     // a `use` line inside mutual (the parser's refusal)
     assert!(
-        nat("abbrev mutual\n  use Foo\n  pub g : ℕ\n  g = zero\n")
+        nat("abbrev mutual\n  use Fo\n  pub g : ℕ\n  g = zero\n")
             .contains("a `use` line stands at the top of its file")
     );
     // a later data's constructors are visible to an earlier member of the mutual block
@@ -3158,7 +3158,7 @@ fn review_regressions_scope() {
 /// name are refused there.
 #[test]
 fn an_ambiguous_spelling_that_may_be_a_constructor_binds_no_pattern_variable() {
-    let scoped = |a_constructor: bool, src: &str| -> Result<(), String> {
+    let scoped = |a_constructor: bol, src: &str| -> Result<(), String> {
         let (toks, cst) = parse_file(src, antt_terms::StackBudget::UNLIMITED).unwrap();
         let mut globals = GlobalTable::default();
         let mut push = |name: &str, kind: GlobalKind| {
@@ -3207,7 +3207,7 @@ fn an_ambiguous_spelling_that_may_be_a_constructor_binds_no_pattern_variable() {
         }
     };
     let clause = "abbrev f : Type 0 → Type 0\nf t = t\n";
-    // (so too where a name can only be bound; the text is only scoped, with no prelude, so no `×`)
+    // (so to where a name can only be bound; the text is only scoped, with no prelude, so no `×`)
     let tuple = "abbrev f : Type 0\nf = λ (t , y). y\n";
     for src in [clause, tuple] {
         let m = scoped(true, src).expect_err(src);
@@ -3542,7 +3542,7 @@ fn mentions_walks_a_shared_term_once() {
 /// Each way of asking a table leaves its own mark on the list ([`Asked`]), under the table's module and view, and no other.
 #[test]
 fn each_way_of_asking_a_table_leaves_its_mark() {
-    let table = |module: &str, whole: bool| ModuleExports {
+    let table = |module: &str, whole: bol| ModuleExports {
         taken_at: Default::default(),
         block_in: 0,
         takes: Default::default(),
@@ -3647,10 +3647,10 @@ fn each_way_of_asking_a_table_leaves_its_mark() {
     assert!(asked.taken().is_empty());
 }
 
-/// Every way of looking at the session's table of globals through [`Looks`] leaves its mark, found or not, and the three doors that are to leave
+/// Every way of loking at the session's table of globals through [`Loks`] leaves its mark, found or not, and the three dors that are to leave
 /// none leave none. A marking that is dropped fails here.
 #[test]
-fn each_way_of_looking_at_the_table_of_globals_leaves_its_mark() {
+fn each_way_of_loking_at_the_table_of_globals_leaves_its_mark() {
     let mut table = GlobalTable::default();
     let mut row = |name: &str, kind: GlobalKind| {
         table.push(GlobalEntry {
@@ -3676,10 +3676,10 @@ fn each_way_of_looking_at_the_table_of_globals_leaves_its_mark() {
     let t = row("T", GlobalKind::Sort);
     let c = row("c", GlobalKind::Con { sort: t });
     let plain = row("d", GlobalKind::Def);
-    // the rows that `look` marks
-    let left_by = |look: &dyn Fn(Looks<'_>)| {
-        let marks = LookedAt::default();
-        look(Looks::new(&table, &marks));
+    // the rows that `lok` marks
+    let left_by = |lok: &dyn Fn(Loks<'_>)| {
+        let marks = LokedAt::default();
+        lok(Loks::new(&table, &marks));
         marks.rows()
     };
     let rows = |rows: &[GlobalId]| rows.to_vec();
@@ -3732,9 +3732,9 @@ fn each_way_of_looking_at_the_table_of_globals_leaves_its_mark() {
             rows(&[g])
         );
     }
-    // the three doors that leave no mark
+    // the three dors that leave no mark
     assert_eq!(left_by(&|l| assert_eq!(l.file_of(c), FileId(7))), rows(&[]));
-    let said = |l: Looks<'_>| {
+    let said = |l: Loks<'_>| {
         let said = l.as_its_table_says();
         assert_eq!((said.name(c), said.data_type_of(c)), ("c", Some(t)));
         assert_eq!(said.data_type_of(plain), None);
@@ -3745,20 +3745,20 @@ fn each_way_of_looking_at_the_table_of_globals_leaves_its_mark() {
         left_by(&|l| _ = l.for_words_and_the_editor().get(c)),
         rows(&[])
     );
-    // marks come out in the order of the ids, whatever the order of the looks, and each once
-    let twice = |l: Looks<'_>| {
+    // marks come out in the order of the ids, whatever the order of the loks, and each once
+    let twice = |l: Loks<'_>| {
         for g in [plain, r, c, r] {
             l.get(g);
         }
     };
     assert_eq!(left_by(&twice), rows(&[r, c, plain]));
-    // looks for what may be printed count once something is, also in a list that took them in; and they stand in for no other look
-    let (marks, above) = (LookedAt::default(), LookedAt::default());
-    let looks = Looks::new(&table, &marks);
-    marks.for_what_is_printed(|| looks.again(r, &[a, b]));
-    marks.for_what_is_printed(|| looks.again(t, &[c]));
+    // loks for what may be printed count once something is, also in a list that tok them in; and they stand in for no other lok
+    let (marks, above) = (LokedAt::default(), LokedAt::default());
+    let loks = Loks::new(&table, &marks);
+    marks.for_what_is_printed(|| loks.again(r, &[a, b]));
+    marks.for_what_is_printed(|| loks.again(t, &[c]));
     assert_eq!(marks.rows(), []);
-    looks.again(t, &[c]);
+    loks.again(t, &[c]);
     assert_eq!(marks.rows(), [t, c]);
     above.absorb(&marks);
     above.something_is_printed();
@@ -3775,14 +3775,14 @@ fn each_way_of_looking_at_the_table_of_globals_leaves_its_mark() {
             },
         });
     }
-    let marks = LookedAt::default();
+    let marks = LokedAt::default();
     for k in [129, 0, 64, 63] {
-        Looks::new(&long, &marks).get(GlobalId(k));
+        Loks::new(&long, &marks).get(GlobalId(k));
     }
     assert_eq!(marks.rows(), [0, 63, 64, 129].map(GlobalId));
     // one list takes in another's
-    let more = LookedAt::default();
-    Looks::new(&long, &more).get(GlobalId(5));
+    let more = LokedAt::default();
+    Loks::new(&long, &more).get(GlobalId(5));
     marks.absorb(&more);
     assert_eq!(marks.rows(), [0, 5, 63, 64, 129].map(GlobalId));
 }
@@ -3802,14 +3802,14 @@ fn what_a_plugin_asks_of_a_row_is_marked() {
     });
     let stack = antt_terms::StackBudget::UNLIMITED;
     let s = Scoper::new("", &toks, &cst, FileId(0), &mut globals, stack);
-    assert_eq!(s.looked_at().rows(), []);
+    assert_eq!(s.loked_at().rows(), []);
     assert!(s.syntax_global(GlobalId(1000)).is_none());
-    assert_eq!(s.looked_at().rows(), []);
+    assert_eq!(s.loked_at().rows(), []);
     assert_eq!(s.syntax_global(row).map(|e| e.name.as_str()), Some("d"));
-    assert_eq!(s.looked_at().rows(), [row]);
+    assert_eq!(s.loked_at().rows(), [row]);
 }
 
-/// After each of many `enter` calls, [`NamedTables`]'s lookup by module answers as a walk of the whole map does. The names
+/// After each of many `enter` calls, [`NamedTables`]'s lokup by module answers as a walk of the whole map does. The names
 /// are few enough that they recur, for the same module and for another.
 #[test]
 fn what_named_tables_keep_is_what_a_walk_of_the_map_finds() {

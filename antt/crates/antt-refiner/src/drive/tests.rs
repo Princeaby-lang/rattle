@@ -35,7 +35,7 @@ fn after(w: &World, tree: &Tree, work: impl FnOnce(&mut El) -> Res) -> Res {
     let limits = Limits {
         steps: w.mode.steps,
         bytes: w.mode.bytes,
-        floor: w.mode.floor,
+        flor: w.mode.flor,
     };
     values::Worker::new(&w.session).task(&Items(w), limits, |m| {
         let mut el = El::new(m, tree, w, &NoCalls, &w.mode, Default::default());
@@ -91,7 +91,7 @@ fn dropped_text_that_cannot_be_asked_about_is_refused() {
 fn a_clause_that_was_not_checked_is_refused() {
     let w = with_nat();
     let compiles = |el: &mut El| {
-        let (cx, d) = (el.empty_cx(), el.tree.root());
+        let (cx, d) = (el.empty_cx(), el.tree.rot());
         let DeclKind::Function { ty, .. } = el.tree[d].kind else {
             unreachable!("a function")
         };
@@ -148,7 +148,7 @@ fn a_reading_that_was_lost_stays_lost_when_another_is_passed_over() {
     let mut t = (0..tree.tms()).map(TmId::new);
     let t = t.rfind(|&t| matches!(tree[t], Text::Var(_)));
     let (t, rule) = (t.expect("a variable"), || crate::text::Rule::NeedsACall);
-    let passes = |own: bool| {
+    let passes = |own: bol| {
         move |el: &mut El| {
             whole(el)?;
             let before = el.read.mark();
@@ -169,7 +169,7 @@ fn telling_that_does_not_end_is_stopped() {
         whole(el)?;
         let spent = el.m.meter.spent();
         let told = el.telling(|el| {
-            loop {
+            lop {
                 el.m.meter.walk(1 << 10)
             }
         });

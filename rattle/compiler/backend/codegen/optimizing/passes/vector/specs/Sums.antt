@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the words of each sum hold while the wide loop runs, and what they come to after it.
+-- What the words of each sum hold while the wide lop runs, and what they come to after it.
 from Prim.Native.Nat use bit_and, suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.lanes_theory.specs.Lane use result, units
 from Rattle.lower_build.specs.Emits use Whole
@@ -15,7 +15,7 @@ from Rattle.vector.specs.Lanes.Asked use Picking, is_order, pick_of
 from Rattle.vector.specs.Lanes.Totals use Within, first_of, move_line, total_of, unit_of, words_by
 from Rattle.vector.specs.Turns.Bounds use Most, Small
 from Rattle.vector.specs.Turns.Moment use
-    Keeps, Knows, Moment, Pure, Scene, Set, Stays, files_of, loop, scene_of, turns, value_of, way_of
+    Keeps, Knows, Moment, Pure, Scene, Set, Stays, files_of, lop, scene_of, turns, value_of, way_of
 from Rattle.vector.specs.Turns.Tied use Outer
 from Rattle.vector.specs.View use Alike, len_of, row_at, written_by
 from Rattle.vector.types use
@@ -32,7 +32,7 @@ from Rattle.wide_run.specs.Run use AreBytes, Floats, Mem
 from RattleLemmas.Widths use Width as W, bits, w32, w64
 from RattleLemmas.Words use truncate
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -90,7 +90,7 @@ mod _ (σ : Scene) (μ : Moment σ) where
   in_turns x j = x (turn_of (way_of σ.trip) (turns σ) j)
 
   -- In each turn t is what p held before it, with x j brought in. From the moment of was to the
-  -- moment of now, the lanes took in each x j, in c bits.
+  -- moment of now, the lanes tok in each x j, in c bits.
   pub record Gathered (op : BinOp) (s c : Size) (t p now was : ℕ) : Type 0 where
     pub x : ℕ → ℕ
     pub turned : (j : ℕ) → j < turns σ → Owes op (size s) (μ.F (suc j) t) (μ.F j p) (x j)
@@ -116,7 +116,7 @@ mod _ (σ : Scene) (μ : Moment σ) where
     pub lanes : (X : ℕ) → X < 2 ^ bits (width w) → now X ≡ folded f (was X) (turns σ) (in_turns x)
 
   -- the part in each turn whose test comes out so, and else 0
-  abbrev pub where_of : Test → Bool → Operand → ℕ → ℕ
+  abbrev pub where_of : Test → Bol → Operand → ℕ → ℕ
   where_of t holds part j =
       cond (cond holds (test (files_of σ μ j) t) (not (test (files_of σ μ j) t)))
         (value_of σ μ part j) 0
@@ -141,7 +141,7 @@ mod _ (σ : Scene) (μ : Moment σ) where
         × ((j : ℕ) → j < turns σ → μ.F (suc j) t ≡ μ.F j p))
       ⊎ (top_lane g.w (ρ (word_of (group_of g) 1)) ≡ truncate (width g.w) (μ.F (turns σ) t))
 
-  -- From the start of this turn of the wide loop, ρin, to ρ: what the words have counted, of rows
+  -- From the start of this turn of the wide lop, ρin, to ρ: what the words have counted, of rows
   -- that ran in each of the k turns.
   abbrev pub Summing : Words → List Reg → List Row → Regs → Regs → Type 0
   Summing h tips sums ρin ρ =
@@ -183,7 +183,7 @@ Tops σ μ h ρ =
     → μ.F 0 (sum_at σ nth).phi.id
       ≡ top_lane (row_of h.lanes nth).w (ρ (word_of (group_of (row_of h.lanes nth)) 1))
 
--- what names checks of the sum: c holds it, and the lanes of width w have room for a sum or product
+-- what names checks of the sum: c holds it, and the lanes of width w have rom for a sum or product
 abbrev pub FoldsIn : Fold → Size → Width → Type 0
 FoldsIn Fold.Unseen c w = ⊥
 FoldsIn (Fold.By op s) c w =
@@ -266,7 +266,7 @@ pub record SumsAt (σ : Scene) (e : Emitter) (tips : List Reg) (sums : List Row)
   pub most : (nth : ℕ)
       → nth < σ.p.roles.nsums
       → Most
-          (loop σ)
+          (lop σ)
           (Small σ.p.bounds)
           (Operand.Reg (sum_at σ nth).tip)
           (2 ^ bits (size (whole_of h nth)) - 1)
@@ -286,7 +286,7 @@ SumsOk b h = SumsAt (scene_of b) b.e b.tips b.sums h
 -- a row takes the phi from the turn before into the sum's first tip
 abbrev pub Opened : Scene → List Reg → ℕ → Type 0
 Opened σ tips nth =
-    (u : ℕ) × (d : Reg) × (get_elem? (loop σ).rows u ≡ some (carries d (sum_at σ nth).phi))
+    (u : ℕ) × (d : Reg) × (get_elem? (lop σ).rows u ≡ some (carries d (sum_at σ nth).phi))
     × (tip_of tips nth ≡ d.id)
 
 -- what stands in the place of a sum that the turn does not have
@@ -355,17 +355,17 @@ abbrev pub AllBits : Scene → Words → ℕ → Type 0
 AllBits σ h nth =
     (s : Size) × ((sum_at σ nth).fold ≡ Fold.By BinOp.And s)
     × ((row_of h.lanes nth).w ≡ Width.W8)
-    × Most (loop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip) 1
+    × Most (lop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip) 1
 
 -- a sum by `and` ends within the bits that its lanes tell, and one by `Latest` within its lanes
 abbrev pub TipFits : Scene → Words → ℕ → Type 0
 TipFits σ h nth =
     ((s : Size)
       → (sum_at σ nth).fold ≡ Fold.By BinOp.And s
-      → Most (loop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip)
+      → Most (lop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip)
           (2 ^ bits (told (whole_of h nth) (row_of h.lanes nth).w) - 1))
     × ((sum_at σ nth).fold ≡ Fold.Latest
-        → Most (loop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip)
+        → Most (lop σ) (Small σ.p.bounds) (Operand.Reg (sum_at σ nth).tip)
             (2 ^ bits (width (row_of h.lanes nth).w) - 1))
 
 -- what a turn's end tells of each sum: its phi takes the last value counted, which stays below what
@@ -376,7 +376,7 @@ Tipped b h =
     → nth < nsums_of b
     → Alike b.f.now b.t.now (Operand.Reg (record { id = tip_of b.tips nth }))
         (Operand.Reg (sum_at (scene_of b) nth).phi)
-      × Most (loop (scene_of b)) (Small b.p.now.bounds) (Operand.Reg (sum_at (scene_of b) nth).tip)
+      × Most (lop (scene_of b)) (Small b.p.now.bounds) (Operand.Reg (sum_at (scene_of b) nth).tip)
           (2 ^ bits (size (whole_of h nth)) - 1)
       × (tip_of b.tips nth ≡ (sum_at (scene_of b) nth).tip.id)
       × FoldsIn (sum_at (scene_of b) nth).fold (whole_of h nth) (row_of h.lanes nth).w
@@ -390,7 +390,7 @@ Closes b h ρ ρ' =
     → (q : ℕ) → q < count_for (sum_at (scene_of b) nth).fold b.e.turns (row_of h.lanes nth).w
     → ρ' (word_of (group_of (row_of h.lanes nth)) q) ≡ ρ (word_of (group_of (row_of b.sums nth)) q)
 
--- what the wide loop's tests said of a picked sum: it fits its lanes
+-- what the wide lop's tests said of a picked sum: it fits its lanes
 abbrev pub Fit : Scene → Words → Regs → Type 0
 Fit σ h ρ =
     (nth : ℕ)
@@ -401,7 +401,7 @@ Fit σ h ρ =
 -- ρ is what the last turn of a run left, from registers that the bounds hold of
 abbrev pub LastTurn : Scene → ℕ → Regs → Type 0
 LastTurn σ area ρ =
-    (m : Mem) × (F : Files) × (j : ℕ) × Upto (loop σ) area m F (suc j) 0
+    (m : Mem) × (F : Files) × (j : ℕ) × Upto (lop σ) area m F (suc j) 0
     × (F (suc j) ≡ ρ)
     × Small σ.p.bounds (F 0)
     × AreBytes m.at
@@ -416,8 +416,8 @@ Beside b nth x y part = (IsTip b nth x × (part ≡ y)) ⊎ (IsTip b nth y × (p
 
 -- The words g' in ρ' hold what the words g held in ρ with the numbers f of k turns brought in, in c
 -- bits; or by `and`, in lanes.
-abbrev pub Took : BinOp → Size → ℕ → Regs → Regs → Row → Row → (ℕ → ℕ) → Type 0
-Took op c k ρ ρ' g g' f =
+abbrev pub Tok : BinOp → Size → ℕ → Regs → Regs → Row → Row → (ℕ → ℕ) → Type 0
+Tok op c k ρ ρ' g g' f =
     (Gathers op
       → Owes op (size c) (held op ρ' (group_of g') (words_by op))
           (held op ρ (group_of g) (words_by op)) (gather op k f))
@@ -437,14 +437,14 @@ pub record Moved (b b' : Body) (h : Words) (nth : ℕ) : Type 0 where
   pub kept : SumsOk b' h
 
 -- the lines brought the part's value of each turn into the sum's words
-abbrev pub TookPart : Body → Body → Words → ℕ → BinOp → Operand → Type 0
-TookPart b b' h nth op part = Wrote b.e b'.e λ φ ρ ρ'.
+abbrev pub TokPart : Body → Body → Words → ℕ → BinOp → Operand → Type 0
+TokPart b b' h nth op part = Wrote b.e b'.e λ φ ρ ρ'.
     (σ : Scene)
     → σ ≡ scene_of b
     → (μ : Moment σ) → φ ≡ μ.m₀.space.floats
     → Knows σ μ b.groups ρ
     → Stays σ μ ρ part
-    → Took op (whole_of h nth) (turns σ) ρ ρ' (row_of b.sums nth) (row_of b'.sums nth)
+    → Tok op (whole_of h nth) (turns σ) ρ ρ' (row_of b.sums nth) (row_of b'.sums nth)
         (value_of σ μ part)
 
 -- lanes of 32 bits that add up to the products of each turn, if the part is such a product
@@ -470,8 +470,8 @@ SignedPairs b b' part (Option.some d) =
         ≡ truncate w32 (gather BinOp.Add (turns σ) (value_of σ μ part))
 
 -- what dots::add leaves: the part is in the sum, or nothing has changed
-abbrev pub SignedAdded : Body → Body → Words → ℕ → BinOp → Operand → Bool → Type 0
-SignedAdded b b' h nth op part true = Moved b b' h nth × TookPart b b' h nth op part
+abbrev pub SignedAdded : Body → Body → Words → ℕ → BinOp → Operand → Bol → Type 0
+SignedAdded b b' h nth op part true = Moved b b' h nth × TokPart b b' h nth op part
 SignedAdded b b' h nth op part false = b' ≡ b
 
 -- only the emitter differs
@@ -523,20 +523,20 @@ Then b b' P = Wrote b.e b'.e λ φ ρ ρ'.
     → Knows σ μ b.groups ρ
     → P σ μ ρ ρ'
 
--- the row `added` adds a part to the sum, and the words took it where the test comes out so
-abbrev pub TookIf : Body → Body → Words → ℕ → Test → ℕ → Bool → Type 0
-TookIf b b' h nth t added holds = Then b b' λ σ μ ρ ρ'.
+-- the row `added` adds a part to the sum, and the words tok it where the test comes out so
+abbrev pub TokIf : Body → Body → Words → ℕ → Test → ℕ → Bol → Type 0
+TokIf b b' h nth t added holds = Then b b' λ σ μ ρ ρ'.
     All (Stays σ μ ρ) (of_test t [])
     → (op : BinOp) × (s : Size) × (d : Reg) × (lhs rhs part : Operand) × ((sum_at σ nth).fold
         ≡ Fold.By op s)
       × (Gathers op × (neutral op ≡ 0))
       × (row_at σ.f σ.t added ≡ Inst.Bin op s d lhs rhs)
       × Beside b nth lhs rhs part
-      × Took op (whole_of h nth) (turns σ) ρ ρ' (row_of b.sums nth) (row_of b'.sums nth)
+      × Tok op (whole_of h nth) (turns σ) ρ ρ' (row_of b.sums nth) (row_of b'.sums nth)
           (where_of σ μ t holds part)
 
--- the test orders the two values as the sum picks, and the words took the part, which fits them
-abbrev pub Picks : (σ : Scene) → Moment σ → Cond → Bool → Row → Row → Operand → Regs → Regs → Type 0
+-- the test orders the two values as the sum picks, and the words tok the part, which fits them
+abbrev pub Picks : (σ : Scene) → Moment σ → Cond → Bol → Row → Row → Operand → Regs → Regs → Type 0
 Picks σ μ o first g g' part ρ ρ' =
     ((j : ℕ) → j < turns σ → operand (μ.F (suc j)) part < 2 ^ bits (width g.w))
     × ((X : ℕ)
@@ -549,13 +549,13 @@ Picks σ μ o first g g' part ρ ρ' =
 abbrev pub FitsLanes : Body → Operand → Width → Type 0
 FitsLanes b part w =
     (r : Reg) × (part ≡ Operand.Reg r)
-    × (n : ℕ) × Most (loop (scene_of b)) (Small b.p.now.bounds) part n
+    × (n : ℕ) × Most (lop (scene_of b)) (Small b.p.now.bounds) part n
     × (n ≤ 2 ^ bits (width w) - 1)
 
-abbrev pub TookPick : Body → Body → Words → ℕ → Test → Operand → Operand → Operand → Type 0
-TookPick b b' h nth t x y part = Then b b' λ σ μ ρ ρ'.
+abbrev pub TokPick : Body → Body → Words → ℕ → Test → Operand → Operand → Operand → Type 0
+TokPick b b' h nth t x y part = Then b b' λ σ μ ρ ρ'.
     Stays σ μ ρ part
-    → (o : Cond) × (first : Bool) × ((sum_at σ nth).fold ≡ Fold.Picks o first)
+    → (o : Cond) × (first : Bol) × ((sum_at σ nth).fold ≡ Fold.Picks o first)
       × (t ≡ Test.Int o (row_of b.sums nth).w (cond first x y) (cond first y x))
       × Picks σ μ o first (row_of b.sums nth) (row_of b'.sums nth) part ρ ρ'
 

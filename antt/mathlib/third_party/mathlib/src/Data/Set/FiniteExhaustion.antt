@@ -20,11 +20,11 @@ from mathlib.Prelude.Base use
     Coded, CoeFun, Nonempty, back, by_em, codes, dec, enc, in_eq, in_refl, law, nonempty_elim,
     obtain, out_eq, refl, sym, unbox, ℕ, ∅, ↥◌, ◌+◌, ◌↔◌, ◌∈ᵖ◌, ◌∙◌, ◌≐◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_lattice, CompleteLattice-to_complete_semilattice_inf,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_lattice, CompleteLattice-to_complete_semilattice_inf,
     CompleteSemilatticeInf-to_partial_order, Countable-mere, Finite, Finite-encodes, FunLike,
     Nat-countable, Nat-distrib_lattice, Nat-preorder, OrderHomClass, Set, Set-Elem-sort,
-    Set-complete_atomic_boolean_algebra, Set-has_empty_collection, Set-has_le, Set-has_membership,
+    Set-complete_atomic_bolean_algebra, Set-has_empty_collection, Set-has_le, Set-has_membership,
     exists_Surjective_nat, set_of, ⋃◌, ◌''◌, ◌×ˢ◌, ◌⊆◌
 from mathlib.Solve.Omega use nat_arith
 mod Classical where
@@ -61,7 +61,7 @@ pub mod Set where
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Finite
   pub from mathlib.Prelude.Base use Nonempty
 
@@ -75,7 +75,7 @@ pub mod Set where
     -- The underlying sequence of a `FiniteExhaustion`.
     pub to_fun : ℕ → Set α
     -- Every set in a `FiniteExhaustion` is finite.
-    pub finite'' : (n : ℕ) → Root.Finite (↥ (to_fun n))
+    pub finite'' : (n : ℕ) → Rot.Finite (↥ (to_fun n))
     -- The sequence of sets in a `FiniteExhaustion` are monotonically increasing.
     pub subset_succ'' : (n : ℕ) → to_fun n ⊆ to_fun (n + 1)
     -- The union of all sets in a `FiniteExhaustion` equals `s`
@@ -86,7 +86,7 @@ pub mod Set where
       instance pub coded : Coded (FiniteExhaustion s)
       coded = hlevel (codes, Set.coded)
 
-      pub finite' : (e : FiniteExhaustion s) (n : ℕ) → Root.Finite (↥ (e.to_fun n))
+      pub finite' : (e : FiniteExhaustion s) (n : ℕ) → Rot.Finite (↥ (e.to_fun n))
       finite' e = e.finite''
 
       pub subset-succ' : (e : FiniteExhaustion s) (n : ℕ) → e.to_fun n ⊆ e.to_fun (n + 1)
@@ -115,7 +115,7 @@ pub mod Set where
       fun_like-coe = record { Arrow = ℕ → Set α; fn = DFunLike.coe {β = λ _. Set α} }
 
       instance pub finite_elem_coe_nat :
-          {K : FiniteExhaustion s} {n : ℕ} → Root.Finite (↥ (⟦ K ⟧ n))
+          {K : FiniteExhaustion s} {n : ℕ} → Rot.Finite (↥ (⟦ K ⟧ n))
       unfolding DFunLike.coe
       finite_elem_coe_nat {K} {n} = finite' K n
 
@@ -155,9 +155,9 @@ pub mod Set where
         {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} (hs : Countable s) → FiniteExhaustion s
     unfolding Set Countableᵖ Finiteᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
     finite_exhaustion {s} hs = Classical.choice (
-        by_em (Root.Nonempty (↥ s))
+        by_em (Rot.Nonempty (↥ s))
           (λ h. obtain (exists_Surjective_nat (↥ s) ⦃neα = h⦄ ⦃cntα = unbox hs⦄) λ f hf.
-            Root.Nonempty.intro (record {
+            Rot.Nonempty.intro (record {
               to_fun = λ n. (λ a. a.0) '' (f '' set_of (◌≤ᵖ n));
               finite'' = λ n.
                   Finite.to_subtype (Finite.image (λ a. a.0) (Finite.image f (Finite.le_nat n)));
@@ -172,7 +172,7 @@ pub mod Set where
                       range-eq-univ.1 hf, image-univ, Subtype.range-coe-Subtype)
                     refl);
             }))
-          λ h. Root.Nonempty.intro (record {
+          λ h. Rot.Nonempty.intro (record {
             to_fun = λ _. ∅;
             finite'' = λ _. Finite.to_subtype Finite.empty;
             subset_succ'' = λ _. dec (Subset.fold λ x hx. hx);
@@ -181,12 +181,12 @@ pub mod Set where
 
   pub mod Nonempty where
     pub FiniteExhaustion_iff {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} → Root.Nonempty (FiniteExhaustion s) ↔ Countable s
+        {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} → Rot.Nonempty (FiniteExhaustion s) ↔ Countable s
     FiniteExhaustion_iff =
         (λ n. nonempty_elim n λ K.
             rw (← FiniteExhaustion.i_union-eq K)
               (Countable.i_union λ i. Finite.countable (FiniteExhaustion.finite K i)),
-          λ h. dec (Root.Nonempty.intro (Countable.finite_exhaustion h)))
+          λ h. dec (Rot.Nonempty.intro (Countable.finite_exhaustion h)))
 
   pub mod FiniteExhaustion where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} (K : FiniteExhaustion s) {β : Type κ}

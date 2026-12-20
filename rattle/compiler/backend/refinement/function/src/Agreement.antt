@@ -11,9 +11,9 @@ from RattleLanguage.Syntax use StaticId
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use BlockId, Provenance, byte, no_provenance, to_block, uninit
 from RattleMemory.Memory use Block, Memory, has_address, holds_static, is_stack
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
@@ -22,16 +22,16 @@ from std.Path use ◌≡◌
 abbrev pub shadow : Range → Range
 shadow real = range (2 ^ 63 + 2 ^ 15 * real.start) (2 ^ 15 * real.size)
 
-abbrev pub is_real : Block → Bool
+abbrev pub is_real : Block → Bol
 is_real block = ltb 0 block.addresses.start && ltb block.addresses.start (2 ^ 63)
 
-abbrev pub lies_on : (part : Range) → Range → Bool
+abbrev pub lies_on : (part : Range) → Range → Bol
 lies_on part addresses = is_inside addresses part || is_inside addresses (shadow part)
 
-abbrev pub has_byte : (address : ℕ) → Block → Bool
+abbrev pub has_byte : (address : ℕ) → Block → Bol
 has_byte address block = is_real block && has_address block address
 
-abbrev pub block_is : (Block → Bool) → Memory → BlockId → Bool
+abbrev pub block_is : (Block → Bol) → Memory → BlockId → Bol
 block_is test memory id = elim (get_elem? memory id) [ some block ↦ test block | none ↦ false ]
 
 mod _ (Describes : Provenance → Type 0) (memory : Memory) where
@@ -53,14 +53,14 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) where
       → Encodes (block.contents address) (bytes address)
 
 mod _ (setting : Setting) where
-  abbrev pub is_own : Block → Bool
+  abbrev pub is_own : Block → Bol
   is_own block = is_stack block.kind && lies_on setting.stack block.addresses
 
-  abbrev pub is_visible : Block → Bool
+  abbrev pub is_visible : Block → Bol
   is_visible block = is_real block || is_own block
 
   -- The part of the stack that MIR can't reach, for spills and return addresses.
-  abbrev pub is_private : Memory → (address : ℕ) → Bool
+  abbrev pub is_private : Memory → (address : ℕ) → Bol
   is_private memory address = in_range setting.stack address && not (any (has_byte address) memory)
 
   -- What nobody else changes of a block on this thread's stack.
@@ -70,7 +70,7 @@ mod _ (setting : Setting) where
         (cond (is_real block) (record block { contents = λ _. uninit; exposed = false }) block)
 
   -- What other threads may do to memory, or a callee that has to keep only these private bytes.
-  pub record MayBecome (is_kept : (address : ℕ) → Bool) (memory : Memory) (bytes : ℕ → ℕ)
+  pub record MayBecome (is_kept : (address : ℕ) → Bol) (memory : Memory) (bytes : ℕ → ℕ)
       (new_memory : Memory) (new_bytes : ℕ → ℕ) : Type 0 where
     pub same_addresses : (id : BlockId) (block : Block)
         → get_elem? memory id ≡ some block
@@ -84,7 +84,7 @@ mod _ (setting : Setting) where
         → is_private memory address ≡ true
         → new_bytes address ≡ bytes address
 
-  abbrev pub is_outside_mir : (address : ℕ) → Bool
+  abbrev pub is_outside_mir : (address : ℕ) → Bol
   is_outside_mir address = is_some (setting.image.bytes address) || in_cache setting.image address
 
   -- What holds at all times. The linker proves it, and a backend may assume it.

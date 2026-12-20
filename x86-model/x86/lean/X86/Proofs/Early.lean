@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.GuestPaging
-public import X86.Proofs.Ex86
+public import X86.Profs.GuestPaging
+public import X86.Profs.Ex86
 
 /-! Going back through a run, the events of a processor up to its last use of bytes that it already
 holds are set aside. The reference makes them when the bytes are read. -/
@@ -11,10 +11,10 @@ holds are set aside. The reference makes them when the bytes are read. -/
 @[expose] public section
 namespace X86
 open Ex86
-variable {n : Nat} {p : Profile} {shared : PAddr → Bool}
+variable {n : Nat} {p : Profile} {shared : PAddr → Bol}
 
 namespace Reordered
-variable {α : Type} {ok : α → α → Bool} {xs ys a b : List α} {x : α}
+variable {α : Type} {ok : α → α → Bol} {xs ys a b : List α} {x : α}
 
 theorem cons (h : Reordered ok xs ys) : Reordered ok (x :: xs) (x :: ys) := by
   induction h with
@@ -30,7 +30,7 @@ theorem move (h : Reordered ok xs (a ++ x :: (ys ++ b))) (k : ∀ y ∈ ys, ok y
       fun z m => k z (.tail _ m)
     simpa using this
 
-theorem sort {β : Type} {f : β → α} {c : β → Bool} {P : List β}
+theorem sort {β : Type} {f : β → α} {c : β → Bol} {P : List β}
     (k : ∀ y ∈ P, ∀ z, c y = false → c z = true → ok (f y) (f z) = true)
     (h : Reordered ok xs (a ++ (P.map f ++ b))) :
     Reordered ok xs (a ++ ((P.filter (!c ·)).map f ++ ((P.filter c).map f ++ b))) := by
@@ -53,7 +53,7 @@ def entries : MemEvent → List BufferEntry
   | .fence (.buffered m) => [.fence m]
   | _ => []
 
-def passed : MemEvent → Bool
+def passed : MemEvent → Bol
   | .fence .drain | .fence (.buffered .mfence) => false
   | .store _ _ | .fence _ => true
   | _ => false
@@ -79,16 +79,16 @@ def loaded (rs : List EarlyRead) : List Bytes := (rs.filter (!·.code)).map (·.
 
 def reads (x : Option ReadAhead) : List Bytes := (x.map (loaded ·.reads)).getD []
 
-def Clean (shared : PAddr → Bool) (x : Option ReadAhead) : Prop :=
+def Clean (shared : PAddr → Bol) (x : Option ReadAhead) : Prop :=
   ∀ y ∈ x, ∀ a ∈ y.marked, shared a.addr = false
 
 /-- The step asks nothing and leaves the buffers alone. -/
-def quiet : ProcessorEvent → Bool
+def quiet : ProcessorEvent → Bol
   | .speculative (.load _) | .speculative (.rmw .implicit _) => true
   | .memory e | .speculative e | .early e => !e.isData
   | _ => true
 
-inductive Effect (shared : PAddr → Bool) : List Bytes → ProcessorEvent → List Bytes → Prop
+inductive Effect (shared : PAddr → Bol) : List Bytes → ProcessorEvent → List Bytes → Prop
   | drop {rs e} (ok : quiet e = true) : Effect shared rs e []
   | keep {rs e} (ok : quiet e = true) (free : e.blocks = false) : Effect shared rs e rs
   | ask {rs e} : Effect shared rs (.memory e) []
@@ -137,7 +137,7 @@ def event : MemEvent → ProcessorEvent
 
 def label (x : Fin n × MemEvent) : Label n := .processor x.1 (event x.2)
 
-def seen (shared : PAddr → Bool) (ks : List (Label n)) : History (Fin n) :=
+def seen (shared : PAddr → Bol) (ks : List (Label n)) : History (Fin n) :=
   cut shared (ks.filterMap Label.dataAccess)
 
 theorem seen_cons (l) (ks : List (Label n)) :
@@ -277,7 +277,7 @@ theorem effect {isa cpu ram e} {c d : Processor} (step : Processor.Step isa p cp
       obtain ⟨⟨_, _, _, _, _, _⟩, u, rfl⟩ := Option.map_eq_some_iff.1 b
       obtain ⟨v, w⟩ := Option.filter_eq_some_iff.1 u
       cases rs <;> cases v
-      simp only [Bool.and_eq_true, beq_iff_eq] at w
+      simp only [Bol.and_eq_true, beq_iff_eq] at w
       obtain ⟨⟨-, rfl⟩, rfl⟩ := w
       rw [place_values]
       exact .take .load
@@ -310,9 +310,9 @@ theorem effect {isa cpu ram e} {c d : Processor} (step : Processor.Step isa p cp
         rintro _ ⟨⟩ <;> try exact clean x rfl
       refine List.forall_mem_append.2 ⟨fun z m => ?_, clean x rfl⟩
       have := out _ rfl
-      simp only [MemEvent.foreign, Bytes.outside, newBytes_loc, Bool.not_eq_true',
+      simp only [MemEvent.foreign, Bytes.outside, newBytes_loc, Bol.not_eq_true',
         List.any_eq_false] at this
-      exact Bool.eq_false_iff.2 (this _ (List.mem_map_of_mem (List.mem_filter.1 m).1))
+      exact Bol.eq_false_iff.2 (this _ (List.mem_map_of_mem (List.mem_filter.1 m).1))
     | read x _ _ _ _ _ code h =>
       rw [h] at clean ⊢
       refine ⟨?_, by rintro _ ⟨⟩; exact clean x rfl⟩
@@ -321,7 +321,7 @@ theorem effect {isa cpu ram e} {c d : Processor} (step : Processor.Step isa p cp
       cases code
       case true => exact (List.append_nil _).symm ▸ .keep rfl rfl
       refine .read (List.forall_mem_map.2 fun z m s => ?_)
-      rwa [(List.filter_eq_nil_iff (p := (·.addr == z.1))).2 fun y k e => Bool.eq_false_iff.1
+      rwa [(List.filter_eq_nil_iff (p := (·.addr == z.1))).2 fun y k e => Bol.eq_false_iff.1
         (clean x rfl _ (List.mem_of_mem_take k)) (eq_of_beq e ▸ s)]
   | _ => exact ⟨.keep rfl rfl, clean⟩
 
@@ -336,7 +336,7 @@ def future (P : Aside n) : Agent (Fin n) → List BufferEntry
   | .device _ => []
 
 /-- `Rest`, with the stores and fences of `P` already buffered. -/
-def Ext (p : Profile) (shared : PAddr → Bool) (final : Memory (Fin n)) (P : Aside n)
+def Ext (p : Profile) (shared : PAddr → Bol) (final : Memory (Fin n)) (P : Aside n)
     (m : Memory (Fin n)) (h : History (Fin n)) : Prop :=
   ∀ Q : Queues (Fin n), (∀ a, Q.get a = m.buffer.get a ++ future P a) →
     Rest p shared final m.contents Q h
@@ -377,7 +377,7 @@ theorem mem_mine {x} (k : x ∈ P) : x.2 ∈ mine P x.1 :=
   List.mem_map_of_mem (List.mem_filter.2 ⟨k, beq_self_eq_true _⟩)
 
 /-- The events set aside, and the others in their new order. -/
-structure Plan (p : Profile) (shared : PAddr → Bool) (final : Memory (Fin n)) (s : X86Machine n)
+structure Plan (p : Profile) (shared : PAddr → Bol) (final : Memory (Fin n)) (s : X86Machine n)
     (ls : List (Label n)) (P : Aside n) (ks : List (Label n)) : Prop where
   order : Reordered Label.passes ls (P.map label ++ ks)
   uses : ∀ i, Uses (reads (s.processors.get i).readAhead) (mine P i)
@@ -517,7 +517,7 @@ theorem plan {t} (run : (machine isa cfg).Steps s ls t)
       obtain ⟨P, ks, x⟩ := ih clean out
       exact ⟨P, _, behind x.order x.uses fun _ _ _ => id, x.uses,
         seen_cons .. ▸ x.rest.serve served (first _ rfl) rfl⟩
-    | deviceInterrupt | tick | skipShootdown =>
+    | deviceInterrupt | tick | skipShotdown =>
       obtain ⟨P, ks, x⟩ := ih clean out
       exact ⟨P, _, behind x.order x.uses fun _ _ _ => id, x.uses, x.rest⟩
     | @timer j w =>
@@ -527,19 +527,19 @@ theorem plan {t} (run : (machine isa cfg).Steps s ls t)
         split <;> simp [*]
       obtain ⟨P, ks, x⟩ := ih (fun i => same i ▸ clean i) out
       exact ⟨P, _, behind x.order x.uses fun _ _ _ => id, fun i => same i ▸ x.uses i, x.rest⟩
-    | @splitShootdown before after y =>
-      have same i : ((s.splitShootdown y (before ++ after)).processors.get i).readAhead =
+    | @splitShotdown before after y =>
+      have same i : ((s.splitShotdown y (before ++ after)).processors.get i).readAhead =
           (s.processors.get i).readAhead := by
-        simp only [Machine.splitShootdown, Table.get_set']
+        simp only [Machine.splitShotdown, Table.get_set']
         split <;> simp [*]
       obtain ⟨P, ks, x⟩ := ih (fun i => same i ▸ clean i) out
       exact ⟨P, _, behind x.order x.uses fun _ _ _ => id, fun i => same i ▸ x.uses i, x.rest⟩
-    | shootdown _ _ _ _ _ _ code =>
+    | shotdown _ _ _ _ _ _ code =>
       obtain ⟨P, ks, x⟩ := ih (fun i => by
-        simp only [Machine.shootdown, Table.get_set']; split; exact nofun; exact clean i) out
+        simp only [Machine.shotdown, Table.get_set']; split; exact nofun; exact clean i) out
       refine ⟨P, _, behind x.order x.uses fun _ _ _ => id, fun i => ?_, ?_⟩
       · have := x.uses i
-        simp only [Machine.shootdown, Table.get_set'] at this
+        simp only [Machine.shotdown, Table.get_set'] at this
         generalize mine P i = z at this
         split at this
         · cases this

@@ -14,12 +14,12 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Instructions use Mem, Mov, R11, Rbp, Rdi, Rdx, Register, Rsi, Rsp
 from Rattle.x64_refinement.specs.Internal.Codegen use IsScalar, Read, ReadAs, scalar_width, size_in
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Repr, a_float, above, below, depth_after, fixed_repr, home, home_size, is_lent, is_pooled,
+    Repr, a_float, above, below, depth_after, fixed_repr, home, home_size, is_lent, is_poled,
     local_repr, no_repr, open_repr, own_signature, passing_of, scalar_repr, unit_repr
 from Rattle.x64_refinement.specs.Internal.Instance use IsInstance
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanes use has_lane_spare
 from Rattle.x64_refinement.specs.Internal.Prologue use
-    AllocateIfOpen, PlaceLocal, ReserveRoom, SetUpAlone, fixed_size, is_by_address, is_copied,
+    AllocateIfOpen, PlaceLocal, ReserveRom, SetUpAlone, fixed_size, is_by_address, is_copied,
     is_open, local_passing, taken_by
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, At, DescribedIn, Heap, HoldsIn, PublicIn, assuming, at_address, at_core, entry_core,
@@ -28,7 +28,7 @@ from Rattle.x64_refinement.specs.Lemmas.Copies use
     CanCallCopy, HasBase, by_when, run_call_copy, run_copy_fixed
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     Kept, arguments_top, bounds, buffer_size, depth_after-suc, home_address, homes_are_apart, kept,
-    loan_at, room_size, the_start
+    loan_at, rom_size, the_start
 from Rattle.x64_refinement.specs.Lemmas.Operands use effective-below
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Allocating use run_allocate
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Opening use
@@ -36,12 +36,12 @@ from Rattle.x64_refinement.specs.Lemmas.Prologue.Opening use
     home_bounds, homes_in_order, is_free, passed_word, read_private, still_received, stored_or_same,
     write_private
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use parameter_exists, word_count, ◌&◌
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Pools use is_alone
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Pols use is_alone
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Received use
     CameAs, HasStarted, IsStoredAt, at_most_a_word, is_argument, passed_is_word, types_at,
     unwrapped, words_are_stored
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Sizes use
-    IsWordFor, buffer_at, buffer_room, lanes_room, no_buffer, room_cases, size_of_buffer,
+    IsWordFor, buffer_at, buffer_rom, lanes_rom, no_buffer, rom_cases, size_of_buffer,
     stack_after, stack_grows, stack_is_aligned, taken, taken_alone, word_alone
 from Rattle.x64_refinement.specs.Lemmas.Reprs use HasRepr
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatUnits use limits
@@ -50,20 +50,20 @@ from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use
 from Rattle.x64_refinement.specs.Lemmas.Tables.Routines use seeing
 from Rattle.x64_refinement.specs.Lemmas.Values use Represents, holds_moves, scalar_size, value_size
 from RattleFunction.Agreement use is_private
-from RattleFunction.Proofs.Blocks use by_equality
-from RattleFunction.Proofs.Frame use InFrame, no_slots
+from RattleFunction.Profs.Blocks use by_equality
+from RattleFunction.Profs.Frame use InFrame, no_slots
 from RattleFunction.Simulation use is_kept
 from RattleLanguage.Bytes use end_of
-from RattleLanguage.Proofs.Layout use both_true
+from RattleLanguage.Profs.Layout use both_true
 from RattleLanguage.Syntax use Local, TermIndex, local_types
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use Value
 from RattleLists.Elements use at_below
 from RattleMachine.Thread use Computation
 from RattleTables.Stored use Tables
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -141,7 +141,7 @@ mod _ {linked : Linked} (this : Activation linked) where
       → (new : ℕ → ℕ)
       → ((a : ℕ)
           → ((home_address this local ≤ a) × (a < home_address this local + home_size repr))
-            ⊎ ((is_pooled this.plan local ≡ false)
+            ⊎ ((is_poled this.plan local ≡ false)
                 × (buffer_at this local ≤ a)
                 × (a < buffer_at this local + buffer_size this local))
           → new a ≡ old a)
@@ -153,14 +153,14 @@ mod _ {linked : Linked} (this : Activation linked) where
             λ a inside. same a (inl (omega only (inside, open_home repr has))))
           (in_place.has_buffer has);
     has_value = λ value found.
-        let (is_stored, has_room) = in_place.has_value value found in
+        let (is_stored, has_rom) = in_place.has_value value found in
         let alone =
           is_alone this.plan local
             (inr (inl (is_argument this started local value found).is_parameter)) in
         (record {
           holds =
               holds_moves _ is_stored.holds
-                λ i is_below. same _ (grind_qf only (is_below, has_room, alone));
+                λ i is_below. same _ (grind_qf only (is_below, has_rom, alone));
           is_extended = λ is_scalar.
               subst⁻¹ (λ n. Represents (PublicIn this (first_heap this).shared) n value)
                 (same_word_at (value_at repr local) old new λ a inside.
@@ -168,7 +168,7 @@ mod _ {linked : Linked} (this : Activation linked) where
                     (inl (grind_qf only (inside, ap is_open is_scalar, ap home_size is_scalar))))
                 (is_stored.is_extended is_scalar);
         },
-          has_room);
+          has_rom);
   }
     where
       open_home : (own : Repr) → is_open own ≡ true → home_size own ≡ 8
@@ -347,7 +347,7 @@ mod _ {linked : Linked} (this : Activation linked) where
       record {
         can_call = record {
           can_push = record {
-            has_room = omega only limits;
+            has_rom = omega only limits;
             is_hidden = λ a low high. is_free this a (omega only (low, high, limits));
           };
           can_write =
@@ -432,7 +432,7 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
         → local_repr this.plan local ≡ open_repr term
         → AllocateIfOpen this.plan (open_repr term) local at from to
         → ((t : Core)
-            → SetsUp this local (buffer_room this local) k (kept t)
+            → SetsUp this local (buffer_rom this local) k (kept t)
             → t.register Rsi ≡ s.register Rsi
             → load 8 (home_address this local) t.bytes ≡ buffer_at this local
             → GoesOn to t)
@@ -449,10 +449,10 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
           is (omega only limits, omega only limits,
             cc only (ap (λ (it : Kept). it.others) is_kept ∙ set_up.keeps_others))
           (frame_overflows refl)
-          λ rsp t has_room same same_source.
+          λ rsp t has_rom same same_source.
             let facts =
               limits
-              & has_room
+              & has_rom
               & ap (λ (it : Kept). it.rsp) same
               & ap (λ (it : Kept). it.rbp) same in
             let is_home = at_home t (omega only facts) in
@@ -477,16 +477,16 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
 
     run_reserve : (repr : Repr) (from to : ℕ) (s : Core)
         → local_repr this.plan local ≡ repr
-        → ReserveRoom this.plan repr local at from to
-        → SetsUp this local (buffer_room this local) k (kept s)
+        → ReserveRom this.plan repr local at from to
+        → SetsUp this local (buffer_rom this local) k (kept s)
         → ((t : Core)
-            → SetsUp this local (buffer_room this local + lanes_room this local) k (kept t)
+            → SetsUp this local (buffer_rom this local + lanes_rom this local) k (kept t)
             → t.bytes ≡ s.bytes
             → GoesOn to t)
         → GoesOn from s
     run_reserve repr from to s is_repr whole placed rest = by_repr repr is_repr whole
       where
-        stays : room_size this local ≡ 0 → GoesOn to s
+        stays : rom_size this local ≡ 0 → GoesOn to s
         stays is_empty =
             rest s
               (record {
@@ -498,16 +498,16 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
 
         by_repr : (own : Repr)
             → local_repr this.plan local ≡ own
-            → ReserveRoom this.plan own local at from to
+            → ReserveRom this.plan own local at from to
             → GoesOn from s
         by_repr (open_repr term) is code =
             let limits = home_limits this set_up exists & placed.has_registers in
             by_when (has_lane_spare this.plan local) _ at from to code
               (λ lacks is_empty.
-                at_address is_empty (stays (grind_qf only (room_cases this local, lacks))))
+                at_address is_empty (stays (grind_qf only (rom_cases this local, lacks))))
               λ has allocates.
-                let has_size : room_size this local ≡ buffer_size this local =
-                  grind_qf only (room_cases this local, has) in
+                let has_size : rom_size this local ≡ buffer_size this local =
+                  grind_qf only (rom_cases this local, has) in
                 run_allocate at to local term allocates
                   (own_table s (omega only limits) (
                     same_word_at this _ _ _
@@ -515,9 +515,9 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                   is (omega only limits, omega only limits,
                     cc only (placed.keeps_others ∙ set_up.keeps_others))
                   (frame_overflows refl)
-                  λ rsp t has_room same _.
+                  λ rsp t has_rom same _.
                     let facts =
-                      has_room
+                      has_rom
                       & has_size
                       & placed.has_registers
                       & ap (λ (it : Kept). it.rsp) same
@@ -533,19 +533,19 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                       (ap (λ (it : Kept). it.bytes) same)
         by_repr _ is code =
             at_address code
-              (stays (omega only (room_cases this local, no_buffer this local _ is refl)))
+              (stays (omega only (rom_cases this local, no_buffer this local _ is refl)))
 
     abbrev Continues : (to : ℕ) → Type 0
     Continues to =
         (t : Core)
-        → SetsUp this local (buffer_room this local) k (kept t)
+        → SetsUp this local (buffer_rom this local) k (kept t)
         → IsInPlace this t.bytes local (local_repr this.plan local)
         → GoesOn to t
 
     run_uncopied : (repr : Repr) (from to : ℕ) (s : Core)
         → kept s ≡ k
         → local_repr this.plan local ≡ repr
-        → (is_copied this.plan local ≡ false) × (is_pooled this.plan local ≡ false)
+        → (is_copied this.plan local ≡ false) × (is_poled this.plan local ≡ false)
         → AllocateIfOpen this.plan repr local at from to
         → Continues to
         → GoesOn from s
@@ -562,7 +562,7 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
         stays is_closed = assuming λ well_formed _.
             let same_bytes = ap (λ (it : Kept). it.bytes) is_kept in
             rest s
-              (subst⁻¹ (SetsUp this local (buffer_room this local) k) is_kept (record {
+              (subst⁻¹ (SetsUp this local (buffer_rom this local) k) is_kept (record {
                 has_registers =
                     omega only (no_buffer this local _ refl is_closed, set_up.has_registers);
                 keeps_others = refl;
@@ -645,9 +645,9 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                             ∙ copied.1 i (omega only (is_below, limits))
                             ∙ ap (λ a. s.bytes (a + i)) is_source
                             ∙ ap (λ (it : Kept). it.bytes (s.register Rsi + i)) is_kept))
-                        & let has_room : value_size (the_declarations this) value ≤ padded size =
+                        & let has_rom : value_size (the_declarations this) value ≤ padded size =
                             omega only has_repr.1 in
-                          has_room);
+                          has_rom);
                 })))
     run_copied value (open_repr term) from to s is_kept is found has_repr _ lent code rest =
         run_buffer term from code.middle s is_kept is code.first
@@ -730,10 +730,10 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                                           ∙ copied.1 i (omega only (is_below, facts))
                                           ∙ ap (λ n. t.bytes (n + i)) (is_source ∙ same_source)
                                           ∙ is_kept_byte))
-                                      & let has_room : value_size (the_declarations this) value
+                                      & let has_rom : value_size (the_declarations this) value
                                             ≤ buffer_size this local =
                                           omega only limits in
-                                        has_room);
+                                        has_rom);
                               })))))
     run_copied _ no_repr _ _ _ _ _ _ _ _ _ code _ = absurd code.rest
     run_copied _ (scalar_repr (a_float _)) _ _ _ _ _ _ _ is_address _ _ _ =
@@ -743,14 +743,14 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
   run_place :
       (local : Local) (from to : ℕ) (s : Core) (exists : local < length (local_types this.plan.f))
       (set_up : AreSetUp this tables local (kept s))
-      → is_pooled this.plan local ≡ false
+      → is_poled this.plan local ≡ false
       → PlaceLocal this.plan local at from to
       → Continues local exists (kept s) set_up to
       → GoesOn from s
   run_place local from to s exists set_up alone whole continues =
       by_copying (is_copied this.plan local) refl whole
     where
-      by_copying : (b : Bool)
+      by_copying : (b : Bol)
           → is_copied this.plan local ≡ b
           → (When b (Is (Mov Rsi (Mem (home this.plan local))))
                 ▹ AllocateIfOpen this.plan (local_repr this.plan local) local
@@ -780,7 +780,7 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
   pub run_set_up_alone : (local : Local) (from to : ℕ) (s : Core)
       → local < length (local_types this.plan.f)
       → AreSetUp this tables local (kept s)
-      → (is_pooled this.plan local ≡ false) × (is_lent this.plan local ≡ false)
+      → (is_poled this.plan local ≡ false) × (is_lent this.plan local ≡ false)
       → SetUpAlone this.plan local at from to
       → ((t : Core) → AreSetUp this tables (suc local) (kept t) → GoesOn to t)
       → GoesOn from s

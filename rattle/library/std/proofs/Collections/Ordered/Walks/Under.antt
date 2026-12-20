@@ -5,18 +5,18 @@
 mod Under {𝓁} where
 from Prim.Native.Nat use bit_or, min, suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt, between
-from Rattle.std.crate.proofs.Collections.Ordered.Counts {𝓁} use child_of, full_child, opened
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use not_past
-from Rattle.std.crate.proofs.Collections.Ordered.Parts {𝓁} use in_leaf
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Digits {𝓁} use at_top, one_lower, with_lower
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Naming {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Counts {𝓁} use child_of, full_child, opened
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use not_past
+from Rattle.std.crate.profs.Collections.Ordered.Parts {𝓁} use in_leaf
+from Rattle.std.crate.profs.Collections.Ordered.Places.Digits {𝓁} use at_top, one_lower, with_lower
+from Rattle.std.crate.profs.Collections.Ordered.Places.Naming {𝓁} use
     ends_here, from_start, one_down
-from Rattle.std.crate.proofs.Collections.Ordered.Raw {𝓁} use first_place, rising, root_place
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Gaps {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Raw {𝓁} use first_place, rising, rot_place
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Gaps {𝓁} use
     child_at, child_occurs, in_a_leaf, index_above, index_below, index_fits, is_child, leaf_place,
     next_offset, offset, one_more_unit, own_occurs, place_first, place_fits, place_last, ranked_in,
     stepped, totals_before, whole_length
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Runs {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Runs {𝓁} use
     also_occurs, between_in, between_none, first_within, has_at, occurs_in, one_between
 from Rattle.std.specs.Collections.Nodes use Node, node, shape_of, with_digit
 from Rattle.std.specs.Collections.Nodes.Balance use IsBalanced, IsTree
@@ -25,32 +25,32 @@ from Rattle.std.specs.Collections.Nodes.Gaps use Occurs, index_in, place_in
 from Rattle.std.specs.Collections.Nodes.Places use Reaches, before
 from Rattle.std.specs.Collections.RawTree use IsAt, RawMap, place, within
 from native.Bits use two-pow-pos, zero-bit_or
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
 from native.Nat use add-mul
-from std.Bool use cond
+from std.Bol use cond
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub at_root : {K V : Type 0} (map : RawMap K V) (root : Node K V) (len : ℕ) {digits shift : ℕ}
-    → map ≡ record { entries = root.all; len = len; rank = root.rank; shape = shape_of root }
-    → IsTree (shape_of root)
+pub at_rot : {K V : Type 0} (map : RawMap K V) (rot : Node K V) (len : ℕ) {digits shift : ℕ}
+    → map ≡ record { entries = rot.all; len = len; rank = rot.rank; shape = shape_of rot }
+    → IsTree (shape_of rot)
     → digits ≡ 0
     → shift ≡ 57
-    → IsUnder map root digits shift × (place map digits ≡ 0)
-at_root {K} {V} map root len is (height, low, narrow, balanced, _) empty top =
+    → IsUnder map rot digits shift × (place map digits ≡ 0)
+at_rot {K} {V} map rot len is (height, low, narrow, balanced, _) empty top =
     let first = first_place map in
-    let under : IsUnder map root 0 57 = record {
+    let under : IsUnder map rot 0 57 = record {
       height = height;
       spare = 9 - height;
       fits = (omega only low, omega, omega);
       aligned = λ low _. grind only (zero-bit_or low);
       narrow = narrow;
       balanced = balanced;
-      occurs = ([], [], grind only (is, append-nil root.all), sym first);
-      reaches = rw (first, ap (λ (it : RawMap K V). it.shape) is) (from_start (shape_of root) height low refl refl);
-      places = λ low _. grind only (first, root_place map root len is low);
+      occurs = ([], [], grind only (is, append-nil rot.all), sym first);
+      reaches = rw (first, ap (λ (it : RawMap K V). it.shape) is) (from_start (shape_of rot) height low refl refl);
+      places = λ low _. grind only (first, rot_place map rot len is low);
       ranks = λ _ _. grind only (first, is);
     } in
     rw (empty, top) (under, first)
@@ -84,15 +84,15 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
       by_height : (height : ℕ) → 6 * height ≤ shift → IsBalanced height (shape_of tree)
           → 6 ≤ shift × (length children ≡ length entries + 1)
       by_height zero _ leaf = absurd (grind only (any, leaf.0, opened tree entries children is))
-      by_height (suc _) room inner = (omega only room, grind only (inner.0.0, opened tree entries children is))
+      by_height (suc _) rom inner = (omega only rom, grind only (inner.0.0, opened tree entries children is))
 
-  pub has_room : length entries ≤ 63 × (0 < length children → 6 ≤ shift)
-  has_room = (omega only (under.narrow, (opened tree entries children is).0), λ any. (is_inner any).0)
+  pub has_rom : length entries ≤ 63 × (0 < length children → 6 ≤ shift)
+  has_rom = (omega only (under.narrow, (opened tree entries children is).0), λ any. (is_inner any).0)
 
   pub digit_is : (i : ℕ) → i ≤ length entries
       → i < 64 × i * 2 ^ shift + 2 ^ shift ≤ 64 * 2 ^ shift × (with_digit digits shift i ≡ digits + i * 2 ^ shift)
   digit_is i inside =
-      let small : i < 64 = omega only (inside, has_room.0) in
+      let small : i < 64 = omega only (inside, has_rom.0) in
       let fits = one_more_unit (2 ^ shift) i 64 small in
       (small, fits, under.aligned (i * 2 ^ shift) (omega only (fits, two-pow-pos shift)))
 
@@ -106,7 +106,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
           (index_below (length entries) shift gap i).1 (omega only small)) in
       let rest : gap - i * 2 ^ shift ≡ low = omega only in
       omega only (under.places gap (omega only (small, (digit_is i inside).1)),
-        stepped entries children is shift gap i has_room index,
+        stepped entries children is shift gap i has_rom index,
         ap (place_in (shape_of (child_at i children)) (shift - 6)) rest)
 
   pub at_digit : (i : ℕ) → i ≤ length entries
@@ -120,7 +120,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
       → IsAt map (with_digit digits shift (i + 1)) (place map digits + (offset (i + 1) children - 1))
   names_own i inside =
       let made = opened tree entries children is in
-      ends_here {levels = under.height + under.spare} (i + 1) under.fits.1 (omega only (inside, has_room.0))
+      ends_here {levels = under.height + under.spare} (i + 1) under.fits.1 (omega only (inside, has_rom.0))
         under.reaches _ omega (omega only (inside, made.0))
         (grind only (made, totals_before children (i + 1)))
 
@@ -142,7 +142,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
         × (place map next ≡ place map digits + offset i children)
         × (next ≡ digits + i * 2 ^ shift) × (64 * 2 ^ lower ≡ 2 ^ shift)
   goes_under i next lower (inside, any) longer down =
-      let (room, top, fits) = under.fits in
+      let (rom, top, fits) = under.fits in
       let (small, within, sum) = digit_is i inside in
       let (child, has) = has_at children i (omega only (inside, (is_inner any).1)) in
       let (height, above, full) = full_child under.height tree entries children i child is under.balanced has in
@@ -162,7 +162,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
       (record {
           height = height;
           spare = under.spare;
-          fits = (omega only (room, above, down), omega only (top, down), omega only (fits, within, sum, digit, unit));
+          fits = (omega only (rom, above, down), omega only (top, down), omega only (fits, within, sum, digit, unit));
           aligned = λ low below.
               ap (λ (it : ℕ). bit_or it low) digit
               ∙ with_lower digits shift i low (omega only (below, unit))
@@ -199,8 +199,8 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
   unfolding index_in
   is_past gap (any, past) =
       let count = length entries in
-      let (room, forks) = is_inner any in
-      let (below, placed, sum, unit) = goes_under count _ (shift - 6) (omega, any) (λ _ _. refl) (omega only room) in
+      let (rom, forks) = is_inner any in
+      let (below, placed, sum, unit) = goes_under count _ (shift - 6) (omega, any) (λ _ _. refl) (omega only rom) in
       let final = digits + count * 2 ^ shift + 2 ^ shift - 1 in
       let reached = (index_above (count + 1) shift (gap - digits) (count + 1)).0 (grind only (past, forks)) in
       grind only (is, placed, whole_length entries children,
@@ -217,7 +217,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
   is_leaf leaf =
       let all : tree.all ≡ entries = grind only (is, in_leaf entries children leaf) in
       (also_occurs {part = tree.all} under.occurs refl refl (sym all), ap length all,
-        λ gap. grind only (all, clamped under gap, leaf_place entries children is leaf shift (gap - digits) has_room.0))
+        λ gap. grind only (all, clamped under gap, leaf_place entries children is leaf shift (gap - digits) has_rom.0))
 
   pub around_own : (i gap : ℕ)
       → i < length entries × 0 < length children
@@ -255,15 +255,15 @@ leaf_gap {K} {V} {leaf = leaf} under i inside =
 
 -- ---- The way to a range's first run
 
-pub starts_at_root : {K V : Type 0} (map : RawMap K V) (root : Node K V) (len : ℕ) {digits shift start end : ℕ}
-    → map ≡ record { entries = root.all; len = len; rank = root.rank; shape = shape_of root }
-    → IsTree (shape_of root)
+pub starts_at_rot : {K V : Type 0} (map : RawMap K V) (rot : Node K V) (len : ℕ) {digits shift start end : ℕ}
+    → map ≡ record { entries = rot.all; len = len; rank = rot.rank; shape = shape_of rot }
+    → IsTree (shape_of rot)
     → digits ≡ 0
     → shift ≡ 57
     → start < end
-    → StartsIn map root digits shift start end end
-starts_at_root map root len {end = end} is tree empty top order =
-    let (under, first) = at_root map root len is tree empty top in
+    → StartsIn map rot digits shift start end end
+starts_at_rot map rot len {end = end} is tree empty top order =
+    let (under, first) = at_rot map rot len is tree empty top in
     record {
       under = under;
       inside = (omega only empty, order);

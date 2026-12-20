@@ -69,7 +69,7 @@ fn in_a_statement() {
     print!("after ");
 }
 
-fn in_branches(take: bool) -> u8 {
+fn in_branches(take: bol) -> u8 {
     let _variable = Loud("variable");
     if take {
         let _inner = Loud("inner");
@@ -90,7 +90,7 @@ fn in_arms(number: u8) -> u8 {
     }
 }
 
-fn in_loops() {
+fn in_lops() {
     for _ in 0..2 {
         let _variable = Loud("variable");
         drop(Loud("temporary").get())
@@ -136,7 +136,7 @@ fn last_if_let() -> u8 {
     if let Some(it) = Loud("subject").none() { it } else { 2 }
 }
 
-fn early_exits(leave: bool) -> Option<u8> {
+fn early_exits(leave: bol) -> Option<u8> {
     let _variable = Loud("variable");
     if let Some(it) = Loud("subject").some() {
         if leave {
@@ -204,7 +204,7 @@ fn last_assertion() {
 struct Lent<'a, T>(&'a T);
 
 impl<T> Lent<'_, T> {
-    fn look(&self) {}
+    fn lok(&self) {}
 }
 
 impl<T> Drop for Lent<'_, T> {
@@ -217,14 +217,14 @@ struct LendsItself(Loud);
 
 impl Drop for LendsItself {
     fn drop(&mut self) {
-        Lent(&self).look()
+        Lent(&self).lok()
     }
 }
 
-/// A loop's variable and `self` aren't the block's own, so they outlast its temporaries.
+/// A lop's variable and `self` aren't the block's own, so they outlast its temporaries.
 fn bound_outside() {
     for index in 0..2u8 {
-        Lent(&index).look()
+        Lent(&index).lok()
     }
     let _dropped = LendsItself(Loud("field"));
 }
@@ -237,7 +237,7 @@ macro_rules! show {
 
 fn main() {
     show!(tail(Loud("parameter")), nested_tails(), in_a_let(), in_an_argument(), in_a_statement());
-    show!(in_branches(true), in_branches(false), in_arms(0), in_arms(1), in_loops());
+    show!(in_branches(true), in_branches(false), in_arms(0), in_arms(1), in_lops());
     show!(through_else(), through_else_if(), through_a_statement(), last_if_let());
     show!(early_exits(true), early_exits(false), labeled(), boxes(), closures(), guards(), macros());
     show!(last_assertion(), bound_outside());

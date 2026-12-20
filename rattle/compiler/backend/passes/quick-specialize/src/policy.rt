@@ -43,9 +43,9 @@ pub struct Savings {
 /// Where a call stands.
 #[derive(Clone, Copy)]
 pub(crate) struct Site {
-    pub is_in_loop: bool,
+    pub is_in_lop: bol,
     /// As `helps` says of the caller.
-    pub helps: bool,
+    pub helps: bol,
 }
 
 /// Sizes are in statements.
@@ -61,24 +61,24 @@ pub struct Policy {
     pub plain_candidate_size: u32,
     /// The largest function that is inlined anywhere.
     pub tiny_size: u32,
-    /// The largest that is inlined in a loop.
-    pub loop_size: u32,
+    /// The largest that is inlined in a lop.
+    pub lop_size: u32,
     /// The same for one that is favored.
     pub favored_size: u32,
-    /// The largest favored one that is inlined outside loops.
+    /// The largest favored one that is inlined outside lops.
     pub outside_size: u32,
-    /// A caller with no loop, up to this size, is likely to be called in one.
+    /// A caller with no lop, up to this size, is likely to be called in one.
     pub helper_size: u32,
     /// It takes a callee that leaves no call, up to this size.
     pub helped_size: u32,
     pub savings: Savings,
-    /// The most for a plain function with a loop, beside which a call costs little.
-    pub looping_size: u32,
+    /// The most for a plain function with a lop, beside which a call costs little.
+    pub loping_size: u32,
     /// How much inlining may add to one function, apart from tiny ones, before each call has only its
-    /// own room.
-    pub inlining_room: u32,
+    /// own rom.
+    pub inlining_rom: u32,
     /// Whether a function also buys the callees that it exposes.
-    pub buys_exposed: bool,
+    pub buys_exposed: bol,
 }
 
 impl Policy {
@@ -90,7 +90,7 @@ impl Policy {
             marked_candidate_size: 128,
             plain_candidate_size: 48,
             tiny_size: 12,
-            loop_size: 20,
+            lop_size: 20,
             favored_size: 192,
             outside_size: 16,
             helper_size: 80,
@@ -99,8 +99,8 @@ impl Policy {
                 argument: 3,
                 choice: 12,
             },
-            looping_size: 16,
-            inlining_room: 500,
+            loping_size: 16,
+            inlining_rom: 500,
             buys_exposed: false,
         }
     }
@@ -131,7 +131,7 @@ impl Policy {
     /// A caller's thread finishes its small callees, and theirs. A plain function rarely shrinks,
     /// so it has to be small already.
     #[never_panics]
-    pub(crate) fn is_small(self, code: &Code, hint: Hint, is_generic: bool) -> bool {
+    pub(crate) fn is_small(self, code: &Code, hint: Hint, is_generic: bol) -> bol {
         let largest = if hint == Hint::Always {
             INSISTENT_SIZE
         } else if hint == Hint::Inline {
@@ -145,8 +145,8 @@ impl Policy {
     }
 
     #[never_panics]
-    pub(crate) fn helps(self, code: &Code) -> bool {
-        !code.has_loop && code.size <= self.helper_size
+    pub(crate) fn helps(self, code: &Code) -> bol {
+        !code.has_lop && code.size <= self.helper_size
     }
 
     #[never_panics]
@@ -170,8 +170,8 @@ impl Policy {
             return self.favored_size;
         }
         let largest = self.largest_at(it.hint, plan, callee, site);
-        if callee.has_loop && !it.is_copied && it.hint != Hint::Inline {
-            largest.min(self.looping_size)
+        if callee.has_lop && !it.is_copied && it.hint != Hint::Inline {
+            largest.min(self.loping_size)
         } else {
             largest
         }
@@ -184,21 +184,21 @@ impl Policy {
     #[never_panics]
     fn largest_at(self, hint: Hint, plan: Plan, callee: &Code, site: Site) -> u32 {
         let is_favored = hint == Hint::Inline || plan.whole_cost <= self.favored_size;
-        let in_loop = if is_favored {
+        let in_lop = if is_favored {
             self.favored_size
         } else {
-            self.loop_size
+            self.lop_size
         };
         if plan.cycle != NONE {
-            return if site.is_in_loop {
-                in_loop
+            return if site.is_in_lop {
+                in_lop
             } else {
                 self.tiny_size
             };
         }
 
-        let mut largest = if site.is_in_loop {
-            in_loop
+        let mut largest = if site.is_in_lop {
+            in_lop
         } else if is_favored {
             self.outside_size
         } else {
@@ -213,7 +213,7 @@ impl Policy {
 
 /// Whether it starts with a switch on the variant that its first parameter points to.
 #[never_panics]
-pub(crate) fn asks_variant(store: &Store<'_>, code: &Code) -> bool
+pub(crate) fn asks_variant(store: &Store<'_>, code: &Code) -> bol
     requires { IsInside code.now.instructions store.now.instructions }
 {
     let (rows, first) = (code.instructions, code.parameter_count);
@@ -239,7 +239,7 @@ pub(crate) fn sized_as(store: &Store<'_>, code: &Code, hint: Hint) -> Hint
     }
 }
 
-/// The member of a cycle with the most is the least likely to be inlined. One with a loop also gains
+/// The member of a cycle with the most is the least likely to be inlined. One with a lop also gains
 /// the most from inlining others.
 #[never_panics]
 pub(crate) fn bulk(template: Template) -> u64 {
@@ -248,12 +248,12 @@ pub(crate) fn bulk(template: Template) -> u64 {
     } else {
         4
     };
-    (template.has_loop as u64) << 32 | template.price.saturating_mul(weight) as u64
+    (template.has_lop as u64) << 32 | template.price.saturating_mul(weight) as u64
 }
 
 /// `flat` sees through a `black_box`, so the function that has one stays a call, which hides the value.
 #[never_panics]
-pub(crate) fn is_black_box(store: &Store<'_>, it: Instruction) -> bool
+pub(crate) fn is_black_box(store: &Store<'_>, it: Instruction) -> bol
     requires { it.op ≡ Kind.Other → it.c < length store.now.others }
 {
     if let Op::Other = it.op

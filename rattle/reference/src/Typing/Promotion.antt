@@ -9,30 +9,30 @@ from Rattle.body.specs.Types use shared
 from RattleReference.Names.Items use Id, a_constant, a_function, item
 from RattleReference.Names.Queries use contents_of, has_written_drop, is_among, lang_bound
 from RattleReference.Prelude use
-    Bool, List, [], accepted, all, any, false, is_empty, not, pure, suc, true, zero, ℕ,
+    Bol, List, [], accepted, all, any, false, is_empty, not, pure, suc, true, zero, ℕ,
     if◌then◌else◌, ◌&&◌, ◌++◌, ◌==◌, ◌>>=◌, ◌||◌, ◌∷◌
 from RattleReference.Traits use ParamEnv, holds
 from RattleReference.Types use Ty, fuel, head, of_array, of_named, of_tuple
 from RattleReference.Typing.Tree use
     Adjustment, Expr, Operation, Sort, Tree, adjusted, apply, autoref, between, binary, bind,
     binding, block, call, case, cast, closure, cons, construct, declare, deref, discard, do_finally,
-    either, elements, equal_to, field, if_else, index, labeled, literal, local, loop, match,
+    either, elements, equal_to, field, if_else, index, labeled, literal, local, lop, match,
     matches, nil, operation, pointee, present, promoted, reborrow, repeat, static, subslice, to_dyn,
     to_pointer, to_slice, type_of, unary, unchanged, variant, written
 mod Promotion (env : ParamEnv) (here : Id) where
 from RattleReference.Typing.Rules env use Rule, new_number
 
-abbrev is_copy : Ty → Bool
+abbrev is_copy : Ty → Bol
 is_copy τ = elim (holds env (lang_bound env.items "copy" [ τ ]) tt) [
   | accepted it ↦ it.0
   | _ ↦ false
 ]
 
 -- It holds no cell, and no written `Drop`. A `MaybeUninit` may hide a cell, unless it is `Copy`.
-abbrev is_frozen : (depth : ℕ) → Ty → Bool
+abbrev is_frozen : (depth : ℕ) → Ty → Bol
 is_frozen zero _ = false
 is_frozen (suc depth) τ =
-    let may_be : Bool = elim (head τ) [
+    let may_be : Bol = elim (head τ) [
       | of_named id ↦
           let it = item env.items id in
           let may_be_cell = is_among [ "unsafe_cell", "maybe_uninit" ] it || it.is_extern in
@@ -47,7 +47,7 @@ is_frozen (suc depth) τ =
       | false ↦ copies
     ]
 
-abbrev is_coercion : Adjustment → Bool
+abbrev is_coercion : Adjustment → Bol
 is_coercion = elim [
   | autoref shared ↦ true
   | to_slice ↦ true
@@ -58,7 +58,7 @@ is_coercion = elim [
 ]
 
 -- It gives a value with nothing to drop and no cell, if its operands do.
-abbrev is_inert : Ty → Operation → Bool
+abbrev is_inert : Ty → Operation → Bol
 is_inert τ = elim [
   | construct _ _ _ ↦ not (has_written_drop env.items τ)
   | call id _ ↦ elim (item env.items id).kind [ a_constant _ _ ↦ is_frozen fuel τ | _ ↦ false ]
@@ -74,7 +74,7 @@ is_inert τ = elim [
   | _ ↦ false
 ]
 
-abbrev is_constant : {s : Sort} → Tree s → Bool
+abbrev is_constant : {s : Sort} → Tree s → Bol
 is_constant (literal _ _) = true
 is_constant (apply _ (promoted _) _) = true
 is_constant (apply _ (static _) _) = true
@@ -86,7 +86,7 @@ is_constant (cons first rest) = let later = is_constant rest in is_constant firs
 is_constant _ = false
 
 -- Each variable in it, with whether it is declared there.
-abbrev variables : {s : Sort} → Tree s → List (Variable × Bool)
+abbrev variables : {s : Sort} → Tree s → List (Variable × Bol)
 variables (present a) = variables a
 variables (cons a b) = variables a ++ variables b
 variables (local _ x) = [ (x, false) ]
@@ -97,7 +97,7 @@ variables (do_finally _ a b) = variables a ++ variables b
 variables (if_else _ a b c) = variables a ++ variables b ++ variables c
 variables (match _ a b) = variables a ++ variables b
 variables (labeled _ _ a) = variables a
-variables (loop _ _ a) = variables a
+variables (lop _ _ a) = variables a
 variables (discard a) = variables a
 variables (declare a) = variables a
 variables (bind a b c) = variables a ++ variables b ++ variables c
@@ -114,12 +114,12 @@ variables (variant _ _ _ a) = variables a
 variables _ = []
 
 -- So it has the same value each time.
-abbrev is_closed : Expr → Bool
+abbrev is_closed : Expr → Bol
 is_closed value =
     let found = variables value in
     all (λ it. any (λ other. other.1 && other.0 == it.0) found) found
 
-abbrev is_promoted : Expr → Bool
+abbrev is_promoted : Expr → Bol
 is_promoted (literal _ _) = true
 is_promoted (apply τ how operands) = elim (item env.items here).kind [
   | a_function _ ↦ is_inert τ how && is_constant operands
@@ -133,7 +133,7 @@ is_promoted other = elim (item env.items here).kind [
   | _ ↦ is_closed other
 ]
 
-abbrev is_shared_borrow : Ty → Operation → Bool
+abbrev is_shared_borrow : Ty → Operation → Bol
 is_shared_borrow τ = elim [
   | written (autoref shared) ↦ true
   | adjusted (autoref shared) ↦ true

@@ -8,7 +8,7 @@ ghost { from Rattle.layout.specs.Internal.Memos use FixedItems, Has };
 ghost { from Rattle.layout.specs.Internal.Owning use AreDistinct, AreIndexed, KeepNoLayouts };
 ghost { from Rattle.layout.specs.Sources use Declares };
 ghost { from Rattle.layout.specs.Types.Item use Item };
-ghost { from Rattle.layout.specs.Types.ItemRoot use Root };
+ghost { from Rattle.layout.specs.Types.ItemRot use Rot };
 ghost { from Rattle.mir.specs.Items use impl_of, type_definition_of };
 ghost { from Rattle.mir.specs.Types.Items.ItemDeclaration use Declaration };
 ghost { from Rattle.std.specs.Collections.Hashed use referent as option_copied };
@@ -33,7 +33,7 @@ pub struct Item {
     pub(crate) id: ItemId,
     pub(crate) declaration: PackedDeclaration,
     /// It is set if all the type's instances are known to have one layout.
-    pub(crate) root: Option<Root>,
+    pub(crate) rot: Option<Rot>,
     pub(crate) memo: Memo,
     pub(crate) stop: Option<Stop>,
 }
@@ -51,7 +51,7 @@ pub(crate) struct Stop {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Root {
+pub(crate) struct Rot {
     /// The type at unknown arguments, which `memo` has the shape of.
     pub(crate) ty: Concrete,
     measured: Measured,
@@ -86,7 +86,7 @@ pub trait Items<'a> {
 impl Item {
     pub fn new(id: ItemId, declaration: &Declaration<'_>) -> Self
         ensures id { result.id ≡ id }
-        ensures root { result.root ≡ None }
+        ensures rot { result.rot ≡ None }
         ensures declaration { result.declaration ≡ declaration.now }
         ensures holds {
             (program : Declarations) → Declares program id declaration.now → Has program result
@@ -97,9 +97,9 @@ impl Item {
 
     pub fn from_packed(id: ItemId, declaration: PackedDeclaration) -> Self
         ensures id { result.id ≡ id }
-        ensures root { result.root ≡ None }
+        ensures rot { result.rot ≡ None }
         ensures declaration { result.declaration ≡ declaration }
-        ensures no_root { result.root ≡ None }
+        ensures no_rot { result.rot ≡ None }
         ensures holds {
             (program : Declarations) → Declares program id declaration → Has program result
         }
@@ -107,7 +107,7 @@ impl Item {
         Item {
             id,
             declaration,
-            root: None,
+            rot: None,
             memo: Memo::with_capacity(0),
             stop: None,
         }
@@ -154,7 +154,7 @@ impl Item {
             held: _,
             unknown: _,
         } = table;
-        self.root = Some(Root {
+        self.rot = Some(Rot {
             ty,
             measured,
             parameter_count,
@@ -201,21 +201,21 @@ impl Item {
     pub(crate) fn shared_layout(&self, argument_count: u32, depth: u64) -> Option<Measured>
         ensures {
             IfSome result λ measured.
-              (root : Root) × (self.now.root ≡ Some root)
-              × (root.measured ≡ measured)
-              × (root.parameter_count ≡ argument_count)
+              (rot : Rot) × (self.now.rot ≡ Some rot)
+              × (rot.measured ≡ measured)
+              × (rot.parameter_count ≡ argument_count)
               × (measured.height ≤ depth + 1)
         }
     {
-        let root = self.root?;
-        if root.parameter_count == argument_count && root.measured.height() - 1 <= depth {
-            Some(root.measured)
+        let rot = self.rot?;
+        if rot.parameter_count == argument_count && rot.measured.height() - 1 <= depth {
+            Some(rot.measured)
         } else {
             None
         }
     }
 
-    pub fn is_same(&self, other: &Self) -> bool
+    pub fn is_same(&self, other: &Self) -> bol
         ensures { IsTrue result → self.now ≡ other.now }
     {
         if self.id != other.id || self.stop != other.stop {
@@ -224,7 +224,7 @@ impl Item {
         if !self.declaration.is_same(&other.declaration) {
             return false;
         }
-        self.root == other.root && self.memo.is_same(&other.memo)
+        self.rot == other.rot && self.memo.is_same(&other.memo)
     }
 }
 
@@ -292,7 +292,7 @@ impl ItemMap {
         self.limits
     }
 
-    /// Does nothing, but tells the caller's proof the invariant.
+    /// Does nothing, but tells the caller's prof the invariant.
     #[inline]
     pub(crate) fn note_unshared(&self)
         ensures unshared { KeepNoLayouts self.now.1 }

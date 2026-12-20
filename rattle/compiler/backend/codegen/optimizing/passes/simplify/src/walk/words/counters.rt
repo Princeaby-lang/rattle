@@ -7,7 +7,7 @@ ghost { from Rattle.machine.types use Width };
 ghost { from Rattle.mid.types use Test-Type as Test };
 ghost { from Rattle.simplify.specs.Rules.Counters use BelowAs, Clamps, StepsBack, StepsWithin };
 ghost { from Rattle.simplify.specs.Walk.Conditions use KeptTest, LiveTest };
-ghost { from Rattle.simplify.specs.Walk.Lookup use Emits };
+ghost { from Rattle.simplify.specs.Walk.Lokup use Emits };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, Readable as Readable_, WalkOk, out_of };
 ghost { from Rattle.simplify.specs.Walk.Values use InTable, KnownIs, ValuesOk };
 ghost { from Rattle.simplify.types use values-known-Known as Known };
@@ -18,7 +18,7 @@ use crate::values::eval;
 use crate::walk::arith;
 use crate::walk::deciding::cheaper::is_made;
 use crate::walk::deciding::conditions::unextended;
-use crate::walk::deciding::picked::choose;
+use crate::walk::deciding::picked::chose;
 use crate::walk::state::{Dest, Walk};
 use crate::walk::tables::values::{Values, def};
 use machine::{Size, Width};
@@ -30,7 +30,7 @@ const MOST: u64 = 0xffff_ffff;
 const MOST_SIGNED: u64 = 0x7fff_ffff;
 
 /// Whether the sum of the counter and `n` fits the size, which is 32 bits.
-pub fn steps_within(w: &Walk, s: Size, a: Operand, n: u64) -> bool
+pub fn steps_within(w: &Walk, s: Size, a: Operand, n: u64) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → StepsWithin w.now s a n }
 {
@@ -38,7 +38,7 @@ pub fn steps_within(w: &Walk, s: Size, a: Operand, n: u64) -> bool
 }
 
 /// Whether `n` is a negative number of 32 bits, and the counter is at least what it takes away.
-pub fn steps_back(w: &Walk, s: Size, a: Operand, n: u64) -> bool
+pub fn steps_back(w: &Walk, s: Size, a: Operand, n: u64) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → StepsBack w.now s a n }
 {
@@ -49,7 +49,7 @@ pub fn steps_back(w: &Walk, s: Size, a: Operand, n: u64) -> bool
     k.hi <= MOST && k.lo > MOST - n
 }
 
-fn is_number(v: &Values, a: Operand, n: u64) -> bool
+fn is_number(v: &Values, a: Operand, n: u64) -> bol
     requires { ValuesOk v.now × InTable a }
     ensures { T result → (k : Known) × KnownIs k v.now a × (k.lo ≡ n) × (k.hi ≡ n) }
 {
@@ -58,7 +58,7 @@ fn is_number(v: &Values, a: Operand, n: u64) -> bool
 }
 
 /// Whether `x` holds the low 32 bits of `a`, or 0 if they are negative.
-fn clamps(out: &Func, v: &Values, x: Operand, a: Operand) -> bool
+fn clamps(out: &Func, v: &Values, x: Operand, a: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now x }
     ensures { T result → Clamps out.now v.now x a }
 {
@@ -94,7 +94,7 @@ fn not_negative(w: &mut Walk, a: Operand) -> Operand
         lhs: a,
         rhs: imm(MOST_SIGNED),
     };
-    choose(w, fits, size, imm(0))
+    chose(w, fits, size, imm(0))
 }
 
 /// The unsigned condition that asks as this one does whether the left side is below the right, in

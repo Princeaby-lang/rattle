@@ -21,7 +21,7 @@ pub(crate) struct Part {
 /// One block with the fixed codes, or the parts. Without any, the input is stored.
 #[derive(Drop)]
 pub(crate) struct Plan {
-    pub(crate) is_fixed: bool,
+    pub(crate) is_fixed: bol,
     pub(crate) parts: Vec<Part>,
     pub(crate) bytes: u64,
     bits: u64,
@@ -113,7 +113,7 @@ fn sum(counts: &[u32]) -> u64 {
 }
 
 /// Whether the `new` tokens of a block of `bytes` bytes differ enough from the `old` ones before them.
-fn is_change(before: &[u64; 10], now: &[u64; 10], old: u64, new: u64, bytes: u64) -> bool {
+fn is_change(before: &[u64; 10], now: &[u64; 10], old: u64, new: u64, bytes: u64) -> bol {
     let (mut kind, mut change) = (0, (bytes / 4096).wrapping_mul(old));
     'kinds: while kind < 10 {
         let added = now[kind].wrapping_sub(before[kind]);
@@ -178,7 +178,7 @@ impl Plan {
         requires { 0 < size }
     {
         let (mut plan, mut i) = (Plan::new(), 0);
-        'blocks: loop {
+        'blocks: lop {
             let (end, mut seen) = (i + size.min(tokens.len() - i), [0; HIGH + 256]);
             count(&tokens[..end], i, 0, usize::MAX, &mut seen);
             plan.add(end, &seen);
@@ -194,7 +194,7 @@ impl Plan {
         let (mut plan, mut seen, mut before) = (Plan::new(), [0; HIGH + 256], [0; 10]);
         let last = len.saturating_sub(LEAST - 1);
         let (mut first, mut start, mut i, mut at) = (0usize, 0usize, 0usize, 0);
-        'checks: loop {
+        'checks: lop {
             let checked = i;
             (i, at) = count(
                 tokens,

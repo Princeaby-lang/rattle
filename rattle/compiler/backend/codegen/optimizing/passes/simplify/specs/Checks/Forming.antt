@@ -23,9 +23,9 @@ from Rattle.simplify.types use
 from Rattle.simplify_theory.specs.Uses use output
 from Rattle.walk_theory.specs.Formed use Ends, LineAt, Starts, StartsFrom, WrittenAt, skeleton
 from Rattle.walk_theory.specs.Walked use Above, writes, ◌∈◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -82,9 +82,9 @@ mod _ (d : Dom) where
           × (((k : ℕ) × (k < t.depth) × (on_path t k ≡ idom (nth j)))
               ⊎ (j + extent (nth j) ≤ place (idom (nth j)) + extent (idom (nth j))))
     pub deeper : (j : ℕ) → j < i → 0 < j → depth_of (nth j) ≡ depth_of (idom (nth j)) + 1
-    pub root : 0 < i → depth_of 0 ≡ 0
+    pub rot : 0 < i → depth_of 0 ≡ 0
 
-  pub record Rooted (i blocks : ℕ) : Type 0 where
+  pub record Roted (i blocks : ℕ) : Type 0 where
     pub entry : nth 0 ≡ 0
     pub inside : (j : ℕ) → j < i → nth j < blocks
     pub parents : (j : ℕ) → j < i → 0 < j → Listed j (idom (nth j))
@@ -94,7 +94,7 @@ mod _ (d : Dom) where
     pub some_block : 0 < n
     pub most : (n ≤ blocks) × (blocks ≤ BLOCKS)
     pub rows : n ≤ length d.preorder
-    pub rooted : Rooted n blocks
+    pub roted : Roted n blocks
     pub placed : (j : ℕ) → j < n → place (nth j) ≡ j
     pub closed : (j : ℕ) → j < n → Closed n j
 
@@ -106,7 +106,7 @@ mod _ (d : Dom) where
         → j < n
         → (place (idom (nth j)) < j)
           × (j + extent (nth j) ≤ place (idom (nth j)) + extent (idom (nth j)))
-    pub root : depth_of 0 ≡ 0
+    pub rot : depth_of 0 ≡ 0
     pub deeper : (j : ℕ) → 0 < j → j < n → depth_of (nth j) ≡ depth_of (idom (nth j)) + 1
 
   -- a place of writing before the line k of the ith block
@@ -139,13 +139,13 @@ PhisNumbered f roles =
 abbrev pub raw_of : Tables → ℕ → ℕ
 raw_of t r = get_or t.homes r 0
 
-abbrev pub is_phi_row : Tables → ℕ → Bool
+abbrev pub is_phi_row : Tables → ℕ → Bol
 is_phi_row t r = leb PHI (raw_of t r)
 
 abbrev pub home_of : Tables → ℕ → ℕ
 home_of t r = cond (is_phi_row t r) (raw_of t r - PHI) (raw_of t r)
 
-abbrev pub is_written : Tables → ℕ → Bool
+abbrev pub is_written : Tables → ℕ → Bol
 is_written t r = ltb (home_of t r) BLOCKS
 
 -- the register's row and its role agree on whether it is a phi register
@@ -346,7 +346,7 @@ abbrev pub ReadsWell : Dom → Roles → Tables → ℕ → List ℕ → Type 0
 ReadsWell d roles t b rs =
     (x : ℕ) → x ∈ rs → (phi_of roles x ≡ none) × (is_written t x ≡ true) × Up d (home_of t x) b
 
--- the registers are some function's, and what the tables say of it is enough to look them up
+-- the registers are some function's, and what the tables say of it is enough to lok them up
 abbrev pub CanRead : Dom → Roles → Tables → ℕ → List ℕ → Type 0
 CanRead d roles t b rs =
     (f : Func) × (n : ℕ) × (k : ℕ) × Sized f
@@ -367,7 +367,7 @@ pub record Numbered (f : Func) (a : Analyses) (roles : Roles) : Type 0 where
       → (place a.dom (idom a.dom (nth a.dom j)) < j)
         × (j + extent a.dom (nth a.dom j)
             ≤ place a.dom (idom a.dom (nth a.dom j)) + extent a.dom (idom a.dom (nth a.dom j)))
-  pub root : depth_of a.dom 0 ≡ 0
+  pub rot : depth_of a.dom 0 ≡ 0
   pub deeper : (j : ℕ)
       → 0 < j
       → j < a.graph.norder

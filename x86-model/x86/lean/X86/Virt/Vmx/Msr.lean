@@ -73,7 +73,7 @@ def writeMsr (index : Bits 32) (v : Bits 64) : Sem Unit :=
   | none => g.writeOwnMsr index v
 
 /-- The bits for reads come first, then those for writes. -/
-def msrExits (first : Nat) (index : Bits 32) : Sem Bool :=
+def msrExits (first : Nat) (index : Bits 32) : Sem Bol :=
   match (msrPlace [0, 0xC0000000] index).filter fun _ => g.vmcs.has .useMsrBitmaps with
   | some k => mapBit (g.vmcs.get msrBitmaps) (first + k)
   | none => pure true

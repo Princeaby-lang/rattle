@@ -117,7 +117,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix, fix-eq
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Defs.PartialOrder use ne_of_gt
   pub from mathlib.Order.Basic use eq-or-lt_of_le
   pub from mathlib.Algebra.Prime.Defs use Prime, Primeᵖ
@@ -196,7 +196,7 @@ pub mod Nat where
     one_lt' p = grind (nat_arith, one-lt, Fact.out)
 
     pub ne-one : {p : ℕ} (hp : Prime p) → p ≢ 1
-    ne-one hp = Root.ne_of_gt (one-lt hp)
+    ne-one hp = Rot.ne_of_gt (one-lt hp)
 
     pub eq-one-or_self_of_dvd : {p : ℕ} (pp : Prime p) (m : ℕ) (hm : m ∣ p) → m ≡ 1 ∨₁ m ≡ p
     unfolding Primeᵖ ◌∣ᵖ◌
@@ -213,7 +213,7 @@ pub mod Nat where
         λ h.
           let h1 = lt_of_lt_of_le one-lt-two h.0 in
           enc (
-            Irreducible.mk (mt IsUnit-iff.0 (Root.ne_of_gt h1)) λ a b a'.
+            Irreducible.mk (mt IsUnit-iff.0 (Rot.ne_of_gt h1)) λ a b a'.
               let h' = rw a' at h in
               let h1' = rw a' at h1 in
               simp (IsUnit-iff, decode, ∨_congr)
@@ -276,7 +276,7 @@ pub mod Nat where
         def_lt.1 (h2,
           λ m mlt mdvd.
             let hm : m ≢ 0 =
-              λ e. Root.ne_of_gt mlt (zero-dvd_iff.0 (subst (λ k. k ∣ n) e mdvd) ∙ sym e) in
+              λ e. Rot.ne_of_gt mlt (zero-dvd_iff.0 (subst (λ k. k ∣ n) e mdvd) ∙ sym e) in
             Coprime-eq-one_of_dvd (Coprime-symm (h m mlt hm)) mdvd)
 
   from Prime use one_lt' as Prime-one_lt'
@@ -317,7 +317,7 @@ pub mod Nat where
       (Prime.eq-one-or_self_of_dvd pp m, λ h. or_elim h (λ e. rw e (one-dvd p)) λ e. rw e dvd_rfl)
 
   pub dvd-Prime-two-le : {p m : ℕ} (pp : Prime p) (H : 2 ≤ m) → m ∣ p ↔ m ≡ p
-  dvd-Prime-two-le pp H = grind (nat_arith, dvd-Prime, Root.ne_of_gt, or_iff_right_of_imp)
+  dvd-Prime-two-le pp H = grind (nat_arith, dvd-Prime, Rot.ne_of_gt, or_iff_right_of_imp)
 
   pub mod Prime where
     pub dvd-Prime_iff_eq : {p q : ℕ} (pp : Prime p) (qp : Prime q) → p ∣ q ↔ p ≡ q
@@ -525,10 +525,10 @@ pub mod Nat where
     def_min_fac =
         let h12 : ◌<◌ 1 2 = of_decide-eq-true refl in
         (λ pp. (two-le pp,
-            let pr = MinFacProp.unfold (min_fac_has_prop (Root.ne_of_gt (one-lt pp))) in
+            let pr = MinFacProp.unfold (min_fac_has_prop (Rot.ne_of_gt (one-lt pp))) in
               or_elim ((dvd-Prime pp).0 pr.1.0)
-                (λ e. absurd (Root.ne_of_gt (lt_of_lt_of_le h12 pr.0) e)) λ e. e),
-          λ (p2, e). subst Prime e (min_fac-Prime (Root.ne_of_gt (lt_of_lt_of_le h12 p2))))
+                (λ e. absurd (Rot.ne_of_gt (lt_of_lt_of_le h12 pr.0) e)) λ e. e),
+          λ (p2, e). subst Prime e (min_fac-Prime (Rot.ne_of_gt (lt_of_lt_of_le h12 p2))))
 
     pub min_fac-eq : {p : ℕ} (hp : Prime p) → min_fac p ≡ p
     min_fac-eq hp = grind (nat_arith, def_min_fac)
@@ -571,7 +571,7 @@ pub mod Nat where
   pub min_fac-eq-two_iff : (n : ℕ) → min_fac n ≡ 2 ↔ 2 ∣ n
   min_fac-eq-two_iff n = (λ h. subst (λ k. k ∣ n) h (min_fac-dvd n),
       λ h.
-        or_elim (Root.eq-or-lt_of_le (min_fac-le_of_dvd (le_refl 2) h)) (λ e. e)
+        or_elim (Rot.eq-or-lt_of_le (min_fac-le_of_dvd (le_refl 2) h)) (λ e. e)
           λ lt.
             let n1 =
               min_fac-eq-one_iff.0
@@ -610,15 +610,15 @@ pub mod Nat where
     pub dvd-or-dvd : {p m n : ℕ} (pp : Prime p) → p ∣ m * n → p ∣ m ∨₁ p ∣ n
     dvd-or-dvd pp h = grind (nat_arith, dvd-mul)
 
-    pub iff : {p : ℕ} → Prime p ↔ Root.Prime p
+    pub iff : {p : ℕ} → Prime p ↔ Rot.Prime p
     unfolding Primeᵖ
     iff =
         (λ h.
             let ir = dec h in
-            Root.Prime.fold (ne-zero h, (Irreducible.not-IsUnit ir, λ a b. (dvd-mul h).0)),
-          λ h. enc (Root.Prime.irreducible h))
+            Rot.Prime.fold (ne-zero h, (Irreducible.not-IsUnit ir, λ a b. (dvd-mul h).0)),
+          λ h. enc (Rot.Prime.irreducible h))
 
-    pub iffᵖ : {p : ℕ} → Primeᵖ p ≡ Root.Primeᵖ p
+    pub iffᵖ : {p : ℕ} → Primeᵖ p ≡ Rot.Primeᵖ p
     iffᵖ = propext iff
 
 pub from Nat.Prime use one_lt' as Nat-Prime-one_lt'
@@ -630,13 +630,13 @@ pub mod Prime where
 
 pub mod Nat where
   pub mod Prime where
-    pub prime : {p : ℕ} → Prime p → Root.Prime p
+    pub prime : {p : ℕ} → Prime p → Rot.Prime p
     prime h = grind (nat_arith, iff)
 
-  instance abbrev pub decidable_pred_prime : DecidablePred (Root.Primeᵖ {M = ℕ})
+  instance abbrev pub decidable_pred_prime : DecidablePred (Rot.Primeᵖ {M = ℕ})
   decidable_pred_prime n = decidable_of_iff (Primeᵖ n) Prime.iff
 
-  pub Irreducible-iff_Prime : {p : ℕ} → Irreducible p ↔ Root.Prime p
+  pub Irreducible-iff_Prime : {p : ℕ} → Irreducible p ↔ Rot.Prime p
   unfolding Primeᵖ
   Irreducible-iff_Prime = Iff.trans (enc, dec) Prime.iff
 
@@ -647,16 +647,16 @@ pub mod Nat where
   }
 
   -- The type of prime numbers
-  -- Lean keeps this type shut. Here it is open, so a look-up of an instance sees through it.
+  -- Lean keeps this type shut. Here it is open, so a lok-up of an instance sees through it.
   abbrev pub Primes : Type 0
-  Primes = Root.Subtype λ (p : ℕ). Primeᵖ p
+  Primes = Rot.Subtype λ (p : ℕ). Primeᵖ p
 
   pub mod Primes where
     abbrev pub coded : Coded Primes
-    coded = Root.Subtype.coded
+    coded = Rot.Subtype.coded
 
     instance abbrev pub decidable_eq : DecidableEq Primes
-    decidable_eq a b = Root.Subtype.decidable_eq {p = Primeᵖ} a b
+    decidable_eq a b = Rot.Subtype.decidable_eq {p = Primeᵖ} a b
 
     instance abbrev pub inhabited_primes : Inhabited Primes
     inhabited_primes = record { default = (2, Prime.two) }
@@ -664,11 +664,11 @@ pub mod Nat where
     instance abbrev pub coe_nat : Coe Primes ℕ
     coe_nat = record { coe' = λ s. s.0 }
 
-    pub coe-Nat-Injective : Injective λ (a : Root.Subtype λ (p : ℕ). Primeᵖ p). a.0
-    coe-Nat-Injective = Root.Subtype.coe-Injective
+    pub coe-Nat-Injective : Injective λ (a : Rot.Subtype λ (p : ℕ). Primeᵖ p). a.0
+    coe-Nat-Injective = Rot.Subtype.coe-Injective
 
     pub coe-Nat_inj : (p q : Primes) → p.0 ≡ q.0 ↔ p ≡ q
-    coe-Nat_inj p q = simp Root.Subtype.ext_iff Iff.rfl
+    coe-Nat_inj p q = simp Rot.Subtype.ext_iff Iff.rfl
 
   from Primes use
       decidable_eq as Primes-decidable_eq, inhabited_primes as Primes-inhabited_primes,

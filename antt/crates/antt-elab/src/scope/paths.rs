@@ -32,7 +32,7 @@ impl<'a, 't> Scoper<'a, 't> {
         rest: &str,
         name: Dotted<'_>,
     ) -> crate::message::Message {
-        let a_field = |it: &(_, _)| !name.rooted && self.came_by_a_star(it.0);
+        let a_field = |it: &(_, _)| !name.roted && self.came_by_a_star(it.0);
         let field = name.names.split_once('.').filter(a_field);
         let held = self.held(module);
         if held.is_none() && field.is_some_and(|it| Unmarked::of(it.0).characters() == module) {
@@ -111,7 +111,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 .nth(1)
                 .filter(|_| self.mentioned.is_some())?;
             let name = &*first.text;
-            if self.lookup_local(name).is_some() || self.lookup_blocks(name).is_some() {
+            if self.lokup_local(name).is_some() || self.lokup_blocks(name).is_some() {
                 return None;
             }
             let a_row = (self.passed_by.iter()).find(|(it, module, _)| {
@@ -126,7 +126,7 @@ impl<'a, 't> Scoper<'a, 't> {
         };
         let further = hidden.map(|path| format!("What `{shown}` hides {path}"));
         let further = further.or_else(beside);
-        let of_an_item = further.is_none() && self.lookup_local(&first.text).is_none();
+        let of_an_item = further.is_none() && self.lokup_local(&first.text).is_none();
         let further = further.or_else(|| self.noted_with_a_dash(text, of_an_item.then_some(1)?));
         if let Some(further) = further {
             let said = format!(
@@ -166,7 +166,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let names: Vec<&str> = text.split('.').collect();
         let first = names[0];
         let refused = |it: Lent<'t>| matches!(it, Lent::Refused(_));
-        let bound = self.lookup_blocks(first).is_some();
+        let bound = self.lokup_blocks(first).is_some();
         // (the longest path from the name number `from` on that is lent behind `owner`, and where it ends)
         let behind = |owner: Option<Lent<'t>>, from: usize| {
             let lent = |n| {
@@ -175,10 +175,10 @@ impl<'a, 't> Scoper<'a, 't> {
             };
             (from + 1..=names.len()).rev().find_map(lent)
         };
-        let (mut means, mut fields, mut read) = match (self.lookup_local(first), behind(None, 0)) {
+        let (mut means, mut fields, mut read) = match (self.lokup_local(first), behind(None, 0)) {
             (Some((_, local)), _) => (Lent::Local(local.var), &[][..], 1),
             (None, Some(alone)) => alone,
-            (None, None) => match self.lookup_frames(first)? {
+            (None, None) => match self.lokup_frames(first)? {
                 Visible::Global(g) => (Lent::Global(g), &[][..], 1),
                 _ => return None,
             },
@@ -206,7 +206,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Refuses `name` if it begins with a path that is [`Lent::Refused`].
     pub(super) fn refuse_for_the_host(&self, name: Dotted<'_>, span: Span) -> SResult<()> {
-        let lent = self.lent_as(name.names).filter(|_| !name.rooted);
+        let lent = self.lent_as(name.names).filter(|_| !name.roted);
         let Some((Lent::Refused(reason), read)) = lent.map(|it| (it.means, it.read)) else {
             return Ok(());
         };
@@ -240,7 +240,7 @@ impl<'a, 't> Scoper<'a, 't> {
             self.toks.grow(one);
             of = match place {
                 Some(k) => self.group_mut().proj_n_written(of, k, tok, whole),
-                // (a reserved word behind a dot is the label that it spells; the lexer refuses a numeral that is too large)
+                // (a reserved word behind a dot is the label that it spells; the lexer refuses a numeral that is to large)
                 None => {
                     let field = crate::names::NameRef::of_name_tok(tok);
                     self.group_mut().proj(of, field, whole)
@@ -272,18 +272,18 @@ impl<'a, 't> Scoper<'a, 't> {
         let names = name.names;
         let (first, rest) = names.split_once('.')?;
         let means_something_else =
-            || self.lookup_local(first).is_some() || self.lookup_frames(first).is_some();
-        let no_path = !name.rooted && led_to.is_none() && means_something_else();
+            || self.lokup_local(first).is_some() || self.lokup_frames(first).is_some();
+        let no_path = !name.roted && led_to.is_none() && means_something_else();
         let below_prim = first == crate::session::PRIM_MODULE_NAME
             && !["Axiom", "Derive", "Cof"].contains(&rest);
         if below_prim || no_path {
             return None;
         }
         // (Where the walk has led to a module, by whatever names, a qualifier or a row among them, the name stands for what is left of it below that module. Else it begins at a child of
-        // this module, or at the roots.)
+        // this module, or at the rots.)
         let (mut at, left) = match led_to {
             Some((module, left)) => (module.to_string(), Unmarked::of(left).to_string()),
-            None => match self.own_child_named(first).filter(|_| !name.rooted) {
+            None => match self.own_child_named(first).filter(|_| !name.roted) {
                 Some(child) => (child, rest.to_string()),
                 None => (first.to_string(), rest.to_string()),
             },
@@ -348,7 +348,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 behind = crate::names::written(behind)
             )
             .into(),
-            // (the loader's own reason, where it looked for the module and could not fetch it, or one on the way to it)
+            // (the loader's own reason, where it loked for the module and could not fetch it, or one on the way to it)
             Some(_) => match self.not_had_on_the_way(behind, last, true) {
                 Some(not_had) => Self::barred(name, not_had),
                 None => format!(
@@ -361,7 +361,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Refuses the dotted `name` if its first name is being declared: that name has no members yet, and hides any module, library or import of its spelling.
-    /// So too if it is [`Self::covered_below`], or the host refuses it (with no advice).
+    /// So to if it is [`Self::covered_below`], or the host refuses it (with no advice).
     /// The refusal says how the hidden path is written. A name behind `package`, or whose first name is a local variable or a child of this module that nothing hides, passes.
     /// `line`: `None` in a term. Otherwise the definitions that an `unfolding` line belongs to, which are not yet pending; empty after `unfold`.
     /// Call it after [`Self::path_begins`] on `name`. In a term the caller notes the reading; otherwise this does, only before refusing: by that note the loader fetches the module that the advice names.
@@ -373,11 +373,11 @@ impl<'a, 't> Scoper<'a, 't> {
     ) -> SResult<()> {
         let text = name.names;
         let first = text.split('.').next().unwrap_or(text);
-        if self.lookup_local(first).is_some() || name.rooted {
+        if self.lokup_local(first).is_some() || name.roted {
             return Ok(());
         }
         // (before a dot a child comes first, also inside the definition of its spelling; a `where` function hides it, and so does an `open` line)
-        let lifted = (self.lookup_pending(first)).is_some_and(|p| p.kind == ResKind::Lifted);
+        let lifted = (self.lokup_pending(first)).is_some_and(|p| p.kind == ResKind::Lifted);
         let covered = self.covered_before_a_dot(text);
         let child = self.own_child_named(first).is_some() && !self.frames.a_table_has(first);
         if child && !lifted && covered.is_none() {
@@ -389,7 +389,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 if !beside.is_some_and(|it| self.has_member(it, member)) {
                     let line = self.line_below(k, span)?;
                     return self.finds_cold(span, |s| {
-                        let a_value = match s.lookup_frames(first) {
+                        let a_value = match s.lokup_frames(first) {
                             Some(Visible::Global(g)) => s.globals.get(g).kind == GlobalKind::Def,
                             _ => false,
                         };
@@ -411,7 +411,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }
             _ => {}
         }
-        let declared = self.lookup_pending(first).is_some()
+        let declared = self.lokup_pending(first).is_some()
             || line.is_some_and(|below| below.iter().any(|b| first == self.text(*b)));
         if !declared && self.hidden.why(first).is_none() && covered.is_none() {
             return Ok(());
@@ -456,7 +456,7 @@ impl<'a, 't> Scoper<'a, 't> {
             },
             _ if self.has_a_block(None, item) => return None,
             _ => match self.frames.of_the_module(item)? {
-                (_, Visible::Global(g)) if !self.globals.looks().is_namespace(*g) => *g,
+                (_, Visible::Global(g)) if !self.globals.loks().is_namespace(*g) => *g,
                 _ => return None,
             },
         };
@@ -471,7 +471,7 @@ impl<'a, 't> Scoper<'a, 't> {
             let name = self.dotted(t);
             let text = name.names;
             self.refuse_for_the_host(name, span)?;
-            if !name.rooted
+            if !name.roted
                 && !self.pattern_mode
                 && let Some(LentAs {
                     read: 2..,
@@ -481,7 +481,7 @@ impl<'a, 't> Scoper<'a, 't> {
             {
                 if let Some((end, _)) = a_member.and_then(|n| text.match_indices('.').nth(n - 1)) {
                     return self.finds_cold(span, |_| {
-                        crate::matter::scope::Finding::LentNameIsAMemberToo {
+                        crate::matter::scope::Finding::LentNameIsAMemberTo {
                             written: Self::dotted_name(name),
                             owner: Self::dotted_name(Dotted::plain(&text[..end])),
                         }
@@ -501,7 +501,7 @@ impl<'a, 't> Scoper<'a, 't> {
             {
                 let names = &text[..text.len() - labels.len() - 1];
                 let mut segments = crate::token::segments(self.src, span).peekable();
-                let last = segments.nth(names.matches('.').count() + usize::from(name.rooted));
+                let last = segments.nth(names.matches('.').count() + usize::from(name.roted));
                 let end = last.expect("so many were read").span.end;
                 let at = Span::new(span.start as usize, end as usize);
                 let path = Dotted { names, ..name };
@@ -527,7 +527,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     let mut said = format!(
                         "`{name}` is read as a projection from `{path}`, which is no module and has no members"
                     );
-                    let dot = (!name.rooted).then(|| names.matches('.').count() + 1);
+                    let dot = (!name.roted).then(|| names.matches('.').count() + 1);
                     if let Some(dashed) = dot.and_then(|dot| self.noted_with_a_dash(text, dot)) {
                         said = format!("{said}. {dashed}");
                     }
@@ -544,7 +544,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 }
             }
             (self.what_a_path_names(begins, name, span)).map_err(|mut refusal| {
-                if let Some(advice) = self.with_a_dash(text).filter(|_| !name.rooted) {
+                if let Some(advice) = self.with_a_dash(text).filter(|_| !name.roted) {
                     refusal.message.advise_perhaps(advice);
                 }
                 refusal
@@ -599,7 +599,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 self.own_member(rest, span, name)?
             } else {
                 // no path is read here: why not, in words
-                if name.rooted {
+                if name.roted {
                     return self.err(span, self.no_path_behind_package(name));
                 }
                 let (m, _) = text.rsplit_once('.').expect("a qualified name has a dot");
@@ -713,9 +713,9 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// For the refusal of `m.f`, where `m` is the item `item`, which the header or the prelude brings, and `f` is no member of it that can be named. If a `use`
-    /// line of the file names a module whose last name is `m`, which has `f` as this file sees it: how that `f` is written. So too if the leaf that brought an item as `m` passed by
+    /// line of the file names a module whose last name is `m`, which has `f` as this file sees it: how that `f` is written. So to if the leaf that brought an item as `m` passed by
     /// a module of that spelling in the item's table ([`Self::passed_by`]). An item and a module may share a
-    /// spelling, and behind it what is no member is looked for in the module: so the line to add, if the module can be brought under
+    /// spelling, and behind it what is no member is loked for in the module: so the line to add, if the module can be brought under
     /// that name. But a member covers the module's name, also a field that this file may not name: there the path behind `package.`, if a line names the module, and else nothing.
     /// `fits`: whether the place where `m.f` stands can take such a row of the module's. If not, the line would not mend the name, and is not told.
     #[cold]
@@ -725,9 +725,9 @@ impl<'a, 't> Scoper<'a, 't> {
         item: GlobalId,
         m: &str,
         f: &str,
-        fits: &dyn Fn(&Self, &Import) -> bool,
+        fits: &dyn Fn(&Self, &Import) -> bol,
     ) -> Option<crate::message::Parts> {
-        if m.contains('.') || self.lookup_blocks(m).is_some() || self.mentioned.is_none() {
+        if m.contains('.') || self.lokup_blocks(m).is_some() || self.mentioned.is_none() {
             return None;
         }
         (self.asked).for_what_only_a_refusal_tells(|| {
@@ -792,7 +792,7 @@ impl<'a, 't> Scoper<'a, 't> {
     ) -> SResult<T> {
         use crate::matter::scope::{Finding, HidesALibrary, PastWhatHidesIt};
         let text = span.text(self.src);
-        // (a name under which a line has brought the module in, if that is not hidden too)
+        // (a name under which a line has brought the module in, if that is not hidden to)
         let seen = |q: &str| !self.has_members_here(q);
         let brought_as = (self.frames.qualifiers().into_iter())
             .find(|(q, e)| e.module == module && !q.contains('.') && seen(q))
@@ -825,9 +825,9 @@ impl<'a, 't> Scoper<'a, 't> {
         span: Span,
     ) -> Option<(Span, crate::message::Message)> {
         let first = name.names.split('.').next()?;
-        let bound = self.lookup_local(first).is_some()
-            || self.lookup_pending(first).is_some()
-            || self.lookup_frames(first).is_some();
+        let bound = self.lokup_local(first).is_some()
+            || self.lokup_pending(first).is_some()
+            || self.lokup_frames(first).is_some();
         let modules = (self.taken_from.in_words().map(|(_, table)| &*table.module))
             .chain(self.module_name.as_deref());
         let a_library = modules
@@ -899,9 +899,9 @@ impl<'a, 't> Scoper<'a, 't> {
         })?;
         let q = named_so.module.as_str();
         let free = |name: &str| {
-            self.lookup_local(name).is_none()
-                && self.lookup_pending(name).is_none()
-                && self.lookup_frames(name).is_none()
+            self.lokup_local(name).is_none()
+                && self.lokup_pending(name).is_none()
+                && self.lokup_frames(name).is_none()
                 && self.frames.qualifier(name).is_none()
         };
         let library = q.split('.').next().unwrap_or(q);
@@ -968,8 +968,8 @@ impl<'a, 't> Scoper<'a, 't> {
         .find(|(n, e)| {
             e.module == module
                 && n.is_one_name()
-                && self.lookup_local(n.characters()).is_none()
-                && self.lookup_blocks(n.characters()).is_none()
+                && self.lokup_local(n.characters()).is_none()
+                && self.lokup_blocks(n.characters()).is_none()
         })?;
         Some(Self::name_spelling(name.characters()))
     }
@@ -977,12 +977,12 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The module that stands in the way of the dotted name `m.f`, and why the file cannot have it. Going up from `m`, the first module that the file has
     /// ([`Self::held`]) decides: an `Err` is the answer, and an `Ok` means that the way was open as far as there, so `None`, whatever is wrong higher up. So
     /// `lib.A.Hid.Deep.t` is told of `lib.A.Hid`, whose `mod` line is not `pub`. Before `m`, all of `m.f` counts if it is an `Err`, `m` has two names or more and `f` is a name:
-    /// behind a module with children and no text, the loader takes what is no child for a module ([`crate::session::tree`]). `rooted`: the name is written behind `package`.
+    /// behind a module with children and no text, the loader takes what is no child for a module ([`crate::session::tree`]). `roted`: the name is written behind `package`.
     pub(super) fn not_had_on_the_way(
         &self,
         m: &str,
         f: &str,
-        rooted: bool,
+        roted: bol,
     ) -> Option<crate::message::NotHad> {
         let cannot_be_had = |module: String, why| crate::message::NotHad {
             mounts: self.mounts.clone(),
@@ -994,7 +994,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let m = m.characters();
         // (The loader knows what lies below a child of this module by the child's whole name. Not behind `package`, where nothing of the file's own scope counts.)
         let (first, rest) = m.split_once('.').unwrap_or((m, ""));
-        let m = match self.own_child_named(first).filter(|_| !rooted) {
+        let m = match self.own_child_named(first).filter(|_| !roted) {
             Some(child) if rest.is_empty() => child,
             Some(child) => format!("{child}.{rest}"),
             None => (self.mounts.whole(m)).map_or(m.to_string(), |(whole, _)| whole),
@@ -1023,7 +1023,7 @@ impl<'a, 't> Scoper<'a, 't> {
     ) -> Option<crate::matter::scope::WholePath> {
         use crate::matter::scope::WholePath;
         let first = m.split('.').next().unwrap_or(m);
-        // (not one that was looked for and not found: most such names are meant for no module, and have hints of their own)
+        // (not one that was loked for and not found: most such names are meant for no module, and have hints of their own)
         let one_name_of_a_module_that_stopped = || {
             let stopped =
                 |why: &WhyNot| matches!(why, WhyNot::Stopped { .. } | WhyNot::AtALimit { .. });
@@ -1033,23 +1033,23 @@ impl<'a, 't> Scoper<'a, 't> {
         // (`h.symm.trans` with a local `h` is no path)
         if f.is_empty()
             || !(m.contains('.') || one_name_of_a_module_that_stopped())
-            || self.lookup_local(first).is_some()
-            || self.lookup_frames(first).is_some()
+            || self.lokup_local(first).is_some()
+            || self.lokup_frames(first).is_some()
         {
             return None;
         }
         // (The own module of a term that a front end hands over: such a term names only the modules that its import lines name. In a file's text the own
         // path is read: [`Self::own_member`].)
-        if self.module_name.as_deref() == Some(m) && self.lookup_blocks(f).is_some() {
+        if self.module_name.as_deref() == Some(m) && self.lokup_blocks(f).is_some() {
             // (the front end has given the name to another item, so there is nothing to advise)
-            if let Some(Visible::Global(g)) = self.lookup_blocks(f)
+            if let Some(Visible::Global(g)) = self.lokup_blocks(f)
                 && !self.is_declared_here_as(f, g)
             {
                 return None;
             }
-            let hidden = self.lookup_local(f).is_some()
+            let hidden = self.lokup_local(f).is_some()
                 || matches!(
-                    self.lookup_blocks(f),
+                    self.lokup_blocks(f),
                     Some(Visible::Where(_) | Visible::Opened(_))
                 );
             return Some(WholePath::OfTheModuleAtHand {
@@ -1071,9 +1071,9 @@ impl<'a, 't> Scoper<'a, 't> {
         // A text that a front end hands over ([`Scoper::with_mentioned`]): a line has to name the module.
         // (a line that brings a name that already means something here is refused)
         let taken = |name: &str| {
-            self.lookup_local(name).is_some()
-                || self.lookup_pending(name).is_some()
-                || self.lookup_frames(name).is_some()
+            self.lokup_local(name).is_some()
+                || self.lokup_pending(name).is_some()
+                || self.lokup_frames(name).is_some()
                 || self.frames.qualifier(name).is_some()
         };
         // (Given as data, as a front end gives its lines, that line is read whether `m` is a module or a data type or record in one. In a text a type stands in braces.)

@@ -4,11 +4,11 @@
 -- From the rounding of a value's size to that of the value, whose sign the guess has.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌, ◌<◌ as ◌<ℕ◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Hyperbolic use exp-above_zero
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Roots use at_nonneg, rounds_opposite
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Search use at_tie, rounds_between
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Series use real-neg
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Parts use by, cancel_size, same, unit-tiny
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Hyperbolic use exp-above_zero
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Rots use at_nonneg, rounds_opposite
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Search use at_tie, rounds_between
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Series use real-neg
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Parts use by, cancel_size, same, unit-tiny
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp_large, exp_tiny
 use Rattle.core.specs.Numbers.Elementary as It
 from Rattle.core.specs.Numbers.Elementary use
@@ -17,12 +17,12 @@ from Rattle.core.specs.Numbers.Elementary.Marks use Exceeds, place
 from Rattle.core.specs.Numbers.Elementary.Refined use IsFound, IsPast, Places, Rounding, Settles
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, Format, binary32, binary64, fits, of_bits
-from RattleFloats.Proofs.Powers use RoundsWithin-fewer, Within-neg
-from RattleFloats.Proofs.Real use abs_le, rat_mono, rat_nonneg, rat_reflects, total
-from RattleFloats.Proofs.RoundRat use round_rat-neg, round_rat_of_negative, round_rat_size
-from RattleFloats.Proofs.Rounds use
+from RattleFloats.Profs.Powers use RoundsWithin-fewer, Within-neg
+from RattleFloats.Profs.Real use abs_le, rat_mono, rat_nonneg, rat_reflects, total
+from RattleFloats.Profs.RoundRat use round_rat-neg, round_rat_of_negative, round_rat_size
+from RattleFloats.Profs.Rounds use
     Rounds-one, Rounds-overflow, Rounds-underflow, Rounds-unique, bounds_of_Within
-from RattleFloats.Proofs.Twice use RoundsTwice-weaker
+from RattleFloats.Profs.Twice use RoundsTwice-weaker
 from RattleFloats.Rounds use Rounds, RoundsWithin, Within, bit, round_rat
 use RattleFloats.Solve.Rat as S
 from RattleFloats.Solve.Real use atom, follows, lin, of_≡, ◌&◌, ◌✕◌
@@ -31,8 +31,8 @@ use RattleFloats.Value as V
 from RattleFloats.Value use least_normal
 from RattleIeee.Float use fin, inf, is_nan, is_sign_negative, nan, with_sign
 from RattleIntegers.Integer use pos
-from RattleSep.Proofs.Ieee.Signs use IsSize, huge, sized
-from native.Bool use eqb
+from RattleSep.Profs.Ieee.Signs use IsSize, huge, sized
+from native.Bol use eqb
 from reals.Analysis.Exp use exp, exp_nonneg
 from reals.Dedekind use ℝ
 from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
@@ -43,7 +43,7 @@ use reals.Rational.Rat as Q
 from reals.Rational.Rat use ℚ, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌//◌, ◌<◌ as ◌<ℚ◌
 from reals.Rational.RatLaws use //_nonneg, ℚ_algebra, ≤_dec
 use reals.Solver.Order
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -54,7 +54,7 @@ of_size : {y : Float}
 of_size huge = (refl, refl, refl)
 of_size (sized _ _) = (refl, refl, refl)
 
-pub rounds_with_sign : (f : Format) (s : Bool) (q : ℚ)
+pub rounds_with_sign : (f : Format) (s : Bol) (q : ℚ)
     → Q.𝟘 <ℚ q
     → round_rat f (V.signed s q) ≡ with_sign s (round_rat f q)
 rounds_with_sign f false q h =
@@ -63,11 +63,11 @@ rounds_with_sign f true q h =
     round_rat-neg f q (λ e. S.lin (e & h) (reify atom) unfold follows in tt)
     ∙ sym (of_size (round_rat_size f q (S.lin h (reify atom) unfold follows in tt))).1
 
-pub rat-signed : (s : Bool) (q : ℚ) → rat {R = ℝ} (V.signed s q) ≡ signed s (rat q)
+pub rat-signed : (s : Bol) (q : ℚ) → rat {R = ℝ} (V.signed s q) ≡ signed s (rat q)
 rat-signed false _ = refl
 rat-signed true q = real-neg q
 
-pub rounds_signed : {f : Format} (s : Bool) (v : ℝ) (y : Float)
+pub rounds_signed : {f : Format} (s : Bol) (v : ℝ) (y : Float)
     → ¬ (v ≤ 𝟘)
     → Rounds f v y
     → Rounds f (signed s v) (with_sign s y)
@@ -79,7 +79,7 @@ rounds_signed {f} s v y positive it go = it λ (_, high, _, below, _, is).
           (rat_reflects _ _ (lin (positive & below) (reify atom) unfold follows in tt))))
       go
   where
-    by_sign : (s : Bool) → IsSize y → Rounds f (signed s v) (with_sign s y)
+    by_sign : (s : Bol) → IsSize y → Rounds f (signed s v) (with_sign s y)
     by_sign false size = subst (Rounds f v) (sym (of_size size).0) it
     by_sign true size =
         subst (Rounds f (neg v)) (sym (of_size size).1) (rounds_opposite v y positive it)
@@ -93,7 +93,7 @@ almost_nearest a_nan _ h = h
 almost_nearest (exactly _) _ h = h
 almost_nearest (It.near v) y h = almost binary64 v y h
 
-abs-signed : (s : Bool) (v : ℝ) → 𝟘 ≤ v → abs (signed s v) - v ≤± 𝟘
+abs-signed : (s : Bol) (v : ℝ) → 𝟘 ≤ v → abs (signed s v) - v ≤± 𝟘
 abs-signed false v h =
     lin
       (≤±-abs v
@@ -108,7 +108,7 @@ abs-signed true v h =
       (reify atom) unfold follows in tt
 
 -- The size of a number that is near the value.
-unsigned : (s : Bool) (e : ℕ) (v : ℝ) (q : ℚ)
+unsigned : (s : Bol) (e : ℕ) (v : ℝ) (q : ℚ)
     → 𝟘 ≤ v
     → Within e (signed s v) q
     → (V.signed s (V.signed s q) ≡ q) × (rat (V.signed s q) - v ≤± rat (bit e) * v)
@@ -122,7 +122,7 @@ unsigned true e v q sign it = (S.lin tt (reify atom) unfold follows in tt,
         & of_≡ (real-neg q))
       (reify atom) unfold follows in tt)
 
-pub almost_signed : {f : Format} (s : Bool) (v : ℝ) (y : Float)
+pub almost_signed : {f : Format} (s : Bol) (v : ℝ) (y : Float)
     → ¬ (v ≤ 𝟘)
     → AlmostRounds f v y
     → AlmostRounds f (signed s v) (with_sign s y)
@@ -141,27 +141,27 @@ almost_signed {f} s v y positive it go = it λ way. elim way [
           rounds_with_sign f s q sign ∙ ap (with_sign s) rounds))
 ]
   where
-    mirrored : (s : Bool) (q : ℚ)
+    mirrored : (s : Bol) (q : ℚ)
         → Within 1000 v q
         → (Q.abs (V.signed s q) ≡ Q.abs q) × Within 1000 (signed s v) (V.signed s q)
     mirrored false _ h = (refl, h)
     mirrored true q h = (Order.abs-neg ℚ_algebra q, Within-neg 1000 v q h)
 
-pub rounding : (sure : Bool) (v : ℝ) (y : Float) → Rounds binary64 v y → Rounding sure v y
+pub rounding : (sure : Bol) (v : ℝ) (y : Float) → Rounds binary64 v y → Rounding sure v y
 rounding true _ _ h = h
 rounding false v y h = almost binary64 v y h
 
 pub of_nearest :
-    (sure : Bool) (it : Outcome) (y : Float) → Nearest64 it y → It.Gives (Rounding sure) it y
+    (sure : Bol) (it : Outcome) (y : Float) → Nearest64 it y → It.Gives (Rounding sure) it y
 of_nearest true _ _ h = h
 of_nearest false it y h = almost_nearest it y h
 
-rounding-stable : (sure : Bool) (v : ℝ) (y : Float) → ¬ ¬ Rounding sure v y → Rounding sure v y
+rounding-stable : (sure : Bol) (v : ℝ) (y : Float) → ¬ ¬ Rounding sure v y → Rounding sure v y
 unfolding AlmostRounds Rounds
 rounding-stable true _ _ h = λ go. h λ it. it go
 rounding-stable false _ _ h = λ go. h λ it. it go
 
-rounding-signed : (sure s : Bool) (v : ℝ) (y : Float)
+rounding-signed : (sure s : Bol) (v : ℝ) (y : Float)
     → ¬ (v ≤ 𝟘)
     → Rounding sure v y
     → Rounding sure (signed s v) (with_sign s y)
@@ -173,7 +173,7 @@ roughly v guess (inl h) = RoundsWithin-fewer binary64 52 56 v guess omega h
 roughly v guess (inr h) = RoundsTwice-weaker v guess h.1
 
 sign-with_sign :
-    (s : Bool) (y : Float) → (is_sign_negative (with_sign s y) ≡ s) × (is_nan (F.neg y) ≡ is_nan y)
+    (s : Bol) (y : Float) → (is_sign_negative (with_sign s y) ≡ s) × (is_nan (F.neg y) ≡ is_nan y)
 sign-with_sign _ (nan _ _ _) = (refl, refl)
 sign-with_sign _ (inf _) = (refl, refl)
 sign-with_sign _ (fin _ _ _) = (refl, refl)
@@ -224,13 +224,13 @@ agrees v size guess (squares, positive) near go =
         (λ k. lin (k & negative & positive) (reify atom) unfold follows in tt)
         (lin squares (reify atom) unfold follows in tt))
   where
-    parted : (s : Bool) {y : Float}
+    parted : (s : Bol) {y : Float}
         → IsSize y
         → (s ≡ is_sign_negative (with_sign s y)) × (y ≡ with_sign false (with_sign s y))
     parted _ huge = (refl, refl)
     parted _ (sized _ _) = (refl, refl)
 
-    by_sign : (s : Bool) → ¬ (v - signed s size ≤± 𝟘)
+    by_sign : (s : Bol) → ¬ (v - signed s size ≤± 𝟘)
     by_sign s is =
         roughly (signed s size) guess (subst (λ w. Near64 (It.near w) guess) (same is) near)
           λ (q, close, rounds).
@@ -250,7 +250,7 @@ agrees v size guess (squares, positive) near go =
               rounds = parts.1 ∙ ap (with_sign false) whole;
             })
 
-pub with_guess : (sure : Bool) (it : Outcome) (size : ℝ) (guess y : Float)
+pub with_guess : (sure : Bol) (it : Outcome) (size : ℝ) (guess y : Float)
     → HasSize it size × ¬ (size ≤ 𝟘)
     → Near64 it guess × (is_nan guess ≡ false)
     → Rounding sure size y
@@ -264,7 +264,7 @@ with_guess sure (It.near v) size guess y has (near, _) it = rounding-stable sure
 
 -- ---- Values at which any guess is right
 
-pub settles : {f : Format} (s : Bool) (e : ℕ) (v : ℝ) (y guess : Float)
+pub settles : {f : Format} (s : Bol) (e : ℕ) (v : ℝ) (y guess : Float)
     → ¬ (v ≤ 𝟘) × (rat {R = ℝ} (bit e) ≤ ½)
     → ((w : ℝ) → w - v ≤± rat (bit e) * v → Rounds f w y)
     → RoundsWithin f e (signed s v) guess
@@ -293,11 +293,11 @@ abbrev pub IsShort : Outcome → Float → Type 0
 IsShort (It.near _) y = T (fits binary32 y)
 IsShort _ _ = Unit
 
--- Any guess is the nearest float, and `f32` has it too.
+-- Any guess is the nearest float, and `f32` has it to.
 abbrev pub Settled : Outcome → Type 0
 Settled it = (guess : Float) → Near64 it guess → Nearest64 it guess × IsShort it guess
 
-settled : (s : Bool) (e : ℕ) (v : ℝ) (y guess : Float)
+settled : (s : Bol) (e : ℕ) (v : ℝ) (y guess : Float)
     → T (fits binary32 (with_sign s y))
     → ¬ (v ≤ 𝟘) × (rat {R = ℝ} (bit e) ≤ ½)
     → ((w : ℝ) → w - v ≤± rat (bit e) * v → Rounds binary64 w y)
@@ -312,7 +312,7 @@ settled s e v y guess short sizes all it =
     (rounds, subst (λ z. T (fits binary32 z)) (Rounds-unique binary64 _ _ _ own rounds) short)
 
 pub settled_at_one :
-    (s : Bool) (v : ℝ) → v - 𝟙 ≤± rat (747 // (2 ^ 64)) → Settled (It.near (signed s v))
+    (s : Bol) (v : ℝ) → v - 𝟙 ≤± rat (747 // (2 ^ 64)) → Settled (It.near (signed s v))
 settled_at_one s v h guess (inl it) =
     settled s 56 v (fin false 1 (pos 0)) guess (unfold tests in tt)
       (λ k. lin (h & k) (reify atom) unfold follows in tt, lin tt (reify atom) unfold follows in tt)
@@ -334,7 +334,7 @@ pub rounds_to_end : (w : ℝ)
       × (In 𝟘 (rat (1 // (2 ^ 1075))) w → Rounds binary64 w (fin false 0 (pos 0)))
 rounds_to_end w = (Rounds-overflow binary64 w, λ h. Rounds-underflow binary64 w h.0 h.1)
 
-pub settled_above : (s : Bool) (v : ℝ) → whole (2 ^ 1025) ≤ v → Settled (It.near (signed s v))
+pub settled_above : (s : Bol) (v : ℝ) → whole (2 ^ 1025) ≤ v → Settled (It.near (signed s v))
 settled_above s v h guess it =
     settled s 52 v (inf false) guess (unfold tests in tt)
       (λ k. lin (h & k) (reify atom) unfold follows in tt, lin tt (reify atom) unfold follows in tt)
@@ -342,7 +342,7 @@ settled_above s v h guess it =
       (roughly _ guess it)
 
 pub settled_far :
-    (s down : Bool) (z : ℝ) → whole 746 ≤ signed down z → Settled (It.near (signed s (exp z)))
+    (s down : Bol) (z : ℝ) → whole 746 ≤ signed down z → Settled (It.near (signed s (exp z)))
 settled_far s false z h = settled_above s _ (lin (exp_large z h) (reify atom) unfold follows in tt)
 settled_far s true z h = λ guess it.
     settled s 52 (exp z) (fin false 0 (pos 0)) guess (unfold tests in tt)
@@ -367,14 +367,14 @@ settled_at_zero v h guess it =
 
 -- ---- The search
 
-pub is_past : (sure side : Bool) (v : ℝ) (bits : ℕ)
+pub is_past : (sure side : Bol) (v : ℝ) (bits : ℕ)
     → Places 64 v (bits *ℕ 2 +ℕ 1) (some side)
     → IsPast sure side v bits
 unfolding Exceeds
 is_past _ true _ _ it = inl (lin it (reify atom) unfold follows in tt)
 is_past _ false _ _ it = inl (lin it (reify atom) unfold follows in tt)
 
-pub is_tied : (sure side : Bool) (v : ℝ) (bits : ℕ)
+pub is_tied : (sure side : Bol) (v : ℝ) (bits : ℕ)
     → Places 64 v (bits *ℕ 2 +ℕ 1) none
     → Settles sure v (bits *ℕ 2 +ℕ 1) none
     → side ≡ eqb (bits % 2) 1
@@ -389,7 +389,7 @@ is_tied _ _ v bits it settles even =
           settles),
         even)
 
-as_mark : (sure : Bool) (v : ℝ) (mark : ℕ) (y : Float)
+as_mark : (sure : Bol) (v : ℝ) (mark : ℕ) (y : Float)
     → Within 1000 v (place mark) × Settles sure v mark none
     → round_rat binary64 (place mark) ≡ y
     → Rounding sure v y
@@ -401,7 +401,7 @@ as_mark false _ mark _ (near, _) is = λ go.
     go
       (inr (_, mark, Order.abs_of_nonneg ℚ_algebra _ (rat_reflects _ _ (at_nonneg mark)), near, is))
 
-pub by_search : (sure : Bool) (v : ℝ) (bits : ℕ)
+pub by_search : (sure : Bol) (v : ℝ) (bits : ℕ)
     → ¬ (v ≤ 𝟘)
     → IsFound sure v bits
     → Rounding sure v (of_bits binary64 bits)

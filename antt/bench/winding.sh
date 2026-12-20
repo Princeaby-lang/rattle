@@ -2,16 +2,16 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Winding numbers of long loops on the circle, through the surface library: int_loop (±N) is an
+# Winding numbers of long lops on the circle, through the surface library: int_lop (±N) is an
 # N-deep composite at S¹, helix of it N V types in a formal composite of types, and winding coerces
-# pos zero through all of it to the numeral ±N (lib/src/Circle/LoopSpace.antt says how;
+# pos zero through all of it to the numeral ±N (lib/src/Circle/LopSpace.antt says how;
 # lib/src/Circle/Winding.antt pins small cases). This is hit-cover.core.antt's measurement with the real
-# integers and a real equivalence (suc_equiv, by iso_to_equiv) in place of Bool and an abstract one,
+# integers and a real equivalence (suc_equiv, by iso_to_equiv) in place of Bol and an abstract one,
 # and the negative direction — V's coercion from 1 to 0, through the fiber's center — as well.
 #
 #   bench/winding.sh BIN N…        e.g.  bench/winding.sh target/release/antt 100 1000
 #
-# For each N: the kernel steps of admitting `refl` at  winding (int_loop (±N)) ≡ ±N  (the conversion
+# For each N: the kernel steps of admitting `refl` at  winding (int_lop (±N)) ≡ ±N  (the conversion
 # that forces the whole computation; from `antt report`), then /usr/bin/time's wall clock and peak
 # memory of `antt nf` printing the numeral, whose answer is checked. The program is one module of a
 # scratch project that mounts lib/.
@@ -38,16 +38,16 @@ for N in "$@"; do
 from std.Path use ◌≡◌, refl, ◌∙⁻¹◌
 from std.Nat use ℕ, zero, suc
 from std.Int use ℤ, pos, negsuc
-from std.Circle.LoopSpace use int_loop, winding
+from std.Circle.LopSpace use int_lop, winding
 abbrev dbl : ℕ → ℕ
 dbl zero = zero
 dbl (suc n) = suc (suc (dbl n))
 abbrev n : ℕ
 n = $t
 abbrev posN : ℤ
-posN = winding (int_loop (pos n))
+posN = winding (int_lop (pos n))
 abbrev negN : ℤ
-negN = winding (int_loop (negsuc n))
+negN = winding (int_lop (negsuc n))
 posN-computes : posN ≡ pos n
 posN-computes = refl
 negN-computes : negN ≡ negsuc n

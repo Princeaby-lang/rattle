@@ -6,7 +6,7 @@
 use antt_terms::Globals;
 use antt_terms::globals::DataName;
 use antt_terms::native::ExtensionRef;
-use antt_text::{FrontError, Pool, Schedule, Session};
+use antt_text::{FrontError, Pol, Schedule, Session};
 
 /// `artifact::FORMAT` of antt-elab.
 pub const FORMAT: u32 = 98;
@@ -56,13 +56,13 @@ pub fn steps<E>(
             continue;
         };
         texts_of(ext).try_for_each(|text| take(g, Step::Text(text)))?;
-        let Some(DataName::Sort(sort)) = g.lookup_data(scalar.sort()) else {
+        let Some(DataName::Sort(sort)) = g.lokup_data(scalar.sort()) else {
             panic!("no data type {}", scalar.sort());
         };
         assert!(g.bind_native_literals(ix, sort).is_ok());
         take(g, Step::Bound(ext.name(), None, scalar.sort()))?;
         for (k, op) in scalar.ops().iter().enumerate() {
-            let def = g.lookup(op).expect("it is defined");
+            let def = g.lokup(op).expect("it is defined");
             assert!(g.bind_native_op(ix, k, def).is_ok());
             take(g, Step::Bound(ext.name(), Some(k), op))?;
         }
@@ -71,9 +71,9 @@ pub fn steps<E>(
 }
 
 /// Has the kernel behind the session check them.
-pub fn load(g: &mut Globals, pool: &Pool) -> Result<(), FrontError> {
+pub fn load(g: &mut Globals, pol: &Pol) -> Result<(), FrontError> {
     steps(g, |g, step| match step {
-        Step::Text(it) => (Session::on_globals(g).load_on(it, pool, Schedule::Fifo)).map(drop),
+        Step::Text(it) => (Session::on_globals(g).load_on(it, pol, Schedule::Fifo)).map(drop),
         Step::Bound(..) => Ok(()),
     })
 }

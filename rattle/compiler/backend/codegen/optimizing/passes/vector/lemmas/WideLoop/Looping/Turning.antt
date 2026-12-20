@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One wide turn, and the way out of the loop.
+-- One wide turn, and the way out of the lop.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Ahead
 from Rattle.expand_theory.specs.Lemmas.Blocks use graph_block
@@ -18,22 +18,22 @@ from Rattle.vector.specs.Lemmas.Planning.Pacing use paced_word
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of, Tied-of
 from Rattle.vector.specs.Lemmas.Source.Viewing use
     new_Unwritten, row-Below, row_at_lem, rows-length, written_or_not
-from Rattle.vector.specs.Lemmas.WideLoop.Checking use differs
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use
+from Rattle.vector.specs.Lemmas.WideLop.Checking use differs
+from Rattle.vector.specs.Lemmas.WideLop.Counting use
     Ranged-Below, Started-Below, operand-Below, rows_Wordy, start_under, sum_below
-from Rattle.vector.specs.Lemmas.WideLoop.Knowing use
+from Rattle.vector.specs.Lemmas.WideLop.Knowing use
     knows_Steps, knows_paces, knows_places, knows_scaled
-from Rattle.vector.specs.Lemmas.WideLoop.Looping use Built, Unset
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Numbers use
+from Rattle.vector.specs.Lemmas.WideLop.Loping use Built, Unset
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Numbers use
     Either, moved_by, not_same, one_less, same, stepped
-from Rattle.vector.specs.Lemmas.WideLoop.Tails use tail_cases
+from Rattle.vector.specs.Lemmas.WideLop.Tails use tail_cases
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Sums use LastTurn, Summed, tip_of
 from Rattle.vector.specs.Turns.Bounds use HandedSmall, Hands, Listed, Small
 from Rattle.vector.specs.Turns.Moment use Knows, Moment
 from Rattle.vector.specs.Turns.Roles use
     Holds, Idems, KeptIn, StartUnder, Stepping, SumsFew, role_at, sum_at
-from Rattle.vector.specs.View use Found, as_row, len_of, loop_of, row_at, writes_after
+from Rattle.vector.specs.View use Found, as_row, len_of, lop_of, row_at, writes_after
 from Rattle.vector.specs.Wide use
     Entered, Gets, Planned, SumBelow, Three, Turns, Under, again_of, asks, scene_for, stop_of, word
 from Rattle.vector.types use
@@ -49,15 +49,15 @@ from Rattle.vector_theory.specs.Lemmas.Places.Stepping use Upto-before
 from Rattle.vector_theory.specs.Lemmas.Ran use Ran-seen
 from Rattle.vector_theory.specs.Stepping use Advanced, Stepper
 from Rattle.vector_theory.specs.Turns use
-    Files, Loop, Painted, Ran, Seen, Unwritten, Upto, loads, stores, turn
+    Files, Lop, Painted, Ran, Seen, Unwritten, Upto, loads, stores, turn
 from Rattle.wide_run.specs.Run use AreBytes, Mem
-from RattleLemmas.Proofs.Memory use load_bytes_alike
+from RattleLemmas.Profs.Memory use load_bytes_alike
 from RattleLemmas.Widths use bytes, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
 from native.Nat use suc-mul
-from std.Bool use not, true
+from std.Bol use not, true
 from std.List use List, [], append-nil, ◌++◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use Option, some
@@ -99,17 +99,17 @@ in_span = elim (tail_cases w) [
 -- ρ is what the last of the T turns left
 abbrev Ended : ℕ → Regs → Type 0
 Ended T ρ =
-    (m : Mem) × (F : Files) × (j : ℕ) × Upto (loop_of f t) area m F (suc j) 0
+    (m : Mem) × (F : Files) × (j : ℕ) × Upto (lop_of f t) area m F (suc j) 0
     × (F (suc j) ≡ ρ)
     × Small p.bounds (F 0)
     × AreBytes m.at
-    × Advanced (loop_of f t) S (T - 1) ρ₀ (F j) m
-    × Seen (loop_of f t) area m S.reads F (suc j) 0
+    × Advanced (lop_of f t) S (T - 1) ρ₀ (F j) m
+    × Seen (lop_of f t) area m S.reads F (suc j) 0
 
 abbrev pub more : Test
 more = again_of w.laps w built.next
 
--- the loop's block, and the block after it
+-- the lop's block, and the block after it
 abbrev pub top_code : Code
 top_code = (built.rows ++ built.bump, branch more w.top.id w.after.id)
 
@@ -118,11 +118,11 @@ after_code = (built.totals ++ built.restore,
     branch (asks Cond.Ne w.trip.all (Operand.Reg y.all)) t.head.id t.exit.id)
 
 -- After n wide turns more, tail turns are left. Then the wide turn that starts at ran stands in ρ'
--- and the source in ρ, unless the wide loop has reached its end.
+-- and the source in ρ, unless the wide lop has reached its end.
 pub record Stands (tail n : ℕ) (ρ ρ' : Regs) (at : Mem) : Type 0 where
   pub ran : ℕ
   pub rest : ran + n * k + tail ≡ A
-  pub moved : Advanced (loop_of f t) S ran ρ₀ ρ at
+  pub moved : Advanced (lop_of f t) S ran ρ₀ ρ at
   pub words : (r : ℕ) → ρ r < 2 ^ 64
   pub done : ran + k ≤ A → ρ' w.done.id ≡ ran * w.trip.way % 2 ^ 64
   pub older : Below w.done.id ρ₁ ρ'
@@ -136,7 +136,7 @@ agrees ρ' below r old =
     agree r old ∙ sym (below r (omega (Olds-of f found.shaped r old, under.source)))
 
 pub Small-at : (b : ℕ) (ρ : Regs) (m : Mem)
-    → Advanced (loop_of f t) S b ρ₀ ρ m
+    → Advanced (lop_of f t) S b ρ₀ ρ m
     → HandedSmall p.bounds ρ
     → Small p.bounds ρ
 Small-at b ρ m moved handed = (λ i l. rw (moved.0 _ (listed i l).0) (entered.small.0 i l), handed)
@@ -146,11 +146,11 @@ pub knows : (groups : List (Option Group))
     → (d : ℕ) (ρ' : Regs) (μ : Moment (scene_for f t p w)) → μ.area ≡ area
     → d + k ≤ N
     → Below w.done.id ρ₁ ρ'
-    → Advanced (loop_of f t) S d ρ₀ (μ.F 0) μ.m₀
+    → Advanced (lop_of f t) S d ρ₀ (μ.F 0) μ.m₀
     → ρ' w.done.id ≡ d * w.trip.way % 2 ^ 64
     → Knows (scene_for f t p w) μ groups ρ'
-knows groups unset d ρ' μ here room older moved done =
-    let inside : d + k ≤ N = room in
+knows groups unset d ρ' μ here rom older moved done =
+    let inside : d + k ≤ N = rom in
     let tied = Tied-of f t found ρ₀ ρ' (agrees ρ' older) in
     let started =
       Started-Below f t p.roles H N area ρ₀ w.done.id ρ₁ ρ' under.roles older
@@ -194,23 +194,23 @@ pub files_of : (m : Mem) (ρ : Regs)
     → AreBytes m.at
     → ((r : ℕ) → ρ r < 2 ^ 64)
     → (F : Files) (j u : ℕ) → F 0 ≡ ρ
-    → Upto (loop_of f t) area m F j u
+    → Upto (lop_of f t) area m F j u
     → (x r : ℕ) → x ≤ j
     → F x r < 2 ^ 64
 files_of m ρ bytes words F j u first up =
-    All-words (loop_of f t) area m F j found.orderly (rows_Wordy f t found) bytes (rw first words)
-      (Upto-start (loop_of f t) S N area ρ₀ m F j u up)
+    All-words (lop_of f t) area m F j found.orderly (rows_Wordy f t found) bytes (rw first words)
+      (Upto-start (lop_of f t) S N area ρ₀ m F j u up)
 
 -- what a wide turn leaves of the kept places
 pub kept_on : (d : ℕ) (F : Files) (m m' : Mem)
-    → Ran (loop_of f t) area m k F
-    → Advanced (loop_of f t) S d ρ₀ (F 0) m
+    → Ran (lop_of f t) area m k F
+    → Advanced (lop_of f t) S d ρ₀ (F 0) m
     → d + k ≤ A
-    → Painted (loop_of f t) area m k F (length (loop_of f t).rows) m'
+    → Painted (lop_of f t) area m k F (length (lop_of f t).rows) m'
     → ((r : ℕ) → F 0 r < 2 ^ 64)
     → KeptIn f t p.roles H area ρ₀ m'
-kept_on d F m m' ran moved room painted from u w dd a h row =
-    let l = loop_of f t in
+kept_on d F m m' ran moved rom painted from u w dd a h row =
+    let l = lop_of f t in
     let four = many in
     let (place, located, parted, clears) =
       entered.spread k fits_reach m d (F 0) first₀ (files_of m (F 0) ran.bytes from) (omega in_span)
@@ -221,12 +221,12 @@ kept_on d F m m' ran moved room painted from u w dd a h row =
       located k (omega in_span) F 0 u _ _ a refl omega (Upto-all l area m F k 0 0 u ran.upto omega)
         (Seen-all l area m S.reads F k 0 0 u (Ran-seen l area m S.reads k k F ran omega) omega)
         load_at refl in
-    let stood : (o : Operand) → OfReg (Unwritten l.rows) o → Same area ρ₀ (F (suc 0)) o =
-      stood_at m F l ran moved in
+    let stod : (o : Operand) → OfReg (Unwritten l.rows) o → Same area ρ₀ (F (suc 0)) o =
+      stod_at m F l ran moved in
     let free = row.3 in
     let same : address area ρ₀ a ≡ address area (F (suc 0)) a =
-      same_address area ρ₀ (F (suc 0)) a (stood (base a.base) free.0)
-        (stood (index a.index) free.1.0) in
+      same_address area ρ₀ (F (suc 0)) a (stod (base a.base) free.0)
+        (stod (index a.index) free.1.0) in
     let A = address area ρ₀ a in
     let n = bytes (width w) in
     load_bytes_alike m'.at m.at n A A (λ y low.
@@ -241,27 +241,27 @@ kept_on d F m m' ran moved room painted from u w dd a h row =
           (rw (← at_load, ← same) (omega, omega)))
     ∙ moved.2 u w dd a h row
   where
-    stood_at : (m : Mem) (F : Files) (l : Loop)
+    stod_at : (m : Mem) (F : Files) (l : Lop)
         → Ran l area m k F
         → Advanced l S d ρ₀ (F 0) m
         → (o : Operand) → OfReg (Unwritten l.rows) o
         → Same area ρ₀ (F (suc 0)) o
-    stood_at m F l ran moved (Operand.Reg r) un =
+    stod_at m F l ran moved (Operand.Reg r) un =
         sym (ran.upto.kept (suc 0) r.id omega un ∙ moved.0 r.id un)
-    stood_at m F l ran moved (Operand.Imm c) un = refl
+    stod_at m F l ran moved (Operand.Imm c) un = refl
 
 pub again : (m : Mem) (F : Files) (b j : ℕ)
     → AreBytes m.at
     → ((r : ℕ) → F 0 r < 2 ^ 64)
-    → Advanced (loop_of f t) S b ρ₀ (F 0) m
-    → Upto (loop_of f t) area m F (suc j) 0
-    → Seen (loop_of f t) area m S.reads F (suc j) 0
+    → Advanced (lop_of f t) S b ρ₀ (F 0) m
+    → Upto (lop_of f t) area m F (suc j) 0
+    → Seen (lop_of f t) area m S.reads F (suc j) 0
     → b + j + 1 < N
-    → test (F (suc j)) (loop_of f t).again ≡ true
+    → test (F (suc j)) (lop_of f t).again ≡ true
 again m F b j bytes from moved upto seen l =
-    entered.counted m F j (b + j) omega (Upto-before (loop_of f t) area m F j _ upto)
-      (Seen-all (loop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega)
-      (advanced (loop_of f t) S N area ρ₀ entered.closed m F (suc j) 0 b j first₀
+    entered.counted m F j (b + j) omega (Upto-before (lop_of f t) area m F j _ upto)
+      (Seen-all (lop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega)
+      (advanced (lop_of f t) S N area ρ₀ entered.closed m F (suc j) 0 b j first₀
         (files_of m (F 0) bytes from F (suc j) 0 refl upto) moved upto seen omega omega)
     ∙ not_same _ _ λ e. omega
 
@@ -269,9 +269,9 @@ again m F b j bytes from moved upto seen l =
 pub ended_at : (T K b : ℕ) (m : Mem) (F : Files)
     → T ≤ N
     → 0 < K
-    → Upto (loop_of f t) area m F K 0
-    → Seen (loop_of f t) area m S.reads F K 0
-    → Advanced (loop_of f t) S b ρ₀ (F 0) m
+    → Upto (lop_of f t) area m F K 0
+    → Seen (lop_of f t) area m S.reads F K 0
+    → Advanced (lop_of f t) S b ρ₀ (F 0) m
     → HandedSmall p.bounds (F 0)
     → b + K ≡ T
     → AreBytes m.at
@@ -280,13 +280,13 @@ pub ended_at : (T K b : ℕ) (m : Mem) (F : Files)
 ended_at T K b m F inside positive upto seen moved handed whole bytes from =
     let last : suc (K - 1) ≡ K = omega in
     let whole' : b + (K - 1) ≡ T - 1 = omega in
-    let up : Upto (loop_of f t) area m F (suc (K - 1)) 0 =
-      subst (λ (j : ℕ). Upto (loop_of f t) area m F j 0) (sym last) upto in
+    let up : Upto (lop_of f t) area m F (suc (K - 1)) 0 =
+      subst (λ (j : ℕ). Upto (lop_of f t) area m F j 0) (sym last) upto in
     (m, F, K - 1, up, ap F last, Small-at b (F 0) m moved handed, bytes,
-      subst (λ (i : ℕ). Advanced (loop_of f t) S i ρ₀ (F (K - 1)) m) whole'
-        (advanced (loop_of f t) S N area ρ₀ entered.closed m F K 0 b (K - 1) first₀
+      subst (λ (i : ℕ). Advanced (lop_of f t) S i ρ₀ (F (K - 1)) m) whole'
+        (advanced (lop_of f t) S N area ρ₀ entered.closed m F K 0 b (K - 1) first₀
           (files_of m (F 0) bytes from F K 0 refl upto) moved upto seen omega omega),
-      subst (λ (j : ℕ). Seen (loop_of f t) area m S.reads F j 0) (sym last) seen)
+      subst (λ (j : ℕ). Seen (lop_of f t) area m S.reads F j 0) (sym last) seen)
 
 -- what a wide turn that began d turns on leaves, of which ρ is the last file
 pub record Went (d : ℕ) (ρ ρ'' : Regs) : Type 0 where
@@ -300,8 +300,8 @@ pub record Went (d : ℕ) (ρ ρ'' : Regs) : Type 0 where
 
 -- a wide turn, up to its test; the words stand at the file i
 pub wide_turn : (d i : ℕ) (ρ' : Regs) (m : Mem) (F : Files)
-    → Ran (loop_of f t) area m k F
-    → Advanced (loop_of f t) S d ρ₀ (F 0) m
+    → Ran (lop_of f t) area m k F
+    → Advanced (lop_of f t) S d ρ₀ (F 0) m
     → HandedSmall p.bounds (F 0)
     → ((r : ℕ) → F 0 r < 2 ^ 64)
     → d + k ≤ A
@@ -313,12 +313,12 @@ pub wide_turn : (d i : ℕ) (ρ' : Regs) (m : Mem) (F : Files)
     → (i ≡ 0) ⊎ Idems p.roles
     → Summed (scene_for f t p w) h ρ₀ (F i) ρ'
     → (ρ'' : Regs) × (m' : Mem) × (straight area (built.rows ++ built.bump) ρ' m ≡ some (ρ'', m'))
-      × Painted (loop_of f t) area m k F (length (loop_of f t).rows) m'
+      × Painted (lop_of f t) area m k F (length (lop_of f t).rows) m'
       × Went d (F k) ρ''
       × ((j r : ℕ) → j ≤ k → F j r < 2 ^ 64)
-wide_turn d i ρ' m F ran moved handed first room done older limit all few lap summed =
+wide_turn d i ρ' m F ran moved handed first rom done older limit all few lap summed =
     let words =
-      All-words (loop_of f t) area m F k found.orderly (rows_Wordy f t found) ran.bytes first
+      All-words (lop_of f t) area m F k found.orderly (rows_Wordy f t found) ran.bytes first
         ran.upto in
     let μ : Moment (scene_for f t p w) = record {
       area = area;
@@ -342,11 +342,11 @@ wide_turn d i ρ' m F ran moved handed first room done older limit all few lap s
     let moves =
       moved_by w.laps w built.next d A ρ₂ ρ₃ either (λ on. (built.laps on).0)
         (λ on. let fresh = built.fresh on in (λ e. omega, λ e. omega, λ e. omega)) (λ e. omega)
-        (λ e. omega) room short many_k (below _ omega ∙ done) at_limit (below _ omega ∙ all) is in
+        (λ e. omega) rom short many_k (below _ omega ∙ done) at_limit (below _ omega ∙ all) is in
     let kept : (r : ℕ) → r ≢ w.done.id → r ≤ w.trip.all.id → ρ₃ r ≡ ρ₂ r =
       λ r there low. moves.other r there λ on e. let fresh = built.fresh on in omega in
     (ρ₃, m', straight-append area built.rows built.bump ρ' ρ₂ m m' ran₁ ∙ ran₂,
-      subst (λ (u : ℕ). Painted (loop_of f t) area m k F u m') (sym (rows-length f t)) painted,
+      subst (λ (u : ℕ). Painted (lop_of f t) area m k F u m') (sym (rows-length f t)) painted,
       record {
         older = λ r l. kept r (λ e. omega) omega ∙ below r omega ∙ older r l;
         limit = kept _ (λ e. omega) omega ∙ below _ omega ∙ limit;
@@ -378,20 +378,20 @@ given : (T : ℕ)
     → ρ d.id ≡ v
 given T pos inside ρ ρ₂ (m, F, j, past, is, small, fits, moved, seen) words below sums d
       (Role.Step start by) v holding low few' gets =
-    let upto = Upto-before (loop_of f t) area m F j (len_of f t) past in
+    let upto = Upto-before (lop_of f t) area m F j (len_of f t) past in
     let start_is = operand-Below w.done.id ρ₁ ρ₂ start low below in
     let near : T - 1 < N = omega in
     elim (zero-or_not by) [
       | inl still ↦
           sym (ap (λ (σ : Regs). σ d.id) is)
           ∙ holding.1 still m F j (len_of f t) (T - 1) near omega upto
-              (Seen-all (loop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega) moved
+              (Seen-all (lop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega) moved
           ∙ sym start_is
           ∙ sym (gets.0 still)
       | inr moves ↦
           let goes : ρ d.id % 2 ^ 64 ≡ (operand ρ₁ start + (T - 1) * by) % 2 ^ 64 = rw is at (
             holding.0 m F j (len_of f t) (T - 1) near omega upto
-              (Seen-all (loop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega)
+              (Seen-all (lop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega)
               moved) in
           let whole : ρ d.id ≡ ρ d.id % 2 ^ 64 = omega (words d.id) in
           whole
@@ -407,14 +407,14 @@ given T pos inside ρ ρ₂ (m, F, j, past, is, small, fits, moved, seen) words 
     zero-or_not (suc x) = inr λ e. omega
 given T pos inside ρ ρ₂ (m, F, j, past, is, small, fits, moved, seen) words below sums d Role.Lane v
       holding low few' (nth, known, (same, total)) =
-    let upto = Upto-before (loop_of f t) area m F j (len_of f t) past in
+    let upto = Upto-before (lop_of f t) area m F j (len_of f t) past in
     let tip = built.tips nth known area m F j (len_of f t) omega upto in
     let own = same area m F j (len_of f t) omega upto in
     let alike : ρ d.id ≡ ρ (sum_at p.roles nth).phi.id = rw is at (sym own ∙ tip) in
     alike ∙ sym (sums nth known) ∙ sym total
 given T pos inside ρ ρ₂ (m, F, j, past, is, small, fits, moved, seen) words below sums d
       (Role.Sum nth of) v holding low few' gets =
-    let upto = Upto-before (loop_of f t) area m F j (len_of f t) past in
+    let upto = Upto-before (lop_of f t) area m F j (len_of f t) past in
     let tip = built.tips nth few' area m F j (len_of f t) omega upto in
     let own = gets.0 area m F j (len_of f t) omega upto in
     let alike : ρ d.id ≡ ρ (sum_at p.roles nth).phi.id = rw is at (sym own ∙ tip) in
@@ -422,10 +422,10 @@ given T pos inside ρ ρ₂ (m, F, j, past, is, small, fits, moved, seen) words 
 given T pos inside ρ ρ₂ ended words below sums d Role.Other v holding low few' gets = absurd gets
 given T pos inside ρ ρ₂ (m, F, j, past, is, small, fits, moved, seen) words below sums d
       (Role.Paced phi start per ahead) v holding low few' gets =
-    let upto = Upto-before (loop_of f t) area m F j (len_of f t) past in
+    let upto = Upto-before (lop_of f t) area m F j (len_of f t) past in
     let goes = rw is at (
       holding.3 m F j (len_of f t) (T - 1) omega omega upto
-        (Seen-all (loop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega) moved) in
+        (Seen-all (lop_of f t) area m S.reads F (suc j) 0 j (len_of f t) seen omega) moved) in
     let whole : ρ d.id ≡ ρ d.id % 2 ^ 64 = omega (words d.id) in
     whole
     ∙ goes
@@ -443,7 +443,7 @@ pub leaves_at : (T : ℕ)
     → Ended T ρ
     → Below w.done.id ρ₁ ρ'
     → ρ' w.trip.all.id ≡ T
-    → ((r : ℕ) → Unwritten (loop_of f t).rows r → ρ r ≡ ρ₀ r)
+    → ((r : ℕ) → Unwritten (lop_of f t).rows r → ρ r ≡ ρ₀ r)
     → ((r : ℕ) → ρ r < 2 ^ 64)
     → Summed (scene_for f t p w) h ρ₀ ρ ρ'
     → Ahead
@@ -452,11 +452,11 @@ pub leaves_at : (T : ℕ)
         G'
         (state after_code ρ' area)
         m
-        (state ([], (turn (loop_of f t)).1) ρ area)
+        (state ([], (turn (lop_of f t)).1) ρ area)
         m
 leaves_at T positive inside ρ ρ' m bytes ended_here older₀ all₀ stands words summed₀ =
     let (m₁, F, j, past, is, small, fits, moved, seen) = ended_here in
-    let upto = Upto-before (loop_of f t) area m₁ F j (len_of f t) past in
+    let upto = Upto-before (lop_of f t) area m₁ F j (len_of f t) past in
     let (ρ₂, first, below, sums) = built.totals_do area ρ' m in
     let (ρ₃, second, u, (kept, gets)) = built.restore_does area ρ₂ m in
     let (a, b, c) = three in
@@ -487,9 +487,9 @@ leaves_at T positive inside ρ ρ' m bytes ended_here older₀ all₀ stands wor
                     (ρ₃ r))
                 last (gets refl v _ l out old))
       ] in
-    let counted : test ρ (loop_of f t).again ≡ not (eqb (T - 1 + 1) N) = rw is at (
+    let counted : test ρ (lop_of f t).again ≡ not (eqb (T - 1 + 1) N) = rw is at (
       entered.counted m₁ F j (T - 1) omega upto
-        (Seen-all (loop_of f t) area m₁ S.reads F (suc j) 0 j (len_of f t) seen omega) moved) in
+        (Seen-all (lop_of f t) area m₁ S.reads F (suc j) 0 j (len_of f t) seen omega) moved) in
     let left : truncate w64 (ρ₃ w.trip.all.id) ≡ T - 1 + 1 =
       rw (fresh w.trip.all.id omega omega, all) omega in
     let whole : truncate w64 (ρ₃ y.all.id) ≡ N =
@@ -501,14 +501,14 @@ leaves_at T positive inside ρ ρ' m bytes ended_here older₀ all₀ stands wor
         Ahead (old_of f) (graph f) G'
           (state (ls, branch (asks Cond.Ne w.trip.all (Operand.Reg y.all)) t.head.id t.exit.id) ρ'
             area)
-          m (state ([], (turn (loop_of f t)).1) ρ area) m)
+          m (state ([], (turn (lop_of f t)).1) ρ area) m)
       (append-nil (built.totals ++ built.restore))
       (Ahead-after (old_of f) (graph f) G'
         ([], branch (asks Cond.Ne w.trip.all (Operand.Reg y.all)) t.head.id t.exit.id)
         (built.totals ++ built.restore) area ρ' ρ₃ m m _ m
         (straight-append area built.totals built.restore ρ' ρ₂ m m first ∙ second)
-        (both_branch (old_of f) (graph f) G' (loop_of f t).again _ t.head.id t.exit.id
-          (turn (loop_of f t)) (block_code f t.exit.id) area m ρ ρ₃ found.here
+        (both_branch (old_of f) (graph f) G' (lop_of f t).again _ t.head.id t.exit.id
+          (turn (lop_of f t)) (block_code f t.exit.id) area m ρ ρ₃ found.here
           (graph_block f t.exit.id found.shaped.whole found.exit
             (omega (found.table.0.nblocks, found.table.0.blocks)))
           bytes agreed
@@ -524,7 +524,7 @@ pub leaving : (tail n : ℕ) (ρ ρ' : Regs) (m : Mem)
         G'
         (state after_code ρ' area)
         m
-        (state ([], (turn (loop_of f t)).1) ρ area)
+        (state ([], (turn (lop_of f t)).1) ρ area)
         m
 leaving tail n ρ ρ' m bytes ended_here s =
     leaves_at A (omega (entered.whole, suc-mul entered.times k, many)) entered.inside ρ ρ' m bytes

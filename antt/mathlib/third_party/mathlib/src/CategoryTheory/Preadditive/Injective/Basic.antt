@@ -130,7 +130,7 @@ mod Quiver where
 pub mod Retract where
   pub from mathlib.CategoryTheory.Retract.Retract use retract
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Injective where
@@ -156,7 +156,7 @@ pub mod CategoryTheory where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (Injective 𝒞 J)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       abbrev pub coded : Coded (Injective 𝒞 J)
       coded = by_law λ _ _. Id.refl
@@ -265,7 +265,7 @@ pub mod CategoryTheory where
         {C : Type ℓ} ⦃𝒞 : Category {ℓ, κ} C⦄ {J X Y : C} ⦃injJ : Injective 𝒞 J⦄ (g : X ⟶⟨ 𝒞 ⟩ J)
         (f : X ⟶⟨ 𝒞 ⟩ Y) ⦃monof : Mono f⦄
         → Y ⟶⟨ 𝒞 ⟩ J
-    factor_thru {X} {Y} ⦃injJ⦄ g f ⦃monof⦄ = Exists.choose (injJ.factors' X Y g f monof)
+    factor_thru {X} {Y} ⦃injJ⦄ g f ⦃monof⦄ = Exists.chose (injJ.factors' X Y g f monof)
 
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
       pub comp-factor_thru :
@@ -273,7 +273,7 @@ pub mod CategoryTheory where
           → f ≫ factor_thru g f ≡ g
       unfolding factor_thru
       comp-factor_thru g f =
-          out_eq (Exists.choose_spec (in_exists (∥∥₁_map (factors g f) λ (k, e). (k, in_eq e))))
+          out_eq (Exists.chose_spec (in_exists (∥∥₁_map (factors g f) λ (k, e). (k, in_eq e))))
 
       pub comp-factor_thru_assoc :
           {J X Y : C} ⦃injJ : Injective 𝒞 J⦄ (g : X ⟶⟨ 𝒞 ⟩ J) (f : X ⟶⟨ 𝒞 ⟩ Y) ⦃monof : Mono f⦄
@@ -283,7 +283,7 @@ pub mod CategoryTheory where
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (comp-factor_thru g f) h
 
       instance pub zero_injective : ⦃zoC : HasZeroObject 𝒞⦄ → Injective 𝒞 (𝟘ᶜ 𝒞)
-      zero_injective = search (IsZero.injective, Root.IsZero.zero)
+      zero_injective = search (IsZero.injective, Rot.IsZero.zero)
 
       pub of_iso : {P Q : C} (i : P ≅⟨ 𝒞 ⟩ Q) (hP : Injective 𝒞 P) → Injective 𝒞 Q
       of_iso i hP = intro λ X Y g f m. obtain (factors ⦃i = hP⦄ (g ≫ i.inv) f ⦃monof = m⦄) λ h e.
@@ -308,7 +308,7 @@ pub mod CategoryTheory where
           λ g f m.
             in_ex
               (↾ λ z.
-                diteᶜ (z ∈ᵖ Set.range ⟦ f ⟧) (λ h. ⟦ g ⟧ (Classical.choose h))
+                diteᶜ (z ∈ᵖ Set.range ⟦ f ⟧) (λ h. ⟦ g ⟧ (Classical.chose h))
                   λ _. Nonempty.some neX)
               (in_eq (
                 ConcreteCategory.ext ⦃cFC = TypeCat.Fun.concrete_category-hom_coded⦄
@@ -321,8 +321,8 @@ pub mod CategoryTheory where
                           rw (TypeCat.Fun.to_fun_apply, TypeCat.Fun.to_fun_apply, types-comp_apply,
                               TypeCat.of_hom_apply, dite-eq_left h)
                             (ap ⟦ g ⟧ (
-                              Root.Injective.unfold ((Mono.iff_Injective f).0 m)
-                                (Classical.choose h) y (dec (Classical.choose_spec h)))))
+                              Rot.Injective.unfold ((Mono.iff_Injective f).0 m)
+                                (Classical.chose h) y (dec (Classical.chose_spec h)))))
                         λ h. absurd (h (in_ex y in_refl))))))
 
     instance pub Type-enough_injectives {ℓ} : EnoughInjectives ⌜ U {ℓ} ⌝
@@ -417,7 +417,7 @@ pub mod CategoryTheory where
           let instance imono = unop_epi_of_mono f ⦃monof = mono⦄ in
           in_ex ((Projective.factor_thru (g ᵘⁿᵒᵖ₁) (f ᵘⁿᵒᵖ₁)) ᵒᵖ₁) (
             in_eq (
-              Root.Injective.unfold Quiver.Hom-unop_inj _ g
+              Rot.Injective.unfold Quiver.Hom-unop_inj _ g
                 (simp (unop-comp, Projective.factor_thru-comp))))
 
       pub Injective-iff_Projective-op : {J : C} → Injective 𝒞 J ↔ Projective (𝒞 ᵒᵖᶜ) (J ᵒᵖ₀)
@@ -444,13 +444,13 @@ pub mod CategoryTheory where
             (⟦ Adjunction.hom_equiv adj x J ⟧ (
               factor_thru ⦃injJ = injJ⦄ (⟦ Equiv.symm (Adjunction.hom_equiv adj A J) ⟧ g) (L $₁ f)))
             (in_eq (
-              Root.Injective.unfold (Equiv.injective (Equiv.symm (Adjunction.hom_equiv adj A J))) _
+              Rot.Injective.unfold (Equiv.injective (Equiv.symm (Adjunction.hom_equiv adj A J))) _
                 g
                 (simp (Adjunction.hom_equiv-counit, Adjunction.hom_equiv-unit, Functor.map-comp,
                   Category.assoc, Adjunction.counit_naturality,
                   Adjunction.left_triangle_components_assoc, comp-factor_thru))))
 
-      -- If `C` has enough injectives, we may choose an injective presentation of `X : C`
+      -- If `C` has enough injectives, we may chose an injective presentation of `X : C`
       -- which is given by a zero object when `X` is a zero object.
       pub exists_presentation : ⦃eiC : EnoughInjectives 𝒞⦄ (X : C)
           → ∃ λ (p : InjectivePresentation 𝒞 X). IsZero 𝒞 X → IsZero 𝒞 p.J
@@ -463,7 +463,7 @@ pub mod CategoryTheory where
       -- `under 𝒞 X` provides an arbitrarily chosen injective object equipped
       -- with a monomorphism `CategoryTheory.Injective.ι 𝒞 X : X ⟶ under 𝒞 X`.
       unfoldable pub under {κ} : (𝒞 : Category {ℓ, κ} C) ⦃eiC : EnoughInjectives 𝒞⦄ (X : C) → C
-      under 𝒞 X = (Exists.choose (enc (exists_presentation ⦃𝒞 = 𝒞⦄ X))).J
+      under 𝒞 X = (Exists.chose (enc (exists_presentation ⦃𝒞 = 𝒞⦄ X))).J
 
       instance pub injective_under {κ} :
           ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃eiC : EnoughInjectives 𝒞⦄ (X : C) → Injective 𝒞 (under 𝒞 X)
@@ -475,7 +475,7 @@ pub mod CategoryTheory where
       unfoldable pub ι {κ} :
           (𝒞 : Category {ℓ, κ} C) ⦃eiC : EnoughInjectives 𝒞⦄ (X : C) → X ⟶⟨ 𝒞 ⟩ under 𝒞 X
       unfolding under
-      ι 𝒞 X = (Exists.choose (enc (exists_presentation ⦃𝒞 = 𝒞⦄ X))).f
+      ι 𝒞 X = (Exists.chose (enc (exists_presentation ⦃𝒞 = 𝒞⦄ X))).f
 
       mod _ {κ} ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃eiC : EnoughInjectives 𝒞⦄ where
         instance pub ι_mono : (X : C) → Mono (ι 𝒞 X)
@@ -485,7 +485,7 @@ pub mod CategoryTheory where
         pub IsZero-under : (X : C) (hX : IsZero 𝒞 X) → IsZero 𝒞 (under 𝒞 X)
         unfolding under
         IsZero-under X hX = dec (
-            Exists.choose_spec {p = λ q. IsZeroᵖ 𝒞 X →ᵖ IsZeroᵖ 𝒞 q.J}
+            Exists.chose_spec {p = λ q. IsZeroᵖ 𝒞 X →ᵖ IsZeroᵖ 𝒞 q.J}
               (in_exists (∥∥₁_map (exists_presentation X) λ (q, h). (q, enc h)))
             ⬝ enc hX)
 

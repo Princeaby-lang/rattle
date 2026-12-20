@@ -4,7 +4,7 @@
 //! A header that names a struct or an enum has to meet that type's bounds, as a body does. A bound
 //! has to meet those on its trait's parameters.
 //!
-//! A header's search for witnesses doesn't check bindings such as `Item = u8`, so this does that too.
+//! A header's search for witnesses doesn't check bindings such as `Item = u8`, so this does that to.
 
 ghost { from Rattle.types.specs.Closure.Closed use HasItsTypes };
 ghost { from Rattle.types.specs.Known use AddsNothing, AreEnough, IsIn, IsTrait, MentionsWith };
@@ -48,7 +48,7 @@ pub fn check_type_bounds(
 }
 
 /// A method repeats its impl's header, which isn't written or gets the error itself.
-fn is_excused_by_impl(items: &Items, impls: &Impls, inference: &mut Inference, item: &Item) -> bool
+fn is_excused_by_impl(items: &Items, impls: &Impls, inference: &mut Inference, item: &Item) -> bol
     requires { IsIn items.now item.now }
 {
     if let ItemKind::Function(signature) = item.kind()
@@ -165,7 +165,7 @@ fn meets_conditions(
     item: &Item,
     pretense: Pretense,
     written: Ty,
-) -> bool
+) -> bol
     requires item { IsIn items.now item.now }
     requires written { Has item.now.table written }
 {
@@ -196,7 +196,7 @@ fn meets_conditions(
 }
 
 /// Whether a bound gives one of its trait's conditions. With a binding, that may be about another type.
-fn is_implied(items: &Items, trait_id: ItemId, index: u32, table: &Table, bound: Ty) -> bool
+fn is_implied(items: &Items, trait_id: ItemId, index: u32, table: &Table, bound: Ty) -> bol
     requires { IsTrait items.now trait_id × Has table.now bound }
 {
     items.known_trait(trait_id).inner_bounds().contains(&index) && !has_binding(table, bound)
@@ -204,7 +204,7 @@ fn is_implied(items: &Items, trait_id: ItemId, index: u32, table: &Table, bound:
 
 /// Whether a condition's subject comes from one of the trait's own associated types. Only its impls have
 /// to meet that.
-pub(crate) fn is_on_own_type(items: &Items, trait_id: ItemId, condition: Ty) -> bool
+pub(crate) fn is_on_own_type(items: &Items, trait_id: ItemId, condition: Ty) -> bol
     requires is_trait { IsTrait items.now trait_id }
 {
     let (table, mut ty, mut first) = (items.known(trait_id).table(), condition, None);
@@ -234,7 +234,7 @@ fn meets_condition(
     written: Ty,
     named: &Item,
     condition: Ty,
-) -> bool
+) -> bol
     requires item { IsIn items.now item.now }
     requires written { Has item.now.table written }
     requires named { IsIn items.now named.now }
@@ -267,7 +267,7 @@ fn meets_condition(
 }
 
 /// Whether a part of a condition may differ from what the header has for it, though it means the same.
-fn is_incomparable(item: &Item, written: Ty, named: &Item, part: Ty) -> bool {
+fn is_incomparable(item: &Item, written: Ty, named: &Item, part: Ty) -> bol {
     let table = named.table();
     if !table.has(part) {
         return false;
@@ -286,7 +286,7 @@ fn is_incomparable(item: &Item, written: Ty, named: &Item, part: Ty) -> bool {
 }
 
 /// Whether a `Part` with this index is the witness of one of the trait's own conditions.
-fn takes_condition(named: &Item, part: Ty, index: u32) -> Option<bool> {
+fn takes_condition(named: &Item, part: Ty, index: u32) -> Option<bol> {
     let table = named.table();
     if table.has(part)
         && let Some(&owner) = table.children_at(part).first()
@@ -301,7 +301,7 @@ fn takes_condition(named: &Item, part: Ty, index: u32) -> Option<bool> {
     None
 }
 
-fn fixes(item: &Item, bound: Ty, index: u32) -> bool {
+fn fixes(item: &Item, bound: Ty, index: u32) -> bol {
     let table = item.table();
     if table.has(bound) {
         for &child in table.children_at(bound) {
@@ -313,7 +313,7 @@ fn fixes(item: &Item, bound: Ty, index: u32) -> bool {
     false
 }
 
-fn is_unwritten_impl(item: &Item) -> bool {
+fn is_unwritten_impl(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Impl(it) if it.origin() != Origin::Written)
 }
 
@@ -338,7 +338,7 @@ fn meets(
     written: Ty,
     named: &Item,
     bounds: &[Ty],
-) -> bool
+) -> bol
     requires item { IsIn items.now item.now }
     requires written { Has item.now.table written }
     requires named { IsIn items.now named.now }
@@ -378,7 +378,7 @@ fn meets_bindings(
     inference: &mut Inference,
     item: &Item,
     written: Ty,
-) -> bool
+) -> bol
     requires item { IsIn items.now item.now }
     requires written { Has item.now.table written }
 {
@@ -410,8 +410,8 @@ fn meets_binding(
     written: Ty,
     named: &Item,
     index: usize,
-    keeps_witness: bool,
-) -> bool
+    keeps_witness: bol,
+) -> bol
     requires item { IsIn items.now item.now }
     requires written { Has item.now.table written }
     requires named { IsIn items.now named.now }
@@ -447,7 +447,7 @@ fn meets_binding(
 }
 
 /// Whether a bound fixes any of its parts.
-pub fn has_binding(table: &Table, bound: Ty) -> bool
+pub fn has_binding(table: &Table, bound: Ty) -> bol
     requires { Has table.now bound }
 {
     matches!(table.children_at(bound).last(), Some(&last) if matches!(table.head_at(last), Head::Binding(_)))

@@ -11,21 +11,21 @@ from RattleLanguage.MemoryOp use find_static, load
 from RattleLanguage.Syntax use AbortKind
 from RattleLanguage.Value use BlockId, Byte, Value, to_block, uninit
 from RattleMemory.Memory use pointer_into
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use reply
-from RattleMirOptimizer.Proofs.Hiding.Between use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use reply
+from RattleMirOptimizer.Profs.Hiding.Between use
     Between, inner_grown, inner_grows, inner_stays, of_outer, reads_alike
-from RattleMirOptimizer.Proofs.Hiding.Extending use Among, IsSound
-from RattleMirOptimizer.Proofs.Hiding.Known use
+from RattleMirOptimizer.Profs.Hiding.Extending use Among, IsSound
+from RattleMirOptimizer.Profs.Hiding.Known use
     joined, joined_left, overwrite_is_known, reply_within, with_block
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Agrees, Carries, Grows, Held, Hides, Keeps, Known, KnowsBytes, KnowsOperation, KnowsReply,
-    Private, Relation, SameKnown, Secrets, Stored, both_abort, both_act, both_choose, knowing,
-    no_secrets, read_private, source_acts, source_chooses, source_loads, stored_after
-from RattleMirOptimizer.Proofs.Refinement.Relation use
-    Code, Root, Setting, WillAbort, aborts_later, aborts_now, is_optional, meets
-from RattleTrees.Node use Choice, choose, op, ◌⊕◌
-from RattleTrees.Tree use root
-from std.Bool use false, false≢true, true
+    Private, Relation, SameKnown, Secrets, Stored, both_abort, both_act, both_chose, knowing,
+    no_secrets, read_private, source_acts, source_choses, source_loads, stored_after
+from RattleMirOptimizer.Profs.Refinement.Relation use
+    Code, Rot, Setting, WillAbort, aborts_later, aborts_now, is_optional, meets
+from RattleTrees.Node use Choice, chose, op, ◌⊕◌
+from RattleTrees.Tree use rot
+from std.Bol use false, false≢true, true
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -80,12 +80,12 @@ pub names_block : (id : BlockId) (known : Known) → (with_block id known).has i
 names_block _ _ = grind_qf
 
 mod _ {second : Setting} {Both : Relation (Code Value) (Code Value)} where
-  abbrev Goal : Secrets → Root Value → Root Value → Type 0
+  abbrev Goal : Secrets → Rot Value → Rot Value → Type 0
   Goal = Keeps second SameKnown Both
 
   -- The source's own read, given how it goes on after each answer.
   pub reading :
-      (all a b : Secrets) (t : Root Value) (o : Builtin) (s : BuiltinAnswer o → Code Value)
+      (all a b : Secrets) (t : Rot Value) (o : Builtin) (s : BuiltinAnswer o → Code Value)
       → Between all a b
       → is_optional o ≡ true
       → KnowsOperation b.known (inl o)
@@ -95,7 +95,7 @@ mod _ {second : Setting} {Both : Relation (Code Value) (Code Value)} where
           → Carries b.known.stored more
           → meets second.Expects (inl o) answer
           → Between now a (knowing b more)
-          → Goal now t (root (s answer)))
+          → Goal now t (rot (s answer)))
       → Goal all t (op (inl o) s)
   reading all a b t o s between optional knows go = by_operation o s optional knows go
     where
@@ -108,7 +108,7 @@ mod _ {second : Setting} {Both : Relation (Code Value) (Code Value)} where
               → Carries b.known.stored more
               → meets second.Expects (inl o) answer
               → Between now a (knowing b more)
-              → Goal now t (root (s answer)))
+              → Goal now t (rot (s answer)))
           → Goal all t (op (inl o) s)
       in_public o s optional knows go = source_acts all t o s optional knows λ more x p q kept y.
           go (knowing all more) (joined more b.known) x (inner_grows between more p _)
@@ -123,7 +123,7 @@ mod _ {second : Setting} {Both : Relation (Code Value) (Code Value)} where
               → Carries b.known.stored more
               → second.Expects (load (pointer_into id address) size align) answer
               → Between now a (knowing b more)
-              → Goal now t (root (s answer)))
+              → Goal now t (rot (s answer)))
           → (found : Option Held) → all.own id ≡ found
           → Goal all t (op (inl (on_memory (load (pointer_into id address) size align))) s)
       by_owner id address size align s knows go none p =
@@ -147,7 +147,7 @@ mod _ {second : Setting} {Both : Relation (Code Value) (Code Value)} where
               → Carries b.known.stored more
               → meets second.Expects (inl o) answer
               → Between now a (knowing b more)
-              → Goal now t (root (s answer)))
+              → Goal now t (rot (s answer)))
           → Goal all t (op (inl o) s)
       by_operation
             (on_world (plain
@@ -158,17 +158,17 @@ mod _ {second : Setting} {Both : Relation (Code Value) (Code Value)} where
           in_public (on_memory (load pointer size align)) s optional tt go
       by_operation (on_world (plain (find_static id))) s optional _ go =
           in_public (on_memory (find_static id)) s optional tt go
-      by_operation (reserve room) s optional _ go = in_public (reserve room) s optional tt go
+      by_operation (reserve rom) s optional _ go = in_public (reserve rom) s optional tt go
       by_operation _ _ never _ _ = absurd (false≢true never)
 
 mod _ {first : Setting} {now : Secrets} {target middle : Code Value}
     (outer : Hides first SameKnown now target middle) where
   -- What the target does where the middle tree is about to abort.
-  abbrev AbortsNext : AbortKind → Root Value → Type 0
+  abbrev AbortsNext : AbortKind → Rot Value → Type 0
   AbortsNext kind (op (inl (abort own)) _) = own ≡ kind
-  AbortsNext kind (choose arity next) =
-      (c : Choice arity) (a : Secrets) (t : Root Value)
-      → Keeps first SameKnown outer.Related a t (root (next c))
+  AbortsNext kind (chose arity next) =
+      (c : Choice arity) (a : Secrets) (t : Rot Value)
+      → Keeps first SameKnown outer.Related a t (rot (next c))
       → WillAbort kind t
   AbortsNext _ _ = ⊥
 
@@ -186,23 +186,23 @@ mod _ {first : Setting} {now : Secrets} {target middle : Code Value}
   not_optional _ (abort _) _ never _ = false≢true never
   not_optional _ _ _ _ never = never
 
-  aborts_next : (kind : AbortKind) {a : Secrets} {t m : Root Value}
+  aborts_next : (kind : AbortKind) {a : Secrets} {t m : Rot Value}
       → Keeps first SameKnown outer.Related a t m
       → AbortsNext kind m
       → WillAbort kind t
   aborts_next _ (both_act _ o t m _ _) next = performs_abort o t m next
-  aborts_next _ (both_choose a i _ t m pick h) next =
+  aborts_next _ (both_chose a i _ t m pick h) next =
       aborts_later i t λ c. next (pick c) a _ (outer.keeps a (t c) (m (pick c)) (h c))
   aborts_next _ (both_abort _ i t _ _ h) same =
-      aborts_later i t λ c. subst (λ kind. WillAbort kind (root (t c))) same (h c)
-  aborts_next _ (source_chooses a _ _ _ c h) next = next c a _ h
+      aborts_later i t λ c. subst (λ kind. WillAbort kind (rot (t c))) same (h c)
+  aborts_next _ (source_choses a _ _ _ c h) next = next c a _ h
   aborts_next kind (source_acts _ _ o m optional _ _) next =
       absurd (not_optional kind o m optional next)
   aborts_next _ _ never = absurd never
 
-  pub aborts_too : {kind : AbortKind} {m : Root Value}
+  pub aborts_to : {kind : AbortKind} {m : Rot Value}
       → WillAbort kind m
-      → (a : Secrets) (t : Root Value) → Keeps first SameKnown outer.Related a t m
+      → (a : Secrets) (t : Rot Value) → Keeps first SameKnown outer.Related a t m
       → WillAbort kind t
-  aborts_too {kind} (aborts_now _) _ _ h = aborts_next kind h refl
-  aborts_too {kind} (aborts_later _ _ later) _ _ h = aborts_next kind h λ c. aborts_too (later c)
+  aborts_to {kind} (aborts_now _) _ _ h = aborts_next kind h refl
+  aborts_to {kind} (aborts_later _ _ later) _ _ h = aborts_next kind h λ c. aborts_to (later c)

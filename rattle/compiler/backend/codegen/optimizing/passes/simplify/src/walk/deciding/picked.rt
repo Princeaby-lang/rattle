@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A test of an `Ordering` that `Select`s write, where `ways` finds no one test for it, as for a
-//! pair of keys. The same `Select`s then choose among flags, and the `Ordering` need not be
+//! pair of keys. The same `Select`s then chose among flags, and the `Ordering` need not be
 //! computed.
 
 mod apart;
@@ -24,7 +24,7 @@ ghost {
     Answers, AsksAs, FlagFor, FlagOf, GivesOne, IsEquality, SetBy, WayIs
 };
 ghost { from Rattle.simplify.specs.Walk.Conditions use KeptTest, LiveTest, Selecting, TestHolding };
-ghost { from Rattle.simplify.specs.Walk.Lookup use Emits };
+ghost { from Rattle.simplify.specs.Walk.Lokup use Emits };
 ghost {
   from Rattle.simplify.specs.Walk.Told use
     Aimed, Live, Readable as Readable_, Valued, WalkOk, inst_word, no_reg, out_of
@@ -44,7 +44,7 @@ use crate::walk::deciding::picked::guarded::Extreme;
 use crate::walk::deciding::ways::{Selected, Way};
 use crate::walk::deciding::{cheaper, flags, multiples, rungs, successors, tags, ways};
 use crate::walk::lanes::Line;
-use crate::walk::lanes::choosing::tops::any;
+use crate::walk::lanes::chosing::tops::any;
 use crate::walk::state::{Dest, Stage, Walk, held, test_held};
 use crate::walk::tables::value_table::Key;
 use crate::walk::tables::values::{Values, class, def, resolved};
@@ -79,7 +79,7 @@ fn answer(out: &Func, v: &Values, x: Operand, q: Asked) -> Way
 }
 
 /// Whether each value that the selects pick has an answer.
-fn has_answers(out: &Func, v: &Values, x: Operand, q: Asked) -> bool
+fn has_answers(out: &Func, v: &Values, x: Operand, q: Asked) -> bol
     requires { Readable_ out.now v.now × Live out.now x × IsEquality q.cond }
 {
     let mut values = Descent::<_, ROOM>::new(x, MAX_DEPTH);
@@ -96,7 +96,7 @@ fn has_answers(out: &Func, v: &Values, x: Operand, q: Asked) -> bool
 }
 
 /// A select of words as it stands, in a new register unless one holds it.
-pub fn choose(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
+pub fn chose(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
         WalkOk w.old
         × LiveTest (out_of w.old) test
@@ -175,7 +175,7 @@ impl Nested<Wanted> for Walk<'_> {
     fn resume(&mut self, frame: Waiting, value: Operand) -> Step<Wanted, Waiting, Operand> {
         match frame {
             Waiting::ForYes { test, no } => Step::Call(no, Waiting::ForNo { test, yes: value }),
-            Waiting::ForNo { test, yes } => Step::Done(choose(self, test, yes, value)),
+            Waiting::ForNo { test, yes } => Step::Done(chose(self, test, yes, value)),
         }
     }
 }
@@ -189,7 +189,7 @@ fn propose(w: &mut Walk, x: Operand, q: Asked) -> Operand
     shallow::run(w, Wanted { x, q, depth }, FixedStack::<_, ROOM>::new())
 }
 
-pub fn is_set_by(out: &Func, v: &Values, flag: Operand, test: Test) -> bool
+pub fn is_set_by(out: &Func, v: &Values, flag: Operand, test: Test) -> bol
     requires { Readable_ out.now v.now × Live out.now flag }
     ensures { T result → SetBy out.now v.now flag test }
 {
@@ -200,7 +200,7 @@ pub fn is_set_by(out: &Func, v: &Values, flag: Operand, test: Test) -> bool
 }
 
 /// The check: whether `flag` is 1 where the answer for `x` is yes, and else 0.
-fn answers(out: &Func, v: &Values, flag: Operand, x: Operand, q: Asked) -> bool
+fn answers(out: &Func, v: &Values, flag: Operand, x: Operand, q: Asked) -> bol
     requires { Readable_ out.now v.now × Live out.now flag × Live out.now x × IsEquality q.cond }
     ensures { T result → Answers out.now v.now flag x q }
 {
@@ -250,7 +250,7 @@ fn asked_by(out: &Func, v: &Values, test: Test) -> Option<(Operand, Asked)>
     Some((lhs, Asked { cond, w, n: bits }))
 }
 
-fn is_flag_for(out: &Func, v: &Values, flag: Operand, test: Test) -> bool
+fn is_flag_for(out: &Func, v: &Values, flag: Operand, test: Test) -> bol
     requires { Readable_ out.now v.now × Live out.now flag × LiveTest out.now test }
     ensures { T result → FlagFor out.now v.now flag test }
 {
@@ -263,8 +263,8 @@ fn is_flag_for(out: &Func, v: &Values, flag: Operand, test: Test) -> bool
 /// The greatest number that an `Ordering` holds.
 const MAX_ORDER: u64 = 2;
 
-/// Whether `x` looks to be an `Ordering`, for which a flag can stand.
-fn wants_flag(out: &Func, v: &Values, x: Operand, q: Asked) -> bool
+/// Whether `x` loks to be an `Ordering`, for which a flag can stand.
+fn wants_flag(out: &Func, v: &Values, x: Operand, q: Asked) -> bol
     requires { Readable_ out.now v.now × Live out.now x × IsEquality q.cond }
 {
     let (Way::Unknown | Way::Floats { .. }) = answer(out, v, x, q) else {
@@ -324,7 +324,7 @@ fn of_masks(w: &mut Walk, test: Test) -> Test
 }
 
 /// The test that ends a block, which may be a rung of a ladder.
-pub fn for_branch(w: &mut Walk, test: Test, is_rung: bool) -> Test
+pub fn for_branch(w: &mut Walk, test: Test, is_rung: bol) -> Test
     requires { WalkOk w.old × LiveTest (out_of w.old) test }
     ensures { KeptTest w.old w.new test result }
 {
@@ -360,7 +360,7 @@ fn set_word(w: &mut Walk, dest: Dest, test: Test) -> Operand
             // `Set` cannot state the opposite of an order of floats, so a select gives 0 or 1.
             let simple = simplest(w.out, &w.t.values, test);
             if simple.flipped {
-                return choose(w, simple.test, imm(0), imm(1));
+                return chose(w, simple.test, imm(0), imm(1));
             }
             let of_tag = tags::of_variant(w, test);
             let plain = cheaper::of_overflow(w, of_tag);
@@ -423,7 +423,7 @@ pub fn pick(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
 {
     match gives_one(w.out, &w.t.values, test, yes, no) {
         Some(one) => set(w, Dest::Fresh, one),
-        None => choose(w, test, yes, no),
+        None => chose(w, test, yes, no),
     }
 }
 
@@ -440,7 +440,7 @@ fn select_simple(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
         return set(w, Dest::Fresh, one);
     }
     let plain = spread(w, test);
-    choose(w, plain, yes, no)
+    chose(w, plain, yes, no)
 }
 
 /// Proposes a select of words, with its test in the form that a branch on it takes.
@@ -462,7 +462,7 @@ pub fn select_new(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operan
 }
 
 /// The line on lanes, which the machine may lack, that picks the lesser or the greater of the two
-/// floats that the test compares. Only the last walk asks, since `vector` takes no loop with such a
+/// floats that the test compares. Only the last walk asks, since `vector` takes no lop with such a
 /// line.
 pub fn compared(w: &Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Line>
     requires {
@@ -490,7 +490,7 @@ pub fn compared(w: &Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Op
         Float::F64 => Width::W64,
     };
     let greater = same(yes, reg(rhs));
-    let op = LaneOp::FloatChoose { greater };
+    let op = LaneOp::FloatChose { greater };
     let fit = w.t.values.known_of(yes).fits(width) && w.t.values.known_of(no).fits(width);
     if fit && same_pair(yes, no, reg(lhs), reg(rhs)) {
         Some(Line {

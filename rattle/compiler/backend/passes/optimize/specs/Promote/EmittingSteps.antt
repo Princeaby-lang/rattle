@@ -8,7 +8,7 @@ from Rattle.mir.specs.Bodies use Body as Packed
 from Rattle.mir.specs.Meaning use operand_of
 from Rattle.mir.types use rvalue-Operand as WrittenOperand, ty-Ty as TheTy, ty-Ty as Written
 from Rattle.mir_optimizer.specs.Promote.Emitting use
-    Emits, EmitsArms, HasRoom, IfRoom, Starts, StayLaid
+    Emits, EmitsArms, HasRom, IfRom, Starts, StayLaid
 from Rattle.mir_optimizer.specs.Promote.Plans use AreNumbered, Has, HasVariant, IfPartsIn, plan_of
 from Rattle.mir_optimizer.specs.Traversal.Bodies.Typing use AreTyped, IsTyped, OperandIn, StaysTyped
 from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, IsScoped, StaysScoped, below
@@ -24,7 +24,7 @@ from Rattle.mir_optimizer.types use
     passes-promote-emit-Way as Way, writer-Writer as TheWriter, writer-Writer as Writer
 from Rattle.stack.specs.Pieces use Pieces
 from RattleGenerated.Prelude use ⊤
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Body, Local, assign, copy, extract, skip, variant_of, ◌⨾◌
 from RattleMirOptimizer.Promote.Parts use NewLocals
 from RattlePlans.Code use
@@ -63,17 +63,17 @@ mod _ (plan : Table) where
   abbrev pub IsInArm : Match → Type 0
   IsInArm it = HasPart it.id × HasVariant plan it.id it.next × (it.next + 1 < 2 ^ 32)
 
-  abbrev pub PartCode : Way → PartId → (floor : Local) → NewLocals → Body → Type 0
-  PartCode (Way.Gather target) id floor frame = Gathered (plan_of plan) frame id floor target
-  PartCode (Way.Scatter source) id floor frame =
-      Scattered (plan_of plan) frame id floor (operand_of source)
+  abbrev pub PartCode : Way → PartId → (flor : Local) → NewLocals → Body → Type 0
+  PartCode (Way.Gather target) id flor frame = Gathered (plan_of plan) frame id flor target
+  PartCode (Way.Scatter source) id flor frame =
+      Scattered (plan_of plan) frame id flor (operand_of source)
 
   abbrev pub VariantCode :
-      Way → PartId → (floor : Local) → NewLocals → (variant : ℕ) → Body → Type 0
-  VariantCode (Way.Gather target) id floor frame variant =
-      GatheredVariant (plan_of plan) frame id floor target variant
-  VariantCode (Way.Scatter source) id floor frame variant =
-      ScatteredFields (plan_of plan) frame id floor (operand_of source) variant
+      Way → PartId → (flor : Local) → NewLocals → (variant : ℕ) → Body → Type 0
+  VariantCode (Way.Gather target) id flor frame variant =
+      GatheredVariant (plan_of plan) frame id flor target variant
+  VariantCode (Way.Scatter source) id flor frame variant =
+      ScatteredFields (plan_of plan) frame id flor (operand_of source) variant
         ((plan_of plan).fields id variant)
 
   -- An enum's whole code, given the code of its match.
@@ -85,7 +85,7 @@ mod _ (plan : Table) where
   pub record Moved (way : Way) (old new : Output) (Code : NewLocals → Body → Type 0) : Type 0 where
     pub emits : Emits old.0 new.0 old.1 new.1 Code
     pub laid : StayLaid plan old.0 new.0
-    pub scoped : IfRoom plan new.0 λ count. IsInScope way count → StaysScoped old.1 new.1 count
+    pub scoped : IfRom plan new.0 λ count. IsInScope way count → StaysScoped old.1 new.1 count
     pub tame : AddsNoExit old.1 new.1
     pub types : IfPartsIn plan λ count. AreTyped count old.0 → AreTyped count new.0
     pub typed : IfPartsIn plan λ count. HasItsTerms way count → StaysTyped old.1 new.1 count
@@ -130,7 +130,7 @@ mod _ (plan : Table) where
           (length new.0)
           (map operand_of operands)
     pub laid : StayLaid plan old.0 new.0
-    pub scoped : IfRoom plan new.0 λ count.
+    pub scoped : IfRom plan new.0 λ count.
         StaysScoped old.1 new.1 count × All (IsAllowed (below count)) (map operand_of operands)
     pub tame : AddsNoExit old.1 new.1
     pub types : IfPartsIn plan λ count. AreTyped count old.0 → AreTyped count new.0
@@ -147,7 +147,7 @@ mod _ (plan : Table) where
     pub emits : EmitsArms old new (texts it.arms) it.next (VariantCode it.way it.id (length old))
     pub laid : StayLaid plan old new
     pub scoped :
-        IfRoom plan new λ count. IsInScope it.way count → All (IsScoped count) (texts it.arms)
+        IfRom plan new λ count. IsInScope it.way count → All (IsScoped count) (texts it.arms)
     pub tame : (depth : ℕ) → All (IsTame depth) (texts it.arms)
     pub types : IfPartsIn plan λ count. AreTyped count old → AreTyped count new
     pub typed :
@@ -219,7 +219,7 @@ mod _ (plan : Table) where
   pub record HasStarted (id : PartId) (old new : Writer) (Code : NewLocals → Body → Type 0)
       : Type 0 where
     pub starts : Starts plan old new λ frame code. IsFresh (plan_of plan) id → Code frame code
-    pub scoped : (count : ℕ) → HasRoom plan count → StaysScoped old new count
+    pub scoped : (count : ℕ) → HasRom plan count → StaysScoped old new count
     pub tame : AddsNoExit old new
     pub typed : IfPartsIn plan (StaysTyped old new)
 

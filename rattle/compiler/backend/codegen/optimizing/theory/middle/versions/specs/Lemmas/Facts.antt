@@ -15,20 +15,20 @@ from Rattle.simplify_theory.specs.Lemmas.Uses use
 from Rattle.simplify_theory.specs.Uses use All, OfReg, base, index, of_addr, of_test, output
 from Rattle.versions_theory.specs.Versioned use
     Fact, Holds, Known, Knows, above, ahead, apart, exactly, flip, held, most, reach, read,
-    readable, room, same, tested
+    readable, rom, same, tested
 from Rattle.walk_theory.specs.Lemmas.Bytes use Stored, load_of, loaded_bytes
 from Rattle.walk_theory.specs.Lemmas.Memory use
     Copied-effect, Wrote-at, load-Stored, load-effect, load_past, stored_effect
 from Rattle.wide_run.specs.Run use Mem, load
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Widths use bytes, of_ℤ, w64
 from RattleLemmas.Words use truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -56,7 +56,7 @@ reads (apart a len c span) = of_addr a (of_addr c [])
 reads (same r h) = [ Operand.Reg r, Operand.Reg h ]
 reads (tested t o) = of_test t []
 reads (most r top) = [ Operand.Reg r ]
-reads (room r b each extra top) = [ Operand.Reg r, Operand.Reg b ]
+reads (rom r b each extra top) = [ Operand.Reg r, Operand.Reg b ]
 reads (flip d r s) = [ Operand.Reg d, Operand.Reg r ]
 reads (above d r) = [ Operand.Reg d, Operand.Reg r ]
 reads (exactly r n) = [ Operand.Reg r ]
@@ -73,7 +73,7 @@ pub read-parts : (area : ℕ) (ρ : Regs) (m : Mem) (w : Width) (a : Addr) (v : 
       × (load m (bytes (width w)) (address area ρ a) ≡ some v)
 read-parts area ρ m w a v p = by (ltb (address area ρ a + bytes (width w)) (2 ^ 64)) refl
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
         → (address area ρ a + bytes (width w) < 2 ^ 64)
           × (load m (bytes (width w)) (address area ρ a) ≡ some v)
@@ -105,7 +105,7 @@ Holds-same area ρ ρ' m (apart a len c span) h p =
 Holds-same area ρ ρ' m (same r s) h p = h.0 ∙ p ∙ sym h.1.0
 Holds-same area ρ ρ' m (tested t o) h p = same_test area ρ' ρ t h.0 h.1.0 ∙ p
 Holds-same area ρ ρ' m (most r top) h p = let a : ρ' r.id ≡ ρ r.id = h.0 in rw a p
-Holds-same area ρ ρ' m (room r b each extra top) h p =
+Holds-same area ρ ρ' m (rom r b each extra top) h p =
     let a : ρ' r.id ≡ ρ r.id = h.0 in let c : ρ' b.id ≡ ρ b.id = h.1.0 in rw (a, c) p
 Holds-same area ρ ρ' m (flip d r s) h p =
     let a : ρ' d.id ≡ ρ d.id = h.0 in let c : ρ' r.id ≡ ρ r.id = h.1.0 in rw (a, c) p
@@ -154,7 +154,7 @@ loaded area ρ m w d a e p = fits (ltb (address area ρ a + bytes (width w)) (2 
     gives none q s = absurd (none-ne-some e s)
     gives (some v) q s = (v, sym (some-injective _ e s), q)
 
-    fits : (t : Bool)
+    fits : (t : Bol)
         → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
         → (v : ℕ) × (e ≡ set d.id v) × (read area ρ m w a ≡ some v)
     fits true is = gives (load m (bytes (width w)) (address area ρ a)) (rw is refl) (rw is at p)
@@ -208,7 +208,7 @@ Writes-Store w a v area ρ m e p =
     let is = is_write area ρ m w a v e p in
     (mem_after m e, operand ρ v, is, (Wrote-at area ρ m (mem_after m e) w a v (p ∙ ap some is)).1)
 
-pub Writes-Copy : (d a : Addr) (n : ℕ) (o : Bool) → Writes (Inst.Copy d a n o) d n
+pub Writes-Copy : (d a : Addr) (n : ℕ) (o : Bol) → Writes (Inst.Copy d a n o) d n
 Writes-Copy d a n o area ρ m e p =
     let c = Copied-effect area ρ m d a n o e p in (c.after, c.word, c.is, c.made)
 
@@ -237,7 +237,7 @@ Outlasts (apart a len c span) = Unit {0}
 Outlasts (same r h) = Unit {0}
 Outlasts (tested t o) = Unit {0}
 Outlasts (most r top) = Unit {0}
-Outlasts (room r b each extra top) = Unit {0}
+Outlasts (rom r b each extra top) = Unit {0}
 Outlasts (flip d r s) = Unit {0}
 Outlasts (above d r) = Unit {0}
 Outlasts (exactly r n) = Unit {0}
@@ -257,7 +257,7 @@ outlasts area ρ m m' len b v (apart a n c span) o made p = p
 outlasts area ρ m m' len b v (same r h) o made p = p
 outlasts area ρ m m' len b v (tested t y) o made p = p
 outlasts area ρ m m' len b v (most r top) o made p = p
-outlasts area ρ m m' len b v (room r c each extra top) o made p = p
+outlasts area ρ m m' len b v (rom r c each extra top) o made p = p
 outlasts area ρ m m' len b v (flip d r s) o made p = p
 outlasts area ρ m m' len b v (above d r) o made p = p
 outlasts area ρ m m' len b v (exactly r n) o made p = p
@@ -281,7 +281,7 @@ OfRegisters (apart a len c span) = Unit {0}
 OfRegisters (same r h) = Unit {0}
 OfRegisters (tested t o) = Unit {0}
 OfRegisters (most r top) = Unit {0}
-OfRegisters (room r b each extra top) = Unit {0}
+OfRegisters (rom r b each extra top) = Unit {0}
 OfRegisters (flip d r s) = Unit {0}
 OfRegisters (above d r) = Unit {0}
 OfRegisters (exactly r n) = Unit {0}
@@ -304,7 +304,7 @@ anywhere area ρ m m' (apart a len c span) _ p = p
 anywhere area ρ m m' (same r h) _ p = p
 anywhere area ρ m m' (tested t o) _ p = p
 anywhere area ρ m m' (most r top) _ p = p
-anywhere area ρ m m' (room r b each extra top) _ p = p
+anywhere area ρ m m' (rom r b each extra top) _ p = p
 anywhere area ρ m m' (flip d r s) _ p = p
 anywhere area ρ m m' (above d r) _ p = p
 anywhere area ρ m m' (exactly r n) _ p = p

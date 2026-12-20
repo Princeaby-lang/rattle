@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Choosing the witness for a bound.
+//! Chosing the witness for a bound.
 
 mod budget;
 mod by_impl;
@@ -52,7 +52,7 @@ pub enum Progress {
     /// It depends on an unknown.
     Stuck,
     Failed,
-    /// It is too deep or too large to tell, as when a bound needs ever larger ones. The inference notes this,
+    /// It is to deep or to large to tell, as when a bound needs ever larger ones. The inference notes this,
     /// since not every answer can say it.
     GaveUp,
 }
@@ -81,7 +81,7 @@ impl Asked {
     }
 }
 
-/// The outcome of looking for a witness in one place.
+/// The outcome of loking for a witness in one place.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Found {
     Witness(Ty),
@@ -182,7 +182,7 @@ impl<'a> Solver<'a> {
         self
     }
 
-    fn assumes_unknown(&self, inference: &Inference) -> bool
+    fn assumes_unknown(&self, inference: &Inference) -> bol
         requires { IsReady self.now inference.now }
     {
         for it in self.assumed() {
@@ -236,7 +236,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether an assumption suggests values for a stuck bound's unknowns.
-    pub fn invites_guess(&self, inference: &mut Inference, bound: Ty) -> bool
+    pub fn invites_guess(&self, inference: &mut Inference, bound: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table bound }
         ensures { Continues self.now inference.old inference.new }
@@ -252,7 +252,7 @@ impl<'a> Solver<'a> {
         }
 
         let mut goals = inference.take_goals();
-        let finding = self.choose_assumed(inference, trait_id, bound, subject, None, &mut goals);
+        let finding = self.chose_assumed(inference, trait_id, bound, subject, None, &mut goals);
         let found = self.finish_finding(inference, finding, &mut goals);
         inference.return_goals(goals);
         found == Found::Unsure
@@ -395,12 +395,12 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether some type with this head could implement the trait.
-    pub fn has_candidate(&self, inference: &Inference, trait_id: ItemId, self_ty: Ty) -> bool
+    pub fn has_candidate(&self, inference: &Inference, trait_id: ItemId, self_ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
     {
         let mut needed = trait_id;
-        loop {
+        lop {
             if self.has_default_candidate(inference, needed, self_ty)
                 || self.is_overridden(inference, needed, self_ty)
             {
@@ -419,7 +419,7 @@ impl<'a> Solver<'a> {
         inference: &Inference,
         trait_id: ItemId,
         self_ty: Ty,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
     {
@@ -468,7 +468,7 @@ impl<'a> Solver<'a> {
         self.declared_contests.as_slice()
     }
 
-    pub(crate) fn is_screening(&self) -> bool {
+    pub(crate) fn is_screening(&self) -> bol {
         self.screenings > 0
     }
 
@@ -593,7 +593,7 @@ impl<'a> Solver<'a> {
         let at_once = match inference.survey(written, self.items.limits()) {
             Survey::Known => Some(budget),
             Survey::HasUnknown => None,
-            Survey::TooLarge => return Outcome::Ready(Progress::GaveUp),
+            Survey::ToLarge => return Outcome::Ready(Progress::GaveUp),
         };
 
         let bound = open(inference, written);
@@ -788,7 +788,7 @@ fn require_fixed(inference: &mut Inference, witness: Ty, fixed: Ty, next: &mut V
     }
 }
 
-pub(crate) fn progress_if(holds: bool) -> Progress {
+pub(crate) fn progress_if(holds: bol) -> Progress {
     if holds {
         Progress::Solved
     } else {

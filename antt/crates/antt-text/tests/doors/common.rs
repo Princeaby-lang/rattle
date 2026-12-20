@@ -107,14 +107,14 @@ pub fn two(g: &mut Globals) -> DataId {
         .expect("Two")
 }
 
-/// `data S¹ : Type 0 = base | loop [i] [i = 0 ↦ base | i = 1 ↦ base]`.
+/// `data S¹ : Type 0 = base | lop [i] [i = 0 ↦ base | i = 1 ↦ base]`.
 pub fn circle(g: &mut Globals) -> DataId {
     let (ts, own) = (g.terms(), g.next_data_id());
     let base = point(ts, own, 0, &[]);
     let lp = ConSig {
         dims: vec!["i".into()],
         boundary: vec![(at_end(ts, 0, Tm::I0), base), (at_end(ts, 0, Tm::I1), base)],
-        ..constant("loop")
+        ..constant("lop")
     };
     g.add_data(&plain("S¹", vec![constant("base"), lp]))
         .expect("the circle")
@@ -156,13 +156,13 @@ pub const fn budget(words: &'static str) -> Said {
 }
 
 pub const NO_LOOP_UNCOUNTED: Said = budget(
-    "no recursion or loop in the kernel runs for a number of iterations that VALUES decide […] \
+    "no recursion or lop in the kernel runs for a number of iterations that VALUES decide […] \
      without passing `step()` once per iteration (or charging the count ahead)",
 );
 
 /// Runs `body` on a thread of its own and gives it five minutes, far longer than it needs. For work
 /// whose answer is the same however it is done, so that only the time tells. `suspect` says what to
-/// look at if no answer comes.
+/// lok at if no answer comes.
 pub fn promptly(suspect: &str, body: impl FnOnce() + Send + 'static) {
     let (done, answer) = std::sync::mpsc::channel();
     let body = std::thread::spawn(move || {

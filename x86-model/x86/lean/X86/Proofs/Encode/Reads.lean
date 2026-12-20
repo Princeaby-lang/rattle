@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.Select
-public import X86.Proofs.Encode.Slots
+public import X86.Profs.Encode.Select
+public import X86.Profs.Encode.Slots
 
 /-! What each reader finds in the bytes of a form. -/
 
@@ -51,7 +51,7 @@ def Pos.sawModrm (p : Pos) : Pos :=
   { p with phase := if p.phase = .address then .address else .modrm }
 def Pos.sawRm (p : Pos) : Pos := { p with phase := .address }
 def Pos.use (p : Pos) (g : PrefixField) : Pos := { p with used := g :: p.used }
-def Pos.uses (p : Pos) (g : PrefixField) : Bool :=
+def Pos.uses (p : Pos) (g : PrefixField) : Bol :=
   p.used.contains g || p.phase == .address && g == .x4
 
 variable {f : Form} {c : Ctx f} {p q r : Pos}
@@ -91,9 +91,9 @@ theorem state : Reads c DecodeM.state p (c.state p) p := run_state
 theorem long : Reads c in64BitMode p c.d.is64Bit p := run_long
 theorem dialect : Reads c DecodeM.dialect p c.d p := run_dialect
 theorem require {b} (e : b = true) : Reads c (DecodeM.require b) p () p := e ▸ pure
-theorem yes {b : Bool} {x y : DecodeM α} {a} (e : b = true) (h : Reads c x p a q) :
+theorem yes {b : Bol} {x y : DecodeM α} {a} (e : b = true) (h : Reads c x p a q) :
     Reads c (if b then x else y) p a q := by simp [e, h]
-theorem no {b : Bool} {x y : DecodeM α} {a} (e : b = false) (h : Reads c y p a q) :
+theorem no {b : Bol} {x y : DecodeM α} {a} (e : b = false) (h : Reads c y p a q) :
     Reads c (if b then x else y) p a q := by simp [e, h]
 theorem modrm (e : f.rm.bare = false) : Reads c DecodeM.modrm p c.m p.sawModrm :=
   modrm_any e
@@ -101,7 +101,7 @@ theorem modrm (e : f.rm.bare = false) : Reads c DecodeM.modrm p c.m p.sawModrm :
 theorem consume {g} : Reads c (DecodeM.consume g) p () (p.use g) := by
   simp only [Reads, DecodeM.consume, run_change, Ctx.state, Ctx.stateWith, List.filter_filter]
   have : (fun a => a != g && !p.uses a) = fun a => !(p.use g).uses a := by
-    funext x; simp [Pos.uses, Pos.use, bne, Bool.and_assoc]; rfl
+    funext x; simp [Pos.uses, Pos.use, bne, Bol.and_assoc]; rfl
   rw [this]; rfl
 
 /-- A field that is clear counts as used. -/
@@ -121,18 +121,18 @@ end Reads
 abbrev Ready (f : Form) (p : Pos) : Prop := (p.phase == .address || f.rm.bare) = true
 
 theorem ready (e : Ready f p) : c.bytes p = p.imm := by
-  simp only [Ready, Bool.or_eq_true, beq_iff_eq] at e
+  simp only [Ready, Bol.or_eq_true, beq_iff_eq] at e
   rcases e with e | e
   · simp [Ctx.bytes, e, byteIf]
   · simp [Ctx.bytes, e, byteIf, c.notMem (by simp_all [RmField.bare])]
 
 /-- Only the size decides 66 and W. -/
-def plainSize (map : Nat) (v : Variant) : Bool :=
+def plainSize (map : Nat) (v : Variant) : Bol :=
   (v.encoding == .legacy || map == 4) && prefixIn v.conditions != .p66 && !v.conditions.any setsW
 
-def longOnly (v : Variant) : Bool := v.conditions.contains .only64 && !v.conditions.any setsW
+def longOnly (v : Variant) : Bol := v.conditions.contains .only64 && !v.conditions.any setsW
 
-def setBy (o : Operands) : PrefixField → Bool
+def setBy (o : Operands) : PrefixField → Bol
   | .lock => o.lock
   | .x4 => false
   | .vvvv => o.vvvv.isSome
@@ -188,7 +188,7 @@ structure Twin (T : Slots) (m : DecodeM α) (o : Operands) : Prop where
 variable {T U : Slots} {m x y z : DecodeM α} {a : α} {o o' : Operands}
 
 theorem granted (l : Only T o) (n : ∀ n ∈ o.needs, f.grants c.d n) : marked T o := by
-  refine (Bool.or_eq_true_iff.1 l.marked).resolve_left fun e => ?_
+  refine (Bol.or_eq_true_iff.1 l.marked).resolve_left fun e => ?_
   obtain ⟨x, m, e⟩ := List.any_eq_true.1 e
   have := n x m
   cases x <;> first | cases e; done | cases this
@@ -196,8 +196,8 @@ theorem granted (l : Only T o) (n : ∀ n ∈ o.needs, f.grants c.d n) : marked 
 theorem no_base (l : Only T o) (n : marked T o) (e : T.contains .seg = false) :
     o.rm.bind (·.base) = none := by
   have : T.contains .memory = false :=
-    Bool.eq_false_iff.2 fun k => nomatch e.symm.trans (formed_at l.formed k)
-  simp only [marked, this, Bool.and_eq_true] at n
+    Bol.eq_false_iff.2 fun k => nomatch e.symm.trans (formed_at l.formed k)
+  simp only [marked, this, Bol.and_eq_true] at n
   have := n.1.1.1.1.1.1.2
   revert this
   rcases o.rm with _ | _ | _ | _ | _ <;> first | exact fun _ => rfl | nofun
@@ -251,7 +251,7 @@ theorem Finds.widen {e P} (h : Finds T m P o) (k : widens e T U) : Finds U m P o
       (fun _ => id) (.inr (widens_low k).2) fun e => ⟨e, rfl⟩)
     (fun e => ready (widens_more k nofun nofun e)) i
   refine ⟨a, q, pa, ra, i, u, fun e => ph ?_⟩
-  simp only [widens, Bool.and_eq_true, List.all_cons] at k
+  simp only [widens, Bol.and_eq_true, List.all_cons] at k
   have := k.1.1.2.1
   grind
 
@@ -338,7 +338,7 @@ theorem Twin.other (h : Puts T m a (relax o)) : Twin T m o :=
 
 theorem Twin.same (h : Puts T m a o)
     (k : !T.contains .rounding && !T.contains .size && !T.contains .length) : Twin T m o := by
-  simp only [Bool.and_eq_true, Bool.not_eq_true'] at k
+  simp only [Bol.and_eq_true, Bol.not_eq_true'] at k
   refine .other (a := a) ?_
   have e := h.only.clear (·.length) none rfl k.2
   rwa [relax, ← h.only.clear (·.rounding) none rfl k.1.1, ← h.only.clear (·.size) none rfl k.1.2,

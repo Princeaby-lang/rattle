@@ -16,11 +16,11 @@ from Rattle.prover.specs.Verdict {𝓁} use
     Code, HasRoutines, IsAssembledIn, IsDirect, IsQuotedIn, Routine, assembles
 from Rattle.prover.types use verdict-layer-Assembled as Assembled, verdict-layer-Layer as Layer
 from Rattle.quote.specs.Basic use quote_list
-from RattleLemmas.Proofs.Quantifiers use All-push
+from RattleLemmas.Profs.Quantifiers use All-push
 from RattleLemmas.Quantifiers use AllZip
 from RattleTables.Table use IsIn
 from native.List use length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, ◌≡◌
@@ -61,12 +61,12 @@ line_up _ [] _ _ _ later = later
 line_up libraries (first ∷ rest) paths crates quoted later =
     line_up libraries rest (path_of first ∷ paths) (first.mir ∷ crates) quoted.1 (quoted.0, later)
 
-pub still_assembles : (has_avx512 : Bool) (all more : List Definition) (it : Routine)
+pub still_assembles : (has_avx512 : Bol) (all more : List Definition) (it : Routine)
     → IsAssembledIn has_avx512 all it
     → IsAssembledIn has_avx512 (all ++ more) it
-still_assembles _ all more _ (name, proof, found) = (name, proof, stays_in all more _ found)
+still_assembles _ all more _ (name, prof, found) = (name, prof, stays_in all more _ found)
 
-pub routines_with : {has_avx512 : Bool} (all more : List Definition) (assembly : List Code)
+pub routines_with : {has_avx512 : Bol} (all more : List Definition) (assembly : List Code)
     → HasRoutines has_avx512 all assembly
     → HasRoutines has_avx512 (all ++ more) assembly
 routines_with {has_avx512} all more _ has = record {
@@ -82,7 +82,7 @@ codes_of_entries [] = refl
 codes_of_entries (first ∷ rest) = ap (code_in first ∷◌) (codes_of_entries rest)
 
 pub one_more_routine :
-    (has_avx512 : Bool) (all : List Definition) (name : Text) (proof : Term) (first : Assembled)
+    (has_avx512 : Bol) (all : List Definition) (name : Text) (prof : Term) (first : Assembled)
     (rest : List Assembled)
     → ((it : _) → IsIn it (map entry_of rest) → IsAssembledIn has_avx512 all it)
     → (it : _) → IsIn it (map entry_of (first ∷ rest))
@@ -91,10 +91,10 @@ pub one_more_routine :
           record {
             name = name;
             type = assembles has_avx512 (routine_in first) first.code.item;
-            body = proof;
+            body = prof;
           },
         ])
         it
-one_more_routine _ all name proof _ _ _ _ (inl same) = rw same (name, proof, is_last all _)
+one_more_routine _ all name prof _ _ _ _ (inl same) = rw same (name, prof, is_last all _)
 one_more_routine has_avx512 all _ _ _ _ assemble it (inr found) =
     still_assembles has_avx512 all _ it (assemble it found)

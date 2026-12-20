@@ -43,15 +43,15 @@ from RattleSpecs.Accounts use Thread
 from RattleSpecs.Ambient {𝓁} use
     HasGlobals, LocalItem, feach_local, flocal, flocal_as, flocals, or_no_item
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, assoc', assuming, comm, first, itself, mono, rotate, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepRule {𝓁} use no_shift, shifts
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepRule {𝓁} use no_shift, shifts
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, exact, finish, from, have, hypothesis, remove, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use frame_shift, strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepTriple {𝓁} use frame_shift, strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use flocals_last
 from RattleSpecs.Threads {𝓁} use ZerosAre
@@ -62,13 +62,13 @@ from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Alive {𝓁} use atom_join, atom_split
 from RattleTypes.Rules.Borrows {𝓁} use lend
 from RattleTypes.Rules.Ownership {𝓁} use share, shared_twice
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub by_case : {Goal : Type (𝓁 + 1)} (b : Bool) → (b ≡ true → Goal) → (b ≡ false → Goal) → Goal
+pub by_case : {Goal : Type (𝓁 + 1)} (b : Bol) → (b ≡ true → Goal) → (b ≡ false → Goal) → Goal
 by_case true on_true on_false = on_true refl
 by_case false on_true on_false = on_false refl
 
@@ -97,7 +97,7 @@ pub from_zeros : ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Concrete} {v : Value
     → bytes_at whole p (type_size c) (λ _. byte 0 no_provenance) ⊢ points c whole p v
 unfolding points
 from_zeros zeros p is_place =
-    choosing _ (λ _. byte 0 no_provenance) (give (zeros.represents p is_place))
+    chosing _ (λ _. byte 0 no_provenance) (give (zeros.represents p is_place))
 
 -- The thread as the body of `with` has it.
 abbrev pub inside_with : Thread → Thread
@@ -115,13 +115,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
       → each_local ν made ⊢ given (l.id ≡ id) (one_local ν l ∗ (one_local ν l -∗ each_local ν made))
   pick_local home ν id l [] e = absurd cc
   pick_local home ν id l (head ∷ rest) e =
-      let found_if = λ (b : Bool). cond b (some head) (local_with id rest) in
+      let found_if = λ (b : Bol). cond b (some head) (local_with id rest) in
       by_case (eqb head.id id)
         (λ is.
           let found = ap found_if (sym is) ∙ e in
           let same_local : head ≡ l = cc in
           let same_id : head.id ≡ id = grind in
-          choosing _ same_id (mono itself (assuming _ _ _ (comm _ _)))
+          chosing _ same_id (mono itself (assuming _ _ _ (comm _ _)))
           ⨾ along
               (λ (x : ThreadLocal).
                 given (x.id ≡ id) (one_local ν x ∗ (one_local ν x -∗ each_local ν (head ∷ rest))))
@@ -130,7 +130,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
           from [ "head", "rest" ]
           same_id ← obtain "rest" (pick_local home ν id l rest (ap found_if (sym is) ∙ e))
           exact [ "head", "rest" ] (
-              choosing _ same_id (
+              chosing _ same_id (
                 rotate _ _ _
                 ⨾ mono itself (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (applied _)))))
 
@@ -171,12 +171,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
       let same_item : found ≡ it = ap or_no_item (ap G.globals.locals same_id ∙ known.listed)
       have [ "local" ] [ "copy", "local" ] (mono (shared_twice _ _ _ _) itself ⨾ assoc _ _ _)
       have [ "others", "local" ] [ "locals" ]
-          (mono itself (choosing _ y itself ⨾ same (one_local z.0 l)) ⨾ applied _)
+          (mono itself (chosing _ y itself ⨾ same (one_local z.0 l)) ⨾ applied _)
       have [ "name" ] [ "name", "my name" ] (atom_of_twice t.home 1 z.0)
       have [ "name", "made", "locals" ] [ "locals" ]
-          (choosing _ z itself ⨾ same (mean (flocals G.globals t.id t.home)))
+          (chosing _ z itself ⨾ same (mean (flocals G.globals t.id t.home)))
       exact [ "locals", "my name", "copy" ] (
-          choosing _ y.1 (mono itself (choosing _ z.0 itself))
+          chosing _ y.1 (mono itself (chosing _ z.0 itself))
           ⨾ same (found_local found t l.pointer)
           ⨾ along (λ x. found_local x t l.pointer) same_item
           ⨾ along (found_local it t) same_pointer)
@@ -208,22 +208,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
       have [ "new" ] [ "place", "made" ] (
           mono
             (known.zeroed p is_place
-              ⨾ for_each (λ v. choosing _ v (mono (points_lent _ _ _) itself))
+              ⨾ for_each (λ v. chosing _ v (mono (points_lent _ _ _) itself))
               ⨾ same (mean (flent_place T whole it.model p)))
             itself)
       update [ "place" ] [ "borrow", "lender" ] (lend _ [ z.0 ] (flent_place T whole it.model p))
       update [ "borrow" ] [ "shared" ] (share _ _ T whole it.model p)
       have [ "shared" ] [ "shared", "copy" ] (shared_twice _ _ _ _)
       have [ "shared", "lender" ] [ "local" ] (
-          choosing _ (refl, place_non_null is_place) itself
+          chosing _ (refl, place_non_null is_place) itself
           ⨾ along (λ o. mean (flocal_as (or_no_item o) z.0 (made_at p))) (sym known.listed)
           ⨾ same (one_local z.0 (made_at p)))
       have [ "name" ] [ "name", "my name" ] (atom_of_twice t.home 1 z.0)
       have [ "name", "made", "local", "locals" ] [ "locals" ] (
-          choosing _ (z.0, made_at p ∷ z.1, z.2) itself
+          chosing _ (z.0, made_at p ∷ z.1, z.2) itself
           ⨾ same (mean (flocals G.globals t.id t.home)))
       finish [ "locals", "my name", "copy" ]
-          (choosing _ (place_non_null is_place) (mono itself (choosing _ z.0 itself)))
+          (chosing _ (place_non_null is_place) (mono itself (chosing _ z.0 itself)))
 
     any_copy : (fold : Fold)
         → HasLayout (concrete_of T)
@@ -304,7 +304,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
     have [ "mine", "alive" ] [ "alive" ]
         (mono (along (λ b. atom_alive b λ _. half t.share) e) itself)
     have [ "theirs", "kept", "keys" ] [ "last" ]
-        (choosing _ a itself ⨾ same (mean (flocals_last t.home (half t.share) t.alive)))
+        (chosing _ a itself ⨾ same (mean (flocals_last t.home (half t.share) t.alive)))
     have [ "last", "standing" ] [ "last" ] itself
     have [ "ambient", "last", "owes" ] [ "thread" ] (assoc' _ _ _)
     exact [ "alive", "thread", "name" ] itself
@@ -323,6 +323,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
         have [ "kept", "mine" ] [ "atom" ]
             (mono (along (λ b. atom_alive b λ _. half t.share) e) itself ⨾ atom_join _ λ _. t.share)
         have [ "name", "atom", "keys" ] [ "last" ]
-            (choosing _ ν itself ⨾ same (mean (flocals_last t.home t.share t.alive)))
+            (chosing _ ν itself ⨾ same (mean (flocals_last t.home t.share t.alive)))
         have [ "last", "standing" ] [ "last" ] itself
         exact [ "alive", "ambient", "last", "owes" ] (mono itself (assoc' _ _ _))

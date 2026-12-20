@@ -8,7 +8,7 @@
 
 size_t name_length(size_t index);
 uint64_t triangle(uint64_t count);
-uint64_t root_on_a_thread(uint64_t value);
+uint64_t rot_on_a_thread(uint64_t value);
 size_t argument_count(void);
 
 static size_t early_length;
@@ -22,7 +22,7 @@ static void *count_mistakes(void *unused) {
 }
 
 int main(void) {
-    if (early_length != 5 || root_on_a_thread(49) != 10 || argument_count() != 0) return 1;
+    if (early_length != 5 || rot_on_a_thread(49) != 10 || argument_count() != 0) return 1;
     if (signal(SIGPIPE, SIG_DFL) != SIG_DFL) return 2;
 
     pthread_t threads[8];

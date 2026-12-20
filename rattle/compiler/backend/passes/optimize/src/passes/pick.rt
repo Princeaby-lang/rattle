@@ -69,7 +69,7 @@ pub fn pick(body: Body<'_>, wanted: HashSet<Local>, draft: &mut Draft<'_>, out: 
         types: &draft.locals,
         terms: replace(&mut draft.terms, blank),
         wanted,
-        room: MOST_ARMS,
+        rom: MOST_ARMS,
     };
     rewrite(body, TOP, &mut picker, out);
     draft.terms = picker.into_terms();
@@ -82,7 +82,7 @@ pub struct Picker<'x, 'a> {
     terms: Terms<'a>,
     wanted: HashSet<Local>,
     /// How many more arms it may write.
-    room: u32,
+    rom: u32,
 }
 
 /// A place's steps, around its index.
@@ -132,10 +132,10 @@ impl<'x, 'a> Rewriter for Picker<'x, 'a> {
         let Some((target, place)) = as_load(&leaf, &self.wanted) else {
             return map_leaf(leaf, &mut self.original, out);
         };
-        let Some(choice) = choose(&place, self.types, self.room, &mut self.terms) else {
+        let Some(choice) = chose(&place, self.types, self.rom, &mut self.terms) else {
             return map_leaf(leaf, &mut self.original, out);
         };
-        self.room = self.room.saturating_sub(choice.last.saturating_add(1));
+        self.rom = self.rom.saturating_sub(choice.last.saturating_add(1));
         write_picks(target, &place, &choice, out);
     }
 
@@ -175,7 +175,7 @@ fn as_load<'b>(leaf: &Statement<'b>, wanted: &HashSet<Local>) -> Option<(Local, 
     Some((*target, place))
 }
 
-fn choose(place: &Place<'_>, types: &Table<Ty>, room: u32, terms: &mut Terms<'_>) -> Option<Choice>
+fn chose(place: &Place<'_>, types: &Table<Ty>, rom: u32, terms: &mut Terms<'_>) -> Option<Choice>
     requires names { PlaceNames (below (length types.now)) (place_of place.now) }
     requires typed { PlaceIn (count_of terms.old) (place_of place.now) }
     ensures cut { IfSome result λ it. IsCut place.now.projections it.cut }
@@ -189,7 +189,7 @@ fn choose(place: &Place<'_>, types: &Table<Ty>, room: u32, terms: &mut Terms<'_>
     };
     let array = type_after(place.ty, List::new(cut.before.as_slice()), terms)?;
     let count = array_length(terms, array)?;
-    if (count == 0) | (count > MOST_ELEMENTS) | (count > room) {
+    if (count == 0) | (count > MOST_ELEMENTS) | (count > rom) {
         return None;
     }
     let last = count - 1;

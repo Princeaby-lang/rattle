@@ -25,7 +25,7 @@ pub trait Iterator<level l> logic l {
     /// How much is in the items that are left. `flatten` counts by it.
     ghost weighs: { specs.ending.Weighs next_gives } = { specs.remaining.unweighed next_gives };
 
-    /// A generic method's own bound has the default `next_gives`, so these clauses have to hold there too.
+    /// A generic method's own bound has the default `next_gives`, so these clauses have to hold there to.
     ghost nth_weakens: {
         (v : Self × ℕ × Option Self-Item × Self)
         → specs.iter.SkipsThenYields next_gives v.0 v.1 v.2 v.3
@@ -74,7 +74,7 @@ pub trait Iterator<level l> logic l {
 
     final fn filter<P>(self, predicate: P) -> Filter<Self, P>
     where
-        P: FnMut(&Self::Item) -> bool,
+        P: FnMut(&Self::Item) -> bol,
         ensures { result ≡ record { source = self; function = predicate } }
         total_if { ⊤ }
         panics_only_if { ⊥ }
@@ -96,7 +96,7 @@ pub trait Iterator<level l> logic l {
 
     final fn take_while<P>(self, predicate: P) -> TakeWhile<Self, P>
     where
-        P: FnMut(&Self::Item) -> bool,
+        P: FnMut(&Self::Item) -> bol,
         ensures { result ≡ record { source = self; function = predicate; is_done = false } }
         total_if { ⊤ }
         panics_only_if { ⊥ }
@@ -107,7 +107,7 @@ pub trait Iterator<level l> logic l {
 
     final fn skip_while<P>(self, predicate: P) -> SkipWhile<Self, P>
     where
-        P: FnMut(&Self::Item) -> bool,
+        P: FnMut(&Self::Item) -> bol,
         ensures { result ≡ record { source = self; function = predicate; is_done = false } }
         total_if { ⊤ }
         panics_only_if { ⊥ }
@@ -277,7 +277,7 @@ pub trait Iterator<level l> logic l {
         Self::Item: Drop,
         ensures { specs.iter.SkipsThenYields Self-Iterator.next_gives self.old index result self.new }
     {
-        loop {
+        lop {
             let item = self.next()?;
             if index == 0 {
                 return Some(item);
@@ -292,7 +292,7 @@ pub trait Iterator<level l> logic l {
     final fn find<P>(&mut self, mut predicate: P) -> Option<Self::Item>
     where
         Self::Item: Drop,
-        P: FnMut(&Self::Item) -> bool + Drop,
+        P: FnMut(&Self::Item) -> bol + Drop,
         requires {
             (state : P) (item : Self-Item)
             (_ : specs.iter.Reaches Self-Iterator.next_gives (specs.iter.Answers (specs.iter.AtRef P-FnMut.post) false)
@@ -309,7 +309,7 @@ pub trait Iterator<level l> logic l {
             × ((x : _) → Self-Item-Drop.drop-total_if this-call x)
         }
     {
-        loop {
+        lop {
             let item = self.next()?;
             if predicate(&item) {
                 return Some(item);
@@ -335,7 +335,7 @@ pub trait Iterator<level l> logic l {
             × ((x : _) → F-Drop.drop-total_if this-call x)
         }
     {
-        loop {
+        lop {
             match function(self.next()?) {
                 Some(found) => return Some(found),
                 None => {}
@@ -347,7 +347,7 @@ pub trait Iterator<level l> logic l {
     #[never_panics]
     final fn position<P>(&mut self, mut predicate: P) -> Option<usize>
     where
-        P: FnMut(Self::Item) -> bool + Drop,
+        P: FnMut(Self::Item) -> bol + Drop,
         requires {
             (state : P) (kept : ℕ) (item : Self-Item)
             (_ : specs.iter.Reaches Self-Iterator.next_gives (specs.results.Misses P-FnMut.post (λ at. specs.iter.IsSum at 1))
@@ -380,7 +380,7 @@ pub trait Iterator<level l> logic l {
     final fn rposition<P>(&mut self, mut predicate: P) -> Option<usize>
     where
         Self: DoubleEndedIterator + ExactSizeIterator,
-        P: FnMut(Self::Item) -> bool + Unconditional + Drop,
+        P: FnMut(Self::Item) -> bol + Unconditional + Drop,
         ensures value {
             (len : ℕ) × Self-ExactSizeIterator.len_gives self.old len
             × specs.results.LocatesBack Self-DoubleEndedIterator.next_back_gives P-FnMut.post
@@ -402,7 +402,7 @@ pub trait Iterator<level l> logic l {
         }
     {
         let mut index = Self::len(self);
-        loop {
+        lop {
             index = wrapping_sub(index, 1);
             if predicate(self.next_back()?) {
                 return Some(index);
@@ -412,9 +412,9 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn any<P>(&mut self, mut predicate: P) -> bool
+    final fn any<P>(&mut self, mut predicate: P) -> bol
     where
-        P: FnMut(Self::Item) -> bool + Drop,
+        P: FnMut(Self::Item) -> bol + Drop,
         requires {
             (state : P) (item : Self-Item)
             (_ : specs.iter.Reaches Self-Iterator.next_gives (specs.iter.Answers P-FnMut.post false)
@@ -438,9 +438,9 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn all<P>(&mut self, mut predicate: P) -> bool
+    final fn all<P>(&mut self, mut predicate: P) -> bol
     where
-        P: FnMut(Self::Item) -> bool + Drop,
+        P: FnMut(Self::Item) -> bol + Drop,
         requires {
             (state : P) (item : Self-Item)
             (_ : specs.iter.Reaches Self-Iterator.next_gives (specs.iter.Answers P-FnMut.post true)
@@ -679,7 +679,7 @@ pub trait Iterator<level l> logic l {
         Self: Drop,
         Self::Item: Drop,
         B: Default + Extend<Self::Item>,
-        P: FnMut(&Self::Item) -> bool + Unconditional + Drop,
+        P: FnMut(&Self::Item) -> bol + Unconditional + Drop,
         ensures {
             specs.accumulate.Partitions (specs.iter.AtRef P-FnMut.post) B-Extend.extend_one_gives
                 Self-Iterator.next_gives B-Default.is_default self predicate result
@@ -706,8 +706,8 @@ pub trait Iterator<level l> logic l {
         total_if {
             L-Default.default-total_if this-call
             × R-Default.default-total_if this-call
-            × ((c : _) (n : _) → L-Extend.make_room-total_if this-call c n)
-            × ((c : _) (n : _) → R-Extend.make_room-total_if this-call c n)
+            × ((c : _) (n : _) → L-Extend.make_rom-total_if this-call c n)
+            × ((c : _) (n : _) → R-Extend.make_rom-total_if this-call c n)
             × ((c : _) (x : _) → L-Extend.extend_one-total_if this-call c x)
             × ((c : _) (x : _) → R-Extend.extend_one-total_if this-call c x)
             × specs.ending.RunsOut Self-Iterator-2.remaining (Self-Iterator-2.next-total_if this-call) self
@@ -717,8 +717,8 @@ pub trait Iterator<level l> logic l {
         panics_only_if {
             L-Default.default-allows this-call panic
             ⊎ R-Default.default-allows this-call panic
-            ⊎ ((c : _) × (n : _) × L-Extend.make_room-allows this-call c n panic)
-            ⊎ ((c : _) × (n : _) × R-Extend.make_room-allows this-call c n panic)
+            ⊎ ((c : _) × (n : _) × L-Extend.make_rom-allows this-call c n panic)
+            ⊎ ((c : _) × (n : _) × R-Extend.make_rom-allows this-call c n panic)
             ⊎ ((c : _) × (x : _) × L-Extend.extend_one-allows this-call c x panic)
             ⊎ ((c : _) × (x : _) × R-Extend.extend_one-allows this-call c x panic)
             ⊎ ((x : _) × Self-Iterator-2.next-allows this-call x panic)
@@ -783,7 +783,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn eq<I: IntoIterator<Item = Self::Item>>(mut self, other: I) -> bool
+    final fn eq<I: IntoIterator<Item = Self::Item>>(mut self, other: I) -> bol
     where
         Self: Drop,
         Self::Item: PartialEq + Drop,
@@ -815,7 +815,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn ne<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bool
+    final fn ne<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bol
     where
         Self: Drop,
         Self::Item: PartialEq + Drop,
@@ -906,7 +906,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn lt<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bool
+    final fn lt<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bol
     where
         Self: Drop,
         Self::Item: PartialOrd + Drop,
@@ -931,7 +931,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn le<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bool
+    final fn le<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bol
     where
         Self: Drop,
         Self::Item: PartialOrd + Drop,
@@ -956,7 +956,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn gt<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bool
+    final fn gt<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bol
     where
         Self: Drop,
         Self::Item: PartialOrd + Drop,
@@ -981,7 +981,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn ge<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bool
+    final fn ge<I: IntoIterator<Item = Self::Item>>(self, other: I) -> bol
     where
         Self: Drop,
         Self::Item: PartialOrd + Drop,
@@ -1006,7 +1006,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn is_sorted(mut self) -> bool
+    final fn is_sorted(mut self) -> bol
     where
         Self: Drop,
         Self::Item: PartialOrd + Drop,
@@ -1033,11 +1033,11 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn is_sorted_by<F>(mut self, mut are_in_order: F) -> bool
+    final fn is_sorted_by<F>(mut self, mut are_in_order: F) -> bol
     where
         Self: Drop,
         Self::Item: Drop,
-        F: FnMut(&Self::Item, &Self::Item) -> bool + Unconditional + Drop,
+        F: FnMut(&Self::Item, &Self::Item) -> bol + Unconditional + Drop,
         ensures {
             specs.results.ChecksSorted Self-Iterator.next_gives (specs.results.InOrderBy F-FnMut.post)
                 self are_in_order result
@@ -1062,7 +1062,7 @@ pub trait Iterator<level l> logic l {
 
     #[partial]
     #[never_panics]
-    final fn is_sorted_by_key<K, F>(mut self, mut key_of: F) -> bool
+    final fn is_sorted_by_key<K, F>(mut self, mut key_of: F) -> bol
     where
         Self: Drop,
         K: PartialOrd + Drop,

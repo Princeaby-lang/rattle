@@ -20,22 +20,22 @@ from RattleMachine.History use
 from RattleMachine.World use Sleeper, World, perform, skips_nothing_fenced
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use Result, assumed, done, impossible, require, required, undefined, ◌>>◌
-from native.Bool use eqb, of_all_below
+from native.Bol use eqb, of_all_below
 from native.List use get_elem?, get_elem?-eq-none, length, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
-pub passed : {A : Type 0} (result : Result A) (test : A → Bool)
+pub passed : {A : Type 0} (result : Result A) (test : A → Bol)
     → passes result test ≡ true
     → Holds (λ a. test a ≡ true) result
 passed (done _) _ holds = is_done holds
 passed undefined _ never = absurd (false≢true never)
 passed impossible _ _ = is_impossible
 
-every_age : (view : View) (messages : List Message) (test : ℕ → Message → Bool) (age : ℕ)
+every_age : (view : View) (messages : List Message) (test : ℕ → Message → Bol) (age : ℕ)
     → each_message view messages test ≡ true
     → Holds (λ found. test age found ≡ true) (message_at_age view age messages)
 every_age view messages test age holds =
@@ -44,17 +44,17 @@ every_age view messages test age holds =
       | inl less ↦ passed (message_at_age view age messages) (test age) (
           of_all_below (length messages)
             (λ own. passes (message_at_age view own messages) (test own)) holds age less)
-      | inr too_old ↦
+      | inr to_old ↦
           holds_then (λ _. assumed (get_elem? messages age))
             (if_possible (all (λ (newer : Message). not (view newer.access)) (take age messages)))
             λ _ _.
               subst⁻¹
                 (λ (found : Option Message).
                   Holds (λ (it : Message). test age it ≡ true) (assumed found))
-                (get_elem?-eq-none messages too_old) is_impossible
+                (get_elem?-eq-none messages to_old) is_impossible
     ]
 
-has_number : (found : Option ℕ) (test : ℕ → Bool)
+has_number : (found : Option ℕ) (test : ℕ → Bol)
     → passes (required found) test ≡ true
     → (n : ℕ) × (found ≡ some n) × (test n ≡ true)
 has_number (some n) _ holds = (n, refl, holds)
@@ -77,13 +77,13 @@ mod _ (places : Places) where
   abbrev pub location_of : Cell → Location
   location_of cell = record { block = id_of cell; addresses = range (places.address cell) 4 }
 
-  abbrev pub atomic_on : Cell → (writes : Bool) → Access
+  abbrev pub atomic_on : Cell → (writes : Bol) → Access
   atomic_on cell writes = record { location = location_of cell; writes = writes; is_atomic = true }
 
   is_itself : (cell : Cell) → eqb (places.address cell) (places.address cell) ≡ true
   is_itself cell = grind_qf
 
-  never_conflict : (a b : Cell) (a_writes b_writes : Bool)
+  never_conflict : (a b : Cell) (a_writes b_writes : Bol)
       → conflict (atomic_on a a_writes) (atomic_on b b_writes) ≡ false
   never_conflict first_cell first_cell _ _ = grind_qf only (is_itself first_cell)
   never_conflict second_cell second_cell _ _ = grind_qf only (is_itself second_cell)
@@ -92,10 +92,10 @@ mod _ (places : Places) where
 
   abbrev pub NeverRaces : List Access → Type 0
   NeverRaces accesses =
-      (view : View) (cell : Cell) (writes : Bool)
+      (view : View) (cell : Cell) (writes : Bol)
       → sees_conflicts view (atomic_on cell writes) 0 accesses ≡ true
 
-  pub still_never_races : (accesses : List Access) (cell : Cell) (writes : Bool)
+  pub still_never_races : (accesses : List Access) (cell : Cell) (writes : Bol)
       → NeverRaces accesses
       → NeverRaces (accesses ++ [ atomic_on cell writes ])
   still_never_races accesses cell writes holds view other other_writes =
@@ -138,7 +138,7 @@ mod _ (places : Places) where
     sleeper = scene.sleeper;
   }
 
-  abbrev pub Passes : (Sketch → Bool) → World → Type 0
+  abbrev pub Passes : (Sketch → Bol) → World → Type 0
   Passes test world = (scene : Scene) × (world_of scene ≡ world) × (test (sketch_of scene) ≡ true)
 
   abbrev pub recorded : ThreadId → Access → History → History
@@ -147,7 +147,7 @@ mod _ (places : Places) where
     messages = λ other. cond (new.writes && collide other new.location) [] (history.messages other);
   })
 
-  pub records : (me : ThreadId) (cell : Cell) (writes : Bool) (history : History)
+  pub records : (me : ThreadId) (cell : Cell) (writes : Bol) (history : History)
       → NeverRaces history.accesses
       → record_access me (atomic_on cell writes) history
         ≡ done (recorded me (atomic_on cell writes) history)
@@ -171,7 +171,7 @@ mod _ (places : Places) where
   after_write _ _ _ _ _ _ third_cell third_cell = rw (is_itself third_cell)
   after_write _ _ _ _ _ _ _ _ = refl
 
-  falls_asleep : (me : ThreadId) (sleeper : Option ThreadId) (sleeps : Bool)
+  falls_asleep : (me : ThreadId) (sleeper : Option ThreadId) (sleeps : Bol)
       → not (is_some sleeper) ≡ true
       → sleepers_of (only_if sleeps me)
         ≡ cond sleeps
@@ -190,7 +190,7 @@ mod _ (places : Places) where
   all_wake none = refl
 
   mod _ (scene : Scene) (me : ThreadId) where
-    pub after_load : (cell : Cell) (test : ℕ → Sketch → Bool) (age : ℕ)
+    pub after_load : (cell : Cell) (test : ℕ → Sketch → Bol) (age : ℕ)
         → let now = sketch_of scene in
           each_message
               (now.views me)
@@ -235,7 +235,7 @@ mod _ (places : Places) where
                       ∙ number.2)))))
           λ _ then. is_done then
 
-    pub after_store : (cell : Cell) (test : Sketch → Bool) (age : ℕ)
+    pub after_store : (cell : Cell) (test : Sketch → Bol) (age : ℕ)
         → let now = sketch_of scene in
           each_message (now.views me) (now.messages cell) (λ own found.
             passes (insert_message found own (now.messages cell)) λ _.
@@ -305,7 +305,7 @@ mod _ (places : Places) where
                             (is_done (after messages, refl, agrees messages then))))))
           λ _ then. is_done then
 
-    pub after_wait : (test : Sketch → Bool) (age : ℕ)
+    pub after_wait : (test : Sketch → Bol) (age : ℕ)
         → not (is_some scene.sleeper) ≡ true
         → let now = sketch_of scene in
           each_message (join (now.views me) now.woken) (now.messages first_cell) (λ _ found.
@@ -344,7 +344,7 @@ mod _ (places : Places) where
                             (one_more scene.history.accesses (atomic_on first_cell false))
                           ∙ number.2))))
 
-    pub after_waking : (test : Sketch → Bool) (pick : ℕ → ℕ)
+    pub after_waking : (test : Sketch → Bol) (pick : ℕ → ℕ)
         → let now = sketch_of scene in
           test (record now { woken = join (now.views me) now.woken; sleeper = none }) ≡ true
           → Holds

@@ -264,7 +264,7 @@ fn what_draws_none() {
     ]);
 }
 
-/// In a lone clause of variables the type is computed too.
+/// In a lone clause of variables the type is computed to.
 #[test]
 fn a_lone_clause_is_warned_at_a_type_that_has_to_be_computed() {
     admitted_and_warned(&[
@@ -365,19 +365,19 @@ fn at_a_type_that_a_computation_gives() {
             &["Square"],
         ),
         (
-            "too dear to compute",
+            "to dear to compute",
             &format!("abbrev pub p : El ({dear}) × ℕ → ℕ\np r = let (Square, n) = r in n\n"),
             &["Square"],
         ),
         (
-            "too dear, in a case, whatever the name",
+            "to dear, in a case, whatever the name",
             &format!(
                 "abbrev pub p : Opt (El ({dear})) → ℕ\np r = elim r [ No ↦ z0 | Yes x ↦ z0 ]\n"
             ),
             &["x"],
         ),
         (
-            "too dear, and no name",
+            "to dear, and no name",
             &format!("abbrev pub p : Opt (El ({dear})) → ℕ\np No = z0\np (Yes _) = z0\n"),
             &[],
         ),
@@ -467,7 +467,7 @@ fn short_names_with_a_capital() {
     }
 }
 
-/// What a later member of a `mutual` block uses is a variable too.
+/// What a later member of a `mutual` block uses is a variable to.
 #[test]
 fn a_near_spelling_that_a_later_member_uses() {
     let block = |body: &str| {
@@ -577,7 +577,7 @@ fn beside_the_scope_checkers_note_on_a_refused_declaration() {
     );
 }
 
-/// The matched type is seen through definitions that unfold there, by looking alone: an abbreviation, an abbreviation of one, one with a parameter.
+/// The matched type is seen through definitions that unfold there, by loking alone: an abbreviation, an abbreviation of one, one with a parameter.
 #[test]
 fn through_the_abbreviations_that_the_type_stands_behind() {
     admitted_and_warned(&[
@@ -614,7 +614,7 @@ fn through_the_abbreviations_that_the_type_stands_behind() {
     ]);
 }
 
-/// Eight texts that antt refused before the warning came stay refused, by the same kind of error. (It passes without the warning too: it pins them.)
+/// Eight texts that antt refused before the warning came stay refused, by the same kind of error. (It passes without the warning to: it pins them.)
 #[test]
 fn it_admits_nothing_that_was_refused() {
     use crate::elab::error::ElabErrorKind as EK;
@@ -801,7 +801,7 @@ fn in_the_tuple_of_a_lambda_or_a_let_it_says_what_can_be_written() {
     }
 }
 
-/// The advice can be followed where the constructor is spelled like a definition that antt derives for the type, too: in a pattern the constructor comes first.
+/// The advice can be followed where the constructor is spelled like a definition that antt derives for the type, to: in a pattern the constructor comes first.
 /// Behind the type's name, also where that is an `as` name (until then behind the type's whole path).
 #[test]
 fn what_it_says_to_write_is_read_where_the_constructor_is_spelled_like_a_derived_definition() {

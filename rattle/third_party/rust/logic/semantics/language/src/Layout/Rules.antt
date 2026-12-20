@@ -11,9 +11,9 @@ from RattleLanguage.Options use all, any, bind, find, only_if, traverse, without
 from RattleLanguage.Syntax use Repr
 from RattleLanguage.Target use Target, int_align
 from RattleLanguage.Value use width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, not, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
@@ -39,7 +39,7 @@ smallest f at_most (first ∷ rest) = min (f first) (smallest f at_most rest)
 pub record Extent : Type 0 where
   pub size : ℕ
   pub align : ℕ
-  pub inhabited : Bool
+  pub inhabited : Bol
   pub niche : Niche
 
 pub record Slot : Type 0 where
@@ -78,7 +78,7 @@ place_in_order [] start extents = place_fields start extents
 place_in_order order start extents =
     at_offsets (λ number. offset_in extents number start order) extents
 
--- The largest niche. Of equals it is the first in memory, unless the last has more room before it
+-- The largest niche. Of equals it is the first in memory, unless the last has more rom before it
 -- than the first has after it.
 abbrev pub best_niche : (size : ℕ) → List Niche → Niche
 best_niche size niches =
@@ -132,19 +132,19 @@ in_memory case = elim (traverse (get_elem? case.extents) case.order) [
   | _ ↦ case.extents
 ]
 
-abbrev pub has_no_values : Case → Bool
+abbrev pub has_no_values : Case → Bol
 has_no_values case = any (λ (extent : Extent). not extent.inhabited) case.extents
 
-abbrev pub takes_no_room : Extent → Bool
-takes_no_room extent = eqb extent.size 0 && eqb extent.align 1
+abbrev pub takes_no_rom : Extent → Bol
+takes_no_rom extent = eqb extent.size 0 && eqb extent.align 1
 
--- A variant with no values still needs its room, since a program may write some of its fields.
+-- A variant with no values still needs its rom, since a program may write some of its fields.
 abbrev pub present : List Case → List Case
-present = without λ (case : Case). has_no_values case && all takes_no_room case.extents
+present = without λ (case : Case). has_no_values case && all takes_no_rom case.extents
 
 -- ---- Tags
 
-abbrev pub fits_in : (size : ℕ) → List ℤ → Bool
+abbrev pub fits_in : (size : ℕ) → List ℤ → Bol
 fits_in size numbers =
     let below_zero = largest negative_part numbers in
     let limit = cond (eqb below_zero 0) (256 ^ size) (256 ^ size / 2) in
@@ -164,14 +164,14 @@ longest_gap count used =
       ]
 
 -- Whether to take tags from a niche's end and not from its start. This keeps them near zero.
-abbrev pub takes_the_end : Niche → (wanted : ℕ) → Bool
+abbrev pub takes_the_end : Niche → (wanted : ℕ) → Bol
 takes_the_end gap wanted =
     let count = 256 ^ gap.bytes.size in
     let first_valid = end_of gap.numbers % count in
     let last_valid = (gap.numbers.start + count - 1) % count in
     let from_zero = λ (n : ℕ). min (n % count) (count - n % count) in
-    let is_like_bool = eqb first_valid 0 && eqb last_valid 1 in
-    cond (eqb wanted 1 && not is_like_bool)
+    let is_like_bol = eqb first_valid 0 && eqb last_valid 1 in
+    cond (eqb wanted 1 && not is_like_bol)
       (leb (from_zero (end_of gap.numbers - 1)) (from_zero gap.numbers.start))
       (leb first_valid last_valid
         && cond (ltb (first_valid + last_valid) count) (leb wanted first_valid)
@@ -214,14 +214,14 @@ mod _ (target : Target) (cases : List Case) where
   abbrev pub tag_size : ℕ
   tag_size =
       let first_field =
-        λ (case : Case). find (λ (extent : Extent). not (takes_no_room extent)) (in_memory case) in
-      let room =
+        λ (case : Case). find (λ (extent : Extent). not (takes_no_rom extent)) (in_memory case) in
+      let rom =
         smallest (λ case. elim (first_field case) [ some extent ↦ extent.align | none ↦ 32 ]) 32
           cases in
       let narrowest =
         smallest (λ size. size) 8
           (without (λ size. not (fits_in size discriminants)) [ 1, 2, 4 ]) in
-      cond (leb room 16 && eqb (int_align target room) room) (max narrowest (min room 8)) narrowest
+      cond (leb rom 16 && eqb (int_align target rom) rom) (max narrowest (min rom 8)) narrowest
 
   abbrev pub with_tag_in_front : (size : ℕ) → Plan
   with_tag_in_front size =

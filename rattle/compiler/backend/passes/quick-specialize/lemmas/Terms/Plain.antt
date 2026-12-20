@@ -12,29 +12,29 @@ from RattleLanguage.Layout.Rules use
     last_best, place_fields, place_in_order, present, round_up, tag_size, with_no_tag,
     with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Layout.Scalars use
-    bool_layout, float_layout, int_layout, maybe_nan_layout, maybe_uninit_layout, no_niche,
+    bol_layout, float_layout, int_layout, maybe_nan_layout, maybe_uninit_layout, no_niche,
     pointer_layout, unit_layout
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout, array_shape
 from RattleLanguage.Options use is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Cases use AreCases, are_cases, cases_align_is_power, cases_found
-from RattleLanguage.Proofs.Usable.Lists use
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Cases use AreCases, are_cases, cases_align_is_power, cases_found
+from RattleLanguage.Profs.Usable.Lists use
     and_true, each_cons, each_map, each_rest, largest_is_least, traverse_at
-from RattleLanguage.Proofs.Usable.Numbers use
+from RattleLanguage.Profs.Usable.Numbers use
     one_is_power, power-max, power-min, power_divides, power_is_positive, round_up_is_least,
     tag_size_is_power, tag_size_is_small
-from RattleLanguage.Proofs.Usable.TagInFront use tag_size_is_valid
+from RattleLanguage.Profs.Usable.TagInFront use tag_size_is_valid
 from RattleLanguage.Syntax use IntTy, Ty, TypeDefinition, default_repr
 from RattleLanguage.Target use max_type_size, x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, GenericArgs, array_of, instance_of, maybe_uninit_of, scalar, variants_of
 from RattleLanguage.Value use bits_type, width
 from RattleUsable.Conditions use Each, IsPowerOfTwo, IsProper, has_own_tag, is_order, is_valid_repr
-from RattleUsable.Proofs.Theorems use arrange_succeeds, layout_is_proper, valid_repr_suits
-from native.Bool use all_below_of_forall, eqb, leb, ltb
+from RattleUsable.Profs.Theorems use arrange_succeeds, layout_is_proper, valid_repr_suits
+from native.Bol use all_below_of_forall, eqb, leb, ltb
 from native.List use get_elem?, get_or, length, length-map
 from native.Nat use dvd-mul_right, dvd_trans, mul-le-mul, mul-le-mul_left
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -48,20 +48,20 @@ rounded_within n align pieces power small below =
     round_up_is_least align (power_is_positive align power) n (16 * pieces) below
       (dvd_trans align (power_divides align 16 power (4, refl) small) (dvd-mul_right 16 pieces))
 
-mod _ (room : ℕ) where
+mod _ (rom : ℕ) where
   abbrev IsSmall : Extent → Type 0
-  IsSmall extent = IsProper extent × IsWithin room extent.size extent.align
+  IsSmall extent = IsProper extent × IsWithin rom extent.size extent.align
 
   fields_end_within : (extents : List Extent) (start pieces : ℕ)
       → Each IsSmall extents
       → start ≤ 16 * pieces
-      → fields_end (place_fields start extents) ≤ 16 * (pieces + room * length extents)
+      → fields_end (place_fields start extents) ≤ 16 * (pieces + rom * length extents)
   fields_end_within [] _ _ _ _ = omega
   fields_end_within (first ∷ rest) start pieces small below =
       let (proper, (size, align)) = small first (0, refl) in
       let offset = rounded_within start first.align pieces proper.align align below in
       let later =
-        fields_end_within rest (round_up start first.align + first.size) (pieces + room)
+        fields_end_within rest (round_up start first.align + first.size) (pieces + rom)
           (each_rest IsSmall first rest small) (omega only (offset, size)) in
       omega only (offset, size, later)
 
@@ -77,17 +77,17 @@ mod _ (room : ℕ) where
 
     record IsSmallCase (case : Case) : Type 0 where
       align : case.align ≤ 16
-      size : case.size ≤ 16 * (room * count)
+      size : case.size ≤ 16 * (rom * count)
       after_tag : (start : ℕ)
           → start ≤ 16
-          → fields_end (place_in_order case.order start case.extents) ≤ 16 * (room * count + 1)
+          → fields_end (place_in_order case.order start case.extents) ≤ 16 * (rom * count + 1)
 
     small_cases : Each IsSmallCase cases
     small_cases case (index, found) =
         let (extents, there, same) =
           cases_found default_repr variants 0 index case found index omega in
         let (each, few) = small extents (index, there) in
-        let most : room * length extents ≤ room * count = mul-le-mul_left room few in
+        let most : rom * length extents ≤ rom * count = mul-le-mul_left rom few in
         let own = case_of default_repr index extents in
         let aligned =
           largest_is_least (λ (extent : Extent). extent.align) 16 extents
@@ -99,14 +99,14 @@ mod _ (room : ℕ) where
         subst IsSmallCase same (record {
           align = align;
           size =
-              rounded_within (fields_end (place_fields 0 extents)) own.align (room * count) power
+              rounded_within (fields_end (place_fields 0 extents)) own.align (rom * count) power
                 align (omega only (fields_end_within extents 0 0 each omega, most));
           after_tag = λ start below.
               omega only (fields_end_within extents start 1 each (omega only below), most);
         })
 
     abbrev IsSmallPlan : Plan → Type 0
-    IsSmallPlan plan = IsWithin (room * count + 1) plan.size plan.align
+    IsSmallPlan plan = IsWithin (rom * count + 1) plan.size plan.align
 
     small_align : cases_align x86_64 cases ≤ 16
     small_align = omega only (
@@ -115,7 +115,7 @@ mod _ (room : ℕ) where
 
     with_none : IsSmallPlan (with_no_tag x86_64 cases)
     with_none =
-        (rounded_within _ _ (room * count + 1) (cases_align_is_power x86_64 cases are) small_align (
+        (rounded_within _ _ (rom * count + 1) (cases_align_is_power x86_64 cases are) small_align (
             largest_is_least (λ (case : Case). case.size) _ cases
               λ case member. omega only (small_cases case member).size),
           small_align)
@@ -131,13 +131,13 @@ mod _ (room : ℕ) where
           largest_is_least
             (λ (case : Case). fields_end (place_in_order case.order size case.extents)) _ cases
             λ case member. (small_cases case member).after_tag size (omega only narrow) in
-        (rounded_within _ plan.align (room * count + 1)
+        (rounded_within _ plan.align (rom * count + 1)
             (power-max _ _ (power-min size 16 power (4, refl))
               (cases_align_is_power x86_64 cases are))
             align (omega only (last, narrow)),
           align)
 
-    either : (test : Bool) (yes no : Plan)
+    either : (test : Bol) (yes no : Plan)
         → (test ≡ true → IsSmallPlan yes)
         → IsSmallPlan no
         → IsSmallPlan (cond test yes no)
@@ -165,7 +165,7 @@ mod _ (room : ℕ) where
 
     small_arrangement :
         let it = (arrangement_of x86_64 default_repr variants).extent in
-        IsWithin (room * count + 1) it.size it.align
+        IsWithin (rom * count + 1) it.size it.align
     small_arrangement =
         let valid = tag_size_is_valid x86_64 cases are in
         let plain = with_tag_in_front x86_64 cases (tag_size x86_64 cases) in
@@ -213,7 +213,7 @@ scalar_within : (ty : Ty)
     → (layout : Layout) × (scalar_layout x86_64 ty ≡ some layout)
       × IsWithin 1 layout.size layout.align
 scalar_within Ty.unit _ = (unit_layout, refl, (omega, omega))
-scalar_within Ty.bool _ = (bool_layout x86_64, refl, (omega, omega))
+scalar_within Ty.bol _ = (bol_layout x86_64, refl, (omega, omega))
 scalar_within (Ty.int ty) _ = (int_layout x86_64 ty, refl, int_within ty)
 scalar_within (Ty.float format) _ =
     (float_layout x86_64 format, refl, int_within (bits_type format))
@@ -224,10 +224,10 @@ scalar_within Ty.non_null _ = (pointer_layout x86_64 1, refl, (omega, omega))
 scalar_within _ never = absurd (cc only never)
 
 mod _ (declarations : Declarations) where
-  pub fits_in_more : {height room taller larger : ℕ} {ty : Concrete}
+  pub fits_in_more : {height rom taller larger : ℕ} {ty : Concrete}
       → height ≤ taller
-      → room ≤ larger
-      → Fits declarations height room ty
+      → rom ≤ larger
+      → Fits declarations height rom ty
       → Fits declarations taller larger ty
   fits_in_more higher wider it = record {
     at = λ depth deep.
@@ -235,21 +235,21 @@ mod _ (declarations : Declarations) where
         (layout, found, (omega only (size, wider), align));
   }
 
-  one_deeper : {height room : ℕ} {ty : Concrete}
+  one_deeper : {height rom : ℕ} {ty : Concrete}
       → ((depth : ℕ)
           → height ≤ depth
           → (layout : Layout) × (layout_within declarations (suc depth) ty ≡ some layout)
-            × IsWithin room layout.size layout.align)
-      → Fits declarations height room ty
-  one_deeper {height} {room} {ty} it = record {
+            × IsWithin rom layout.size layout.align)
+      → Fits declarations height rom ty
+  one_deeper {height} {rom} {ty} it = record {
     at = λ depth deep.
         let earlier : depth ≡ suc (depth - 1) = omega only deep in
         rw earlier (it (depth - 1) (omega only deep));
   }
 
-  pub uninit_fits : {height room : ℕ} {ty : Concrete}
-      → Fits declarations height room ty
-      → Fits declarations (height + 1) room (maybe_uninit_of ty)
+  pub uninit_fits : {height rom : ℕ} {ty : Concrete}
+      → Fits declarations height rom ty
+      → Fits declarations (height + 1) rom (maybe_uninit_of ty)
   uninit_fits {ty} it = one_deeper λ depth deep.
       let (layout, found, within) = it.at depth (omega only deep) in
       (maybe_uninit_layout ty layout, rw found, within)
@@ -259,45 +259,45 @@ mod _ (declarations : Declarations) where
         (ty : Ty) → is_some (scalar_layout x86_64 ty) ≡ true → Fits declarations 0 1 (scalar ty)
     scalar_fits ty has = one_deeper λ _ _. rw on_x86 (scalar_within ty has)
 
-    is_small : (shape : Shape) (room : ℕ)
-        → room < 2 ^ 32
-        → shape.size ≤ 16 * room
+    is_small : (shape : Shape) (rom : ℕ)
+        → rom < 2 ^ 32
+        → shape.size ≤ 16 * rom
         → if_small declarations shape ≡ some shape
-    is_small shape room few size =
+    is_small shape rom few size =
         let fits : leb shape.size (max_type_size x86_64) ≡ true = grind_qf only (few, size) in
         rw (on_x86, fits)
 
-    pub array_fits : {height room : ℕ} {ty : Concrete} (count most : ℕ)
+    pub array_fits : {height rom : ℕ} {ty : Concrete} (count most : ℕ)
         → count ≤ most
-        → room * most < 2 ^ 32
-        → Fits declarations height room ty
-        → Fits declarations (height + 1) (room * most) (array_of ty count)
-    array_fits {room} {ty} count most few small it = one_deeper λ depth deep.
+        → rom * most < 2 ^ 32
+        → Fits declarations height rom ty
+        → Fits declarations (height + 1) (rom * most) (array_of ty count)
+    array_fits {rom} {ty} count most few small it = one_deeper λ depth deep.
         let (layout, found, (size, align)) = it.at depth (omega only deep) in
         let shape = array_shape layout count in
-        let within : shape.size ≤ 16 * (room * most) = omega only (mul-le-mul few size) in
+        let within : shape.size ≤ 16 * (rom * most) = omega only (mul-le-mul few size) in
         (aggregate_layout declarations.target (array_of ty count) shape,
-          rw (found, is_small shape (room * most) small within), (within, align))
+          rw (found, is_small shape (rom * most) small within), (within, align))
 
     pub instance_fits :
-        {height room : ℕ} (id : ℕ) (arguments : GenericArgs) (definition : TypeDefinition)
+        {height rom : ℕ} (id : ℕ) (arguments : GenericArgs) (definition : TypeDefinition)
         (types : List (List Concrete)) (count : ℕ)
         → declarations.types id ≡ some definition
         → definition.repr ≡ default_repr
         → variants_of declarations (instance_of id arguments) ≡ some types
         → length types < 2 ^ 32
-        → Each (λ row. Each (Fits declarations height room) row × (length row ≤ count)) types
-        → room * count + 1 < 2 ^ 32
-        → Fits declarations (height + 1) (room * count + 1) (instance_of id arguments)
-    instance_fits {room} id arguments definition types count declared plain has few each small =
+        → Each (λ row. Each (Fits declarations height rom) row × (length row ≤ count)) types
+        → rom * count + 1 < 2 ^ 32
+        → Fits declarations (height + 1) (rom * count + 1) (instance_of id arguments)
+    instance_fits {rom} id arguments definition types count declared plain has few each small =
         one_deeper λ depth deep.
           let field = λ (ty : Concrete). layout_within declarations depth ty in
           let (variants, laid_out, rows) =
             found_each (traverse field)
-              (λ row. Each (λ it. IsSmall room (extent_of it)) row × (length row ≤ count)) types
+              (λ row. Each (λ it. IsSmall rom (extent_of it)) row × (length row ≤ count)) types
               λ row member.
                 let (layouts, found, small_fields) =
-                  found_each field (λ it. IsSmall room (extent_of it)) row
+                  found_each field (λ it. IsSmall rom (extent_of it)) row
                     λ ty inside.
                       let (layout, there, within) =
                         ((each row member).0 ty inside).at depth (omega only deep) in
@@ -307,9 +307,9 @@ mod _ (declarations : Declarations) where
                   omega only (long_traversed field row found, (each row member).1))) in
           let extents = map (map extent_of) variants in
           let small_rows =
-            each_map (λ row. Each (IsSmall room) row × (length row ≤ count)) (map extent_of)
+            each_map (λ row. Each (IsSmall rom) row × (length row ≤ count)) (map extent_of)
               variants
-              λ row member. (each_map (IsSmall room) extent_of row (rows row member).0,
+              λ row member. (each_map (IsSmall rom) extent_of row (rows row member).0,
                 omega only (length-map row extent_of, (rows row member).1)) in
           let valid = default_is_valid (map length extents) (
             omega only (few, length-map extents length, length-map variants (map extent_of),
@@ -319,9 +319,9 @@ mod _ (declarations : Declarations) where
               (λ row member extent inside. ((small_rows row member).0 extent inside).0)
               (valid_repr_suits default_repr extents valid) refl declarations on_x86 in
           let shape = shape_from (arrangement_of x86_64 default_repr extents) variants in
-          let within = small_arrangement room count extents small_rows in
+          let within = small_arrangement rom count extents small_rows in
           let whole = aggregate_layout declarations.target (instance_of id arguments) shape in
           (record whole { niche = cond definition.hides_niche no_niche whole.niche },
             rw (has, declared, laid_out, plain, arranged,
-              is_small shape (room * count + 1) small within.0),
+              is_small shape (rom * count + 1) small within.0),
             within)

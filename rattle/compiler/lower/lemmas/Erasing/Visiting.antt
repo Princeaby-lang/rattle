@@ -18,8 +18,8 @@ from Rattle.lower.types use
 from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.types use item-Generics as Generics, table-Ty as Ty
 from RattleGenerated.Prelude use Err, Ok, Result
-from RattleLemmas.Proofs.Lists.Parts use take_next-get_or
-from RattleLemmas.Proofs.Quantifiers use All-head, All-tail, All_of_Contains
+from RattleLemmas.Profs.Lists.Parts use take_next-get_or
+from RattleLemmas.Profs.Quantifiers use All-head, All-tail, All_of_Contains
 from RattleLemmas.Quantifiers use All, Contains
 from native.List use drop, get_elem?, get_or, length, take, take-append-drop
 from std.List use IsPrefix, List, [], foldl, foldl-append, ◌++◌, ◌∷◌
@@ -28,18 +28,18 @@ from std.Option use some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (known : Known) (generics : Generics) (table : Table) where
-  pub begins_sooner : (plan : Plan) (seen more : List Ty)
+  pub begins_soner : (plan : Plan) (seen more : List Ty)
       → IsPrefix seen more
       → BeginsPlan known generics table plan more
       → BeginsPlan known generics table plan seen
-  begins_sooner plan seen more longer =
+  begins_soner plan seen more longer =
       prefix_trans _ _ plan.used (terms_extend known generics table seen more longer)
 
   pub begins_earlier : (listing : Listing) (seen more : List Ty)
       → IsPrefix seen more
       → Begins known generics table listing more
       → Begins known generics table listing seen
-  begins_earlier listing = begins_sooner (plan_of known generics table listing)
+  begins_earlier listing = begins_soner (plan_of known generics table listing)
 
   pub explains_later : (seen more : List Ty) (error : Error)
       → IsPrefix seen more
@@ -49,16 +49,16 @@ mod _ (known : Known) (generics : Generics) (table : Table) where
       explains_among known generics table seen more error
         (All_of_Contains (Contains more) seen λ ty. in_longer seen more ty longer)
 
-  pub more_roots_see_more : (seen roots all : List Ty)
-      → IsPrefix roots all
+  pub more_rots_see_more : (seen rots all : List Ty)
+      → IsPrefix rots all
       → IsPrefix
-          (foldl (visit known generics table) seen roots)
+          (foldl (visit known generics table) seen rots)
           (foldl (visit known generics table) seen all)
-  more_roots_see_more seen roots all longer =
+  more_rots_see_more seen rots all longer =
       let step = visit known generics table in
-      subst (IsPrefix (foldl step seen roots))
-        (sym (foldl-append step seen roots longer.0) ∙ ap (foldl step seen) longer.1)
-        (visits_extend known generics table longer.0 (foldl step seen roots))
+      subst (IsPrefix (foldl step seen rots))
+        (sym (foldl-append step seen rots longer.0) ∙ ap (foldl step seen) longer.1)
+        (visits_extend known generics table longer.0 (foldl step seen rots))
 
 uses_more : {A : Type 0} (uses : List A → List Ty)
     → ((left right : List A) → uses (left ++ right) ≡ uses left ++ uses right)
@@ -85,21 +85,21 @@ mod _ {known : Known} {table : Table} {old : Erasure} where
         let split = foldl-append step seen first second in
         let at_end = subst (BeginsPlan known generics table plan) split begins in
         let early =
-          begins_sooner known generics table plan between _
+          begins_soner known generics table plan between _
             (visits_extend known generics table second between) at_end in
         subst (λ it. TracksPlan known generics table plan it new) (sym split)
           (after.at generics plan between at_end (before.at generics plan seen early tracks));
   }
 
   mod _ {Other : Error → Type 0} {error : Error} where
-    pub stops_early : {roots : List Ty} (all : List Ty)
-        → IsPrefix roots all
-        → Stops known table roots old Other error
+    pub stops_early : {rots : List Ty} (all : List Ty)
+        → IsPrefix rots all
+        → Stops known table rots old Other error
         → Stops known table all old Other error
-    stops_early {roots} all longer stops = record {
+    stops_early {rots} all longer stops = record {
       at = λ generics plan seen begins tracks.
-          let more = more_roots_see_more known generics table seen roots all longer in
-          let early = begins_sooner known generics table plan _ _ more begins in
+          let more = more_rots_see_more known generics table seen rots all longer in
+          let early = begins_soner known generics table plan _ _ more begins in
           elim (stops.at generics plan seen early tracks) [
             | inl explained ↦ inl (explains_later known generics table _ _ error more explained)
             | inr other ↦ inr other
@@ -117,15 +117,15 @@ mod _ {known : Known} {table : Table} {old : Erasure} where
           let split = foldl-append step seen first second in
           let at_end = subst (BeginsPlan known generics table plan) split begins in
           let early =
-            begins_sooner known generics table plan between _
+            begins_soner known generics table plan between _
               (visits_extend known generics table second between) at_end in
           rw split
             (stops.at generics plan between at_end (before.at generics plan seen early tracks));
     }
 
-    pub stops_for_terms : {roots : List Ty}
-        → Stops known table roots old (λ _. ⊥) error
-        → Stops known table roots old Other error
+    pub stops_for_terms : {rots : List Ty}
+        → Stops known table rots old (λ _. ⊥) error
+        → Stops known table rots old Other error
     stops_for_terms stops = record {
       at = λ generics plan seen begins tracks. elim (stops.at generics plan seen begins tracks) [
         | inl explained ↦ inl explained
@@ -133,10 +133,10 @@ mod _ {known : Known} {table : Table} {old : Erasure} where
       ];
     }
 
-    pub stops_otherwise : (roots : List Ty) → Other error → Stops known table roots old Other error
+    pub stops_otherwise : (rots : List Ty) → Other error → Stops known table rots old Other error
     stops_otherwise _ other = record { at = λ _ _ _ _ _. inr other }
 
-  -- A loop visits what each element uses.
+  -- A lop visits what each element uses.
   mod _ {A : Type 0} (uses : List A → List Ty)
       (splits : (left right : List A) → uses (left ++ right) ≡ uses left ++ uses right)
       (all : List A) (index : ℕ) (next default : A) (inside : index < length all)
@@ -146,7 +146,7 @@ mod _ {known : Known} {table : Table} {old : Erasure} where
         → Advances known table (uses [ next ]) middle new
         → Advances known table (uses (take (index + 1) all)) old new
     advances_more {new} before after =
-        subst (λ roots. Advances known table roots old new)
+        subst (λ rots. Advances known table rots old new)
           (sym (uses_more uses splits all index next default inside is_next))
           (advances_then before after)
 
@@ -199,7 +199,7 @@ mod _ (known : Known) (table : Table) (it : Erasure) (ty : Ty) where
         λ _ _ _ _ tracks. let scalar = (tracks.each_entry ty _ found).is_scalar in rw scalar tracks;
   }
   other_value_stays (erased, found, _) =
-      either (λ roots. Advances known table roots it it) (is_scalar table ty) stays
+      either (λ rots. Advances known table rots it it) (is_scalar table ty) stays
         (visited_stays (erased, found, tt))
 
 pub all_visited_stay : (known : Known) (table : Table) (it : Erasure) (types : List Ty)

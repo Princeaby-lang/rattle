@@ -59,7 +59,7 @@ impl Laid {
     }
 
     /// Of a check of `library`: the first refusal with its advice, or nothing; and the modules that were not taken from their files.
-    fn checked(&self, library: &str, cached: bool) -> (String, Vec<String>) {
+    fn checked(&self, library: &str, cached: bol) -> (String, Vec<String>) {
         let file = self.0.join(library).join(PROJECT_FILE);
         let (project, dir) = (Project::read(&file).expect("read"), self.0.join("cache"));
         antt_terms::with_large_stack(move |stack| {
@@ -94,7 +94,7 @@ impl Drop for Laid {
 const MORE: &str = "\npub record C (A : Type 0) : Type 1 where\n  pub c : Type 0\n\npub f : (A : Type 0) ⦃x : C A⦄ → Type 0\nf A = A\n\ninstance pub i : C (Unit {0})\ni = record { c = Unit {0} }\n\ninfixr 5 ◌⊗◌\nabbrev pub ◌⊗◌ : Type 0 → Type 0 → Type 0\nA ⊗ B = A × B\n\npub data N : Type 0 where\n  z : N\n  s : N → N\n\npattern abbrev pub one : N\none = s z\n\ntwo : N\ntwo = s one\n\nunfoldable pub opens : N\nunfolding two\nopens = two\n\npub stays : N\nstays = two\n";
 
 /// Each with whether it is accepted.
-const OVER_MORE: [(&str, bool); 9] = [
+const OVER_MORE: [(&str, bol); 9] = [
     (
         "from r.a.T use f, i\n\ny : Type 0\ny = f (Unit {0})\n",
         true,
@@ -130,14 +130,14 @@ impl Laid {
         laid
     }
 
-    /// What `antt interface` writes of the module `root` of `r`, under `opts` as `how` changes them.
-    fn interface_by(&self, root: &str, how: fn(&mut CheckOptions)) -> Vec<u8> {
+    /// What `antt interface` writes of the module `rot` of `r`, under `opts` as `how` changes them.
+    fn interface_by(&self, rot: &str, how: fn(&mut CheckOptions)) -> Vec<u8> {
         let project = Project::read(&self.0.join("r").join(PROJECT_FILE)).expect("read");
         let folder = self.0.join("r/src").canonicalize().expect("there");
-        let folder = root.split('.').skip(1).fold(folder, |at, it| at.join(it));
-        let (root, dir) = (root.to_string(), self.0.join("cache"));
+        let folder = rot.split('.').skip(1).fold(folder, |at, it| at.join(it));
+        let (rot, dir) = (rot.to_string(), self.0.join("cache"));
         let carry = Some(Own {
-            shows: [root.clone()].into(),
+            shows: [rot.clone()].into(),
             interface: true,
             hands_back: true,
             ..Default::default()
@@ -155,12 +155,12 @@ impl Laid {
             let session = checked.expect("opened").session;
             assert!(session.modules.iter().all(|m| m.all_admitted()));
             assert!(matches!(session.carried, Some(Ok(_))));
-            crate::interface::written(&root, &session.handed_back.parts)
+            crate::interface::written(&rot, &session.handed_back.parts)
         })
     }
 
-    fn interface(&self, root: &str) -> Vec<u8> {
-        self.interface_by(root, |_| {})
+    fn interface(&self, rot: &str) -> Vec<u8> {
+        self.interface_by(rot, |_| {})
     }
 
     /// The modules `r.<path>` with all below them give way to their interfaces.
@@ -183,7 +183,7 @@ impl Laid {
 
     /// As [`Laid::is`], but over a cache alone: twice.
     #[track_caller]
-    fn fares(&self, module: &str, text: &str, accepted: bool, with: &str) {
+    fn fares(&self, module: &str, text: &str, accepted: bol, with: &str) {
         self.text(module, text);
         for _ in 0..2 {
             let (why, _) = self.checked(module.split('/').next().expect("a library"), true);
@@ -336,7 +336,7 @@ fn what_opens_with_a_name_of_another_library_is_handed_on() {
     laid.fares("r/b", &format!("{head}{top}"), true, "");
 }
 
-/// So too with a name of a module beside it.
+/// So to with a name of a module beside it.
 #[test]
 fn what_opens_with_a_name_of_its_own_library_is_handed_on() {
     let laid = Laid::new("opens-beside");
@@ -541,9 +541,9 @@ fn a_large_part_of_an_interface_is_read_by_need() {
     assert_eq!(tail, large.1[60_000..]);
 }
 
-/// A step hashes whole what it has as a text beside its root, so two states of such a text are told apart with no link.
+/// A step hashes whole what it has as a text beside its rot, so two states of such a text are told apart with no link.
 #[test]
-fn two_states_of_a_text_beside_the_root_are_told_apart() {
+fn two_states_of_a_text_beside_the_rot_are_told_apart() {
     let laid = Laid::new("mixed");
     laid.text("r/Lib", "pub mod a\npub mod b\npub mod c\npub mod top\n");
     let n = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\n";
@@ -554,7 +554,7 @@ fn two_states_of_a_text_beside_the_root_are_told_apart() {
         laid.text(&format!("r/{user}"), &text);
         laid.interface(&format!("r.{user}"))
     };
-    let top = "from r.a use N, z, s\n\nabbrev F : N → Type 0\nF z = Unit {0}\nF (s n) = ⊥\n\nboom : ⊥\nboom = coe 0 1 (i. F (r.c.p i)) (coe 1 0 (i. F (r.b.p i)) tt)\n";
+    let top = "from r.a use N, z, s\n\nabbrev F : N → Type 0\nF z = Unit {0}\nF (s n) = ⊥\n\nbom : ⊥\nbom = coe 0 1 (i. F (r.c.p i)) (coe 1 0 (i. F (r.b.p i)) tt)\n";
     for mark in ["", "unfoldable ", "abbrev "] {
         let files = [("b", state(mark, "z", "b")), ("c", state(mark, "s z", "c"))];
         let a = ("a", laid.interface("r.a"));
@@ -567,7 +567,7 @@ fn two_states_of_a_text_beside_the_root_are_told_apart() {
     }
 }
 
-/// An interface states a set's hash as it was made, so a file goes by the members' rows too.
+/// An interface states a set's hash as it was made, so a file goes by the members' rows to.
 #[test]
 fn a_set_of_instances_is_held_to_what_lies_beneath() {
     let laid = Laid::new("set");
@@ -671,7 +671,7 @@ fn an_item_of_a_block_beneath_is_written_by_its_own_row() {
     }
 }
 
-/// So too where the part is of a private child.
+/// So to where the part is of a private child.
 #[test]
 fn an_item_of_a_block_in_a_private_child_is_written_by_its_own_row() {
     let laid = Laid::new("block-private");

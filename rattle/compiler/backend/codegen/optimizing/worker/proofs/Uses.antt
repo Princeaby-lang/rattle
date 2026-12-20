@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The test's lookups, from what a function uses.
+-- The test's lokups, from what a function uses.
 from RattleGenerated.Prelude use ThisTarget
 mod Uses {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ℕ
-from Rattle.o3_worker.crate.proofs.Tags use IfSome
-from Rattle.o3_worker.crate.proofs.Zeros {𝓁} use
-    AreTrue, HasRepr, IsInside, Lookups, Reads, allows_zeros, is_plain, zeroed
+from Rattle.o3_worker.crate.profs.Tags use IfSome
+from Rattle.o3_worker.crate.profs.Zeros {𝓁} use
+    AreTrue, HasRepr, IsInside, Lokups, Reads, allows_zeros, is_plain, zeroed
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleDescriptions.Linking.Builtins {𝓁} use has_arrays
@@ -27,13 +27,13 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Slice {𝓁} use array_id
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleSep.Statements.Known use known_variants
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, itself, mono, ◌⨾◌
 from RattleStatements.Linking.Finding {𝓁} use IfFound
-from RattleStatements.Proofs.Calls {𝓁} use depth_used, impls_used, known_by, types_used
+from RattleStatements.Profs.Calls {𝓁} use depth_used, impls_used, known_by, types_used
 from RattleTypes.Observing use observed_always
 from RattleTyping.Givens {𝓁} use find_use, found_by_key, use_among
-from native.Bool use eqb, eqb-eq-true_iff, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, eqb-eq-true_iff, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌≡◌
@@ -51,7 +51,7 @@ held_by it = elim (sample it) [ fboth (fholds T _ _) _ ↦ T | _ ↦ nothing ]
 
 mod _ (D : Declarations) where
   -- Built-in types have small ids.
-  abbrev pub is_data : (id : ℕ) → (Declarations → Name → Definition) → Bool
+  abbrev pub is_data : (id : ℕ) → (Declarations → Name → Definition) → Bol
   is_data id it =
       ltb 255 id
       && elim (sample (it D nothing)) [ fboth (fholds _ _ _) (fatom _) ↦ true | _ ↦ false ]
@@ -76,8 +76,8 @@ abbrev pub if_unrestricted : Option TypeDefinition → Option Repr
 if_unrestricted (some it) = elim it.repr.valid [ none ↦ some it.repr | some _ ↦ none ]
 if_unrestricted none = none
 
-abbrev pub lookups : List Use → Declarations → Lookups
-lookups uses D = record {
+abbrev pub lokups : List Use → Declarations → Lokups
+lokups uses D = record {
   repr = elim [ instance_of id _ ↦ if_unrestricted (types_used uses id) | _ ↦ none ];
   variants = variants_of (record D {
     types = types_used uses;
@@ -91,7 +91,7 @@ abbrev pub each : (Use → Owned) → List Use → List Owned
 each _ [] = []
 each f (first ∷ rest) = f first ∷ each f rest
 
--- ---- What a proof shows by `refl`
+-- ---- What a prof shows by `refl`
 
 abbrev pub HaveNoInvariants : List Use → Declarations → Type (𝓁 + 1)
 HaveNoInvariants uses D = each (as_defined D) uses ≡ each (with_no_invariant D) uses
@@ -100,7 +100,7 @@ HaveNoInvariants uses D = each (as_defined D) uses ≡ each (with_no_invariant D
 abbrev pub IsPlainAt : List Use → (Declarations → Name) → PointerSize → Declarations → Type 0
 IsPlainAt uses T size D =
     let sized = record D { target = record D.target { pointer_size = size } } in
-    is_plain (lookups uses sized) 256 (T sized) (concrete_of (T sized)) ≡ true
+    is_plain (lokups uses sized) 256 (T sized) (concrete_of (T sized)) ≡ true
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ) where
   abbrev IsKnown : Use → Type (𝓁 + 1)
@@ -125,7 +125,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ) where
       let D = S.declarations in
       let T = held_by (it D a) in
       let if_data : own_id ≡ id
-          → (b : Bool)
+          → (b : Bol)
           → ◌≡◌ {A = Owned} (cond b (λ x. (it D x).owned) λ _ _ _. ftrue)
               (cond b (just_fields D it) λ _ _ _. ftrue)
           → IfFound (IsInside id a) (cond b (some T) none) =
@@ -179,19 +179,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ) where
       → IsPlainAt uses T bits64 S.declarations
       → IfSome
           (Reads
-            (own (T S.declarations), zeroed (lookups uses S.declarations) 256 (T S.declarations)))
+            (own (T S.declarations), zeroed (lokups uses S.declarations) 256 (T S.declarations)))
           (layout_of S.declarations (concrete_of (T S.declarations)))
   reads_zeros uses T hold arrays no_invariants narrow wide =
       let instance builtins = G.runtime.builtins in
       let D = S.declarations in
       let K = known_by G callees uses hold in
-      let are_true : AreTrue (lookups uses D) = record {
+      let are_true : AreTrue (lokups uses D) = record {
         repr = elim [
           | instance_of id arguments ↦ has_repr id arguments (types_used uses id) (K.has_types id)
           | _ ↦ tt
         ];
         variants = λ c.
-            if_found (λ found. variants_of D c ≡ some found) ((lookups uses D).variants c)
+            if_found (λ found. variants_of D c ≡ some found) ((lokups uses D).variants c)
               (known_variants K c);
         inside = λ id a.
             is_inside id a (find_use (1, id) uses)
@@ -203,5 +203,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ) where
           | bits32 ↦ narrow
           | bits64 ↦ wide
         ] in
-      allows_zeros (lookups uses D) are_true 256 (T D) (concrete_of (T D)) passes
+      allows_zeros (lokups uses D) are_true 256 (T D) (concrete_of (T D)) passes
         (suc D.limits.max_type_depth)

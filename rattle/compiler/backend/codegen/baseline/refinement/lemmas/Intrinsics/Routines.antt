@@ -47,28 +47,28 @@ from RattleFunction.Operations use
     IsRoutine, at_builtin, calls_system_with_six, is_writable, maps, remaps, routine_result, spawns,
     unmaps, waits, wakes
 from RattleFunction.Processor use Routine, Setting
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use frame_after_others, whose_block
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use frame_after_others, whose_block
 from RattleFunction.Simulation use
     InSync, IsAt, IsCall, IsReturn, Reaches, State, assumes, by_routine, encoding
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use Intrinsic, Ty, i128, u128, u32, u64
 from RattleLanguage.Target use signed_word
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use
-    BlockId, Callee, Pointer, Provenance, Value, aggregate, any_bytes, bool, int, ptr, to_function,
+    BlockId, Callee, Pointer, Provenance, Value, aggregate, any_bytes, bol, int, ptr, to_function,
     unit
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Block
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_or, take
-from std.Bool use Bool, cond, not, true, ◌&&◌
+from std.Bol use Bol, cond, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -91,11 +91,11 @@ is_one_word _ _ _ _ = refl
 
 next_register : (index : ℕ) → index < 6 → next_word (words_taken index) ≡ word_slot index
 next_register index is_register =
-    let has_room : ltb index 6 ≡ true = grind_qf only is_register in
-    ap (λ b. cond b (word_slot index) (stack_slot 0)) has_room
+    let has_rom : ltb index 6 ≡ true = grind_qf only is_register in
+    ap (λ b. cond b (word_slot index) (stack_slot 0)) has_rom
 
 mod _ {linked : Linked} (this : Activation linked) (shared : Shared) (signature : Signature)
-    (t : Core) (hidden : ℕ → Bool) where
+    (t : Core) (hidden : ℕ → Bol) where
   abbrev PassesWords : List Passing → List Value → Taken → Type 0
   PassesWords parameters values taken =
       HasArguments this.host.setting signature t
@@ -294,18 +294,18 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
         let scope = poised.scope in
         let ready = poised.ready in
         let rsp = s.register Rsp in
-        let room : (setting.stack.start + 8 ≤ rsp)
+        let rom : (setting.stack.start + 8 ≤ rsp)
             × (rsp ≡ scope.bottom)
             × (rsp ≤ end_of setting.stack) =
           omega only (is_in_stack ready.frame, ready.has_rsp) in
         let children = λ (answer : BuiltinAnswer o). or_fault (result answer) >>= next in
         performing next o result (
-          run_call code (symbol_is_low at.image (Symbol.Runtime symbol)) (omega only room)
+          run_call code (symbol_is_low at.image (Symbol.Runtime symbol)) (omega only rom)
             (record {
               each = λ address is_above is_below. private_is_writable setting h address (
                   is_unreachable ready.frame well_formed address
-                    (inr (inl (omega only (is_above, is_below, room)))));
-              is_low = omega only (room, bounds this);
+                    (inr (inl (omega only (is_above, is_below, rom)))));
+              is_low = omega only (rom, bounds this);
             })
             λ junk.
               let t = set_flags unknown_flags (push to (set_register Rax junk s)) in
@@ -314,7 +314,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
                   (λ inside.
                     let place : (rsp - 8 ≤ address) × (address < rsp - 8 + 8) =
                       grind_qf only inside in
-                    inr (inl (omega only (place, room))))
+                    inr (inl (omega only (place, rom))))
                   λ outside. inl (
                     (stored_writes 8 (rsp - 8) to s.bytes).keeps address (grind_qf only outside)) in
               let signature = signature_by word_passing arguments (scalar Ty.unit) in
@@ -323,7 +323,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
                   arguments 0
                   (still_in_registers (PublicIn this h.shared) to junk s arguments 0 given) in
               let has_top : arguments_end setting signature t ≡ scope.bottom =
-                omega only (no_stack, room) in
+                omega only (no_stack, rom) in
               let goes_back : return_address setting signature t ≡ to =
                 omega only (load-stored 8 (rsp - 8) to s.bytes, call_ends_low code) in
               let has_limit : s.register R15 ≡ stack_limit this =
@@ -337,16 +337,16 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
                   has_arguments = has_arguments;
                   has_descriptor = λ _ never. absurd (omega only never);
                   has_result_place = record {
-                    is_above = omega only (has_top, room);
+                    is_above = omega only (has_top, rom);
                     each = λ address inside. absurd (not_in_empty _ address inside);
                   };
                   can_return = subst⁻¹ IsUserAddress goes_back (call_ends_low code);
-                  is_aligned = omega only (room, ready.frame.is_scope.has_bottom);
+                  is_aligned = omega only (rom, ready.frame.is_scope.has_bottom);
                   has_thread_pointer =
                       ap (λ others. get_or others 3 0) ready.keeps_others
                       ∙ entered.has_thread_pointer;
                   has_limit = omega only (has_limit, entered.has_limit);
-                  is_above_limit = omega only (has_limit, room, ready.has_rsp);
+                  is_above_limit = omega only (has_limit, rom, ready.has_rsp);
                 } in
               record {
                 reaches = λ registers steps count shows counts. assumes λ valid.
@@ -418,7 +418,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
                                     it.memory.same_private_bytes address
                                       (keeps address (own_is_above frame address is_own))
                                       (hidden.own address is_own);
-                            has_rsp = omega only (has_returned.is_back.1, room, ready.has_rsp);
+                            has_rsp = omega only (has_returned.is_back.1, rom, ready.has_rsp);
                             has_rbp =
                                 ap (λ saved. get_or saved 1 0) has_returned.keeps_registers
                                 ∙ ready.has_rbp;
@@ -524,7 +524,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
             Routine.spawn Runtime.Spawn
             [ ptr (record { address = origin; provenance = to_function origin callee }),
               ptr argument, int u64 (pos size) ]
-            (λ started. some (bool started)) spawns refl (λ _. refl) (λ _. refl) code
+            (λ started. some (bol started)) spawns refl (λ _. refl) (λ _. refl) code
             (as_value given.0 is_entry, (given.1.0,
               (as_value given.1.1.0 (number_found u64 value size is_size), tt)))
   spawn_operates _ _ _ = no_action next
@@ -542,7 +542,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
           go code.rest.first tt tt refl (
             calling at _ (with_register poised t refl)
               (on_world (Request.wait pointer expected (eqb count 3))) Routine.wait Runtime.Wait
-              [ ptr pointer, int u32 (pos expected), bool (eqb count 3),
+              [ ptr pointer, int u32 (pos expected), bol (eqb count 3),
                 int u64 (pos (s.register Rdx)) ]
               (λ _. some unit) waits refl (λ _. refl) (λ _. refl) code.rest.rest
               (in_register omega given.0.represents,

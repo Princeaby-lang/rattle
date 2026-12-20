@@ -132,7 +132,7 @@ impl<'a> BodyScope<'a> {
         self.scope.items()
     }
 
-    pub fn is_in_library(&self) -> bool {
+    pub fn is_in_library(&self) -> bol {
         self.scope.definitions().is_library()
     }
 
@@ -141,11 +141,11 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether the contract of the crate's `main` would still hold if it printed.
-    pub fn main_may_print(&self) -> bool {
+    pub fn main_may_print(&self) -> bol {
         self.scope.main_may_print()
     }
 
-    /// From here on, adds what the body looks up to `list`, for [`crate::Changes::touches`].
+    /// From here on, adds what the body loks up to `list`, for [`crate::Changes::touches`].
     pub fn record_reads(&mut self, list: Vec<ItemId>)
         ensures { self.new ≡ self.old }
     {
@@ -181,7 +181,7 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether the block that was just entered hides an outer variable with this name.
-    pub fn hides_variable(&mut self, name: &str) -> bool
+    pub fn hides_variable(&mut self, name: &str) -> bol
         ensures { self.new ≡ self.old }
     {
         self.scope.has_own_name(name, Namespace::Values)
@@ -295,7 +295,7 @@ impl<'a> BodyScope<'a> {
         self.scope.take_reads()
     }
 
-    pub fn can_see(&self, visibility: Visibility) -> bool {
+    pub fn can_see(&self, visibility: Visibility) -> bol {
         self.scope
             .definitions()
             .names()
@@ -365,7 +365,7 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether a type argument is the name of an impl, which needs [`Self::resolve_method_arguments`].
-    pub fn is_impl_name(&mut self, written: Type<'a>) -> bool
+    pub fn is_impl_name(&mut self, written: Type<'a>) -> bol
         ensures { self.new ≡ self.old }
     {
         self.scope.is_impl_name(written)
@@ -430,7 +430,7 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether the body is in a named impl, and that name implements the trait.
-    pub fn is_in_name_of(&self, trait_id: ItemId) -> bool {
+    pub fn is_in_name_of(&self, trait_id: ItemId) -> bol {
         match self.scope.own_name {
             Some(name) =>
                 matches!(self.scope.traits_of_name(name), Ok(all) if all.as_slice().contains(&trait_id)),
@@ -439,12 +439,12 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether no type depends on which of a trait's impls is chosen, though there may be several.
-    pub fn only_chooses_code(&self, trait_id: ItemId) -> bool {
-        self.scope.definitions().only_chooses_code(trait_id)
+    pub fn only_choses_code(&self, trait_id: ItemId) -> bol {
+        self.scope.definitions().only_choses_code(trait_id)
     }
 
     /// Whether it or a supertrait has one.
-    pub fn has_associated_type(&self, trait_id: ItemId) -> bool {
+    pub fn has_associated_type(&self, trait_id: ItemId) -> bol {
         let definitions = self.scope.definitions();
         definitions.items().has(trait_id, types::Sort::Trait)
             && definitions.has_associated_type(trait_id) != Ok(false)
@@ -524,13 +524,13 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether this struct is what `&` before a name with no size means, as in `&Path`.
-    pub fn is_reference_form(&self, id: ItemId) -> bool {
+    pub fn is_reference_form(&self, id: ItemId) -> bol {
         let forms = &self.scope.definitions().forms;
         forms.find(forms.origin_of(id), Shape::Reference) == Some(id)
     }
 
     /// Whether the item assumes this trait or a form of it, of something that may be in the type.
-    pub fn assumes_within(&self, types: &Inference, origin: ItemId, ty: Ty) -> bool
+    pub fn assumes_within(&self, types: &Inference, origin: ItemId, ty: Ty) -> bol
         requires ready { CanResolve self.now types.now }
         requires has { Has types.now.table ty }
     {
@@ -556,7 +556,7 @@ impl<'a> BodyScope<'a> {
     }
 
     /// Whether a variant's path starts from `Self`, an alias or `<T>`, and not from its enum's own name.
-    pub fn goes_through_type(&mut self, path: Path<'a>) -> bool
+    pub fn goes_through_type(&mut self, path: Path<'a>) -> bol
         ensures { self.new ≡ self.old }
     {
         let end = path.segments().len();
@@ -610,7 +610,7 @@ impl<'a> BodyScope<'a> {
         self.scope
             .definitions()
             .index()
-            .traits_with(ItemId::root(name))
+            .traits_with(ItemId::rot(name))
             .to_vec()
     }
 
@@ -640,7 +640,7 @@ impl<'a> BodyScope<'a> {
     }
 
     /// For the function that the latest path named: its lifetimes and arguments as they were written, if
-    /// the path named a lifetime or a level. That has the function's levels too.
+    /// the path named a lifetime or a level. That has the function's levels to.
     pub fn written_instance(
         &self,
         types: &mut Inference,
@@ -675,7 +675,7 @@ impl<'a> BodyScope<'a> {
     /// Whether a lone name in a pattern is a constant or a constructor, and not a new variable.
     ///
     /// So is any name that can't be a variable, for which `resolve_value` gives the error.
-    pub fn is_item_pattern(&mut self, name: &str) -> bool
+    pub fn is_item_pattern(&mut self, name: &str) -> bol
         ensures { self.new ≡ self.old }
     {
         if matches!(name, "Self" | "crate" | "super") || self.scope.is_const_parameter(name) {
@@ -728,7 +728,7 @@ impl<'a> BodyScope<'a> {
 
     /// Whether so many traits have a method of this name that a call shouldn't try them all.
     #[inline]
-    pub fn is_crowded(&self, name: &str) -> bool {
+    pub fn is_crowded(&self, name: &str) -> bol {
         self.scope.has_crowd(name)
     }
 
@@ -757,7 +757,7 @@ impl<'a> BodyScope<'a> {
     }
 }
 
-fn is_definition(item: &Item) -> bool {
+fn is_definition(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Type(_))
 }
 
@@ -776,6 +776,6 @@ fn implemented_trait(item: &Item) -> Option<ItemId> {
     }
 }
 
-fn is_function(items: &Items, id: ItemId) -> bool {
+fn is_function(items: &Items, id: ItemId) -> bol {
     matches!(items.find(id), Some(item) if matches!(item.kind(), ItemKind::Function(_)))
 }

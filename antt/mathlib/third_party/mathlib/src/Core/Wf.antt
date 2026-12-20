@@ -10,7 +10,7 @@ from mathlib.Core.BinderNameHint use binder_name_hint
 from mathlib.Core.Core use EmptyRelationᵖ, InvImage, InvImageᵖ, Subrelation
 use mathlib.Core.Core.Relation
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Decidable, DecidableEq, DecidableRel, dite, if◌then◌else◌
+    Bol-decidable_eq, Decidable, DecidableEq, DecidableRel, dite, if◌then◌else◌
 use mathlib.Core.Prelude.Decidable
 from mathlib.Core.SimpLemmas use ite_self
 from mathlib.Core.SizeOf use SizeOf, size_of
@@ -39,7 +39,7 @@ pub mod Nat where
 pub mod Subrelation where
   pub from mathlib.Core.Core.Subrelation use fold, «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Acc where
@@ -68,7 +68,7 @@ pub mod Acc where
       {α : Type ℓ} {r : α → α → Ω} {motive : (a : α) → Acc r a → Type κ} {a : α} (t : Acc r a)
       (intro : (x : α) (h : El (∀ᵖ λ (y : α). r y x →ᵖ Accᵖ r y))
         → ((y : α) (a : El (r y x)) → motive y (h ⬝ y ⬝ a))
-        → motive x (Root.Acc.intro x λ y. out_all (h ⬝ y)))
+        → motive x (Rot.Acc.intro x λ y. out_all (h ⬝ y)))
       → motive a t
   rec_on {motive} t intro = rec {motive = motive} intro t
 
@@ -101,7 +101,7 @@ pub mod WellFounded where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (WellFounded r)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     -- If all elements are accessible via `r`, then `r` is well-founded.
     pub intro : (h : (a : α) → Acc r a) → WellFounded r
@@ -117,7 +117,7 @@ pub from WellFounded use encodes as WellFounded-encodes, mere as WellFounded-mer
 pub record WellFoundedRelation {ℓ} (α : Type ℓ) : Type ℓ where
   -- A well-founded relation on `α`.
   pub rel : α → α → Ω
-  -- A proof that `rel` is, in fact, well-founded.
+  -- A prof that `rel` is, in fact, well-founded.
   pub wf' : WellFounded rel
 
 pub mod WellFoundedRelation where
@@ -173,7 +173,7 @@ pub mod WellFounded where
               (mathlib.Base.Primitives.Acc.intro x (dec h)))
           acx
 
-    -- Attaches to `x` the proof that `x` is accessible in the given well-founded relation.
+    -- Attaches to `x` the prof that `x` is accessible in the given well-founded relation.
     unfoldable pub wrap : {r : α → α → Ω} (h : WellFounded r) (x : α) → Subtype (Accᵖ r)
     wrap h x = (x, apply h x)
 
@@ -201,7 +201,7 @@ abbrev pub empty_wf {ℓ} : {α : Type ℓ} → WellFoundedRelation α
 empty_wf = record {
   rel = EmptyRelationᵖ;
   wf' =
-      unfold EmptyRelationᵖ in WellFounded.intro λ a. Root.Acc.intro a λ _ h. absurd (out_false h);
+      unfold EmptyRelationᵖ in WellFounded.intro λ a. Rot.Acc.intro a λ _ h. absurd (out_false h);
 }
 
 pub mod Subrelation where
@@ -209,7 +209,7 @@ pub mod Subrelation where
     pub accessible : {a : α} (h₁ : Subrelation q r) (ac : Acc r a) → Acc q a
     accessible h₁ ac =
         Acc.rec {motive = λ x _. El (Accᵖ q x)}
-          (λ x _ ih. Root.Acc.intro x λ y h. ih y (Subrelation.unfold h₁ y x h)) ac
+          (λ x _ ih. Rot.Acc.intro x λ y h. ih y (Subrelation.unfold h₁ y x h)) ac
 
     pub wf : (h₁ : Subrelation q r) (h₂ : WellFounded r) → WellFounded q
     wf h₁ h₂ = WellFounded.intro λ a. accessible h₁ (WellFounded.apply h₂ a)
@@ -218,7 +218,7 @@ pub mod InvImage {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} �
   pub acc_aux : (f : α → β) {b : β} (ac : Acc r b) (x : α) → f x ≡ b → Acc (InvImageᵖ r f) x
   acc_aux f {b} ac x h =
       Acc.rec {motive = λ b _. (x : α) → f x ≡ b → El (Accᵖ (InvImageᵖ r f) x)}
-        (λ b₁ _ ih x e. Root.Acc.intro x λ y lt. ih (f y) (subst (λ z. El (r (f y) z)) e lt) y refl)
+        (λ b₁ _ ih x e. Rot.Acc.intro x λ y lt. ih (f y) (subst (λ z. El (r (f y) z)) e lt) y refl)
         ac x h
 
   pub accessible : {a : α} (f : α → β) (ac : Acc r (f a)) → Acc (InvImageᵖ r f) a
@@ -238,7 +238,7 @@ pub mod Acc where
     pub trans_gen : {a : α} (h : Acc r a) → Acc (Relation.TransGenᵖ r) a
     trans_gen {a} h =
         rec {motive = λ a _. Acc (Relation.TransGenᵖ r) a}
-          (λ x _ H. Root.Acc.intro x λ y hy.
+          (λ x _ H. Rot.Acc.intro x λ y hy.
             Relation.TransGen.rec {motive = λ c _. El (c ≡ᵖ x →ᵖ Accᵖ (Relation.TransGenᵖ r) y)}
               (λ b e. in_all λ q. H y (subst (λ b. El (r y b)) (out_eq q) e))
               (λ b c t f _. in_all λ q. inv (H b (subst (λ c. El (r b c)) (out_eq q) f)) t) hy
@@ -249,7 +249,7 @@ pub mod Acc where
     TransGen_iff =
         (Subrelation.accessible (Subrelation.fold λ _ _. Relation.TransGen.single), trans_gen)
 
-    -- If `Acc r x` holds and `y` is transitively related to `x`, then `Acc r y` holds, too.
+    -- If `Acc r x` holds and `y` is transitively related to `x`, then `Acc r y` holds, to.
     pub inv_of_TransGen : {x y : α} (h₁ : Acc r x) (h₂ : Relation.TransGen r y x) → Acc r y
     inv_of_TransGen h₁ h₂ = simp TransGen_iff at (inv (trans_gen h₁) h₂)
 
@@ -265,8 +265,8 @@ pub mod Nat where
     wf' =
         unfold ◌<ᵖ◌ ◌≤ᵖ◌ in
         WellFounded.intro (elim [
-          | zero ↦ Root.Acc.intro 0 λ (y : ℕ) h. absurd (not-lt-zero y h)
-          | suc (n → ih) ↦ Root.Acc.intro (suc n) λ m h.
+          | zero ↦ Rot.Acc.intro 0 λ (y : ℕ) h. absurd (not-lt-zero y h)
+          | suc (n → ih) ↦ Rot.Acc.intro (suc n) λ m h.
               let this = eq-or-lt_of_le (le_of_succ-le-succ h) in
               or_elim this (λ e. rw (← e) at ih) (Acc.inv ih)
         ]);
@@ -331,7 +331,7 @@ pub mod Prod where
         encodes = record { code = Lexᵖ ra rb a b; enc = λ h. h.out; dec = λ h. record { out = h } }
 
         instance pub mere : Mere (Lex ra rb a b)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
       mod _ (ra : α → α → Ω) (rb : β → β → Ω) where
         pub fold : (a b : α × β)
@@ -435,7 +435,7 @@ pub mod Prod where
       }
 
       instance pub mere : {ra : α → α → Ω} {rb : β → β → Ω} {a b : α × β} → Mere (RProd ra rb a b)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub fold : (ra : α → α → Ω) (rb : β → β → Ω) (a b : α × β)
           → ((P : α × β → α × β → Ω)
@@ -478,7 +478,7 @@ pub mod Prod where
           (λ xa _ iha b.
             Acc.rec {motive = λ b _. Acc (Lexᵖ ra rb) (xa, b)}
               (λ xb _ ihb.
-                Root.Acc.intro (xa, xb)
+                Rot.Acc.intro (xa, xb)
                   λ p lt.
                     Lex.unfold ra rb p (xa, xb) lt (λ p q. q ≡ᵖ (xa, xb) →ᵖ Accᵖ (Lexᵖ ra rb) p)
                       (λ a₁ b₁ a₂ b₂ h.
@@ -596,7 +596,7 @@ pub mod PSigma where
 
       instance pub mere :
           {r : α → α → Ω} {s : (a : α) → β a → β a → Ω} {a b : PSigma β} → Mere (Lex r s a b)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub fold : (r : α → α → Ω) (s : (a : α) → β a → β a → Ω) (a b : PSigma β)
           → ((P : PSigma β → PSigma β → Ω)
@@ -641,7 +641,7 @@ pub mod PSigma where
           (λ xa _ iha b.
             Acc.rec {motive = λ b _. Acc (Lexᵖ r s) (xa, b)}
               (λ xb _ ihb.
-                Root.Acc.intro (xa, xb)
+                Rot.Acc.intro (xa, xb)
                   λ p lt.
                     Lex.unfold r s p (xa, xb) lt (λ p q. q ≡ᵖ (xa, xb) →ᵖ Accᵖ (Lexᵖ r s) p)
                       (λ a₁ b₁ a₂ b₂ h.
@@ -726,7 +726,7 @@ pub mod PSigma where
 
       instance pub mere :
           {r : α → α → Ω} {s : β → β → Ω} {a b : PSigma λ (_ : α). β} → Mere (RevLex r s a b)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub fold : (r : α → α → Ω) (s : β → β → Ω) (a b : PSigma λ (_ : α). β)
           → ((P : PSigma (λ (_ : α). β) → PSigma (λ (_ : α). β) → Ω)
@@ -767,7 +767,7 @@ pub mod PSigma where
           (λ xb _ ihb a.
             Acc.rec {motive = λ a _. Acc (RevLexᵖ r s) (a, xb)}
               (λ xa _ iha.
-                Root.Acc.intro (xa, xb)
+                Rot.Acc.intro (xa, xb)
                   λ p lt.
                     RevLex.unfold r s p (xa, xb) lt (λ p q. q ≡ᵖ (xa, xb) →ᵖ Accᵖ (RevLexᵖ r s) p)
                       (λ a₁ a₂ b h. in_all λ e.
@@ -840,14 +840,14 @@ pub mod PSigma where
 pub mod WellFounded where
   pub mod Nat where
     abbrev pub eager : (n : ℕ) → ℕ
-    eager n = if Root.Nat.beq n n ≡ᵖ true then n else n
+    eager n = if Rot.Nat.beq n n ≡ᵖ true then n else n
 
     pub eager-eq : (n : ℕ) → eager n ≡ n
     eager-eq n = simp ite_self
 
     pub fix-go-not-lt-zero {ℓ} : {α : Type ℓ} (h : α → ℕ) (x : α) (hfuel : h x < zero) → ⊥
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-    fix-go-not-lt-zero h x hfuel = Root.Nat.not-succ-le-zero (h x) hfuel
+    fix-go-not-lt-zero h x hfuel = Rot.Nat.not-succ-le-zero (h x) hfuel
 
     abbrev pub fix-go {ℓ κ} :
         {α : Type ℓ} {motive : α → Type κ} (h : α → ℕ)
@@ -857,11 +857,11 @@ pub mod WellFounded where
     fix-go {α} {motive} h F fuel = elim fuel as (λ x. (x'' : α) → h x'' < x → motive x'') [
       | zero ↦ λ x hfuel. False.elim (in_false (fix-go-not-lt-zero h x hfuel))
       | suc (_ → ih) ↦
-          λ x hfuel. F x λ y hy. ih y (Root.Nat.lt_of_lt_of_le hy (Root.Nat.le_of_lt-add-one hfuel))
+          λ x hfuel. F x λ y hy. ih y (Rot.Nat.lt_of_lt_of_le hy (Rot.Nat.le_of_lt-add-one hfuel))
     ]
 
     pub fix-lt-eager {ℓ} : {α : Type ℓ} (h : α → ℕ) (x : α) → h x < eager (h x + 1)
-    fix-lt-eager h x = rw eager-eq (Root.Nat.lt-add-one (h x))
+    fix-lt-eager h x = rw eager-eq (Rot.Nat.lt-add-one (h x))
 
     -- A well-founded fixpoint operator specialized for `ℕ`-valued measures. Given a measure `h`, it
     -- expects its higher order function argument `F` to invoke its argument only on values `y` that
@@ -878,24 +878,24 @@ pub mod WellFounded where
         (fuel₁ fuel₂ : ℕ) (h₁ : h x < fuel₁) (h₂ : h x < fuel₂)
         → fix-go h F fuel₁ x h₁ ≡ fix-go h F fuel₂ x h₂
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-    fix-go_congr h F x zero _ h₁ _ = absurd (Root.Nat.not-succ-le-zero _ h₁)
-    fix-go_congr h F x _ zero _ h₂ = absurd (Root.Nat.not-succ-le-zero _ h₂)
+    fix-go_congr h F x zero _ h₁ _ = absurd (Rot.Nat.not-succ-le-zero _ h₁)
+    fix-go_congr h F x _ zero _ h₂ = absurd (Rot.Nat.not-succ-le-zero _ h₂)
     fix-go_congr h F x (suc a) (suc b) h₁ h₂ = ap (F x) (
         fun_ext λ y. fun_ext λ hy.
-          fix-go_congr h F y a b (Root.Nat.lt_of_lt_of_le (dec hy) (Root.Nat.le_of_lt-add-one h₁))
-            (Root.Nat.lt_of_lt_of_le (dec hy) (Root.Nat.le_of_lt-add-one h₂)))
+          fix-go_congr h F y a b (Rot.Nat.lt_of_lt_of_le (dec hy) (Rot.Nat.le_of_lt-add-one h₁))
+            (Rot.Nat.lt_of_lt_of_le (dec hy) (Rot.Nat.le_of_lt-add-one h₂)))
 
     pub fix-eq {ℓ κ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {motive : α → Type κ} ⦃c_motive : (a : α) → Coded (motive a)⦄
         (h : α → ℕ) (F : (x : α) → ((y : α) → InvImage ◌<ᵖ◌ h y x → motive y) → motive x) (x : α)
         → fix h F x ≡ F x λ y _. fix h F y
     fix-eq h F x =
-        fix-go_congr h F x (eager (h x + 1)) (h x + 1) (rw eager-eq (Root.Nat.lt-add-one (h x)))
-          (Root.Nat.lt-add-one (h x))
+        fix-go_congr h F x (eager (h x + 1)) (h x + 1) (rw eager-eq (Rot.Nat.lt-add-one (h x)))
+          (Rot.Nat.lt-add-one (h x))
         ∙ ap (F x) (
             fun_ext λ y. fun_ext λ hy.
               fix-go_congr h F y (h x) (eager (h y + 1)) (dec hy)
-                (rw eager-eq (Root.Nat.lt-add-one (h y))))
+                (rw eager-eq (Rot.Nat.lt-add-one (h y))))
 
 abbrev pub wf_param {ℓ} : {α : Type ℓ} → α → α
 wf_param a = a

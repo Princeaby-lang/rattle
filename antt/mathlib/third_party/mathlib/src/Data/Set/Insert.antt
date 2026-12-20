@@ -98,7 +98,7 @@ pub mod Set where
     pub from mathlib.Data.Set.Basic.Set.Subset use antisymm_iff
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert, Nonempty
   pub from mathlib.Order.Disjoint use Disjoint
 
@@ -111,11 +111,11 @@ pub mod Set where
     --
     -- `insert a s` is the set `｛ a ｝ ∪ s`.
 
-    pub insert_def : (x : α) (s : Set α) → Root.insert x s ≡ set_of λ y. y ≡ᵖ x ∨ᵖ y ∈ᵖ s
+    pub insert_def : (x : α) (s : Set α) → Rot.insert x s ≡ set_of λ y. y ≡ᵖ x ∨ᵖ y ∈ᵖ s
     unfolding insert
     insert_def x s = refl
 
-    pub subset-insert : (x : α) (s : Set α) → s ⊆ Root.insert x s
+    pub subset-insert : (x : α) (s : Set α) → s ⊆ Rot.insert x s
     unfolding Unwrapᵖ insert ◌∈ᵖ◌
     subset-insert x s = mk λ y m. (ins {s = s}).1 (or_inr m)
       where
@@ -125,63 +125,63 @@ pub mod Set where
         mk : {s t : Set α} → ((y : α) → y ∈ s → y ∈ t) → s ⊆ t
         mk {s} {t} f = rw subset_def let g : (y : α) → El (y ∈ᵖ s) → El (y ∈ᵖ t) = f in enc g
 
-    pub mem-insert : (x : α) (s : Set α) → x ∈ Root.insert x s
+    pub mem-insert : (x : α) (s : Set α) → x ∈ Rot.insert x s
     unfolding Unwrapᵖ insert ◌∈ᵖ◌
     mem-insert x s = (ins {s = s}).1 (or_inl refl)
       where
         ins : {y a : α} {s : Set α} → y ∈ mathlib.Prelude.Base.insert a s ↔ y ≡ a ∨₁ y ∈ s
         ins = (dec, enc)
 
-    pub mem-insert_of_mem : {x : α} {s : Set α} (y : α) → x ∈ s → x ∈ Root.insert y s
+    pub mem-insert_of_mem : {x : α} {s : Set α} (y : α) → x ∈ s → x ∈ Rot.insert y s
     unfolding Unwrapᵖ insert ◌∈ᵖ◌
     mem-insert_of_mem {s} y h = (ins {s = s}).1 (or_inr h)
       where
         ins : {z a : α} {s : Set α} → z ∈ mathlib.Prelude.Base.insert a s ↔ z ≡ a ∨₁ z ∈ s
         ins = (dec, enc)
 
-    pub eq-or-mem_of_mem-insert : {x a : α} {s : Set α} → x ∈ Root.insert a s → x ≡ a ∨₁ x ∈ s
+    pub eq-or-mem_of_mem-insert : {x a : α} {s : Set α} → x ∈ Rot.insert a s → x ≡ a ∨₁ x ∈ s
     unfolding Unwrapᵖ insert ◌∈ᵖ◌
     eq-or-mem_of_mem-insert {s} h = (ins {s = s}).0 h
       where
         ins : {z b : α} {s : Set α} → z ∈ mathlib.Prelude.Base.insert b s ↔ z ≡ b ∨₁ z ∈ s
         ins = (dec, enc)
 
-    pub mem_of_mem-insert_of_ne : {s : Set α} {a b : α} → b ∈ Root.insert a s → b ≢ a → b ∈ s
+    pub mem_of_mem-insert_of_ne : {s : Set α} {a b : α} → b ∈ Rot.insert a s → b ≢ a → b ∈ s
     unfolding Unwrapᵖ insert ◌∈ᵖ◌ ◌∨ᵖ◌
     mem_of_mem-insert_of_ne h₁ h₂ =
         mathlib.Core.Prelude.Or.resolve_left (out_or h₁) λ e. h₂ (out_eq e)
 
-    pub eq_of_mem-insert_of_not_mem : {s : Set α} {a b : α} → b ∈ Root.insert a s → b ∉ s → b ≡ a
+    pub eq_of_mem-insert_of_not_mem : {s : Set α} {a b : α} → b ∈ Rot.insert a s → b ∉ s → b ≡ a
     unfolding Unwrapᵖ insert ◌∈ᵖ◌ ◌∨ᵖ◌
     eq_of_mem-insert_of_not_mem h₁ h₂ =
         out_eq (mathlib.Core.Prelude.Or.resolve_right (out_or h₁) h₂)
 
-    pub mem-insert_iff : {x a : α} {s : Set α} → x ∈ Root.insert a s ↔ x ≡ a ∨₁ x ∈ s
+    pub mem-insert_iff : {x a : α} {s : Set α} → x ∈ Rot.insert a s ↔ x ≡ a ∨₁ x ∈ s
     unfolding Unwrapᵖ insert ◌∈ᵖ◌ ◌∨ᵖ◌
     mem-insert_iff = (dec, enc)
 
-    pub insert-eq_of_mem : {a : α} {s : Set α} (h : a ∈ s) → Root.insert a s ≡ s
+    pub insert-eq_of_mem : {a : α} {s : Set α} (h : a ∈ s) → Rot.insert a s ≡ s
     insert-eq_of_mem h = ext λ x.
         (λ hx. or_elim (mem-insert_iff.0 hx) (λ e. rw e h) λ m. m, λ m. mem-insert_iff.1 (or_inr m))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} where
-    pub ne-insert_of_not_mem : (t : Set α) {a : α} → a ∉ s → s ≢ Root.insert a t
+    pub ne-insert_of_not_mem : (t : Set α) {a : α} → a ∉ s → s ≢ Rot.insert a t
     ne-insert_of_not_mem t h = grind (mem-insert_iff, Grind.iff_eq, Grind.not-not, Grind.eq-true-eq,
         Classical.by_contradiction, true-or)
 
-    pub insert-eq_self : {a : α} → Root.insert a s ≡ s ↔ a ∈ s
+    pub insert-eq_self : {a : α} → Rot.insert a s ≡ s ↔ a ∈ s
     insert-eq_self {a} = (λ e. rw e at (mem-insert_iff {x = a} {a = a} {s = s}).1 (or_inl refl),
         λ h. ext λ x. (λ m. or_elim (mem-insert_iff.0 m) (λ e. rw e h) λ m'. m',
           λ m. mem-insert_iff.1 (or_inr m)))
 
-    pub insert-ne_self : {a : α} → Root.insert a s ≢ s ↔ a ∉ s
+    pub insert-ne_self : {a : α} → Rot.insert a s ≢ s ↔ a ∉ s
     insert-ne_self {a} =
         (λ ne ha. ne (
             ext λ x. (λ m. or_elim (mem-insert_iff.0 m) (λ e. rw e ha) λ y. y,
               λ y. mem-insert_iff.1 (or_inr y))),
           λ na e. na (subst (λ S. a ∈ S) e (mem-insert_iff.1 (or_inl refl))))
 
-    pub insert-subset_iff : {t : Set α} {a : α} → Root.insert a s ⊆ t ↔ a ∈ t × s ⊆ t
+    pub insert-subset_iff : {t : Set α} {a : α} → Rot.insert a s ⊆ t ↔ a ∈ t × s ⊆ t
     insert-subset_iff {t} {a} =
         (λ h. (app h (mem-insert a s), mk λ y m. app h (mem-insert_of_mem a m)),
           λ p.
@@ -193,7 +193,7 @@ pub mod Set where
         app : {s t : Set α} {y : α} → s ⊆ t → y ∈ s → y ∈ t
         app {y} h m = (rw subset_def at h) ⬝ y ⬝ m
 
-    pub insert-subset : {t : Set α} {a : α} (ha : a ∈ t) (hs : s ⊆ t) → Root.insert a s ⊆ t
+    pub insert-subset : {t : Set α} {a : α} (ha : a ∈ t) (hs : s ⊆ t) → Rot.insert a s ⊆ t
     insert-subset {t} ha hs =
         mk λ y m. or_elim (mem-insert_iff.0 m) (λ e. subst (λ z. z ∈ t) (sym e) ha) (app hs)
       where
@@ -203,10 +203,10 @@ pub mod Set where
         app : {s t : Set α} {y : α} → s ⊆ t → y ∈ s → y ∈ t
         app {y} h m = (rw subset_def at h) ⬝ y ⬝ m
 
-    pub insert-subsetᵖ : {t : Set α} {a : α} (ha : a ∈ t) (hs : s ⊆ t) → Root.insert a s ⊆ᵖ t ≡ ⊤ᵖ
+    pub insert-subsetᵖ : {t : Set α} {a : α} (ha : a ∈ t) (hs : s ⊆ t) → Rot.insert a s ⊆ᵖ t ≡ ⊤ᵖ
     insert-subsetᵖ ha hs = eq-true (insert-subset ha hs)
 
-    pub insert-subset-insert : {t : Set α} {a : α} (h : s ⊆ t) → Root.insert a s ⊆ Root.insert a t
+    pub insert-subset-insert : {t : Set α} {a : α} (h : s ⊆ t) → Rot.insert a s ⊆ Rot.insert a t
     insert-subset-insert {t} h = mk λ y m.
         or_elim (mem-insert_iff.0 m) (λ e. mem-insert_iff.1 (or_inl e))
           λ m'. mem-insert_iff.1 (or_inr (app h m'))
@@ -218,7 +218,7 @@ pub mod Set where
         app {y} h m = (rw subset_def at h) ⬝ y ⬝ m
 
     pub insert-subset-insert_iff :
-        {t : Set α} {a : α} (ha : a ∉ s) → Root.insert a s ⊆ Root.insert a t ↔ s ⊆ t
+        {t : Set α} {a : α} (ha : a ∉ s) → Rot.insert a s ⊆ Rot.insert a t ↔ s ⊆ t
     insert-subset-insert_iff {t} {a} ha =
         (λ h. mk λ y m.
             or_elim (mem-insert_iff.0 (app h (mem-insert_of_mem a m)))
@@ -232,7 +232,7 @@ pub mod Set where
         app {y} h m = (rw subset_def at h) ⬝ y ⬝ m
 
     pub subset-insert_iff_of_not_mem :
-        {t : Set α} {a : α} (ha : a ∉ s) → s ⊆ Root.insert a t ↔ s ⊆ t
+        {t : Set α} {a : α} (ha : a ∉ s) → s ⊆ Rot.insert a t ↔ s ⊆ t
     subset-insert_iff_of_not_mem ha =
         (λ h. rw subset_def (
             in_all₂ λ x m.
@@ -241,7 +241,7 @@ pub mod Set where
           λ h.
             rw subset_def (in_all₂ λ x m. mem-insert_iff.1 (or_inr ((rw subset_def at h) ⬝ x ⬝ m))))
 
-    pub ssubset_iff_insert : {t : Set α} → s ⊂ t ↔ ∃ λ (a : α). a ∉ s × Root.insert a s ⊆ t
+    pub ssubset_iff_insert : {t : Set α} → s ⊂ t ↔ ∃ λ (a : α). a ∉ s × Rot.insert a s ⊆ t
     ssubset_iff_insert =
         (λ h.
             let hp = out_and (rw ssubset_def at h) in
@@ -270,17 +270,17 @@ pub mod Le where
 
 pub mod Set where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub ssubset-insert : {s : Set α} {a : α} (h : a ∉ s) → s ⊂ Root.insert a s
+    pub ssubset-insert : {s : Set α} {a : α} (h : a ∉ s) → s ⊂ Rot.insert a s
     unfolding Subsetᵖ ◌≤ᵖ◌
     ssubset-insert {s} {a} h =
         rw ssubset_def
           (in_and (subset-insert a s) (in_not λ k. absurd (h (dec (k ⬝ a ⬝ enc (mem-insert a s))))))
 
     pub insert_comm :
-        (a b : α) (s : Set α) → Root.insert a (Root.insert b s) ≡ Root.insert b (Root.insert a s)
+        (a b : α) (s : Set α) → Rot.insert a (Rot.insert b s) ≡ Rot.insert b (Rot.insert a s)
     insert_comm a b s = ext λ x. (f x a b, f x b a)
       where
-        f : (y c d : α) → y ∈ Root.insert c (Root.insert d s) → y ∈ Root.insert d (Root.insert c s)
+        f : (y c d : α) → y ∈ Rot.insert c (Rot.insert d s) → y ∈ Rot.insert d (Rot.insert c s)
         f y c d m =
             or_elim (mem-insert_iff.0 m)
               (λ e. mem-insert_iff.1 (or_inr (mem-insert_iff.1 (or_inl e))))
@@ -288,40 +288,40 @@ pub mod Set where
                 or_elim (mem-insert_iff.0 m') (λ e. mem-insert_iff.1 (or_inl e))
                   λ m''. mem-insert_iff.1 (or_inr (mem-insert_iff.1 (or_inr m'')))
 
-    pub insert_idem : (a : α) (s : Set α) → Root.insert a (Root.insert a s) ≡ Root.insert a s
+    pub insert_idem : (a : α) (s : Set α) → Rot.insert a (Rot.insert a s) ≡ Rot.insert a s
     insert_idem a s = insert-eq_self.1 (mem-insert_iff.1 (or_inl refl))
 
-    pub insert-union : {s t : Set α} {a : α} → Root.insert a s ∪ t ≡ Root.insert a (s ∪ t)
+    pub insert-union : {s t : Set α} {a : α} → Rot.insert a s ∪ t ≡ Rot.insert a (s ∪ t)
     insert-union {s} {t} {a} = ext λ x. out_iff (
         tauto
-          (enc_iff (mem-union x (Root.insert a s) t)
+          (enc_iff (mem-union x (Rot.insert a s) t)
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s})
             & enc_iff (mem-union x s t)
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s ∪ t}))
           (reify prop) tt)
 
-    pub union-insert : {s t : Set α} {a : α} → s ∪ Root.insert a t ≡ Root.insert a (s ∪ t)
+    pub union-insert : {s t : Set α} {a : α} → s ∪ Rot.insert a t ≡ Rot.insert a (s ∪ t)
     union-insert {s} {t} {a} = ext λ x. out_iff (
         tauto
-          (enc_iff (mem-union x s (Root.insert a t))
+          (enc_iff (mem-union x s (Rot.insert a t))
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = t})
             & enc_iff (mem-union x s t)
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s ∪ t}))
           (reify prop) tt)
 
-    pub insert-Nonempty : (a : α) (s : Set α) → Nonempty (Root.insert a s)
+    pub insert-Nonempty : (a : α) (s : Set α) → Nonempty (Rot.insert a s)
     unfolding Nonemptyᵖ ∃ᵖ
     insert-Nonempty a s = in_ex a (mem-insert a s)
 
   pub mod Elem where
     instance pub nonempty_insert {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ (a : α) (s : Set α) → Root.Nonempty (↥ (Root.insert a s))
+        {α : Type ℓ} ⦃cα : Coded α⦄ (a : α) (s : Set α) → Rot.Nonempty (↥ (Rot.insert a s))
     nonempty_insert a s = search (insert-Nonempty, Nonempty.to_subtype)
 
   from Elem use nonempty_insert as Elem-nonempty_insert
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (a : α) (s t : Set α) where
-    pub insert-inter_distrib : Root.insert a (s ∩ t) ≡ Root.insert a s ∩ Root.insert a t
+    pub insert-inter_distrib : Rot.insert a (s ∩ t) ≡ Rot.insert a s ∩ Rot.insert a t
     insert-inter_distrib = ext λ x.
         (λ m.
             or_elim (mem-insert_iff.0 m)
@@ -338,44 +338,44 @@ pub mod Set where
                 or_elim (mem-insert_iff.0 q) (λ e. mem-insert_iff.1 (or_inl e))
                   λ ht. mem-insert_iff.1 (or_inr ((mem-inter_iff x _ _).1 (hs, ht))))
 
-    pub insert-union_distrib : Root.insert a (s ∪ t) ≡ Root.insert a s ∪ Root.insert a t
+    pub insert-union_distrib : Rot.insert a (s ∪ t) ≡ Rot.insert a s ∪ Rot.insert a t
     insert-union_distrib = ext λ x. out_iff (
         tauto
           (enc_iff (mem-insert_iff {x = x} {a = a} {s = s ∪ t})
             & enc_iff (mem-union x s t)
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s})
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = t})
-            & enc_iff (mem-union x (Root.insert a s) (Root.insert a t)))
+            & enc_iff (mem-union x (Rot.insert a s) (Rot.insert a t)))
           (reify prop) tt)
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {P : α → Type κ} ⦃mP : (a : α) → Mere (P a)⦄ {a : α}
       {s : Set α} where
     pub forall_of_forall_insert :
-        (H : (x : α) → x ∈ Root.insert a s → P x) (x : α) (h : x ∈ s) → P x
+        (H : (x : α) → x ∈ Rot.insert a s → P x) (x : α) (h : x ∈ s) → P x
     forall_of_forall_insert H x h = H x (mem-insert_iff.1 (or_inr h))
 
     pub forall_insert_of_forall :
-        (H : (x : α) → x ∈ s → P x) (ha : P a) (x : α) (h : x ∈ Root.insert a s) → P x
+        (H : (x : α) → x ∈ s → P x) (ha : P a) (x : α) (h : x ∈ Rot.insert a s) → P x
     forall_insert_of_forall H ha x h = or_elim (mem-insert_iff.0 h) (λ e. subst P (sym e) ha) (H x)
 
     pub exists_mem-insert :
-        ∃ (λ (x : α). x ∈ Root.insert a s × P x) ↔ P a ∨₁ ∃ λ (x : α). x ∈ s × P x
+        ∃ (λ (x : α). x ∈ Rot.insert a s × P x) ↔ P a ∨₁ ∃ λ (x : α). x ∈ s × P x
     exists_mem-insert = grind (mem-insert_iff, subset-insert)
 
-    pub forall_mem-insert : ((x : α) → x ∈ Root.insert a s → P x) ↔ P a × ((x : α) → x ∈ s → P x)
+    pub forall_mem-insert : ((x : α) → x ∈ Rot.insert a s → P x) ↔ P a × ((x : α) → x ∈ s → P x)
     forall_mem-insert =
         (λ h. (h a (mem-insert_iff.1 (or_inl refl)), λ x m. h x (mem-insert_iff.1 (or_inr m))),
           λ p x m. or_elim (mem-insert_iff.0 m) (λ e. subst P (sym e) p.0) (p.1 x))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub forall_mem-insertᵖ : {P : α → Ω} {a : α} {s : Set α}
-        → ∀ᵖ (λ (x : α). x ∈ᵖ Root.insert a s →ᵖ P x) ≡ P a ∧ᵖ ∀ᵖ λ (x : α). x ∈ᵖ s →ᵖ P x
+        → ∀ᵖ (λ (x : α). x ∈ᵖ Rot.insert a s →ᵖ P x) ≡ P a ∧ᵖ ∀ᵖ λ (x : α). x ∈ᵖ s →ᵖ P x
     forall_mem-insertᵖ {P} {a} {s} = eqv (forall_mem-insert {P = λ a. El (P a)} {a = a} {s = s})
 
     -- Inserting an element to a set is equivalent to the option type.
     unfoldable pub subtype_insert_equiv_option :
         ⦃dα : DecidableEq α⦄ {t : Set α} {x : α} (h : x ∉ t)
-        → Subtype (λ (i : α). i ∈ᵖ Root.insert x t) ≃ Option (Subtype λ (i : α). i ∈ᵖ t)
+        → Subtype (λ (i : α). i ∈ᵖ Rot.insert x t) ≃ Option (Subtype λ (i : α). i ∈ᵖ t)
     unfolding Option.elim
     subtype_insert_equiv_option ⦃dα⦄ {t} {x} h = Equiv.mk f g (in_all li) (in_all λ y. in_eq (ri y))
       where
@@ -401,7 +401,7 @@ pub mod Set where
 
     -- ### Lemmas about singletons
 
-    pub mem-insert_iffᵖ : {x a : α} {s : Set α} → x ∈ᵖ Root.insert a s ≡ x ≡ᵖ a ∨ᵖ x ∈ᵖ s
+    pub mem-insert_iffᵖ : {x a : α} {s : Set α} → x ∈ᵖ Rot.insert a s ≡ x ≡ᵖ a ∨ᵖ x ∈ᵖ s
     mem-insert_iffᵖ {x} {a} {s} = eqv (mem-insert_iff {x = x} {a = a} {s = s})
 
     instance pub lawful_singleton : LawfulSingleton α (Set α)
@@ -410,7 +410,7 @@ pub mod Set where
         ext λ a. (λ m. or_elim (mem-insert_iff.0 m) in_eq λ e. absurd ((mem-empty_iff_false a).0 e),
           λ m. mem-insert_iff.1 (or_inl (out_eq m))))
 
-    pub singleton_def : (a : α) → ｛ a ｝ˢ ≡ Root.insert a ∅
+    pub singleton_def : (a : α) → ｛ a ｝ˢ ≡ Rot.insert a ∅
     singleton_def a = simp insert-empty-eq
 
     pub mem-singleton_iff : {a b : α} → a ∈ ｛ b ｝ˢ ↔ a ≡ b
@@ -447,7 +447,7 @@ pub mod Set where
     unfolding Unwrapᵖ singleton ◌∈ᵖ◌ ◌≡ᵖ◌
     mem-singleton_of_eq H = in_eq H
 
-    pub insert-eq : (x : α) (s : Set α) → Root.insert x s ≡ ｛ x ｝ˢ ∪ s
+    pub insert-eq : (x : α) (s : Set α) → Rot.insert x s ≡ ｛ x ｝ˢ ∪ s
     unfolding Unwrapᵖ insert singleton union ◌∈ᵖ◌ ◌≡ᵖ◌
     insert-eq x s = refl
 
@@ -491,11 +491,11 @@ pub mod Set where
     unfolding singleton
     Set-compr-eq-eq-singleton = refl
 
-    pub singleton-union : {s : Set α} {a : α} → ｛ a ｝ˢ ∪ s ≡ Root.insert a s
+    pub singleton-union : {s : Set α} {a : α} → ｛ a ｝ˢ ∪ s ≡ Rot.insert a s
     unfolding Unwrapᵖ insert singleton union ◌∈ᵖ◌ ◌≡ᵖ◌
     singleton-union = refl
 
-    pub union-singleton : {s : Set α} {a : α} → s ∪ ｛ a ｝ˢ ≡ Root.insert a s
+    pub union-singleton : {s : Set α} {a : α} → s ∪ ｛ a ｝ˢ ≡ Rot.insert a s
     unfolding Unwrapᵖ insert singleton union ◌∈ᵖ◌ ◌≡ᵖ◌
     union-singleton {s} {a} = union_comm s ｛ a ｝ˢ
 
@@ -652,13 +652,13 @@ pub mod Set where
     eq-empty_of_ssubset-singleton hs = grind ssubset-singleton_iff
 
     pub eq_of_Nonempty_of_Subsingleton :
-        ⦃ssα : Subsingleton α⦄ (s t : Set α) ⦃nes : Root.Nonempty (↥ s)⦄ ⦃net : Root.Nonempty (↥ t)⦄
+        ⦃ssα : Subsingleton α⦄ (s t : Set α) ⦃nes : Rot.Nonempty (↥ s)⦄ ⦃net : Rot.Nonempty (↥ t)⦄
         → s ≡ t
     eq_of_Nonempty_of_Subsingleton s t =
         Nonempty.eq-univ Nonempty.of_subtype ∙ sym (Nonempty.eq-univ Nonempty.of_subtype)
 
     pub eq_of_Nonempty_of_Subsingleton' :
-        ⦃ssα : Subsingleton α⦄ {s : Set α} (t : Set α) (hs : Nonempty s) ⦃net : Root.Nonempty (↥ t)⦄
+        ⦃ssα : Subsingleton α⦄ {s : Set α} (t : Set α) (hs : Nonempty s) ⦃net : Rot.Nonempty (↥ t)⦄
         → s ≡ t
     eq_of_Nonempty_of_Subsingleton' t hs =
         search (eq_of_Nonempty_of_Subsingleton, Nonempty.to_subtype)
@@ -679,7 +679,7 @@ pub mod Set where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       -- ### Disjointness
 
-      pub singleton_left : {s : Set α} {a : α} → Root.Disjoint ｛ a ｝ˢ s ↔ a ∉ s
+      pub singleton_left : {s : Set α} {a : α} → Rot.Disjoint ｛ a ｝ˢ s ↔ a ∉ s
       singleton_left {s} {a} =
           (λ d hs.
               (mem-empty_iff_false a).0
@@ -695,31 +695,31 @@ pub mod Set where
           mk : {P Q : Set α} → ((y : α) → y ∈ P → y ∈ Q) → P ⊆ Q
           mk f = rw subset_def (in_all₂ λ y hy. f y hy)
 
-      pub singleton_right : {s : Set α} {a : α} → Root.Disjoint s ｛ a ｝ˢ ↔ a ∉ s
-      singleton_right = grind (singleton_left, Root.Disjoint.comm)
+      pub singleton_right : {s : Set α} {a : α} → Rot.Disjoint s ｛ a ｝ˢ ↔ a ∉ s
+      singleton_right = grind (singleton_left, Rot.Disjoint.comm)
 
       pub singleton_leftᵖ : {s : Set α} {a : α} → Disjointᵖ ｛ a ｝ˢ s ≡ a ∉ᵖ s
       singleton_leftᵖ {s} {a} = eqv (singleton_left {s = s} {a = a})
 
-      pub singleton : {a b : α} → Root.Disjoint ｛ a ｝ˢ ｛ b ｝ˢ ↔ a ≢ b
+      pub singleton : {a b : α} → Rot.Disjoint ｛ a ｝ˢ ｛ b ｝ˢ ↔ a ≢ b
       singleton = simp (singleton_left, mem-singleton_iff) Iff.rfl
 
       pub insert_left :
-          {s t : Set α} {a : α} → Root.Disjoint (Root.insert a s) t ↔ a ∉ t × Root.Disjoint s t
+          {s t : Set α} {a : α} → Rot.Disjoint (Rot.insert a s) t ↔ a ∉ t × Rot.Disjoint s t
       insert_left = iff_by (simp (mem-insert_iffᵖ, leftᵖ, forall_eq-or_impᵖ))
 
       pub insert_right :
-          {s t : Set α} {a : α} → Root.Disjoint s (Root.insert a t) ↔ a ∉ s × Root.Disjoint s t
+          {s t : Set α} {a : α} → Rot.Disjoint s (Rot.insert a t) ↔ a ∉ s × Rot.Disjoint s t
       insert_right =
-          Iff.trans Root.Disjoint.comm (Iff.trans insert_left (Iff.and Iff.rfl Root.Disjoint.comm))
+          Iff.trans Rot.Disjoint.comm (Iff.trans insert_left (Iff.and Iff.rfl Rot.Disjoint.comm))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub insert_inj : {s : Set α} {a b : α} (ha : a ∉ s) → Root.insert a s ≡ Root.insert b s ↔ a ≡ b
+    pub insert_inj : {s : Set α} {a b : α} (ha : a ∉ s) → Rot.insert a s ≡ Rot.insert b s ↔ a ≡ b
     insert_inj {s} {a} ha =
         (λ h. eq_of_mem-insert_of_not_mem (subst (λ S. a ∈ S) h (mem-insert a s)) ha,
-          ap λ x. Root.insert x s)
+          ap λ x. Rot.insert x s)
 
-    pub insert-sdiff-eq-singleton : {a : α} {s : Set α} (h : a ∉ s) → Root.insert a s ∖ s ≡ ｛ a ｝ˢ
+    pub insert-sdiff-eq-singleton : {a : α} {s : Set α} (h : a ∉ s) → Rot.insert a s ∖ s ≡ ｛ a ｝ˢ
     insert-sdiff-eq-singleton {a} {s} h = ext λ x.
         (λ m.
             let pq = (mem-sdiff x).0 m in
@@ -729,11 +729,11 @@ pub mod Set where
             (mem-sdiff x).1 (mem-insert_iff.1 (or_inl e), λ k. h (subst (λ z. z ∈ s) e k)))
 
     pub inter-insert_of_mem :
-        {s t : Set α} {a : α} (h : a ∈ s) → s ∩ Root.insert a t ≡ Root.insert a (s ∩ t)
+        {s t : Set α} {a : α} (h : a ∈ s) → s ∩ Rot.insert a t ≡ Rot.insert a (s ∩ t)
     inter-insert_of_mem {s} {t} {a} h = ext λ x. out_iff (
         tauto
           (h
-            & enc_iff (mem-inter_iff x s (Root.insert a t))
+            & enc_iff (mem-inter_iff x s (Rot.insert a t))
             & enc_iff (mem-inter_iff x s t)
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = t})
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s ∩ t})
@@ -741,36 +741,36 @@ pub mod Set where
           (reify prop) tt)
 
     pub insert-inter_of_mem :
-        {s t : Set α} {a : α} (h : a ∈ t) → Root.insert a s ∩ t ≡ Root.insert a (s ∩ t)
+        {s t : Set α} {a : α} (h : a ∈ t) → Rot.insert a s ∩ t ≡ Rot.insert a (s ∩ t)
     insert-inter_of_mem {s} {t} {a} h = ext λ x. out_iff (
         tauto
           (h
-            & enc_iff (mem-inter_iff x (Root.insert a s) t)
+            & enc_iff (mem-inter_iff x (Rot.insert a s) t)
             & enc_iff (mem-inter_iff x s t)
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s})
             & enc_iff (mem-insert_iff {x = x} {a = a} {s = s ∩ t})
             & in_all λ (h : x ≐ a). enc_iff (leibniz (◌∈ t) x a (dec h)))
           (reify prop) tt)
 
-    pub inter-insert_of_not_mem : {s t : Set α} {a : α} (h : a ∉ s) → s ∩ Root.insert a t ≡ s ∩ t
+    pub inter-insert_of_not_mem : {s t : Set α} {a : α} (h : a ∉ s) → s ∩ Rot.insert a t ≡ s ∩ t
     inter-insert_of_not_mem {s} {t} {a} h = ext λ x.
         (λ m.
-            let pq = (mem-inter_iff x s (Root.insert a t)).0 m in
+            let pq = (mem-inter_iff x s (Rot.insert a t)).0 m in
             (mem-inter_iff x s t).1 (pq.0,
               or_elim (mem-insert_iff.0 pq.1) (λ e. absurd (h (subst (λ z. z ∈ s) e pq.0))) λ k. k),
           λ m.
             let pq = (mem-inter_iff x s t).0 m in
-            (mem-inter_iff x s (Root.insert a t)).1 (pq.0, mem-insert_iff.1 (or_inr pq.1)))
+            (mem-inter_iff x s (Rot.insert a t)).1 (pq.0, mem-insert_iff.1 (or_inr pq.1)))
 
-    pub insert-inter_of_not_mem : {s t : Set α} {a : α} (h : a ∉ t) → Root.insert a s ∩ t ≡ s ∩ t
+    pub insert-inter_of_not_mem : {s t : Set α} {a : α} (h : a ∉ t) → Rot.insert a s ∩ t ≡ s ∩ t
     insert-inter_of_not_mem {s} {t} {a} h = ext λ x.
         (λ m.
-            let p = (mem-inter_iff x (Root.insert a s) t).0 m in
+            let p = (mem-inter_iff x (Rot.insert a s) t).0 m in
             or_elim (mem-insert_iff.0 p.0) (λ e. absurd (h (subst (λ y. y ∈ t) e p.1)))
               λ xs. (mem-inter_iff x s t).1 (xs, p.1),
           λ q.
             let p = (mem-inter_iff x s t).0 q in
-            (mem-inter_iff x (Root.insert a s) t).1 (mem-insert_iff.1 (or_inr p.0), p.1))
+            (mem-inter_iff x (Rot.insert a s) t).1 (mem-insert_iff.1 (or_inr p.0), p.1))
 
     -- ### Lemmas about pairs
 
@@ -787,7 +787,7 @@ pub mod Set where
             or_elim (mem-insert_iff.0 h) (λ e. or_inr (mem-singleton_iff.1 e))
               λ m. or_inl (mem-singleton_iff.0 m)))
 
-    pub insert-subset_iffᵖ : {s t : Set α} {a : α} → Root.insert a s ⊆ᵖ t ≡ a ∈ᵖ t ∧ᵖ s ⊆ᵖ t
+    pub insert-subset_iffᵖ : {s t : Set α} {a : α} → Rot.insert a s ⊆ᵖ t ≡ a ∈ᵖ t ∧ᵖ s ⊆ᵖ t
     insert-subset_iffᵖ {s} {t} {a} = eqv (insert-subset_iff {s = s} {t = t} {a = a})
 
     pub pair-eq-pair_iff : {x y z w : α} → ｛ x ， y ｝ˢ ≡ ｛ z ， w ｝ˢ ↔ x ≡ z × y ≡ w ∨₁ x ≡ w × y ≡ z
@@ -806,19 +806,19 @@ pub mod Set where
                 or_elim hy (λ b. or_inr (a, b))
                   λ b. or_elim hz (λ c. or_inl (sym c, b)) λ c. or_inr (a, sym c),
           λ o.
-            or_elim o (λ (a, b). ap₂ (λ p q. Root.insert p ｛ q ｝ˢ) a b)
+            or_elim o (λ (a, b). ap₂ (λ p q. Rot.insert p ｛ q ｝ˢ) a b)
               λ (a, b).
-                ap₂ (λ p q. Root.insert p ｛ q ｝ˢ) a b
+                ap₂ (λ p q. Rot.insert p ｛ q ｝ˢ) a b
                 ∙ ext λ u'. (λ k. or_elim (m u' w z k) (i2 u' z w) (i1 u' z w),
                     λ k. or_elim (m u' z w k) (i2 u' w z) (i1 u' w z)))
       where
-        m : (u' p q : α) → u' ∈ Root.insert p ｛ q ｝ˢ → u' ≡ p ∨₁ u' ≡ q
+        m : (u' p q : α) → u' ∈ Rot.insert p ｛ q ｝ˢ → u' ≡ p ∨₁ u' ≡ q
         m u' p q k = Or.imp (λ e. e) mem-singleton_iff.0 (mem-insert_iff.0 k)
 
-        i1 : (u' p q : α) → u' ≡ p → u' ∈ Root.insert p ｛ q ｝ˢ
+        i1 : (u' p q : α) → u' ≡ p → u' ∈ Rot.insert p ｛ q ｝ˢ
         i1 u' p q e = mem-insert_iff.1 (or_inl e)
 
-        i2 : (u' p q : α) → u' ≡ q → u' ∈ Root.insert p ｛ q ｝ˢ
+        i2 : (u' p q : α) → u' ≡ q → u' ∈ Rot.insert p ｛ q ｝ˢ
         i2 u' p q e = mem-insert_iff.1 (or_inr (mem-singleton_iff.1 e))
 
     pub pair-subset_iff : {s : Set α} {a b : α} → ｛ a ， b ｝ˢ ⊆ s ↔ a ∈ s × b ∈ s
@@ -892,10 +892,10 @@ pub mod Set where
         back : (z w : α) → z ≡ w → w ∈ s → z ∈ s
         back z w e hw = subst (λ t. t ∈ s) (sym e) hw
 
-        hm : s ⊆ Root.insert x ｛ y ｝ˢ → (z : α) → z ∈ s → z ≡ x ∨₁ z ∈ ｛ y ｝ˢ
+        hm : s ⊆ Rot.insert x ｛ y ｝ˢ → (z : α) → z ∈ s → z ≡ x ∨₁ z ∈ ｛ y ｝ˢ
         hm h z hz = mem-insert_iff.0 (mem_of_subset_of_mem h hz)
 
-        sub : (t : Set α) → ((z : α) → z ∈ t → z ∈ Root.insert x ｛ y ｝ˢ) → t ⊆ Root.insert x ｛ y ｝ˢ
+        sub : (t : Set α) → ((z : α) → z ∈ t → z ∈ Rot.insert x ｛ y ｝ˢ) → t ⊆ Rot.insert x ｛ y ｝ˢ
         sub t f = rw subset_def (in_all₂ f)
 
     pub range-ite-const {κ} :

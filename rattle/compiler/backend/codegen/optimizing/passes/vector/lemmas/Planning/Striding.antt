@@ -11,7 +11,7 @@ from Rattle.mid.specs.Meaning use Regs
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp, Func, Inst, Operand, Reg-Type as Reg
 from Rattle.vector.specs.Turns.Roles use Holds
-from Rattle.vector.specs.View use loop_of, rows_of
+from Rattle.vector.specs.View use lop_of, rows_of
 from Rattle.vector.types use roles-Role as Role, turn-Turn as Turn
 from Rattle.vector_theory.specs.Fixed use Word
 from Rattle.vector_theory.specs.Going use Goes
@@ -31,21 +31,21 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
   pub Word-Holds : (ρ : Regs) (n e v by : ℕ) (d : Reg)
       → ρ e ≡ v
       → v < 2 ^ 64
-      → Goes (loop_of f t) S N area ρ₀ (suc n) (Operand.Reg d) v by
-      → Word (loop_of f t) (suc n) (Operand.Reg d)
+      → Goes (lop_of f t) S N area ρ₀ (suc n) (Operand.Reg d) v by
+      → Word (lop_of f t) (suc n) (Operand.Reg d)
       → Holds f t S N area ρ₀ ρ
           (suc n)
           (Operand.Reg d)
           (Role.Step (Operand.Reg record { id = e }) by)
   Word-Holds ρ n e v by d is small going word = rw is (going,
       λ none.
-        Fixed-word (loop_of f t) S N area ρ₀ (suc n) v (Operand.Reg d) (rw none at going) word
+        Fixed-word (lop_of f t) S N area ρ₀ (suc n) v (Operand.Reg d) (rw none at going) word
           small)
 
   pub add-Holds : (n x y c e by : ℕ) (ρ : Regs) (q : ℕ) (d : Reg) (a b : Operand)
       → get_elem? (rows_of f t) n ≡ some (gives d (Inst.Bin BinOp.Add Size.S64 d a b))
-      → Goes (loop_of f t) S N area ρ₀ n a x c
-      → Goes (loop_of f t) S N area ρ₀ n b y e
+      → Goes (lop_of f t) S N area ρ₀ n a x c
+      → Goes (lop_of f t) S N area ρ₀ n b y e
       → ρ q
         ≡ bin BinOp.Add (size Size.S64) (truncate (size Size.S64) x) (truncate (size Size.S64) y)
       → by ≡ (c + e) % 2 ^ 64
@@ -57,14 +57,14 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
   add-Holds n x y c e by ρ q d a b row first second is stepped =
       let v = (x % 2 ^ 64 + y % 2 ^ 64) % 2 ^ 64 in
       Word-Holds ρ n q v by d is omega
-        (Goes-same (loop_of f t) S N area ρ₀ (suc n) (x + y) v (c + e) by (Operand.Reg d) omega
-          omega (Goes-add (loop_of f t) S N area ρ₀ n n x y c e d a b row omega first second))
-        (Word-Bin (loop_of f t) BinOp.Add Size.S64 n d a b Cuts.adds row)
+        (Goes-same (lop_of f t) S N area ρ₀ (suc n) (x + y) v (c + e) by (Operand.Reg d) omega
+          omega (Goes-add (lop_of f t) S N area ρ₀ n n x y c e d a b row omega first second))
+        (Word-Bin (lop_of f t) BinOp.Add Size.S64 n d a b Cuts.adds row)
 
   pub sub-Holds : (n x y c e by : ℕ) (ρ : Regs) (q : ℕ) (d : Reg) (a b : Operand)
       → get_elem? (rows_of f t) n ≡ some (gives d (Inst.Bin BinOp.Sub Size.S64 d a b))
-      → Goes (loop_of f t) S N area ρ₀ n a x c
-      → Goes (loop_of f t) S N area ρ₀ n b y e
+      → Goes (lop_of f t) S N area ρ₀ n a x c
+      → Goes (lop_of f t) S N area ρ₀ n b y e
       → ρ q
         ≡ bin BinOp.Sub (size Size.S64) (truncate (size Size.S64) x) (truncate (size Size.S64) y)
       → e < 2 ^ 64
@@ -77,14 +77,14 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
   sub-Holds n x y c e by ρ q d a b row first second is small stepped =
       let v = (x % 2 ^ 64 + 2 ^ 64 - y % 2 ^ 64) % 2 ^ 64 in
       Word-Holds ρ n q v by d is omega
-        (Goes-sub (loop_of f t) S N area ρ₀ n n x y v c e by d a b row omega first second omega
+        (Goes-sub (lop_of f t) S N area ρ₀ n n x y v c e by d a b row omega first second omega
           omega)
-        (Word-Bin (loop_of f t) BinOp.Sub Size.S64 n d a b Cuts.subtracts row)
+        (Word-Bin (lop_of f t) BinOp.Sub Size.S64 n d a b Cuts.subtracts row)
 
   pub mul-Holds : (n x y c by : ℕ) (ρ : Regs) (q : ℕ) (d : Reg) (a b : Operand)
       → get_elem? (rows_of f t) n ≡ some (gives d (Inst.Bin BinOp.Mul Size.S64 d a b))
-      → Goes (loop_of f t) S N area ρ₀ n a x c
-      → Goes (loop_of f t) S N area ρ₀ n b y 0
+      → Goes (lop_of f t) S N area ρ₀ n a x c
+      → Goes (lop_of f t) S N area ρ₀ n b y 0
       → ρ q
         ≡ bin BinOp.Mul (size Size.S64) (truncate (size Size.S64) x) (truncate (size Size.S64) y)
       → by ≡ c * y % 2 ^ 64
@@ -98,14 +98,14 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       let same : x * y % 2 ^ 64 ≡ v % 2 ^ 64 =
         mul_low x y (x % 2 ^ 64) (y % 2 ^ 64) (2 ^ 64) omega omega ∙ omega in
       Word-Holds ρ n q v by d is (mod-lt _ omega)
-        (Goes-same (loop_of f t) S N area ρ₀ (suc n) (x * y) v (c * y) by (Operand.Reg d) same omega
-          (Goes-mul (loop_of f t) S N area ρ₀ n n x c y d a b row omega first second))
-        (Word-Bin (loop_of f t) BinOp.Mul Size.S64 n d a b Cuts.multiplies row)
+        (Goes-same (lop_of f t) S N area ρ₀ (suc n) (x * y) v (c * y) by (Operand.Reg d) same omega
+          (Goes-mul (lop_of f t) S N area ρ₀ n n x c y d a b row omega first second))
+        (Word-Bin (lop_of f t) BinOp.Mul Size.S64 n d a b Cuts.multiplies row)
 
   pub shl_Holds : (n x y c by : ℕ) (ρ : Regs) (q : ℕ) (d : Reg) (a b : Operand)
       → get_elem? (rows_of f t) n ≡ some (gives d (Inst.Bin BinOp.Shl Size.S64 d a b))
-      → Goes (loop_of f t) S N area ρ₀ n a x c
-      → Goes (loop_of f t) S N area ρ₀ n b y 0
+      → Goes (lop_of f t) S N area ρ₀ n a x c
+      → Goes (lop_of f t) S N area ρ₀ n b y 0
       → ρ q
         ≡ bin BinOp.Shl (size Size.S64) (truncate (size Size.S64) x) (truncate (size Size.S64) y)
       → y < 32
@@ -122,8 +122,8 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       let same : x * p % 2 ^ 64 ≡ v % 2 ^ 64 =
         mul_low x p (x % 2 ^ 64) p (2 ^ 64) omega refl ∙ omega in
       let going =
-        rw low at (Goes-shl (loop_of f t) S N area ρ₀ n n x c y d a b row omega first second) in
+        rw low at (Goes-shl (lop_of f t) S N area ρ₀ n n x c y d a b row omega first second) in
       Word-Holds ρ n q v by d (rw low at is) (mod-lt _ omega)
-        (Goes-same (loop_of f t) S N area ρ₀ (suc n) (x * p) v (c * p) by (Operand.Reg d) same omega
+        (Goes-same (lop_of f t) S N area ρ₀ (suc n) (x * p) v (c * p) by (Operand.Reg d) same omega
           going)
-        (Word-shl (loop_of f t) Size.S64 n d a b row)
+        (Word-shl (lop_of f t) Size.S64 n d a b row)

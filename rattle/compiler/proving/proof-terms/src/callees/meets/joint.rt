@@ -18,10 +18,10 @@ use statements::{Constraint, Region, constraints_of};
 pub(crate) struct Joint<'a> {
     shorter: Vec<Part<'a>>,
     longer: Part<'a>,
-    proof: Expr<'a>,
+    prof: Expr<'a>,
 }
 
-/// A lifetime that outlives some meet, with a proof unless it is that meet.
+/// A lifetime that outlives some meet, with a prof unless it is that meet.
 pub(super) type Above<'a> = (Expr<'a>, Option<Expr<'a>>);
 
 impl<'a> Builder<'a> {
@@ -40,7 +40,7 @@ impl<'a> Builder<'a> {
                 joints.push(Joint {
                     shorter: self.parts_of_joint(shorter),
                     longer: self.part_of_joint(*longer, 0),
-                    proof: x.call(
+                    prof: x.call(
                         "outlives_by",
                         &[x.the("entry"), x.number(count(position)), x.refl()],
                     ),
@@ -72,41 +72,41 @@ impl<'a> Builder<'a> {
         key: u32,
         bounds: &[Bound<'a>],
     ) -> Option<Bound<'a>> {
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for part in &joint.shorter {
             let longer = self.key_of(&self.own_scope, part.region);
-            proofs.push(if longer == key {
+            profs.push(if longer == key {
                 self.exprs.call("within_itself", &[part.term])
             } else {
-                bounds.iter().find(|it| it.keys == (key, longer))?.proof
+                bounds.iter().find(|it| it.keys == (key, longer))?.prof
             });
         }
         Some(Bound {
             keys: (key, self.key_of(&self.own_scope, joint.longer.region)),
-            proof: self.through_joint(joint, proofs),
+            prof: self.through_joint(joint, profs),
         })
     }
 
     /// Adds each lifetime that outlives the same meet by a joint.
     pub(super) fn add_by_joints(&mut self, above: &mut Vec<Above<'a>>) -> Result<(), Unsupported> {
         for joint in &self.own_joints()? {
-            let mut proofs = Vec::new();
+            let mut profs = Vec::new();
             for part in &joint.shorter {
-                if let Some(proof) = self.bound_from(above, part.term)? {
-                    proofs.push(proof);
+                if let Some(prof) = self.bound_from(above, part.term)? {
+                    profs.push(prof);
                 }
             }
-            if proofs.len() == joint.shorter.len() {
-                above.push((joint.longer.term, Some(self.through_joint(joint, proofs))));
+            if profs.len() == joint.shorter.len() {
+                above.push((joint.longer.term, Some(self.through_joint(joint, profs))));
             }
         }
         Ok(())
     }
 
-    /// From proofs that some lifetime ends with each part of the joint's meet.
-    fn through_joint(&self, joint: &Joint<'a>, proofs: Vec<Expr<'a>>) -> Expr<'a> {
-        let within = self.by_parts(&joint.shorter, proofs, "within_both", &[]).1;
-        self.exprs.call("within_in_turn", &[within, joint.proof])
+    /// From profs that some lifetime ends with each part of the joint's meet.
+    fn through_joint(&self, joint: &Joint<'a>, profs: Vec<Expr<'a>>) -> Expr<'a> {
+        let within = self.by_parts(&joint.shorter, profs, "within_both", &[]).1;
+        self.exprs.call("within_in_turn", &[within, joint.prof])
     }
 
     fn parts_of_joint(&self, meet: &[Region]) -> Vec<Part<'a>> {

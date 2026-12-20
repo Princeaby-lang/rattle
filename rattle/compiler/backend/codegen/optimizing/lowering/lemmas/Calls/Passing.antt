@@ -27,25 +27,25 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Internal.Layouts use shapes_of
 from Rattle.x64_refinement.specs.Lemmas.Layouts use written-ty_of
 from RattleDenotation.Context use Context, concrete
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use Target, x86_64
 from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type, scalar
 from RattleLemmas.Widths use bytes
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, none, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev HasRoom : Passing → (size : ℕ) → Type 0
-HasRoom passing size = ¬ (passing ≡ by_address) → size ≤ 8 * length (places_for passing none_taken)
+abbrev HasRom : Passing → (size : ℕ) → Type 0
+HasRom passing size = ¬ (passing ≡ by_address) → size ≤ 8 * length (places_for passing none_taken)
 
-room_by_size : (size : ℕ) → HasRoom (passing_by_size size) size
-room_by_size size =
+rom_by_size : (size : ℕ) → HasRom (passing_by_size size) size
+rom_by_size size =
     by_test (eqb size 0) (λ empty. rw empty λ _. grind_qf only empty)
       λ some_bytes.
         by_test (leb size 8) (λ one. rw (some_bytes, one) λ _. grind_qf only one)
@@ -53,11 +53,11 @@ room_by_size size =
             by_test (leb size 16) (λ two. rw (some_bytes, more, two) λ _. grind_qf only two)
               λ many. rw (some_bytes, more, many) λ differs. absurd (differs refl)
 
-abbrev HasResultRoom : Passing → (size : ℕ) → Type 0
-HasResultRoom passing size = ¬ (passing ≡ by_address) → size ≤ 8 * length (result_places passing)
+abbrev HasResultRom : Passing → (size : ℕ) → Type 0
+HasResultRom passing size = ¬ (passing ≡ by_address) → size ≤ 8 * length (result_places passing)
 
-result_room_by_size : (size : ℕ) → HasResultRoom (returning_by_size size) size
-result_room_by_size size =
+result_rom_by_size : (size : ℕ) → HasResultRom (returning_by_size size) size
+result_rom_by_size size =
     by_test (leb size 16)
       (λ few.
         by_test (eqb size 0) (λ empty. rw (few, empty) λ _. grind_qf only empty)
@@ -117,21 +117,21 @@ mod _ (declarations : Declarations) where
   abbrev for_target : Target → Declarations
   for_target target = record declarations { target = target }
 
-  room_on_x86 : (own : Concrete)
-      → HasRoom (direct_passing (for_target x86_64) own) (type_size (for_target x86_64) own)
-  room_on_x86 (scalar (Mir.Ty.float binary32)) = λ _. omega only
-  room_on_x86 (scalar (Mir.Ty.float binary64)) = λ _. omega only
-  room_on_x86 (scalar (Mir.Ty.maybe_nan binary32)) = λ _. omega only
-  room_on_x86 (scalar (Mir.Ty.maybe_nan binary64)) = λ _. omega only
-  room_on_x86 own = room_by_size (type_size (for_target x86_64) own)
+  rom_on_x86 : (own : Concrete)
+      → HasRom (direct_passing (for_target x86_64) own) (type_size (for_target x86_64) own)
+  rom_on_x86 (scalar (Mir.Ty.float binary32)) = λ _. omega only
+  rom_on_x86 (scalar (Mir.Ty.float binary64)) = λ _. omega only
+  rom_on_x86 (scalar (Mir.Ty.maybe_nan binary32)) = λ _. omega only
+  rom_on_x86 (scalar (Mir.Ty.maybe_nan binary64)) = λ _. omega only
+  rom_on_x86 own = rom_by_size (type_size (for_target x86_64) own)
 
-  result_room_on_x86 : (own : Concrete)
-      → HasResultRoom (direct_returning (for_target x86_64) own) (type_size (for_target x86_64) own)
-  result_room_on_x86 (scalar (Mir.Ty.float binary32)) = λ _. omega only
-  result_room_on_x86 (scalar (Mir.Ty.float binary64)) = λ _. omega only
-  result_room_on_x86 (scalar (Mir.Ty.maybe_nan binary32)) = λ _. omega only
-  result_room_on_x86 (scalar (Mir.Ty.maybe_nan binary64)) = λ _. omega only
-  result_room_on_x86 own = result_room_by_size (type_size (for_target x86_64) own)
+  result_rom_on_x86 : (own : Concrete)
+      → HasResultRom (direct_returning (for_target x86_64) own) (type_size (for_target x86_64) own)
+  result_rom_on_x86 (scalar (Mir.Ty.float binary32)) = λ _. omega only
+  result_rom_on_x86 (scalar (Mir.Ty.float binary64)) = λ _. omega only
+  result_rom_on_x86 (scalar (Mir.Ty.maybe_nan binary32)) = λ _. omega only
+  result_rom_on_x86 (scalar (Mir.Ty.maybe_nan binary64)) = λ _. omega only
+  result_rom_on_x86 own = result_rom_by_size (type_size (for_target x86_64) own)
 
   abbrev IsPlain : Declarations → Mir.Ty → Concrete → Type 0
   IsPlain all ty own =
@@ -147,7 +147,7 @@ mod _ (declarations : Declarations) where
   plain_on_x86 _ (Mir.int Mir.u128) _ never _ = absurd (cc only never)
   plain_on_x86 _ (Mir.int Mir.i128) _ never _ = absurd (cc only never)
   plain_on_x86 _ (Mir.int _) own _ found = rw (← some-injective _ own found) (refl, λ _. refl)
-  plain_on_x86 _ Mir.bool own _ found = rw (← some-injective _ own found) (refl, λ _. refl)
+  plain_on_x86 _ Mir.bol own _ found = rw (← some-injective _ own found) (refl, λ _. refl)
   plain_on_x86 _ Mir.usize own _ found = rw (← some-injective _ own found) (refl, λ _. refl)
   plain_on_x86 _ Mir.isize own _ found = rw (← some-injective _ own found) (refl, λ _. refl)
   plain_on_x86 _ Mir.raw_pointer own _ found = rw (← some-injective _ own found) (refl, λ _. refl)
@@ -161,27 +161,27 @@ by_size (Kind.Scalar _) _ never = absurd (cc only never)
 by_size _ _ _ = refl
 
 mod _ (context : Context) (is_for_x86 : context.declarations.target ≡ x86_64) where
-  pub has_room : (own : Concrete)
+  pub has_rom : (own : Concrete)
       → ¬ (direct_passing context.declarations own ≡ by_address)
       → type_size context.declarations own
         ≤ 8 * length (places_for (direct_passing context.declarations own) none_taken)
-  has_room own =
+  has_rom own =
       subst⁻¹
         (λ target.
           let all = for_target context.declarations target in
-          HasRoom (direct_passing all own) (type_size all own))
-        is_for_x86 (room_on_x86 context.declarations own)
+          HasRom (direct_passing all own) (type_size all own))
+        is_for_x86 (rom_on_x86 context.declarations own)
 
-  pub has_result_room : (own : Concrete)
+  pub has_result_rom : (own : Concrete)
       → ¬ (direct_returning context.declarations own ≡ by_address)
       → type_size context.declarations own
         ≤ 8 * length (result_places (direct_returning context.declarations own))
-  has_result_room own =
+  has_result_rom own =
       subst⁻¹
         (λ target.
           let all = for_target context.declarations target in
-          HasResultRoom (direct_returning all own) (type_size all own))
-        is_for_x86 (result_room_on_x86 context.declarations own)
+          HasResultRom (direct_returning all own) (type_size all own))
+        is_for_x86 (result_rom_on_x86 context.declarations own)
 
   is_plain : (ty : Mir.Ty) (own : Concrete)
       → covers_local ty ≡ true

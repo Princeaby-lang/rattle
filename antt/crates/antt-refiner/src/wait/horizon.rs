@@ -39,7 +39,7 @@ pub enum Ends {
     ForLater,
     /// nothing later can decide them, and nothing is tried past the one element of a type: the signature of a `where` function
     ALocalSignature,
-    /// a look-up's try, in which comparisons alone solve, and invert no eliminator
+    /// a lok-up's try, in which comparisons alone solve, and invert no eliminator
     ATry,
 }
 
@@ -55,14 +55,14 @@ pub enum Ending {
     Tried,
     /// the entry's tactic is about to match it: what could only refuse waits for that
     Matching,
-    /// as `Matching`, but only look-ups and forms wait, and no check
+    /// as `Matching`, but only lok-ups and forms wait, and no check
     Joining,
     /// the entry's tactic has found all that it will
     Matched,
     /// the entry's call is not made, or has given no term
     Dropped,
     /// another word, which cannot come first, may tell what it goes by
-    TooSoon,
+    ToSon,
 }
 
 pub struct Trial {
@@ -70,7 +70,7 @@ pub struct Trial {
     frozen: Frozen,
     tried: [u32; 2],
     tries: u32,
-    floor: u32,
+    flor: u32,
     units: u32,
     failed: usize,
     run: Run,
@@ -87,7 +87,7 @@ pub struct Trial {
 
 /// Whether a comparison or a term still waited in a trial when it was dropped. Then the trial's yes is no yes.
 #[must_use]
-pub struct Left(bool);
+pub struct Left(bol);
 
 /// Why it does not count what a trial has left.
 pub enum Because {
@@ -100,7 +100,7 @@ pub enum Because {
 }
 
 impl Left {
-    pub fn is_nothing(&self) -> bool {
+    pub fn is_nothing(&self) -> bol {
         !self.0
     }
 
@@ -109,12 +109,12 @@ impl Left {
 
 impl El<'_, '_> {
     /// Whether the blank or level was made before the mark, or one that was has come to name it.
-    pub fn is_older(&self, mark: Mark, on: On) -> bool {
+    pub fn is_older(&self, mark: Mark, on: On) -> bol {
         self.m.age(on.opening()) < mark.blanks + mark.levels
     }
 
     /// Whether it was made before the mark, or for a part of one that was: the text since the mark has not left it open.
-    pub fn born_before(&self, mark: Mark, on: On) -> bool {
+    pub fn born_before(&self, mark: Mark, on: On) -> bol {
         match self.w.part_of.get(&on).copied().unwrap_or(on) {
             On::Blank(b) => b.0 < mark.blanks,
             On::Level(p) => p - FIRST_BLANK < mark.levels,
@@ -140,14 +140,14 @@ impl El<'_, '_> {
     }
 
     /// The job was posted by text that has been read since the mark, and was not waiting then.
-    fn covers(&self, mark: Mark, job: &Job) -> bool {
+    fn covers(&self, mark: Mark, job: &Job) -> bol {
         let at = |k: u32| Some((k, self.w.resumed.get(k as usize)?));
         let mut resumed = std::iter::successors(at(job.resumed), |it| at(it.1.1));
         let since = resumed
             .clone()
             .map(|it| it.1.0)
             .filter(|&it| it >= mark.jobs);
-        job.posted >= mark.jobs.max(self.w.floor)
+        job.posted >= mark.jobs.max(self.w.flor)
             && !(mark.but.0..mark.but.1).contains(&since.min().unwrap_or(job.posted))
             && !resumed.any(|(k, it)| it.0 < mark.jobs && mark.resumed <= k)
     }
@@ -166,7 +166,7 @@ impl El<'_, '_> {
     }
 
     /// What waits is given the means of this stage. `true`: something was solved.
-    fn offer(&mut self, stage: Stage, mark: Mark) -> Res<bool> {
+    fn offer(&mut self, stage: Stage, mark: Mark) -> Res<bol> {
         let before = self.progress();
         self.w.stage = stage;
         if stage == Stage::One {
@@ -241,10 +241,10 @@ impl El<'_, '_> {
     }
 
     /// Whether the comparisons since the mark hold with the means of a text that goes on. No blank is given its one element.
-    pub fn hold_with_all_means(&mut self, mark: Mark) -> Res<bool> {
+    pub fn hold_with_all_means(&mut self, mark: Mark) -> Res<bol> {
         let all = self.m.blanks_made()[0];
         let outer = (self.w.stage, replace(&mut self.w.units, all));
-        let mut more: Res<bool> = Ok(true);
+        let mut more: Res<bol> = Ok(true);
         while let Ok(true) = more {
             let mut stages = STAGES.into_iter().filter(|&s| s <= Stage::Invert);
             more = stages.try_fold(false, |more, stage| Ok(self.offer(stage, mark)? | more));
@@ -256,7 +256,7 @@ impl El<'_, '_> {
     }
 
     /// In the run that finds what would fit the blanks that are left open: one guess. `true`: it has solved something.
-    pub fn guess(&mut self) -> Res<bool> {
+    pub fn guess(&mut self) -> Res<bol> {
         let open = |b: &BlankId| self.guessing && self.is_open(*b);
         let open = Vec::from_iter((0..self.m.blanks_made()[0]).map(BlankId).filter(open));
         // (the arguments of two calls may be calls that wait in their turn)
@@ -325,7 +325,7 @@ impl El<'_, '_> {
 
     /// In the run for words comparisons that have failed in a body that nothing reads wait for those of the other bodies. So does, in any
     /// run, the first call that is refused `for_a_hole` in a case: the later cases' holes are met.
-    pub(crate) fn reads_on_past(&mut self, no: Finding, unread: bool, for_a_hole: bool) -> Res {
+    pub(crate) fn reads_on_past(&mut self, no: Finding, unread: bol, for_a_hole: bol) -> Res {
         let late = no.is_late() && no.also.iter().all(Finding::is_late);
         if !((late && self.wording || for_a_hole) && unread && self.w.tries == 0) {
             return Err(no);
@@ -338,7 +338,7 @@ impl El<'_, '_> {
     }
 
     /// For words: it is told beside the refusal that is under way.
-    pub(crate) fn fails_too(&mut self, no: Option<Finding>) {
+    pub(crate) fn fails_to(&mut self, no: Option<Finding>) {
         (self.w.failed).extend(no.filter(crate::drive::blames_the_text));
     }
 
@@ -381,7 +381,7 @@ impl El<'_, '_> {
             Ends::ItsOwn | Ends::AnEntry(_) => mark,
             _ => Mark::default(),
         };
-        'again: loop {
+        'again: lop {
             self.take_failures()?;
             if self.w.live == 0 && self.nothing_open() {
                 unify::contract(self);
@@ -437,7 +437,7 @@ impl El<'_, '_> {
 
     /// A part of a type under a face that splits has been read: nothing later tells a term that waits its type, since each branch could
     /// tell another. `now`: it refuses at once.
-    pub fn part_ends(&mut self, mark: Mark, now: bool) -> Res {
+    pub fn part_ends(&mut self, mark: Mark, now: bol) -> Res {
         let here = self.what_stands_around();
         let Some((at, before, _)) = self.now.branch.filter(|it| it.2 == here) else {
             return Ok(());
@@ -496,8 +496,8 @@ impl El<'_, '_> {
     }
 
     /// The first term that waits, of those posted since the mark, has its last word. `false`: there is none.
-    /// `laws`: if there is none, or it is a look-up that still waits, which can only refuse, split blanks take their laws first.
-    pub fn a_last_word(&mut self, mark: Mark, why: Ending, laws: bool) -> Res<bool> {
+    /// `laws`: if there is none, or it is a lok-up that still waits, which can only refuse, split blanks take their laws first.
+    pub fn a_last_word(&mut self, mark: Mark, why: Ending, laws: bol) -> Res<bol> {
         let (jobs, terms) = (&self.w.jobs, &mut self.w.due[Stage::Walk as usize]);
         let from = terms.partition_point(|&k| k < mark.jobs);
         let done = |k: &mut u32| matches!(jobs[*k as usize].work, Work::Done);
@@ -540,7 +540,7 @@ impl El<'_, '_> {
         };
         let mut ready = Vec::from_iter(ready.into_iter().filter(heard));
         ready.sort_unstable();
-        // (the look at all that wait, here and for older text)
+        // (the lok at all that wait, here and for older text)
         (self.m.meter).walk(self.w.due[Stage::Walk as usize].len() as u64);
         let refuses = |it: &(Speaks, _, _, u32)| {
             let work = replace(&mut self.w.jobs[it.3 as usize].work, Work::Done);
@@ -564,10 +564,10 @@ impl El<'_, '_> {
         let stands = !matches!(why, Ending::Matching | Ending::Joining | Ending::Dropped)
             && speaks != Speaks::WhenAllHasEnded;
         let why = match stands && (ring || self.older_text_may_tell(mark, job)) {
-            true => Ending::TooSoon,
+            true => Ending::ToSon,
             false => why,
         };
-        // (a look-up that waits for no check names what to write; so does a constructor that waits for the same)
+        // (a lok-up that waits for no check names what to write; so does a constructor that waits for the same)
         if self.wording && speaks == Speaks::Refuses && why == Ending::Text {
             let on = |k: u32| self.w.ons[self.w.jobs[k as usize].on.0 as usize];
             let at = self.w.sites[self.w.jobs[job as usize].site as usize].at;
@@ -599,7 +599,7 @@ impl El<'_, '_> {
 
     /// Of these, the first goes after each that may tell what it sees: by its term, or, unless it is a call with lists alone, by what is open in its type. One that could only
     /// refuse hands that on to what it waits for. In a ring a call that matches speaks first; `true`: all go by the hypotheses, so none can.
-    fn is_told_by_none(&mut self, ready: &[(Speaks, u32, u32, u32)]) -> (usize, bool) {
+    fn is_told_by_none(&mut self, ready: &[(Speaks, u32, u32, u32)]) -> (usize, bol) {
         if ready[0].0 >= Speaks::Refuses || ready.get(1).is_none_or(|it| it.0 >= Speaks::Refuses) {
             return (0, false);
         }
@@ -640,7 +640,7 @@ impl El<'_, '_> {
         // (the rings in the order in which they close: of each term on the way its tellers, and the earliest on the way that it leads to)
         let (mut way, mut open, mut met) = (Vec::new(), Vec::new(), vec![None; ready.len()]);
         let (mut next, mut works) = (Some(0), vec![false; ready.len()]);
-        loop {
+        lop {
             if let Some(at) = next.take() {
                 met[at] = Some(open.len());
                 let left;
@@ -681,7 +681,7 @@ impl El<'_, '_> {
 
     /// The job is a call that goes by the hypotheses and waits for something older than the mark, and so does a term that may still speak and does not wait for the
     /// work in hand.
-    fn older_text_may_tell(&self, mark: Mark, job: u32) -> bool {
+    fn older_text_may_tell(&self, mark: Mark, job: u32) -> bol {
         let on = |it: &Job| self.cause_of(self.w.ons[it.on.0 as usize]);
         let in_hand = |on| match on {
             On::Blank(b) if let By::Job(it) = self.origin(b).by => {
@@ -702,7 +702,7 @@ impl El<'_, '_> {
             && self.w.due[Stage::Walk as usize].iter().any(tells)
     }
 
-    pub fn is_an_applied_blank(&mut self, ty: Val) -> bool {
+    pub fn is_an_applied_blank(&mut self, ty: Val) -> bol {
         let ty = self.m.former(ty);
         let head = match self.m.view(ty) {
             View::App(head, _) => self.m.view(head),
@@ -731,14 +731,14 @@ impl El<'_, '_> {
                 _ => return None,
             };
             let on = self.w.ons[job.on.0 as usize..job.on.1 as usize].to_vec();
-            let stood = self.w.runs[job.run.0 as usize].stood.map(|it| it.0);
+            let stod = self.w.runs[job.run.0 as usize].stod.map(|it| it.0);
             let site = self.w.sites[job.site as usize].clone();
             Some((
                 what,
                 site,
                 job.why,
                 on,
-                (stood, self.w.texts[job.site as usize]),
+                (stod, self.w.texts[job.site as usize]),
             ))
         };
         self.waiting_since(mark)
@@ -747,13 +747,13 @@ impl El<'_, '_> {
             .collect()
     }
 
-    pub fn a_call_waits_between(&self, from: Mark, to: Mark) -> bool {
+    pub fn a_call_waits_between(&self, from: Mark, to: Mark) -> bol {
         let text = |k: u32| *self.w.texts.get(self.w.jobs[k as usize].site as usize)?;
         let mut all = self.jobs_under(from, from.jobs..to.jobs).into_iter();
         all.any(|k| text(k).is_some_and(|t| self.calls_a_tactic(t)))
     }
 
-    pub fn nothing_waits_since(&self, mark: Mark) -> bool {
+    pub fn nothing_waits_since(&self, mark: Mark) -> bol {
         let unit = |&k: &u32| matches!(self.w.jobs[k as usize].work, Work::Unit(_));
         self.waiting_since(mark).iter().all(unit)
     }
@@ -771,7 +771,7 @@ impl El<'_, '_> {
             frozen: self.m.freeze(),
             tried: replace(&mut self.w.tried, self.m.frozen_below()),
             tries: replace(&mut self.w.tries, 1),
-            floor: replace(&mut self.w.floor, self.w.jobs.len() as u32),
+            flor: replace(&mut self.w.flor, self.w.jobs.len() as u32),
             units: replace(&mut self.w.units, self.m.blanks_made()[0]),
             failed: replace(&mut self.w.failed_before, self.w.failed.len()),
             run: self.open_run(Reads::EachPart),
@@ -806,7 +806,7 @@ impl El<'_, '_> {
         self.m.thaw(trial.frozen);
         self.w.tried = trial.tried;
         self.w.failed_before = trial.failed;
-        (self.w.tries, self.w.floor, self.w.units) = (trial.tries, trial.floor, trial.units);
+        (self.w.tries, self.w.flor, self.w.units) = (trial.tries, trial.flor, trial.units);
         let [mut woken, mut terms] = trial.woken;
         self.w.woken.append(&mut woken);
         self.w.woken_terms.append(&mut terms);
@@ -858,16 +858,16 @@ impl El<'_, '_> {
     }
 
     /// Inside a trial whose refusal may be dropped.
-    pub fn is_trying(&self) -> bool {
+    pub fn is_trying(&self) -> bol {
         self.w.tries > 0
     }
 
     /// Inside a trial, but not in a second reading that began outside one.
-    pub fn is_in_a_try(&self) -> bool {
+    pub fn is_in_a_try(&self) -> bol {
         self.w.tries == 1
     }
 
-    pub fn nothing_waits(&self) -> bool {
+    pub fn nothing_waits(&self) -> bol {
         self.w.live == 0
     }
 
@@ -875,7 +875,7 @@ impl El<'_, '_> {
     pub fn its_last_word(&mut self, b: BlankId, why: Ending) -> Res {
         (self.m.meter).walk(self.w.due[Stage::Walk as usize].len() as u64);
         if let By::Job(job) = self.origin(b).by
-            && self.w.jobs[job as usize].posted >= self.w.floor
+            && self.w.jobs[job as usize].posted >= self.w.flor
         {
             let begun = Mark {
                 jobs: self.w.jobs[job as usize].posted,
@@ -884,7 +884,7 @@ impl El<'_, '_> {
                 ..Mark::default()
             };
             self.w.ending = match why == Ending::Text && self.older_text_may_tell(begun, job) {
-                true => Ending::TooSoon,
+                true => Ending::ToSon,
                 false => why,
             };
             self.take_up(job, Stage::Walk, When::Last)?;
@@ -924,18 +924,18 @@ impl El<'_, '_> {
     }
 
     /// Some term that waits can be read as things stand.
-    pub fn a_term_waits_by_choice(&self) -> bool {
+    pub fn a_term_waits_by_choice(&self) -> bol {
         let by_choice = |&k: &u32| matches!(&self.w.jobs[k as usize].work, Work::Term(it) if it.speaks == Speaks::AsThingsStand);
         self.w.due[Stage::Walk as usize].iter().any(by_choice)
     }
 
     /// The term for which it stands can be read as things stand.
-    pub fn can_only_refuse(&self, b: BlankId) -> bool {
+    pub fn can_only_refuse(&self, b: BlankId) -> bol {
         matches!(self.origin(b).by, By::Job(job)
             if matches!(&self.w.jobs[job as usize].work, Work::Term(it) if it.speaks >= Speaks::Refuses))
     }
 
-    pub fn waits_by_choice(&self, b: BlankId) -> bool {
+    pub fn waits_by_choice(&self, b: BlankId) -> bol {
         let By::Job(job) = self.origin(b).by else {
             return false;
         };

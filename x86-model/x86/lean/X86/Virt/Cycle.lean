@@ -6,7 +6,7 @@ public import X86.Cycle
 public import X86.Virt.Svm.GuestInsn
 public import X86.Virt.Vmx.GuestInsn
 public import X86.Virt.Vmx.Insn
-public import X86.Virt.Vmx.Root
+public import X86.Virt.Vmx.Rot
 
 /-! The instruction cycle of guests and their hosts, and what a guest does at each entry point. -/
 
@@ -26,7 +26,7 @@ def Virt.onHost (i : Instr) : Sem Unit :=
   match i with
   | .vmx op => op.exec
   | .svm op => op.exec
-  | _ => do if (← regs).virt.isBare then onSvmHost i else VmxRoot.dispatch i
+  | _ => do if (← regs).virt.isBare then onSvmHost i else VmxRot.dispatch i
 
 /-- The meaning of an instruction where the processor does not run plainly. -/
 def Virt.run (i : Instr) : Sem Unit := do

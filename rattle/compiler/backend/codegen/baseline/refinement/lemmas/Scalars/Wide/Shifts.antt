@@ -7,60 +7,60 @@ from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Digits use by_parts, word_is_low
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use above, joined, word
 from RattleIntegers.Integer use
-    floor_div, modulo, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+    flor_div, modulo, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 from RattleLanguage.Bits use bit_at, from_places, rotated_right
 from native.Bits use
     bit_not, digit_laws, eq_of_test_bit-eq, mul-two-pow-bit_or, test_bit, test_bit-div-two-pow,
     test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt, test_bit_def, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use
     div-add-mod, div-div-eq-div-mul, div-one, mod-eq-sub-mod, mod-eq_of_lt, pow-add, pow-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub floor_twice : (a : ℤ) (first second : ℕ)
-    → floor_div (floor_div a (2 ^ first)) (2 ^ second) ≡ floor_div a (2 ^ (first + second))
-floor_twice (pos _) _ _ = rw (div-div-eq-div-mul, pow-add)
-floor_twice (negsuc _) _ _ = rw (div-div-eq-div-mul, pow-add)
+pub flor_twice : (a : ℤ) (first second : ℕ)
+    → flor_div (flor_div a (2 ^ first)) (2 ^ second) ≡ flor_div a (2 ^ (first + second))
+flor_twice (pos _) _ _ = rw (div-div-eq-div-mul, pow-add)
+flor_twice (negsuc _) _ _ = rw (div-div-eq-div-mul, pow-add)
 
-pub floor_bits : (a : ℤ) (shift count total : ℕ)
+pub flor_bits : (a : ℤ) (shift count total : ℕ)
     → shift + count ≤ total
-    → modulo (floor_div a (2 ^ shift)) (2 ^ count) ≡ modulo a (2 ^ total) / 2 ^ shift % 2 ^ count
-floor_bits (pos _) _ _ _ is_within = eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf
-floor_bits (negsuc m) shift count total is_within =
+    → modulo (flor_div a (2 ^ shift)) (2 ^ count) ≡ modulo a (2 ^ total) / 2 ^ shift % 2 ^ count
+flor_bits (pos _) _ _ _ is_within = eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf
+flor_bits (negsuc m) shift count total is_within =
     let flipped : (w n : ℕ) → 2 ^ w - suc (n % 2 ^ w) ≡ bit_not w n = λ w n. omega in
     rw (flipped count (m / 2 ^ shift), flipped total m)
       (eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf)
 
-pub above_is_shifted : (a : ℤ) (count : ℕ) → above a count ≡ floor_div a (2 ^ (64 * count))
+pub above_is_shifted : (a : ℤ) (count : ℕ) → above a count ≡ flor_div a (2 ^ (64 * count))
 above_is_shifted (pos m) zero = ap pos (sym (div-one m))
 above_is_shifted (negsuc m) zero = ap negsuc (sym (div-one m))
 above_is_shifted a (suc count) =
     let more : 64 + 64 * count ≡ 64 * suc count = omega only in
     above_is_shifted (above a 1) count
-    ∙ floor_twice a 64 (64 * count)
-    ∙ ap (λ it. floor_div a (2 ^ it)) more
+    ∙ flor_twice a 64 (64 * count)
+    ∙ ap (λ it. flor_div a (2 ^ it)) more
 
 -- Each word of the result comes from two neighbors.
 pub word_of_window : (a : ℤ) (skipped amount index : ℕ)
     → amount ≤ 64
-    → word (floor_div a (2 ^ (64 * skipped + amount))) index
+    → word (flor_div a (2 ^ (64 * skipped + amount))) index
       ≡ (word a (suc (skipped + index)) * 2 ^ 64 + word a (skipped + index)) / 2 ^ amount % 2 ^ 64
 word_of_window a skipped amount index is_short =
     let rest = above a (skipped + index) in
     let places : 64 * skipped + amount + 64 * index ≡ 64 * (skipped + index) + amount =
       omega only in
-    let same : above (floor_div a (2 ^ (64 * skipped + amount))) index
-        ≡ floor_div rest (2 ^ amount) =
+    let same : above (flor_div a (2 ^ (64 * skipped + amount))) index
+        ≡ flor_div rest (2 ^ amount) =
       above_is_shifted _ index
-      ∙ floor_twice a _ _
-      ∙ ap (λ it. floor_div a (2 ^ it)) places
-      ∙ sym (floor_twice a _ amount)
-      ∙ ap (λ it. floor_div it (2 ^ amount)) (sym (above_is_shifted a (skipped + index))) in
+      ∙ flor_twice a _ _
+      ∙ ap (λ it. flor_div a (2 ^ it)) places
+      ∙ sym (flor_twice a _ amount)
+      ∙ ap (λ it. flor_div it (2 ^ amount)) (sym (above_is_shifted a (skipped + index))) in
     word_is_low (2 ^ 64) _ index
     ∙ ap (λ it. modulo it (2 ^ 64)) same
-    ∙ floor_bits rest amount 64 128 (omega only is_short)
+    ∙ flor_bits rest amount 64 128 (omega only is_short)
     ∙ ap (λ it. it / 2 ^ amount % 2 ^ 64) (sym (joined rest) ∙ neighbors a (skipped + index))
   where
     neighbors : (it : ℤ) (count : ℕ)
@@ -71,7 +71,7 @@ word_of_window a skipped amount index is_short =
 
 -- A shift to the left is one to the right, from higher up.
 pub left_by_right : (a : ℤ) (amount rest : ℕ)
-    → floor_div (a *ℤ pos (2 ^ (amount + rest))) (2 ^ rest) ≡ a *ℤ pos (2 ^ amount)
+    → flor_div (a *ℤ pos (2 ^ (amount + rest))) (2 ^ rest) ≡ a *ℤ pos (2 ^ amount)
 left_by_right a amount rest =
     let (_, parts) =
       by_parts (2 ^ rest) (two-pow-pos rest) (a *ℤ pos (2 ^ (amount + rest))) 0
@@ -104,7 +104,7 @@ next_bit : (n unit : ℕ) → 0 < unit → cond (eqb (n / unit % 2) 1) unit 0 + 
 next_bit n unit is_positive = grind_qf (div-div-eq-div-mul n unit 2,
     ap (λ it. unit * it) (div-add-mod (n / unit) 2), div-add-mod n unit, div-add-mod n (unit * 2))
 
-pub from_own_bits : (count n : ℕ) (is_set : ℕ → Bool)
+pub from_own_bits : (count n : ℕ) (is_set : ℕ → Bol)
     → ((place : ℕ) → place < count → is_set place ≡ bit_at n place)
     → from_places count is_set ≡ n % 2 ^ count
 from_own_bits zero _ _ _ = omega
@@ -115,7 +115,7 @@ from_own_bits (suc count) n is_set same =
     ∙ next_bit n (2 ^ count) (two-pow-pos count)
     ∙ ap (λ unit. n % unit) (sym (pow-suc 2 count))
 
-doubled_bit : (count x place : ℕ) (is_low : Bool)
+doubled_bit : (count x place : ℕ) (is_low : Bol)
     → ltb place count ≡ is_low
     → x < 2 ^ count
     → place < count + count

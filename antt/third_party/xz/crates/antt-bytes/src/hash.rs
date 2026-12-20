@@ -10,7 +10,7 @@
 //! `antt_text::digest`.
 //!
 //! What it is for: the elaborator's cache keeps, with a verdict, a content hash of every interface that the check read and
-//! every body it looked through (`docs/parallelism.md`), and takes the
+//! every body it loked through (`docs/parallelism.md`), and takes the
 //! verdict again only while every hash kept with it still matches, so a collision would be a
 //! wrong verdict. Hence a 256-bit cryptographic hash over an explicit, injective encoding of terms
 //! (`antt_text::digest` states the encoding).

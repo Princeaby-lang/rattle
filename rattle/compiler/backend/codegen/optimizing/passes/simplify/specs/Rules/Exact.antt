@@ -21,9 +21,9 @@ from Rattle.walk_rules.specs.Words use at, low
 from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use of_bool, w32, w64
+from RattleLemmas.Widths use of_bol, w32, w64
 from RattleLemmas.Words use sign_bit, truncate
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -91,12 +91,12 @@ Sided n x lesser greater =
 abbrev pub IsFlag : Func → Values → Operand → Operand → Operand → Type 0
 IsFlag out v flag a b =
     Shows out v [ flag ] [ a, b ]
-      λ ρ. operand ρ flag ≡ of_bool (tests Cond.Slt Width.W32 (operand ρ a) (operand ρ b))
+      λ ρ. operand ρ flag ≡ of_bol (tests Cond.Slt Width.W32 (operand ρ a) (operand ρ b))
 
 -- where the walk stands, and the operands are in scope
 abbrev pub Here : Walk → Operand → Operand → (Regs → Type 0) → Type 0
 Here w a b P =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc a
     → Has sc b
@@ -114,7 +114,7 @@ abbrev pub AsNarrow : Walk → BinOp → Operand → Operand → Narrow → Type
 AsNarrow w op a b n =
     Live (out_of w) n.lhs
     × Live (out_of w) n.rhs
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc a
         → Has sc b
@@ -132,7 +132,7 @@ shift_of Width.W32 = 16
 shift_of Width.W64 = 16
 
 abbrev pub below : Width → ℕ → ℕ → ℕ
-below w a b = of_bool (tests Cond.Slt w a b)
+below w a b = of_bol (tests Cond.Slt w a b)
 
 abbrev pub made : Short → Regs → ℕ
 made n ρ = at Size.S32 n.op (operand ρ n.lhs) (operand ρ n.rhs)

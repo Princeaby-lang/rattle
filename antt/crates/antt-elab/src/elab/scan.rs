@@ -8,7 +8,7 @@ use crate::scope::Clause;
 
 /// Whether a hole (`?`, `{! … !}`) stands in the signature `ty`, in the body of one of `clauses`, or anywhere in their
 /// `where` blocks. (The headers of the blocks around the declaration: [`a_header_holds_a_hole`].)
-pub(crate) fn holds_a_hole(ast: &Ast, ty: TmRef, clauses: &[Clause]) -> bool {
+pub(crate) fn holds_a_hole(ast: &Ast, ty: TmRef, clauses: &[Clause]) -> bol {
     holds(ast, ty, clauses, |t| {
         matches!(t, Tm::Head(Head::Hole { .. }))
     })
@@ -19,13 +19,13 @@ pub(crate) fn holds_a_hole(ast: &Ast, ty: TmRef, clauses: &[Clause]) -> bool {
 pub(crate) fn a_header_holds_a_hole(
     ast: &Ast,
     modules: &[(crate::scope::ModuleId, Vec<crate::ast::Binder>, u32)],
-) -> bool {
+) -> bol {
     (modules.iter().flat_map(|(_, telescope, _)| telescope))
         .any(|b| term_holds(ast, b.ty, &|t| matches!(t, Tm::Head(Head::Hole { .. }))))
 }
 
-/// Whether a term that is `wanted` stands in `t`, itself included. (By a loop: a term is as deep as the text makes it.)
-fn term_holds(ast: &Ast, t: TmRef, wanted: &dyn Fn(&Tm) -> bool) -> bool {
+/// Whether a term that is `wanted` stands in `t`, itself included. (By a lop: a term is as deep as the text makes it.)
+fn term_holds(ast: &Ast, t: TmRef, wanted: &dyn Fn(&Tm) -> bol) -> bol {
     let (mut work, mut kids) = (vec![t], Vec::new());
     while let Some(r) = work.pop() {
         if wanted(ast.get(r)) {
@@ -39,7 +39,7 @@ fn term_holds(ast: &Ast, t: TmRef, wanted: &dyn Fn(&Tm) -> bool) -> bool {
 
 /// Whether a term that is `wanted` stands in the signature `ty`, in the body of one of `clauses`, or anywhere in their `where` blocks.
 /// A `where` item that is neither a function nor an `open` line counts as holding one.
-fn holds(ast: &Ast, ty: TmRef, clauses: &[Clause], wanted: impl Fn(&Tm) -> bool) -> bool {
+fn holds(ast: &Ast, ty: TmRef, clauses: &[Clause], wanted: impl Fn(&Tm) -> bol) -> bol {
     let in_term = |ast: &Ast, t: TmRef| term_holds(ast, t, &wanted);
     let mut todo = vec![(ast, ty, clauses)];
     while let Some((ast, ty, clauses)) = todo.pop() {
@@ -70,7 +70,7 @@ mod depth {
 
     const AT: Span = Span { start: 0, end: 0 };
 
-    /// A hole is looked for through `where` blocks nested in one another, on a stack that does not
+    /// A hole is loked for through `where` blocks nested in one another, on a stack that does not
     /// grow with their number.
     #[test]
     fn a_hole_is_sought_in_deep_where_blocks_on_a_small_stack() {

@@ -8,20 +8,20 @@ use crate::kernel::*;
 use crate::term::{N::*, *};
 
 /// Whether it is below 0, the numerator's size, and the denominator; in lowest terms.
-type Q = (bool, Big, Big);
-fn lowest(neg: bool, n: Big, d: Big) -> Q { let g = n.gcd(&d); (neg && !n.is_zero(), n.divmod(&g).0, d.divmod(&g).0) }
+type Q = (bol, Big, Big);
+fn lowest(neg: bol, n: Big, d: Big) -> Q { let g = n.gcd(&d); (neg && !n.is_zero(), n.divmod(&g).0, d.divmod(&g).0) }
 fn add(a: &Q, b: &Q) -> Q {
     let (x, y, d) = (a.1.mul(&b.2), b.1.mul(&a.2), a.2.mul(&b.2));
     if a.0 == b.0 { lowest(a.0, x.add(&y), d) } else if y.le(&x) { lowest(a.0, x.sub(&y), d) } else { lowest(b.0, y.sub(&x), d) }
 }
-fn le(a: &Q, b: &Q) -> bool { if a.0 != b.0 { a.0 } else if a.0 { b.1.mul(&a.2).le(&a.1.mul(&b.2)) } else { a.1.mul(&b.2).le(&b.1.mul(&a.2)) } }
+fn le(a: &Q, b: &Q) -> bol { if a.0 != b.0 { a.0 } else if a.0 { b.1.mul(&a.2).le(&a.1.mul(&b.2)) } else { a.1.mul(&b.2).le(&b.1.mul(&a.2)) } }
 
 impl Cx {
-    fn int_lit(&mut self, neg: bool, n: &Big) -> E {
+    fn int_lit(&mut self, neg: bol, n: &Big) -> E {
         let n = self.nat(if neg { n.pred().unwrap() } else { n.clone() });
         self.call(if neg { "Int.negSucc" } else { "Int.ofNat" }, &[], &[n])
     }
-    fn int_val(&mut self, e: E) -> Option<(bool, Big)> {
+    fn int_val(&mut self, e: E) -> Option<(bol, Big)> {
         let w = self.whnf(e);
         let App(_, a) = self.n(w) else { return None };
         let neg = self.is(w, "Int.negSucc");
@@ -65,10 +65,10 @@ impl Cx {
             _ => return None,
         })
     }
-    /// num, den, floor, ceil or a comparison at closed rationals; and a natural number as its fraction.
+    /// num, den, flor, ceil or a comparison at closed rationals; and a natural number as its fraction.
     pub(crate) fn rat_step(&mut self, e: E, c: Name) -> Option<E> {
         let (op, xs) = (show(c), self.args(e).1);
-        let n = match op { "Rat.num" | "Rat.den" | "Rat.floor" | "Rat.ceil" | "TrBase.Rat.nat" => 1, "Rat.blt" | "TrBase.Rat.ble" => 2, _ => return None };
+        let n = match op { "Rat.num" | "Rat.den" | "Rat.flor" | "Rat.ceil" | "TrBase.Rat.nat" => 1, "Rat.blt" | "TrBase.Rat.ble" => 2, _ => return None };
         let handle = named("TrBase.Rat.computes");
         if xs.len() != n || self.k.mode & LESS != 0 && !self.may_unfold(handle) { return None }
         let m = self.mark();
@@ -79,9 +79,9 @@ impl Cx {
             match op {
                 "Rat.num" => self.int_lit(v[0].0, &v[0].1),
                 "Rat.den" => self.nat(v[0].2.clone()),
-                "Rat.floor" | "Rat.ceil" => {
+                "Rat.flor" | "Rat.ceil" => {
                     let (q, r) = v[0].1.divmod(&v[0].2);
-                    let q = if !r.is_zero() && v[0].0 == (op == "Rat.floor") { q.add(&Big::of(1)) } else { q };
+                    let q = if !r.is_zero() && v[0].0 == (op == "Rat.flor") { q.add(&Big::of(1)) } else { q };
                     self.int_lit(v[0].0 && !q.is_zero(), &q)
                 }
                 _ => self.const0(if (op == "Rat.blt" && !le(&v[1], &v[0])) || (op != "Rat.blt" && le(&v[0], &v[1])) { known().tt } else { known().ff }),

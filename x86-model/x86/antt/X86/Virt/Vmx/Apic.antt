@@ -9,7 +9,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Config.Choice.{Choice}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, false, modNat, mulNat, some, subNat, true, !◌,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, false, modNat, mulNat, some, subNat, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌,
   ◌^^^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -138,14 +138,14 @@ VmxGuest-post descriptor vector = do
   void (
       Virt-updatePhysical (descriptor + 8 * (vector / 64))
         λ (x : Bits 64). Bits.setBit x (vector % 64) true)
-  let idle : Bits 64 → Bool = λ x. Upid-wantsNotification (Bits.zext 128 x)
-  old ← Virt-updatePhysical (descriptor + 32) λ x. x ||| Bits.ofBool 64 (idle x)
+  let idle : Bits 64 → Bol = λ x. Upid-wantsNotification (Bits.zext 128 x)
+  old ← Virt-updatePhysical (descriptor + 32) λ x. x ||| Bits.ofBol 64 (idle x)
   when (idle old) (Upid-notify (Bits.zext 128 old))
 
 -- A valid entry that sets any of bits 1 to 5 is not modelled: SDM 3C 32.1.6.2 gives an exit, but
 -- chips need not. The request `waits` for older stores or not.
 unfoldable pub VmxGuest-virtualizeIpi :
-    (g : VmxGuest) (waits : Bool) (vector : Bits 8) (target : Nat) → Sem VmxGuest
+    (g : VmxGuest) (waits : Bol) (vector : Bits 8) (target : Nat) → Sem VmxGuest
 VmxGuest-virtualizeIpi g waits vector target = do
   let refused = VmxGuest-owing g VmxExit.apicWrite icrLow
   if ! legalVector vector || Bits.toNat (Vmcs.get g.vmcs lastPidPointer) <ᵇ target
@@ -160,7 +160,7 @@ VmxGuest-virtualizeIpi g waits vector target = do
 
 -- Only a fixed, edge-triggered command with a physical destination is sent on.
 unfoldable pub VmxGuest-sendToOther :
-    (g : VmxGuest) (waits : Bool) (low : Bits 32) (target : Nat) → Sem VmxGuest
+    (g : VmxGuest) (waits : Bol) (low : Bits 32) (target : Nat) → Sem VmxGuest
 VmxGuest-sendToOther g waits low target =
     if Vmcs-has g.vmcs VmxControl.ipiVirtualization && low &&& ~~~ 0x40FF # 32 == 0 # 32
     then VmxGuest-virtualizeIpi g waits (Bits.slice low 0 8) target

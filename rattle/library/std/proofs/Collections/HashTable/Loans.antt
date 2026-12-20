@@ -7,18 +7,18 @@ mod Loans {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Rattle.std.crate.invariants {𝓁} use same_fulls, same_layout, same_picks
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.HashTable.Changes use keeps_keys
-from Rattle.std.crate.proofs.Collections.HashTable.Picked {𝓁} use
+from Rattle.std.crate.profs.Collections.HashTable.Changes use keeps_keys
+from Rattle.std.crate.profs.Collections.HashTable.Picked {𝓁} use
     all_full, first_picked, none_picked, same_picked, none_to_pick, some_picked
-from Rattle.std.crate.proofs.Collections.HashTable.Slots {𝓁} use none_is_picked
+from Rattle.std.crate.profs.Collections.HashTable.Slots {𝓁} use none_is_picked
 from Rattle.core.specs.Unsafe.Slot use contents
 from Rattle.std.specs.Collections.HashTable use Table, is_ahead
 from Rattle.std.specs.Collections.HashTable.Slots use
     IsLaidOut, as_lent, as_returned, flags, is_full, keys, picked, seen_by
 from RattleOwnership.References use MutValue
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or-set-ne, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -53,11 +53,11 @@ mod _ {K V : Type 0} where
     emptied (_ ∷ _) zero = refl
     emptied (first ∷ rest) (suc slot) = ap (λ it. seen_by side first ∷ it) (emptied rest slot)
 
-    as_many : (picks : ℕ → Bool) (loans : List (Option (K × MutValue V)))
+    as_many : (picks : ℕ → Bol) (loans : List (Option (K × MutValue V)))
         → length (picked picks (map (seen_by side) loans)) ≡ length (picked picks loans)
     as_many picks loans = same_picks picks _ _ (flags_seen loans)
 
-    all_seen : (picks : ℕ → Bool) (loans : List (Option (K × MutValue V)))
+    all_seen : (picks : ℕ → Bol) (loans : List (Option (K × MutValue V)))
         → ((i : ℕ) → picks i ≡ is_full loans i)
         → picked picks (map (seen_by side) loans) ≡ contents (map (seen_by side) loans)
     all_seen picks loans each =
@@ -70,7 +70,7 @@ mod _ {K V : Type 0} where
     pub keys_stay : keys new ≡ keys old
     keys_stay = ap keys (sym after) ∙ keys_seen _ loans ∙ sym (keys_seen _ loans) ∙ ap keys before
 
-    pub layout_stays : {is : ℕ → Bool} {table : Table} {len : ℕ}
+    pub layout_stays : {is : ℕ → Bol} {table : Table} {len : ℕ}
         → IsLaidOut is table len old
         → IsLaidOut is table len new
     layout_stays =
@@ -83,7 +83,7 @@ mod _ {K V : Type 0} where
   were_full loans {old} before = same_fulls old loans (ap flags (sym before) ∙ flags_seen _ loans)
 
 mod _ {A : Type 0} where
-  unpicked : (slots : List (Option A)) (picks : ℕ → Bool) (slot : ℕ)
+  unpicked : (slots : List (Option A)) (picks : ℕ → Bol) (slot : ℕ)
       → picks slot ≡ false
       → picked picks slots ≡ picked picks (set slots slot none)
   unpicked [] _ _ _ = refl
@@ -93,7 +93,7 @@ mod _ {A : Type 0} where
   unpicked (some x ∷ rest) picks (suc slot) e =
       ap (λ it. cond (picks 0) (x ∷ it) it) (unpicked rest (λ i. picks (suc i)) slot e)
 
-  taken : (slots : List (Option A)) (old new : ℕ → Bool) (slot : ℕ) (x : A)
+  taken : (slots : List (Option A)) (old new : ℕ → Bol) (slot : ℕ) (x : A)
       → get_elem? slots slot ≡ some (some x)
       → old slot ≡ true
       → ((i : ℕ) → i < slot → old i ≡ false)

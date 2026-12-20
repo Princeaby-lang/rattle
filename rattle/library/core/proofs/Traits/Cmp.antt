@@ -7,12 +7,12 @@ mod Cmp {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
 from Rattle.core.specs.Traits.Cmp use list_cmp, list_eq, list_partial_cmp
-from Rattle.core.specs.Lemmas.Traits.CmpLoops use
+from Rattle.core.specs.Lemmas.Traits.CmpLops use
     RestDecides, both_ended, lengths_differ, one_ended, partly_ended, passing
 from Rattle.core.specs.Lemmas.Unsafe.Elements use has_some
 from Rattle.core.specs.Sequences.Slice.Runs use Agree
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -78,9 +78,9 @@ cmp-impl-usize-max = record {
   returns = λ it. omega;
 }
 
--- ---- The loops over two slices
+-- ---- The lops over two slices
 
-mod _ {A : Type 0} (eq : A → A → Bool) where
+mod _ {A : Type 0} (eq : A → A → Bol) where
   unequal_at : (left right : List A) (i : ℕ) {x y : A}
       → get_elem? left i ≡ some x
       → get_elem? right i ≡ some y
@@ -120,25 +120,25 @@ cmp-are_equal-returns-then-not-eq g known =
     unequal_at g.A-PartialEq.eq _ _ _ known.element-left.is known.element-right.is
       (sym known.eq.ensures.value ∙ known.if-not-eq.is)
 
-pub cmp-are_equal-loop-index-preserved : needs.cmp-are_equal-loop-index-preserved-goal
-cmp-are_equal-loop-index-preserved g known =
+pub cmp-are_equal-lop-index-preserved : needs.cmp-are_equal-lop-index-preserved-goal
+cmp-are_equal-lop-index-preserved g known =
     let step =
       passing (list_eq g.A-PartialEq.eq) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant.1 known.element-left.is
+        known.lop-index.index known.lop-index.invariant.1 known.element-left.is
         known.element-right.is in
     (omega, (omega, omega, grind step))
 
 pub cmp-are_equal-returns : needs.cmp-are_equal-returns-goal
 cmp-are_equal-returns g known = sym (
-    both_ended g.A-PartialEq.eq known.args.left.now known.args.right.now known.loop-index.index
-      known.loop-index.invariant.1 omega omega)
+    both_ended g.A-PartialEq.eq known.args.left.now known.args.right.now known.lop-index.index
+      known.lop-index.invariant.1 omega omega)
 
 pub cmp-partial_order-returns-in_err-partial_cmp :
     needs.cmp-partial_order-returns-in_err-partial_cmp-goal
 cmp-partial_order-returns-in_err-partial_cmp g known =
     let step =
       passing (list_partial_cmp g.A-PartialOrd.partial_cmp) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant.1 known.element-left.is
+        known.lop-index.index known.lop-index.invariant.1 known.element-left.is
         known.element-right.is in
     grind step
 
@@ -146,40 +146,40 @@ pub cmp-partial_order-returns-in_default : needs.cmp-partial_order-returns-in_de
 cmp-partial_order-returns-in_default g known =
     let step =
       passing (list_partial_cmp g.A-PartialOrd.partial_cmp) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant.1 known.element-left.is
+        known.lop-index.index known.lop-index.invariant.1 known.element-left.is
         known.element-right.is in
     grind step
 
-pub cmp-partial_order-loop-index-preserved : needs.cmp-partial_order-loop-index-preserved-goal
-cmp-partial_order-loop-index-preserved g known =
+pub cmp-partial_order-lop-index-preserved : needs.cmp-partial_order-lop-index-preserved-goal
+cmp-partial_order-lop-index-preserved g known =
     let step =
       passing (list_partial_cmp g.A-PartialOrd.partial_cmp) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant.1 known.element-left.is
+        known.lop-index.index known.lop-index.invariant.1 known.element-left.is
         known.element-right.is in
     (omega, (omega, omega, grind step))
 
 pub cmp-partial_order-returns : needs.cmp-partial_order-returns-goal
-cmp-partial_order-returns g known = grind ((known.loop-index.invariant.1).2,
+cmp-partial_order-returns g known = grind ((known.lop-index.invariant.1).2,
     partly_ended g.A-PartialOrd.partial_cmp known.args.left.now known.args.right.now
-      known.loop-index.index omega omega grind)
+      known.lop-index.index omega omega grind)
 
 pub cmp-order-returns-in_default : needs.cmp-order-returns-in_default-goal
 cmp-order-returns-in_default g known =
     let step =
-      passing (list_cmp g.A-Ord.cmp) known.args.left.now known.args.right.now known.loop-index.index
-        known.loop-index.invariant.1 known.element-left.is known.element-right.is in
+      passing (list_cmp g.A-Ord.cmp) known.args.left.now known.args.right.now known.lop-index.index
+        known.lop-index.invariant.1 known.element-left.is known.element-right.is in
     grind step
 
-pub cmp-order-loop-index-preserved : needs.cmp-order-loop-index-preserved-goal
-cmp-order-loop-index-preserved g known =
+pub cmp-order-lop-index-preserved : needs.cmp-order-lop-index-preserved-goal
+cmp-order-lop-index-preserved g known =
     let step =
-      passing (list_cmp g.A-Ord.cmp) known.args.left.now known.args.right.now known.loop-index.index
-        known.loop-index.invariant.1 known.element-left.is known.element-right.is in
+      passing (list_cmp g.A-Ord.cmp) known.args.left.now known.args.right.now known.lop-index.index
+        known.lop-index.invariant.1 known.element-left.is known.element-right.is in
     (omega, (omega, omega, grind step))
 
 pub cmp-order-returns : needs.cmp-order-returns-goal
-cmp-order-returns g known = grind ((known.loop-index.invariant.1).2,
-    one_ended g.A-Ord.cmp known.args.left.now known.args.right.now known.loop-index.index omega
+cmp-order-returns g known = grind ((known.lop-index.invariant.1).2,
+    one_ended g.A-Ord.cmp known.args.left.now known.args.right.now known.lop-index.index omega
       omega grind)
 
 -- ---- Long runs of scalars
@@ -189,11 +189,11 @@ cmp-blocks-are_equal-returns-then-not-same g known =
     unequal_at g.A-Scalar.same _ _ _ known.element-left.is known.element-right.is
       (sym known.same.ensures.value ∙ known.if-not-same.is)
 
-pub cmp-blocks-are_equal-loop-index-preserved : needs.cmp-blocks-are_equal-loop-index-preserved-goal
-cmp-blocks-are_equal-loop-index-preserved g known =
+pub cmp-blocks-are_equal-lop-index-preserved : needs.cmp-blocks-are_equal-lop-index-preserved-goal
+cmp-blocks-are_equal-lop-index-preserved g known =
     let step =
       passing (list_eq g.A-Scalar.same) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant known.element-left.is
+        known.lop-index.index known.lop-index.invariant known.element-left.is
         known.element-right.is in
     (omega, omega, grind step)
 
@@ -202,7 +202,7 @@ pub cmp-blocks-partial_order-returns-in_err-order :
 cmp-blocks-partial_order-returns-in_err-order g known =
     let step =
       passing (list_partial_cmp g.A-Scalar.order) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant known.element-left.is
+        known.lop-index.index known.lop-index.invariant known.element-left.is
         known.element-right.is in
     grind step
 
@@ -210,25 +210,25 @@ pub cmp-blocks-partial_order-returns-in_default : needs.cmp-blocks-partial_order
 cmp-blocks-partial_order-returns-in_default g known =
     let step =
       passing (list_partial_cmp g.A-Scalar.order) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant known.element-left.is
+        known.lop-index.index known.lop-index.invariant known.element-left.is
         known.element-right.is in
     grind step
 
-pub cmp-blocks-partial_order-loop-index-preserved : needs.cmp-blocks-partial_order-loop-index-preserved-goal
-cmp-blocks-partial_order-loop-index-preserved g known =
+pub cmp-blocks-partial_order-lop-index-preserved : needs.cmp-blocks-partial_order-lop-index-preserved-goal
+cmp-blocks-partial_order-lop-index-preserved g known =
     let step =
       passing (list_partial_cmp g.A-Scalar.order) known.args.left.now known.args.right.now
-        known.loop-index.index known.loop-index.invariant known.element-left.is
+        known.lop-index.index known.lop-index.invariant known.element-left.is
         known.element-right.is in
     (omega, omega, grind step)
 
 pub cmp-blocks-partial_order-returns : needs.cmp-blocks-partial_order-returns-goal
-cmp-blocks-partial_order-returns g known = grind (known.loop-index.invariant.2,
+cmp-blocks-partial_order-returns g known = grind (known.lop-index.invariant.2,
     partly_ended g.A-Scalar.order known.args.left.now known.args.right.now
-      known.loop-index.index omega omega grind)
+      known.lop-index.index omega omega grind)
 
-pub cmp-blocks-are_equal-loop-index-init : needs.cmp-blocks-are_equal-loop-index-init-goal
-cmp-blocks-are_equal-loop-index-init g known =
+pub cmp-blocks-are_equal-lop-index-init : needs.cmp-blocks-are_equal-lop-index-init-goal
+cmp-blocks-are_equal-lop-index-init g known =
     let left = known.args.left.now in
     let right = known.args.right.now in
     let compare = list_eq g.A-Scalar.same in
@@ -242,8 +242,8 @@ cmp-blocks-are_equal-loop-index-init g known =
       | inr way ↦ subst (RestDecides compare left right) (sym way.value-field-0-is) at_first
     ]
 
-pub cmp-blocks-partial_order-loop-index-init : needs.cmp-blocks-partial_order-loop-index-init-goal
-cmp-blocks-partial_order-loop-index-init g known =
+pub cmp-blocks-partial_order-lop-index-init : needs.cmp-blocks-partial_order-lop-index-init-goal
+cmp-blocks-partial_order-lop-index-init g known =
     let left = known.args.left.now in
     let right = known.args.right.now in
     let compare = list_partial_cmp g.A-Scalar.order in
@@ -269,5 +269,5 @@ cmp-blocks-are_equal-returns-then-differ g known = elim known.if-start_alike.bra
 
 pub cmp-blocks-are_equal-returns : needs.cmp-blocks-are_equal-returns-goal
 cmp-blocks-are_equal-returns g known = sym (
-    both_ended g.A-Scalar.same known.args.left.now known.args.right.now known.loop-index.index
-      known.loop-index.invariant omega omega)
+    both_ended g.A-Scalar.same known.args.left.now known.args.right.now known.lop-index.index
+      known.lop-index.invariant omega omega)

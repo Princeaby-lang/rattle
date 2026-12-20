@@ -15,7 +15,7 @@
 //! registry refuses a second extension of the same name when the binary starts
 //! (`NativeRegistry::new`).
 
-// (Cargo's lint table says so too, for the whole workspace. A build that does not go through Cargo never reads that table,
+// (Cargo's lint table says so to, for the whole workspace. A build that does not go through Cargo never reads that table,
 // and Rattle's Bazel build compiles this crate: `docs/packaging.md` section 7.)
 #![forbid(unsafe_code)]
 

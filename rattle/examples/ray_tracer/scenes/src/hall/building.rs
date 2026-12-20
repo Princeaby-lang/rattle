@@ -4,8 +4,8 @@
 //! The hall as its masons drew it: how far each point is from the nearest part.
 
 use crate::hall::texture::{cell, cloud, noise};
-use crate::tools::curves::{floor, hypot, offset, ramp};
-use crate::tools::vector::{V, v};
+use crate::tols::curves::{flor, hypot, offset, ramp};
+use crate::tols::vector::{V, v};
 
 pub const BAY: f64 = 3.4;
 pub const WIDTH: f64 = 3.0 * BAY;
@@ -80,7 +80,7 @@ pub fn nearest(p: V) -> Part {
         .or(stair(p, wear))
 }
 
-/// The floor has sagged, and there is water wherever it is below zero.
+/// The flor has sagged, and there is water wherever it is below zero.
 pub fn paving(p: V) -> Part {
     let shore = hypot((p.x - 5.7) / 3.1, (p.z - 8.0) / 8.5) + 0.22 * noise(p.by(0.7, 0.0, 0.6));
     let height = 0.05 * (shore.min(1.6) - 1.0);
@@ -175,10 +175,10 @@ fn walls(p: V, wear: f64) -> Part {
             Part { away, ..solid }
         }
     };
-    let door = arch((p.x - 1.5 * BAY).abs(), p.y - 2.3, 0.8);
+    let dor = arch((p.x - 1.5 * BAY).abs(), p.y - 2.3, 0.8);
     let end = pierce(
         wall((p.z - LENGTH - 0.3).abs() - 0.3, p.x, 1),
-        door,
+        dor,
         p.y - 2.3,
         2,
     );
@@ -189,7 +189,7 @@ fn walls(p: V, wear: f64) -> Part {
     // Each window has two lights, a small column between them, and a round eye above.
     let (side, seed) = (
         offset(p.z - BAY / 2.0, BAY).abs(),
-        11 * floor(2.0 * p.z / BAY),
+        11 * flor(2.0 * p.z / BAY),
     );
     let (inside, around) = arch(side + 0.25, p.y - SPRING, 1.45);
     let opening = (inside.min(p.y - 0.5), around);
@@ -207,7 +207,7 @@ fn walls(p: V, wear: f64) -> Part {
     let small = column(
         v(p.x + 0.3, p.y - 0.5, offset(side, 1.2)) * 3.0,
         4.8,
-        floor(p.z / BAY),
+        flor(p.z / BAY),
         wear,
     );
     blind.or(outer).or(plate).or(Part {
@@ -237,7 +237,7 @@ fn jars(p: V) -> Part {
             kind: Kind::Clay,
             along: 0.0,
             across: 0.0,
-            seed: floor(10.0 * z),
+            seed: flor(10.0 * z),
         }
     };
     jar(2.35, 10.9, 0.86)

@@ -30,13 +30,13 @@ use solver.RingLaws
 from solver.Settings use of_ring, value-minus
 use solver.Value
 from solver.Value use base, mono, value
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev pub when {ℓ} : {A : Type ℓ} → Bool → (Unit {0} → A) → (Unit {0} → A) → A
+abbrev pub when {ℓ} : {A : Type ℓ} → Bol → (Unit {0} → A) → (Unit {0} → A) → A
 when true f g = f tt
 when false f g = g tt
 
@@ -70,38 +70,38 @@ invert = Inverse.inverse Q.numbers Q.inv
 abbrev pub alone : Base Q → Poly Q
 alone b = Poly.of_base Q.numbers b [] 0
 
-abbrev pub is_eq : Ordering → Bool
+abbrev pub is_eq : Ordering → Bol
 is_eq o = by_order o false true false
 
-abbrev pub same : Poly Q → Poly Q → Bool
+abbrev pub same : Poly Q → Poly Q → Bol
 same p q = is_eq (Poly.order_poly Q.numbers p q)
 
-abbrev pub is_nil : Poly Q → Bool
+abbrev pub is_nil : Poly Q → Bol
 is_nil nil = true
 is_nil (term c m p) = false
 
 -- ---- signs
-abbrev pub is_nonneg : Sign → Bool
+abbrev pub is_nonneg : Sign → Bol
 is_nonneg pos = true
 is_nonneg nonneg = true
 is_nonneg null = true
 is_nonneg s = false
 
-abbrev pub is_nonzero : Sign → Bool
+abbrev pub is_nonzero : Sign → Bol
 is_nonzero pos = true
 is_nonzero nonzero = true
 is_nonzero s = false
 
-abbrev pub is_pos : Sign → Bool
+abbrev pub is_pos : Sign → Bol
 is_pos pos = true
 is_pos s = false
 
-abbrev pub is_null : Sign → Bool
+abbrev pub is_null : Sign → Bol
 is_null null = true
 is_null s = false
 
 -- whether the first sign implies the second
-abbrev pub gives : Sign → Sign → Bool
+abbrev pub gives : Sign → Sign → Bol
 gives s pos = is_pos s
 gives s nonneg = is_nonneg s
 gives s null = is_null s
@@ -205,14 +205,14 @@ abbrev pub one : Poly Q
 one = constant Q.one
 
 -- ---- derivations
--- The checker's own laws. The Boolean says whether the orders are strict.
+-- The checker's own laws. The Bolean says whether the orders are strict.
 pub data Own : Type 0 where
   cancel meet squeeze : Poly Q → Own
   divisor : Poly Q → Poly Q → Own
-  raise : Bool → Poly Q → Poly Q → Exps → Own
-  grow shrink : Bool → Poly Q → Exps → Exps → Own
+  raise : Bol → Poly Q → Poly Q → Exps → Own
+  grow shrink : Bol → Poly Q → Exps → Exps → Own
 
-abbrev pub above : Bool → Sign
+abbrev pub above : Bol → Sign
 above k = cond k pos nonneg
 
 abbrev pub own : Own → List Fact × Fact
@@ -261,7 +261,7 @@ pub data Plan (X : Type 0) : Type 0 where
   fail : Plan X
   close : Term X → Plan X
   derive : Term X → (Fact → Plan X) → Plan X
-  cut : Fact → Plan X → (Bool → Plan X) → Plan X
+  cut : Fact → Plan X → (Bol → Plan X) → Plan X
   else : Plan X → (Unit {0} → Plan X) → Plan X
 
 abbrev pub nth : List Fact → ℕ → Fact
@@ -273,10 +273,10 @@ fact_add f g = (sign_add f.0 g.0, add f.1 g.1)
 abbrev pub fact_number : Q → Fact
 fact_number c = (sign_number c, constant c)
 
-abbrev pub has : Fact → Fact → Bool
+abbrev pub has : Fact → Fact → Bol
 has f g = gives f.0 g.0 && same f.1 g.1
 
-abbrev pub have : List Fact → List Fact → Bool
+abbrev pub have : List Fact → List Fact → Bol
 have fs [] = true
 have [] (g ∷ gs) = false
 have (f ∷ fs) (g ∷ gs) = has f g && have fs gs
@@ -321,7 +321,7 @@ cleared d k f =
         (sign_mul f.0 (cond (is_eq (N.compare (k N.% 2) 0)) pos (sign_power d.0))) any,
       lifted d.1 c m k f.1)
 
-abbrev pub is_false : Fact → Bool
+abbrev pub is_false : Fact → Bol
 is_false f = let g = fact_add f (fact_number (Q.neg (lead f.1))) in is_nonzero g.0 && is_nil g.1
 
 mod _ {X : Type 0} (laws : X → List Fact × Fact) where
@@ -353,7 +353,7 @@ mod _ {X : Type 0} (laws : X → List Fact × Fact) where
     facts fs no_term = []
     facts fs (also t ts) = fact fs t ∷ facts fs ts
 
-  abbrev pub run : Plan X → List Fact → Bool
+  abbrev pub run : Plan X → List Fact → Bol
   run fail fs = false
   run (close t) fs = is_false (fact fs t)
   run (derive t k) fs = let f = fact fs t in run (k f) (fs ++ [ f ])
@@ -362,11 +362,11 @@ mod _ {X : Type 0} (laws : X → List Fact × Fact) where
   run (else p k) fs = when (run p fs) (λ _. true) λ _. run (k tt) fs
 
 -- ---- what they mean
-pub halves : (a b : Bool) → Holds (a && b) → Holds a × Holds b
+pub halves : (a b : Bol) → Holds (a && b) → Holds a × Holds b
 halves true b t = (tt, t)
 halves false b t = absurd t
 
-pub by_test {ℓ} : {A : Type 0} (P : A → Type ℓ) (b : Bool) {x y : A}
+pub by_test {ℓ} : {A : Type 0} (P : A → Type ℓ) (b : Bol) {x y : A}
     → (Holds b → P x)
     → (¬ Holds b → P y)
     → P (cond b x y)
@@ -378,7 +378,7 @@ of_is_eq Ordering.lt t = absurd t
 of_is_eq Ordering.eq t = tt
 of_is_eq Ordering.gt t = absurd t
 
-pub by_when {ℓ κ} : {A : Type ℓ} (P : A → Type κ) (b : Bool) {f g : Unit {0} → A}
+pub by_when {ℓ κ} : {A : Type ℓ} (P : A → Type κ) (b : Bol) {f g : Unit {0} → A}
     → (Holds b → P (f tt))
     → (¬ Holds b → P (g tt))
     → P (when b f g)
@@ -516,19 +516,19 @@ mod _ {ℓ κ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, κ} F.ring) where
             λ t. apart (Q.cast-ne-zero F (char_zero O) c t)
 
   times_above :
-      (k : Bool) {x y : R} → Means (above k) x → Means (above k) y → Means (above k) (x * y)
+      (k : Bol) {x y : R} → Means (above k) x → Means (above k) y → Means (above k) (x * y)
   times_above true = mul_pos
   times_above false = mul_nonneg
 
-  pow_above : (k : Bool) {x : R} (n : ℕ) → Means (above k) x → Means (above k) (x ^ n)
+  pow_above : (k : Bol) {x : R} (n : ℕ) → Means (above k) x → Means (above k) (x ^ n)
   pow_above true n h = pow_pos h n
   pow_above false n h = pow_nonneg h n
 
-  weaker : (k : Bool) {x : R} → Means (above k) x → 𝟘 ≤ x
+  weaker : (k : Bol) {x : R} → Means (above k) x → 𝟘 ≤ x
   weaker true h = le_of_lt h
   weaker false h = h
 
-  pow_gap : (k : Bool) {x y : R} (n : ℕ)
+  pow_gap : (k : Bol) {x y : R} (n : ℕ)
       → 𝟘 ≤ x
       → Means (above k) (y - x)
       → Means (cond k pos any) (nat n)
@@ -538,7 +538,7 @@ mod _ {ℓ κ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, κ} F.ring) where
   pow_gap true (suc n) h g l = sub_pos O _ _ (pow_lt_pow_left (lt_of_sub_pos _ _ g) h (suc n) omega)
 
   -- n − m, as an exponent
-  excess : (k : Bool) (m n : ℕ)
+  excess : (k : Bol) (m n : ℕ)
       → Means (above k) (nat n - nat m)
       → (d : ℕ) × ((a : R) → a ^ n ≡ a ^ m * a ^ d) × Means (cond k pos any) (nat d)
   excess k m n h = elim (dec_le m n) [

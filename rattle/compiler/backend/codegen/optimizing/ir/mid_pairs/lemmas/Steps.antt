@@ -1,21 +1,21 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The pure steps of the proofs of this crate.
+-- The pure steps of the profs of this crate.
 from Prim.Native.Nat use suc, suc as the-suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.mid.types use Addr, Inst, Operand, Reg-Type as Reg
 from Rattle.mid_pairs.specs.Views use
-    Extended, InputsOf, PairAdded, Paired, Pairing, Room, output_is, read_of, sources, targets,
+    Extended, InputsOf, PairAdded, Paired, Pairing, Rom, output_is, read_of, sources, targets,
     writes
 from Rattle.mid_pairs.types use
     insts-Inputs as Inputs, insts-Output as Output, pairs-Pairs as Pairs, pairs-Written as Written
 from Rattle.simplify_theory.specs.Uses use
     addr_shape, base_shape, index_shape, inputs, output, shape
-from RattleLemmas.Proofs.Lists.Hints use take-set_hint
-from RattleLemmas.Proofs.Lists.Parts use take-take_of_le
+from RattleLemmas.Profs.Lists.Hints use take-set_hint
+from RattleLemmas.Profs.Lists.Parts use take-take_of_le
 from native.List use
     get_or, length, length-append, length-map, length-take_of_le, set, take, take-suc
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -27,7 +27,7 @@ pub addr_alike : (a b : Addr) (k : ℕ)
     → addr_shape k a ≡ addr_shape k b
 addr_alike a b k p q r = rw (p, q, r) refl
 
-pub not_taken : (b : Bool) → not b ≡ false → b ≡ true
+pub not_taken : (b : Bol) → not b ≡ false → b ≡ true
 not_taken true e = refl
 not_taken false e = absurd (true≢false e)
 
@@ -44,12 +44,12 @@ pub put_reads : (ops : List Operand) (len : ℕ) (x : Operand)
       ≡ map (λ (i : Operand). i) (take len ops) ++ [ x ]
 put_reads ops len x l = put_map (λ (i : Operand). i) ops len x l
 
-pub Room-after : (a b : Inputs) (ys : List Operand) (n m : ℕ)
-    → Room a n
+pub Rom-after : (a b : Inputs) (ys : List Operand) (n m : ℕ)
+    → Rom a n
     → Extended a b ys
     → length ys + m ≤ n
-    → Room b m
-Room-after a b ys n m r e l = (e.0, omega (r.1, e.1))
+    → Rom b m
+Rom-after a b ys n m r e l = (e.0, omega (r.1, e.1))
 
 pub Extended-then : (a b c : Inputs) (xs ys zs : List Operand)
     → Extended a b xs
@@ -59,11 +59,11 @@ pub Extended-then : (a b c : Inputs) (xs ys zs : List Operand)
 Extended-then a b c xs ys zs p q is = (q.0, rw (is, length-append xs ys) (omega (p.1, q.1)),
     rw (is, q.2, p.2) (append_assoc (read_of a) xs ys))
 
-pub not_flag : (b : Bool) → not b ≡ true → b ≡ false
+pub not_flag : (b : Bol) → not b ≡ true → b ≡ false
 not_flag true e = absurd (true≢false (sym e))
 not_flag false e = refl
 
-pub Extended-none : (a : Inputs) → Room a 6 → Extended a a []
+pub Extended-none : (a : Inputs) → Rom a 6 → Extended a a []
 Extended-none a r = (r.0, omega, sym (append-nil (read_of a)))
 
 pub inputs_short : (i : Inst) → length (inputs i) ≤ 6
@@ -157,7 +157,7 @@ arity-inputs (Inst.Havoc d) = refl
 pub same_count : (s t : Inst) → shape s ≡ shape t → length (inputs s) ≡ length (inputs t)
 same_count s t e = arity-inputs s ∙ ap arity e ∙ sym (arity-inputs t)
 
-abbrev writer : Inst → Bool
+abbrev writer : Inst → Bol
 writer Inst.Nop = false
 writer (Inst.Store w a v) = false
 writer (Inst.Copy d a n apart) = false
@@ -186,7 +186,7 @@ writer (Inst.FloatToInt f s d a) = true
 writer (Inst.FloatToFloat f d a) = true
 writer (Inst.Havoc d) = true
 
-abbrev option_is_some : Option ℕ → Bool
+abbrev option_is_some : Option ℕ → Bol
 option_is_some none = false
 option_is_some (some n) = true
 
@@ -223,11 +223,11 @@ pub same_writes :
     (s t : Inst) → shape s ≡ shape t → option_is_some (output s) ≡ option_is_some (output t)
 same_writes s t e = writer-output s ∙ ap writer e ∙ sym (writer-output t)
 
--- ---- the loop of pair
+-- ---- the lop of pair
 pub not_alike :
     (p : Pairs) (s t : Inst) → length p.reads ≡ 6 → p.nreads ≤ 6 → p.alike ≡ false → Paired p s t
 not_alike p s t a b off = record {
-  room = (a, b);
+  rom = (a, b);
   same = λ e. absurd (true≢false (sym e ∙ off));
   source = λ e. absurd (true≢false (sym e ∙ off));
   target = λ e. absurd (true≢false (sym e ∙ off));
@@ -279,7 +279,7 @@ pub Pairing-step : (p₀ : Pairs) (a b : Inputs) (p p' : Pairs) (k : ℕ) (x y d
     → PairAdded p p' x y
     → Pairing p₀ a b p' (k + 1)
 Pairing-step p₀ a b p p' k x y d l I ex ey A = record {
-  room = A.room;
+  rom = A.rom;
   sized_a = I.sized_a;
   sized_b = I.sized_b;
   bound = omega;
@@ -297,7 +297,7 @@ Pairing-step p₀ a b p p' k x y d l I ex ey A = record {
   write = A.write ∙ I.write;
 }
 
--- the loop stopped, and the two lists have one length
+-- the lop stopped, and the two lists have one length
 pub all_read : (p₀ : Pairs) (a b : Inputs) (p : Pairs) (k : ℕ) (s t : Inst)
     → Pairing p₀ a b p k
     → ¬ (k < a.len)
@@ -331,7 +331,7 @@ pub Paired-by : (p₀ : Pairs) (a b : Inputs) (p p' : Pairs) (k : ℕ) (s t : In
     → (p₀.alike ≡ true → writes p'.write ≡ (output s, output t))
     → Paired p' s t
 Paired-by p₀ a b p p' k s t I stopped ia ib same reads count alike written = record {
-  room = (rw reads I.room, omega (count, I.count, I.bound, I.sized_a));
+  rom = (rw reads I.rom, omega (count, I.count, I.bound, I.sized_a));
   same = λ e. same (sym alike ∙ e);
   source = λ e. rw (reads, count) (all_read p₀ a b p k s t I stopped ia ib).0;
   target = λ e. rw (reads, count) (all_read p₀ a b p k s t I stopped ia ib).1;

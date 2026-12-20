@@ -18,26 +18,26 @@ from RattleMachine.Machine use
     MayEnd, Outcome, State, Step, StepBy, Steps, calls_platform, cleans_up, ending, exhausts,
     first_step, halted, halts, has_returned, misuses_platform, moves, no_steps, performs, returned,
     running, schedules, spawn_fails, spawns, start, stopped, violates
-from RattleMachine.Proofs.Fairness use EndlessRun, as_run
+from RattleMachine.Profs.Fairness use EndlessRun, as_run
 from RattleMachine.Thread use
-    Caller, Computation, Thread, ThreadStep, at_node, calls, chooses, new_thread, reserves, returns
+    Caller, Computation, Thread, ThreadStep, at_node, calls, choses, new_thread, reserves, returns
 from RattleMachine.World use World
 from RattleMemory.Memory use Block, BlockKind, Memory, pointer_into, thread_local
 from RattleMemory.Result use Result, done, impossible, undefined
 from RattleMemory.ThreadLocals use cleanup
 from RattleSep.Conclusion use KeepsGoing, Moves
-from RattleSep.Proofs.Predicates use IfAny, Yields, bind_yields, followed_by, node_yields
-from RattleSep.Proofs.Solution use interp_calls-bind, interp_calls-node, root-interp_calls
+from RattleSep.Profs.Predicates use IfAny, Yields, bind_yields, followed_by, node_yields
+from RattleSep.Profs.Solution use interp_calls-bind, interp_calls-node, rot-interp_calls
 from RattleSep.Triple.Predicates use HasPathTo, MayReturn, here, solution, through
 from RattleSpecs.Termination use
-    HasChild, HasPathToDo, IsFree, IsTerminating, MayPerform, PathsEnd, Root, every_child, further,
-    interp_calls, interp_root, now
-from RattleTrees.Proofs.Tree use bind-pure, root-bind, root-node, trigger-bind
+    HasChild, HasPathToDo, IsFree, IsTerminating, MayPerform, PathsEnd, Rot, every_child, further,
+    interp_calls, interp_rot, now
+from RattleTrees.Profs.Tree use bind-pure, rot-bind, rot-node, trigger-bind
 from RattleTrees.Tree use
-    Node, Tree, fault, map_children, node, op, pure, ret, root, trigger, ◌>>=◌, ◌⊕◌
-from native.Bool use eqb
+    Node, Tree, fault, map_children, node, op, pure, ret, rot, trigger, ◌>>=◌, ◌⊕◌
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -59,12 +59,12 @@ one_at_most _ = omega
 abbrev depth : Thread → ℕ
 depth (at_node n callers) = length callers + length callers + requests_left n
 
-record Covers (whole part : Root Value) : Type 0 where
-  children : (child : Root Value) → HasChild part child → HasChild whole child
+record Covers (whole part : Rot Value) : Type 0 where
+  children : (child : Rot Value) → HasChild part child → HasChild whole child
   paths : (v : Value) → HasPathTo v part → HasPathTo v whole
   does : (o : Builtin) → HasPathToDo o part → IsFree o ⊎ HasPathToDo o whole
 
-covers_same : {whole part : Root Value} → whole ≡ part → Covers whole part
+covers_same : {whole part : Rot Value} → whole ≡ part → Covers whole part
 covers_same {whole} e =
     subst (Covers whole) e
       (record { children = λ _ has. has; paths = λ _ path. path; does = λ _ path. inr path })
@@ -93,7 +93,7 @@ cleanup_is_free id (some block) o chosen = by_kind block.kind chosen
     freeing : MemoryOp
     freeing = free_thread_local (pointer_into id block.addresses.start) block.addresses.size
 
-    if_live : (b : Bool) → only_if b freeing ≡ some o → IsFree (on_memory o)
+    if_live : (b : Bol) → only_if b freeing ≡ some o → IsFree (on_memory o)
     if_live true e = subst (λ it. IsFree (on_memory it)) (some-injective freeing o e) tt
     if_live false never = absurd (none-ne-some o never)
 
@@ -108,23 +108,23 @@ main_thread [] = at_node fault []
 main_thread (first ∷ _) = first
 
 mod _ (program : Program) where
-  abbrev closed : Node (Op ⊕ Call) Value Computation → Root Value
-  closed n = map_children (interp_calls program) (interp_root program n)
+  abbrev closed : Node (Op ⊕ Call) Value Computation → Rot Value
+  closed n = map_children (interp_calls program) (interp_rot program n)
 
   -- What is left of the thread's tree.
-  abbrev rest_of : Thread → Root Value
+  abbrev rest_of : Thread → Rot Value
   rest_of (at_node n callers) = closed (followed_by n (resume callers))
 
   rest_is : (t : Computation) (callers : List Caller)
-      → root (interp_calls program (t >>= resume callers)) ≡ rest_of (at_node (root t) callers)
-  rest_is t callers = root-interp_calls program _ ∙ ap closed (root-bind t (resume callers))
+      → rot (interp_calls program (t >>= resume callers)) ≡ rest_of (at_node (rot t) callers)
+  rest_is t callers = rot-interp_calls program _ ∙ ap closed (rot-bind t (resume callers))
 
   outermost : (n : Node (Op ⊕ Call) Value Computation)
-      → root (interp_calls program (node n)) ≡ rest_of (at_node n [])
+      → rot (interp_calls program (node n)) ≡ rest_of (at_node n [])
   outermost n =
-      ap (λ t. root (interp_calls program t)) (sym (bind-pure (node n)))
+      ap (λ t. rot (interp_calls program t)) (sym (bind-pure (node n)))
       ∙ rest_is (node n) []
-      ∙ ap (λ m. rest_of (at_node m [])) (root-node n)
+      ∙ ap (λ m. rest_of (at_node m [])) (rot-node n)
 
   data Moved (before after : Thread) : Type 0 where
     descended : HasChild (rest_of before) (rest_of after) → Moved before after
@@ -137,16 +137,16 @@ mod _ (program : Program) where
         → Moved before after
 
   by_itself : {before after : Thread} → ThreadStep program before after → Moved before after
-  by_itself (chooses arity next callers choice) = descended (choice, rest_is (next choice) callers)
+  by_itself (choses arity next callers choice) = descended (choice, rest_is (next choice) callers)
   by_itself (reserves _ next callers) = descended (tt, rest_is (next tt) callers)
   by_itself (calls invocation next callers) =
       descended ((0, omega), rest_is (enter program invocation) (next ∷ callers))
   by_itself (returns value caller callers) =
-      let few = one_at_most (root (caller value)) in
-      unwound (covers_same (ap closed (root-bind (caller value) (resume callers)))) omega
+      let few = one_at_most (rot (caller value)) in
+      unwound (covers_same (ap closed (rot-bind (caller value) (resume callers)))) omega
 
   has_value : (value : Value) → HasPathTo value (rest_of (at_node (ret value) []))
-  has_value value = subst (λ n. HasPathTo value (closed n)) (sym (root-node (ret value))) here
+  has_value value = subst (λ n. HasPathTo value (closed n)) (sym (rot-node (ret value))) here
 
   keeps_value : (operation : (Op ⊕ Call).Operation) (value v : Value)
       → HasPathTo v (rest_of (at_node (op operation λ _. pure value) []))
@@ -162,7 +162,7 @@ mod _ (program : Program) where
         v
         (subst (HasPathTo v)
           (sym (outermost (op operation λ _. pure value))
-            ∙ ap root (
+            ∙ ap rot (
                 ap (interp_calls program) (sym (trigger-bind operation λ _. pure value))
                 ∙ interp_calls-bind program first λ _. pure value))
           path)
@@ -177,8 +177,8 @@ mod _ (program : Program) where
       let last =
         sym e
         ∙ rest_is (pure value) []
-        ∙ ap (λ n. rest_of (at_node n [])) (root-node (ret value))
-        ∙ ap closed (root-node (ret value)) in
+        ∙ ap (λ n. rest_of (at_node n [])) (rot-node (ret value))
+        ∙ ap closed (rot-node (ret value)) in
       elim (subst (HasPathToDo o) last path) [ further _ _ never _ ↦ absurd never ]
 
   abbrev Leaves : (Goes : Thread → Type 0) (Ends : Outcome → Type 0) → State → Type 0
@@ -427,13 +427,13 @@ mod _ (program : Program) where
     ]
 
     mod _ (fair : SchedulesMain) where
-      abbrev ReturnsFrom : Root Value → Type 0
+      abbrev ReturnsFrom : Rot Value → Type 0
       ReturnsFrom n = (k : ℕ) → n ≡ rest_of (main_at k) → MainReturns
 
-      after_unwinding : (n : Root Value)
-          → ((child : Root Value) → HasChild n child → ReturnsFrom child)
+      after_unwinding : (n : Rot Value)
+          → ((child : Rot Value) → HasChild n child → ReturnsFrom child)
           → (frames k : ℕ) → depth (main_at k) < frames
-          → ((child : Root Value) → HasChild (rest_of (main_at k)) child → HasChild n child)
+          → ((child : Rot Value) → HasChild (rest_of (main_at k)) child → HasChild n child)
           → MainReturns
       after_unwinding n below zero k deep e = absurd omega
       after_unwinding n below (suc frames) k deep e =
@@ -447,7 +447,7 @@ mod _ (program : Program) where
             | cleaned over _ _ ↦ (k, over)
           ]
 
-      returns_from : (n : Root Value) → PathsEnd n → ReturnsFrom n
+      returns_from : (n : Rot Value) → PathsEnd n → ReturnsFrom n
       returns_from _ (every_child n _ each) k e =
           after_unwinding n (λ child is_child. returns_from child (each child is_child))
             (suc (depth (main_at k))) k omega (covers_same e).children

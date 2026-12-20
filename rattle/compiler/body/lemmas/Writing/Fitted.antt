@@ -24,8 +24,8 @@ from Rattle.body.types use
     statement-Callee as Callee, statement-Operand as Operand
 from Rattle.types.types use table-Ty as Ty
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Quantifiers use All-nil
-from RattleLemmas.Proofs.Tests use eq_of_eqb
+from RattleLemmas.Profs.Quantifiers use All-nil
+from RattleLemmas.Profs.Tests use eq_of_eqb
 from RattleLemmas.Quantifiers use All
 from RattleLists.Elements use is_below
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
@@ -52,16 +52,16 @@ covers_less lasts covers = record {
 
 pub lasts_on :
     {first second third : View} → Lasts first second → Lasts second third → Lasts first third
-lasts_on sooner later = record {
-  variables = omega only (sooner.variables, later.variables);
-  places = omega only (sooner.places, later.places);
-  arms = omega only (sooner.arms, later.arms);
-  keys = omega only (sooner.keys, later.keys);
-  operands = omega only (sooner.operands, later.operands);
-  listed = omega only (sooner.listed, later.listed);
-  types = omega only (sooner.types, later.types);
-  lifetimes = omega only (sooner.lifetimes, later.lifetimes);
-  callees = omega only (sooner.callees, later.callees);
+lasts_on soner later = record {
+  variables = omega only (soner.variables, later.variables);
+  places = omega only (soner.places, later.places);
+  arms = omega only (soner.arms, later.arms);
+  keys = omega only (soner.keys, later.keys);
+  operands = omega only (soner.operands, later.operands);
+  listed = omega only (soner.listed, later.listed);
+  types = omega only (soner.types, later.types);
+  lifetimes = omega only (soner.lifetimes, later.lifetimes);
+  callees = omega only (soner.callees, later.callees);
 }
 
 pub lasts_by : {old new : View}
@@ -141,18 +141,18 @@ keeps lasts step = record {
       let less = covers_less lasts covers in step it terms covers (before it less) (given it less);
 }
 
-pub keeps_after : {first second third : View} {Sooner Later Given : Function → Type 0}
-    → Keeps first second Sooner
+pub keeps_after : {first second third : View} {Soner Later Given : Function → Type 0}
+    → Keeps first second Soner
     → Keeps second third Later
-    → ((it : Function) (terms : ℕ) → Covers it first terms → Given it → Sooner it)
+    → ((it : Function) (terms : ℕ) → Covers it first terms → Given it → Soner it)
     → ((it : Function) (terms : ℕ) → Covers it second terms → Given it → Later it)
     → Keeps first third Given
-keeps_after sooner later for_sooner for_later = record {
-  lasts = lasts_on sooner.lasts later.lasts;
+keeps_after soner later for_soner for_later = record {
+  lasts = lasts_on soner.lasts later.lasts;
   ranged = λ terms before given.
       later.ranged terms
-        (sooner.ranged terms before λ it covers. for_sooner it terms covers (given it covers))
-        λ it covers. for_later it terms covers (given it (covers_less sooner.lasts covers));
+        (soner.ranged terms before λ it covers. for_soner it terms covers (given it covers))
+        λ it covers. for_later it terms covers (given it (covers_less soner.lasts covers));
 }
 
 pub given_by : {old new : View} {Needed Given : Function → Type 0}
@@ -369,7 +369,7 @@ mod _ {it : Function} {raw : Raw} (old : HasHandles it raw) where
   pub with_others : (other : Stored)
       → HasHandles it (record raw {
         tables.sites = other.sites;
-        tables.roots = other.roots;
+        tables.rots = other.rots;
         tables.keys = other.keys;
         tables.lifetimes = other.lifetimes;
         tables.names = other.names;
@@ -393,9 +393,9 @@ mod _ {it : Function} {raw : Raw} (old : HasHandles it raw) where
 
 mod _ (it : Function) (places : HasPlaces (placing (stored it.tables)))
     (linked : IsLinked it.tables.places) where
-  from_in : (place : ℕ) (root : Variable) (ty : Ty) (from : Option (Place × Step))
+  from_in : (place : ℕ) (rot : Variable) (ty : Ty) (from : Option (Place × Step))
       → place < places_of it
-      → IsPlace (placing (stored it.tables)) place root ty from
+      → IsPlace (placing (stored it.tables)) place rot ty from
       → IfSome from (λ its. StepIn it its.1)
       → IfSome from λ its. HasPlace it its.0 × StepIn it its.1
   from_in _ _ _ None _ _ _ = tt
@@ -415,15 +415,15 @@ mod _ (it : Function) (places : HasPlaces (placing (stored it.tables)))
       let is_there = get_elem?-eq-get_or it.tables.places.entries other {n = index} inside in
       let links = linked index other inside in
       let (typed, step) = parts index other inside in
-      (omega only (links.root, places.root_count), typed,
+      (omega only (links.rot, places.rot_count), typed,
         from_in index _ _ entry.from inside (places.places index entry is_there) step,
         links.last_child, links.earlier_sibling, flag_in index entry _ is_there refl)
 
-  roots_in : All (HasPlace it) it.tables.places.roots
-  roots_in index other inside =
+  rots_in : All (HasPlace it) it.tables.places.rots
+  rots_in index other inside =
       let (entry, is_there, _) =
-        places.roots index _
-          (get_elem?-eq-get_or it.tables.places.roots other {n = index} inside) in
+        places.rots index _
+          (get_elem?-eq-get_or it.tables.places.rots other {n = index} inside) in
       is_below _ _ {a = entry} is_there
 
   flagged_in : All (HasPlace it) it.tables.flagged
@@ -454,8 +454,8 @@ mod _ (it : Function) (places : HasPlaces (placing (stored it.tables)))
     sites = eq_of_eqb _ _ built.site_count;
     declarations = rw same at has.declarations;
     entries = entries_in (rw same at has.places);
-    roots = roots_in;
-    root_count = places.root_count;
+    rots = rots_in;
+    rot_count = places.rot_count;
     keys = rw same at has.arms;
     operands = rw same at has.operands;
     variables = rw same at has.variables;

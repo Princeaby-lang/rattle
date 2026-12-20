@@ -5,7 +5,7 @@
 
 use crate::fixture::{accepted, core, id, resolve, show};
 use expecting::ExpectInItems;
-use pool::Pool;
+use pol::Pol;
 use resolve::{Changes, Definitions, Error, ImplError, Interface};
 
 const STD: &str = "
@@ -37,7 +37,7 @@ const STD: &str = "
 
 /// It goes through a file.
 fn interface(krate: &str, text: &str, dependencies: &[Interface]) -> Interface {
-    let made = Interface::new(&accepted(krate, text, dependencies), &Pool::new(1));
+    let made = Interface::new(&accepted(krate, text, dependencies), &Pol::new(1));
     Interface::from_bytes(made.to_bytes())
         .ok()
         .expect("it reads back")
@@ -68,14 +68,14 @@ fn assert_refused(krate: &str, text: &str, dependencies: &[Interface], expected:
 
 #[test]
 fn the_first_argument_picks_a_form() {
-    assert_means("Rc<bool, char>", "Rc<Bool, Char>");
+    assert_means("Rc<bol, char>", "Rc<Bol, Char>");
     assert_means("Shared<str, char>", "RcStr<Char>");
-    assert_means("Rc<[bool], char>", "RcSlice<Bool, Char>");
+    assert_means("Rc<[bol], char>", "RcSlice<Bol, Char>");
     assert_means("Rc<std::Path>", "RcPath");
-    assert_means("Rc<dyn AsRef<[bool]>>", "RcDyn<Dyn<Static, AsSlice<Bool>>>");
+    assert_means("Rc<dyn AsRef<[bol]>>", "RcDyn<Dyn<Static, AsSlice<Bol>>>");
     assert_means("Rc<dyn AsRef<Path>>", "RcDyn<Dyn<Static, AsPath>>");
-    assert_means("Cow<bool>", "Cow<Shared<'0, Bool>, Bool>");
-    assert_means("Cow<bool, char>", "Cow<Bool, Char>");
+    assert_means("Cow<bol>", "Cow<Shared<'0, Bol>, Bol>");
+    assert_means("Cow<bol, char>", "Cow<Bol, Char>");
     assert_means("&Path", "RefPath<'0>");
 }
 
@@ -105,9 +105,9 @@ fn what_has_no_size_needs_a_form() {
 #[test]
 fn forms_go_with_an_item_that_is_passed_on() {
     let between = interface("between", "pub use std::{Path, Rc};", &library());
-    let text = "use between::*; fn f(x: Rc<str, bool>, y: Rc<Path>) {}";
+    let text = "use between::*; fn f(x: Rc<str, bol>, y: Rc<Path>) {}";
     let shown = type_of_f(&accepted("app", text, &[core(), between]));
-    assert_eq!(shown.as_str(), "fn<Unit, RcStr<Bool>, RcPath>");
+    assert_eq!(shown.as_str(), "fn<Unit, RcStr<Bol>, RcPath>");
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn a_type_may_end_in_a_dyn() {
     for written in [
         "Lock<dyn AsPath>",
         "&mut Lock<dyn AsPath>",
-        "&Lock<dyn AsPath, bool>",
+        "&Lock<dyn AsPath, bol>",
         "Rc<Lock<Lock<dyn AsPath>>>",
     ] {
         let text = format!("use std::*; fn f(x: {written}) {{}}");

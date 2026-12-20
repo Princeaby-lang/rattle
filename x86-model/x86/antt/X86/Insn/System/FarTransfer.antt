@@ -27,7 +27,7 @@ use X86.Delivery.TaskSwitch.{TaskSwitch}
 use X86.Delivery.Tss
 use X86.Delivery.Tss.{Selector-refused, longModeStack, switchStack}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, false, modNat, mulNat, none, some,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, false, modNat, mulNat, none, some,
   subBits, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌>>>◌, ◌^◌,
   ◌||◌, ◌∷◌,
 }
@@ -48,7 +48,7 @@ use X86.Sem.SegmentLoad.{
 use X86.Sem.Segmentation
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBoolIf, anyOf, attempt, beforeFault, detach, lift, maybe, modifyRegs, onFault, pure,
+  Sem, anyBolIf, anyOf, attempt, beforeFault, detach, lift, maybe, modifyRegs, onFault, pure,
   quirk, raise, raiseIf, regs, scratch, shows, showsIf, startRegs, stuck, unlessShown,
   unlessShownIf, void, when, whenQuirk, whenQuirkIf, whenShown, withRegs, ◌>>=◌, ◌>>◌,
 }
@@ -67,7 +67,7 @@ use X86.State.Interrupt.{ErrorCode, ErrorCode-zero, ErrorIndex}
 use X86.State.Interrupt.Exception.{segmentNotPresent, stackFault}
 use X86.State.Mode.{
   Regs-addressWidth, Regs-in64BitMode, Regs-in8086Mode, Regs-inUserMode, Regs-shadowActive,
-  Regs-sspTooHigh, Segment-runnable,
+  Regs-sspToHigh, Segment-runnable,
 }
 use X86.State.Regs
 use X86.State.Regs.{Regs, Seg}
@@ -96,12 +96,12 @@ unfoldable pub enterCode : (cs : Segment) (rip : Bits 64) (cpl : Bits 2) → Sem
 enterCode cs rip cpl = do setCode cs cpl; jump (← farOffset rip)
 
 -- SDM 2A checks the shadow stack on direct CALL and JMP, APM 3 on CALL in long mode.
-unfoldable pub enterSameLevel : (cs : Segment) (rip : Bits 64) (calling : Bool) → Sem Unit
+unfoldable pub enterSameLevel : (cs : Segment) (rip : Bits 64) (calling : Bol) → Sem Unit
 enterSameLevel cs rip calling = do
   enterCode cs rip (← regs).cpl
   r ← regs
-  let checked = r.efer.lma && ! (← showsIf highShadowOnJump (Regs-sspTooHigh r && ! calling))
-  if checked then gpIf (Regs-sspTooHigh r) else mayGpIf (Regs-sspTooHigh r)
+  let checked = r.efer.lma && ! (← showsIf highShadowOnJump (Regs-sspToHigh r && ! calling))
+  if checked then gpIf (Regs-sspToHigh r) else mayGpIf (Regs-sspToHigh r)
   narrowSsp
 
 unfoldable pub directTarget : (s : Selector) (d : Descriptor) → Sem Segment
@@ -138,7 +138,7 @@ gateOffset s gate = do
   pure (Descriptor.gateTarget gate r upper)
 
 -- In long mode a gate leads to 64-bit code.
-unfoldable pub gateCode : (gate : Descriptor) (valid : Segment → Bool) → Sem Segment
+unfoldable pub gateCode : (gate : Descriptor) (valid : Segment → Bol) → Sem Segment
 gateCode gate valid = do
   let long = (← regs).efer.lma
   loadSegment (Descriptor.gateSelector gate) false
@@ -193,7 +193,7 @@ enforceCall size old = do
 
 -- The frame is pushed before the upper halves become undefined.
 unfoldable pub callSameLevel :
-    (size : Size) (cs : Segment) (rip : Bits 64) (direct : Bool) → Sem Unit
+    (size : Size) (cs : Segment) (rip : Bits 64) (direct : Bol) → Sem Unit
 callSameLevel size cs rip direct = do
   r ← regs
   let crosses = direct && r.efer.lma && Segment.codeSize cs != Segment.codeSize r.cs
@@ -354,7 +354,7 @@ unfoldable pub returnWithStack :
 returnWithStack kind cs rip stack = do
   r ← regs
   let shadow = do
-    if (← anyBoolIf (Regs-shadowActive r))
+    if (← anyBolIf (Regs-shadowActive r))
         then do pure (some (← shadowToResume r))
         else pure none
   let arrive = scratch do

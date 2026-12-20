@@ -16,7 +16,7 @@ from Rattle.walk_rules.specs.Lemmas.Shifts use count-number, shr_is
 from Rattle.walk_rules.specs.Lemmas.Signs use extend-neg, extend_pos, half, half_twice, sx
 from Rattle.walk_rules.specs.Lemmas.Turns use sar_negative, sar_positive
 from Rattle.walk_rules.specs.Words use at, low
-from RattleLemmas.Proofs.Numbers use div-two-pow-div, mul-add-mod_of_lt
+from RattleLemmas.Profs.Numbers use div-two-pow-div, mul-add-mod_of_lt
 from RattleLemmas.Widths use w32, w64
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use bit_and-zero, two-pow-le-two-pow, two-pow-le-two-pow as pow_mono, two-pow-pos
@@ -30,18 +30,18 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- what the lines leave for a word x: its quotient, or where it is negative one less than the
 -- quotient
-abbrev pub Floors : Size → ℕ → ℕ → ℕ → Type 0
-Floors s d x f =
+abbrev pub Flors : Size → ℕ → ℕ → ℕ → Type 0
+Flors s d x f =
     ((low s x < half (size s)) × (f ≡ low s x / d))
     ⊎ ((half (size s) ≤ low s x) × (f ≡ P s - 1 - (P s - low s x) / d))
 
 -- the lines at 32 bits: a product of the word, with its sign extended, by m
-abbrev pub half_floor : ℕ → ℕ → ℕ → ℕ
-half_floor m p x = at Size.S64 BinOp.Sar (at Size.S64 BinOp.Mul (sx w32 w64 x) m) p
+abbrev pub half_flor : ℕ → ℕ → ℕ → ℕ
+half_flor m p x = at Size.S64 BinOp.Sar (at Size.S64 BinOp.Mul (sx w32 w64 x) m) p
 
 -- the lines at 64 bits: the upper half of a product, less m where the word is negative
-abbrev pub word_floor : ℕ → ℕ → ℕ → ℕ
-word_floor m l x =
+abbrev pub word_flor : ℕ → ℕ → ℕ → ℕ
+word_flor m l x =
     at Size.S64 BinOp.Sar
       (at Size.S64 BinOp.Sub (at Size.S64 BinOp.MulHigh x m)
         (at Size.S64 BinOp.And (at Size.S64 BinOp.Sar x 63) m))
@@ -105,13 +105,13 @@ sar_set t n some small few =
     ∙ rw (same, count-number Size.S64 n few, inner) omega
 
 -- ---- 32 bits: a product of the word with its sign extended fits 64 bits
-pub half_floors : {l d q r : ℕ} (x : ℕ)
+pub half_flors : {l d q r : ℕ} (x : ℕ)
     → Reciprocal (32 + l) d q r
     → l < 31
     → 2 ^ l < d
     → d < 2 ^ suc l
-    → Floors Size.S32 d x (low Size.S32 (half_floor (q + 1) (32 + l) x))
-half_floors {l} {d} {q} {r} x rec few above below =
+    → Flors Size.S32 d x (low Size.S32 (half_flor (q + 1) (32 + l) x))
+half_flors {l} {d} {q} {r} x rec few above below =
     let A = truncate w32 x in
     let word : A < 2 ^ 32 = mod-lt x (two-pow-pos 32) in
     let fits : q < 2 ^ 32 = quotient_digits 32 l above rec in
@@ -190,13 +190,13 @@ all_owed : (m : ℕ) → m < 2 ^ 64 → at Size.S64 BinOp.And (2 ^ 64 - 1) m ≡
 all_owed m word =
     and_comm_word Size.S64 (2 ^ 64 - 1) m ∙ and_low Size.S64 m 64 omega ∙ mod-eq_of_lt word
 
-pub word_floors : {l d q r : ℕ} (x : ℕ)
+pub word_flors : {l d q r : ℕ} (x : ℕ)
     → Reciprocal (64 + l) d q r
     → l < 63
     → 2 ^ l < d
     → d < 2 ^ suc l
-    → Floors Size.S64 d x (low Size.S64 (word_floor (q + 1) l x))
-word_floors {l} {d} {q} {r} x rec few above below =
+    → Flors Size.S64 d x (low Size.S64 (word_flor (q + 1) l x))
+word_flors {l} {d} {q} {r} x rec few above below =
     let A = low Size.S64 x in
     let word : A < 2 ^ 64 = mod-lt x (two-pow-pos 64) in
     let m = q + 1 in

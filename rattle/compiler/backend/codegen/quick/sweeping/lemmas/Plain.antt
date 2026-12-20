@@ -19,8 +19,8 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.mid.specs.Ops use bin, div
 from Rattle.mid.types use BinOp
 from RattleLanguage.Options use only_if, ◌>>=◌
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, subst, ◌≡◌
 
@@ -36,17 +36,17 @@ number_is_plain _ = record { each = λ _. refl }
 pub unknown_is_plain : IsPlain unknown
 unknown_is_plain = record { each = λ _. refl }
 
-either : (holds : Bool) {a b : Word} → IsPlain a → IsPlain b → IsPlain (cond holds a b)
+either : (holds : Bol) {a b : Word} → IsPlain a → IsPlain b → IsPlain (cond holds a b)
 either true first _ = first
 either false _ second = second
 
-either_byte : (picks : ℕ → Bool) (a b : Word)
+either_byte : (picks : ℕ → Bol) (a b : Word)
     → IsPlain a
     → IsPlain b
     → IsPlain λ index. cond (picks index) (a index) (b index)
 either_byte picks a b first second = record { each = λ index. by (picks index) index }
   where
-    by : (holds : Bool) (index : ℕ) → (cond holds (a index) (b index)).mark ≡ none
+    by : (holds : Bol) (index : ℕ) → (cond holds (a index) (b index)).mark ≡ none
     by true index = first.each index
     by false index = second.each index
 
@@ -60,7 +60,7 @@ signs_are_plain width it = record { each = λ _. by _ }
     by (some _) = refl
     by none = refl
 
-without_mark : (holds : Bool) (n : ℕ) → IsPlain (pointing (cond holds none none) n)
+without_mark : (holds : Bol) (n : ℕ) → IsPlain (pointing (cond holds none none) n)
 without_mark true = number_is_plain
 without_mark false = number_is_plain
 
@@ -93,16 +93,16 @@ then : {A : Type 0} (first : Option A) (next : A → Option Word)
 then (some it) _ each = each it refl
 then none _ _ = missing
 
-when : (holds : Bool) {it : Word} → IsPlain it → IfFound (only_if holds it)
+when : (holds : Bol) {it : Word} → IsPlain it → IfFound (only_if holds it)
 when true is_plain = found is_plain
 when false _ = missing
 
-or_else : (holds : Bool) {a b : Option Word} → IfFound a → IfFound b → IfFound (cond holds a b)
+or_else : (holds : Bol) {a b : Option Word} → IfFound a → IfFound b → IfFound (cond holds a b)
 or_else true first _ = first
 or_else false _ second = second
 
 mod _ (program : Program) (placement : Placement) (now : State) where
-  pub extended_is_plain : (op : Op) (is_signed : Bool) {it : Word}
+  pub extended_is_plain : (op : Op) (is_signed : Bol) {it : Word}
       → IsPlain it
       → IsPlain (extended program placement now op is_signed it)
   extended_is_plain op is_signed {it} is_plain = either _ unknown_is_plain (
@@ -120,7 +120,7 @@ mod _ (program : Program) (placement : Placement) (now : State) where
     pub word_is_plain : IfFound (word program placement now index)
     word_is_plain = then _ _ λ _ _. is_plain
 
-    pub strand_is_plain : (is_word : Bool) → IfFound (strand program placement now is_word index)
+    pub strand_is_plain : (is_word : Bol) → IfFound (strand program placement now is_word index)
     strand_is_plain is_word =
         or_else is_word
           (then (word program placement now index) _

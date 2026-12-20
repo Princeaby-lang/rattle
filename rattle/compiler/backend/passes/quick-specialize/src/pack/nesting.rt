@@ -20,7 +20,7 @@ use mir::{ArmBuf, BodyBuf, List, Local, Operand, Ty};
 pub(super) enum Open {
     Storage(Local, Ty),
     Block,
-    Loop,
+    Lop,
     OnTrue(Operand),
     OnFalse(Operand, BodyBuf),
     Arm(Switch),
@@ -81,9 +81,9 @@ where
             local_for(terms, &mut p.homes, &mut p.locals, own, it.ty),
             output::write_type(terms, it.c),
         ),
-        Op::Loop => {
+        Op::Lop => {
             p.scopes.push(own);
-            Open::Loop
+            Open::Lop
         }
         _ => {
             p.scopes.push(own);
@@ -113,9 +113,9 @@ where
             p.scopes.pop();
             p.writer.body.push_block(&mut body);
         }
-        Open::Loop => {
+        Open::Lop => {
             p.scopes.pop();
-            p.writer.body.push_loop(&mut body);
+            p.writer.body.push_lop(&mut body);
         }
         Open::OnTrue(test) => return Some(Open::OnFalse(test, body)),
         Open::OnFalse(test, mut on_true) => {

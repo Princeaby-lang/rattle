@@ -21,22 +21,22 @@ use std::cell::Cell;
 struct Reading {
     round: Round,
     on: Means,
-    /// at what has fired, late, by other roads, a last try, η held back, numerals peeled, look-ups left out
-    switches: [bool; 7],
+    /// at what has fired, late, by other roads, a last try, η held back, numerals peeled, lok-ups left out
+    switches: [bol; 7],
 }
 
 /// What walks remember for later ones.
 #[derive(Default)]
 pub struct Kept {
     /// Subtrees that a later walk in the same reading may skip: the note to hand back, and `true` if that covers function parts.
-    quiet: Map<(Quiet, Reading), (u8, bool)>,
+    quiet: Map<(Quiet, Reading), (u8, bol)>,
     /// The values (with their types, and whether they are stuck calls) at which no equation is a step, wherever they stand: whether one
     /// fitted, whether the order was asked, and whether the reasons were told.
-    idle: Map<((Val, Val, bool), Reading), [bool; 3]>,
+    idle: Map<((Val, Val, bol), Reading), [bol; 3]>,
     /// how many fits were no step, or not smaller, by what the place alone shows
     in_vain: u64,
     /// the lists are those under a face, where the above does not hold
-    faced: bool,
+    faced: bol,
     /// the call's own lists under the faces met
     under: Map<Subst, Lists>,
     /// of each equation
@@ -61,8 +61,8 @@ pub struct Over {
 pub struct Again {
     pub frozen: Set<Way>,
     /// these two as the walk takes them
-    pub apart: bool,
-    pub plain: bool,
+    pub apart: bol,
+    pub plain: bol,
 }
 
 pub struct Walked {
@@ -72,7 +72,7 @@ pub struct Walked {
     pub fired: Vec<Fired>,
     pub round: walk::Round,
     /// the body as the walk gave it, with the numbers of places, and which places have one
-    numbered: (Tm, Vec<bool>),
+    numbered: (Tm, Vec<bol>),
 }
 
 /// What answers the walk.
@@ -83,11 +83,11 @@ struct Asked<'r> {
     reading: Reading,
     fired: Vec<Fired>,
     /// those of `fired`, with their depths, since two places may have the same
-    proofs: Set<(Tm, u32)>,
+    profs: Set<(Tm, u32)>,
     /// the lists under the faces met
     faced: Map<Subst, Lists>,
     /// which function parts some equation may fit: of terms, of paths
-    parts: [bool; 2],
+    parts: [bol; 2],
     /// how many places were left alone, which a later round tries again
     left_alone: Cell<u64>,
     /// `stirred` when the walk began
@@ -96,7 +96,7 @@ struct Asked<'r> {
 
 impl Asked<'_> {
     /// Function parts are places, or this round may be the one to tell whether they are wanted.
-    fn looks_at_parts(&self) -> bool {
+    fn loks_at_parts(&self) -> bol {
         let rounds = &self.rules.rounds;
         rounds.on.parts || self.fired.is_empty() && rounds.asks_for_parts()
     }
@@ -142,7 +142,7 @@ impl Asked<'_> {
             put_off.update(|was| was || !reads);
             reads
         };
-        let late = rules.rewrites.then_some(&late as &dyn Fn() -> bool);
+        let late = rules.rewrites.then_some(&late as &dyn Fn() -> bol);
         let mut may = equations.may_fit(tc, self.over.round, (&heads, here.stuck_call), late);
         rules.kept.stirred += u64::from(put_off.get());
         if let Some(a_path) = here.part.filter(|_| heads.last != Last::Any) {
@@ -196,14 +196,14 @@ impl walk::Rules for Asked<'_> {
             return Ok(None);
         };
         let dim = tc.var(here.cx, self.over.line.depth - 1);
-        let met = !self.proofs.insert((by.proof, here.cx.depth));
-        // (under a face one proof may have another end)
+        let met = !self.profs.insert((by.prof, here.cx.depth));
+        // (under a face one prof may have another end)
         let mark = (self.again.apart || met || is_faced).then_some(self.fired.len());
-        let put = super::alone::put(tc, by.proof, dim, mark);
+        let put = super::alone::put(tc, by.prof, dim, mark);
         // (a term is read at its far end, so that a path which is written out leaves no redex)
         let to = match self.rules.has.equations[equation].of.lemma {
             Lemma::Term(_) => {
-                let path = tc.m.eval_in(here.cx.env, by.proof);
+                let path = tc.m.eval_in(here.cx.env, by.prof);
                 tc.m.ext_at(path, &[self.over.far_end()])
             }
             _ => by.to,
@@ -221,11 +221,11 @@ impl walk::Rules for Asked<'_> {
         Ok(Some(put))
     }
 
-    fn tries_parts(&self, a_path: bool) -> bool {
-        self.parts[usize::from(a_path)] && self.looks_at_parts()
+    fn tries_parts(&self, a_path: bol) -> bol {
+        self.parts[usize::from(a_path)] && self.loks_at_parts()
     }
 
-    fn frozen(&self, way: Way) -> bool {
+    fn frozen(&self, way: Way) -> bol {
         let frozen = self.again.frozen.contains(&way);
         self.left_alone.update(|n| n + u64::from(frozen));
         frozen
@@ -237,7 +237,7 @@ impl walk::Rules for Asked<'_> {
         (rules.kept.asked, if inner { rules.left.1 } else { 0 })
     }
 
-    fn again(&mut self, asked: bool, fits: u32) {
+    fn again(&mut self, asked: bol, fits: u32) {
         // (the value that is served may be one beneath which something fitted)
         let stirred = self.stirred() != self.began;
         let rules = &mut *self.rules;
@@ -253,7 +253,7 @@ impl walk::Rules for Asked<'_> {
     }
 
     fn quiet(&mut self, at: Quiet, note: Option<u8>) -> Option<u8> {
-        let parts = self.looks_at_parts();
+        let parts = self.loks_at_parts();
         let Kept { quiet, faced, .. } = &mut self.rules.kept.places;
         if *faced {
             return None;
@@ -269,7 +269,7 @@ impl walk::Rules for Asked<'_> {
 
 impl Rules {
     /// Rounds inside a condition or a search have nothing left to go on with.
-    pub(super) fn is_stopped(&self) -> bool {
+    pub(super) fn is_stopped(&self) -> bol {
         self.spent && self.rounds.depth > 0
     }
 
@@ -279,7 +279,7 @@ impl Rules {
         tc: &mut Tc,
         n: usize,
         at: &Place,
-        first: bool,
+        first: bol,
     ) -> Res<Option<Instance>> {
         if self.barred.contains(&n) || !self.rounds.tries(n) {
             self.kept.stirred += 1;
@@ -287,12 +287,12 @@ impl Rules {
         }
         let held_back = self.by_eta.held_back;
         self.by_eta.held_back |= self.rounds.holds_eta_back(n, first);
-        let before = (self.kept.asked, tc.look_ups(), self.kept.no_steps + 1);
+        let before = (self.kept.asked, tc.lok_ups(), self.kept.no_steps + 1);
         let noted = self.fit(tc, n, at);
         self.by_eta.held_back = held_back;
         let plain = (noted.as_ref()).is_some_and(|it| !(it.late || it.unread || it.shown_by_eta));
         let came = noted.map_or(Ok(None), |it| self.completed(tc, n, at, it));
-        let alone = before == (self.kept.asked, tc.look_ups(), self.kept.no_steps);
+        let alone = before == (self.kept.asked, tc.lok_ups(), self.kept.no_steps);
         self.kept.places.in_vain += u64::from(plain && alone);
         came
     }
@@ -332,7 +332,7 @@ impl Rules {
                 switches,
             },
             fired: Vec::new(),
-            proofs: Set::default(),
+            profs: Set::default(),
             faced: faced.unwrap_or_default(),
             left_alone: Cell::new(0),
         };
@@ -358,7 +358,7 @@ impl Rules {
     }
 
     /// Whether some equation of the round may fit a function that is applied to a term; to dimensions.
-    fn may_fit_parts(&mut self, tc: &mut Tc, round: Round) -> [bool; 2] {
+    fn may_fit_parts(&mut self, tc: &mut Tc, round: Round) -> [bol; 2] {
         if self.rewrites {
             return [false; 2];
         }
@@ -402,7 +402,7 @@ impl Between {
         if fixed { Between::Others } else { Between::Any }
     }
 
-    fn may_be(self, paths: bool) -> bool {
+    fn may_be(self, paths: bol) -> bol {
         match self {
             Between::Functions => !paths,
             Between::Paths => paths,
@@ -475,8 +475,8 @@ impl Walked {
 }
 
 impl Over {
-    /// Look-ups inside `⦃ ⦄` are left out now, and were not when the round began.
-    pub(super) fn is_overtaken(self, tc: &Tc) -> bool {
+    /// Lok-ups inside `⦃ ⦄` are left out now, and were not when the round began.
+    pub(super) fn is_overtaken(self, tc: &Tc) -> bol {
         self.not_inside.is_some_and(|it| self.began < it) && tc.matcher.lacked > 0
     }
 

@@ -59,7 +59,7 @@ for sliced in '' --sliced; do
   refused 'Rattle-low-crate' proving_step verdict app "$work"/{lib,low,other,high,app}.theorem
 done
 
-for library in code gathered items link private proofs src; do
+for library in code gathered items link private profs src; do
   echo "use Rattle.high.crate.$library as hidden" > "$work/specs.antt"
   refused 'not found' prove_app --spec "Lib.antt=$work/specs.antt"
 done

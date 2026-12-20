@@ -21,7 +21,7 @@ impl Held {
 
 pub struct SymbolInfo {
     number: u32,
-    /// what the symbol entails, itself too: bit k of the row [j, bits] is the symbol of number 32 j + k; in the order of j
+    /// what the symbol entails, itself to: bit k of the row [j, bits] is the symbol of number 32 j + k; in the order of j
     below: Box<[[u32; 2]]>,
 }
 
@@ -95,7 +95,7 @@ impl Globals {
         self.terms.list(List(held.0)).iter().map(|&p| SymId(p))
     }
 
-    pub fn entails(&self, p: SymId, q: SymId) -> bool {
+    pub fn entails(&self, p: SymId, q: SymId) -> bol {
         let (p, q) = (self.symbol_info(p), self.symbol_info(q).number);
         let row = p.below.binary_search_by_key(&(q / 32), |row| row[0]);
         row.is_ok_and(|at| p.below[at][1] >> (q % 32) & 1 == 1)
@@ -121,13 +121,13 @@ const ROOM: usize = 1 << 21;
 pub struct Span(Map<u32, u32>);
 
 impl Span {
-    fn has(&self, p: &SymbolInfo) -> bool {
+    fn has(&self, p: &SymbolInfo) -> bol {
         let bits = self.0.get(&(p.number / 32));
         bits.is_some_and(|bits| bits >> (p.number % 32) & 1 == 1)
     }
 
     /// Adds what the symbol entails. False: it was there.
-    fn add(&mut self, p: &SymbolInfo) -> bool {
+    fn add(&mut self, p: &SymbolInfo) -> bol {
         let new = !self.has(p);
         if new {
             (p.below.iter()).for_each(|&[j, bits]| *self.0.entry(j).or_default() |= bits);
@@ -137,7 +137,7 @@ impl Span {
 }
 
 impl Machine<'_> {
-    pub fn symbol_holds(&mut self, held: Held, q: SymId) -> bool {
+    pub fn symbol_holds(&mut self, held: Held, q: SymId) -> bol {
         let g = self.g;
         match *self.terms.list(List(held.0)) {
             ref few if few.len() <= 4 => few.iter().any(|&p| g.entails(SymId(p), q)),
@@ -160,7 +160,7 @@ impl Machine<'_> {
     }
 
     /// Whether all of `part` holds.
-    pub fn includes(&mut self, held: Held, part: Held) -> bool {
+    pub fn includes(&mut self, held: Held, part: Held) -> bol {
         let (g, key) = (self.g, [u64::from(part.0) << 32 | u64::from(held.0)]);
         let all = |m: &mut Self| g.greatest(part).all(|q| m.symbol_holds(held, q));
         match self.terms.list(List(part.0)).len() {

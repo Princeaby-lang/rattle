@@ -43,13 +43,13 @@ def Req.Modelled (space : AddressSpace) (r : Regs) : Req → Prop
   | .any _ | .choice _ | .load _ | .fence _ => True
 
 /-- INT3, INT 3 or IRET reads its table, under a kernel that intercepts this. -/
-def Req.isEmulatedAccess (K : Kernel I κ) (x : κ) : Req → Bool
+def Req.isEmulatedAccess (K : Kernel I κ) (x : κ) : Req → Bol
   | .translate la acc => (readsBreakpointGate la acc || readsUserCodeEntry la acc)
     && K.unpromised x acc.kind la == .emulated
   | _ => false
 
 /-- An instruction stays in user code, or is SYSCALL. -/
-def CommitsInModel (saved r : Regs) : (user : Bool) → Prop
+def CommitsInModel (saved r : Regs) : (user : Bol) → Prop
   | true => PrivilegedUnchanged saved r
   | false => SyscallEntry saved r
 
@@ -61,7 +61,7 @@ def Thread.Modelled (K : Kernel I κ) (x : κ) (i : Nat) : Thread I κ → Prop
   | .running r _ (.ask q _) => Req.Modelled (K.space x) r q ∨ Req.isEmulatedAccess K x q
   | .running saved _ (.ret r) => CommitsInModel saved r r.inUserMode
   | .inKernel _ (.exit (.fail _)) | .inKernel _ (.exit .unmodelled) => False
-  | .inKernel pins (.ask (.choose c) _) => (∃ a, I.allows c a) ∧ pins.intact (K.reach x)
+  | .inKernel pins (.ask (.chose c) _) => (∃ a, I.allows c a) ∧ pins.intact (K.reach x)
   | .inKernel pins (.ask (.exec g _) _) => (∃ y, K.Loads x i g y) ∧ pins.intact (K.reach x)
   | .inKernel pins rest => (rest.ranges.all (·.accessible (K.reach x)) && pins.intact (K.reach x))
 

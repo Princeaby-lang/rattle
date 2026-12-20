@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Norell's loop, three ways, through the built binary. In each, a cast is let through only by a comparison that waits for a blank.
-//! Until a term that waits was stood for (spec §5.3 "A term waits for its type") antt computed with the casts,
+//! Norell's lop, three ways, through the built binary. In each, a cast is let through only by a comparison that waits for a blank.
+//! Until a term that waits was stod for (spec §5.3 "A term waits for its type") antt computed with the casts,
 //! the evaluation did not end, and the text was refused at a limit. Now nothing computes with them, and
-//! the blanks are asked for. A small step limit stays, so that a text that loops again is seen at once.
+//! the blanks are asked for. A small step limit stays, so that a text that lops again is seen at once.
 //! What was built against such rings is reached by no test through the binary since.
 //!
 //! And a cofibration that definitions double with each link: small as a graph, exponential as a tree.
@@ -25,10 +25,10 @@ fn check(tag: &str, flags: &[&str], src: &str) -> (Option<i32>, String) {
 fn antt(tag: &str, command: &[&str], src: &str, name: &[&str]) -> (Option<i32>, String) {
     let dir = option_env!("CARGO_TARGET_TMPDIR")
         .map_or_else(std::env::temp_dir, PathBuf::from)
-        .join(format!("antt-test-looping-{tag}-{}", std::process::id()));
+        .join(format!("antt-test-loping-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     common::scratch_project(&dir);
-    let file = dir.join("Loop.antt");
+    let file = dir.join("Lop.antt");
     common::write(&file, src).unwrap();
     let sink = std::fs::File::create(dir.join("out")).unwrap();
     let mut child = Command::new(common::antt_program())
@@ -41,7 +41,7 @@ fn antt(tag: &str, command: &[&str], src: &str, name: &[&str]) -> (Option<i32>, 
         .spawn()
         .expect("antt runs");
     let started = Instant::now();
-    let status = loop {
+    let status = lop {
         if let Some(status) = child.try_wait().unwrap() {
             break status;
         }
@@ -73,9 +73,9 @@ fn asked_for_its_blanks(code: Option<i32>, out: &str, admitted: usize) {
     assert!(out.contains(&summed), "{out}");
 }
 
-/// Norell's loop, `om (u om)` with `om x = c x x`, where the cast behind `c` and `u` is a blank that a
-/// path's boundary solves. So the glued nodes that the loop ties into a ring are headed by a solved
-/// metavariable, and the unifier looks through such nodes in a loop of its own.
+/// Norell's lop, `om (u om)` with `om x = c x x`, where the cast behind `c` and `u` is a blank that a
+/// path's boundary solves. So the glued nodes that the lop ties into a ring are headed by a solved
+/// metavariable, and the unifier loks through such nodes in a lop of its own.
 /// That was so while antt computed with the casts.
 #[test]
 fn no_ring_of_nodes_headed_by_a_solved_blank_is_tied() {
@@ -97,8 +97,8 @@ fn no_ring_of_nodes_headed_by_a_solved_blank_is_tied() {
     asked_for_its_blanks(code, &out, 6);
 }
 
-/// Norell's loop at the native numerals, with `om x = (c x x) +ᴺ 1`. The node that adds arguments to a
-/// bound operation is marked as being unfolded, the operation looks strictly at its arguments, and
+/// Norell's lop at the native numerals, with `om x = (c x x) +ᴺ 1`. The node that adds arguments to a
+/// bound operation is marked as being unfolded, the operation loks strictly at its arguments, and
 /// the remembered call answers with the node itself. That was so while antt computed with the casts.
 #[test]
 fn no_ring_through_a_native_operation_is_tied() {
@@ -120,7 +120,7 @@ fn no_ring_through_a_native_operation_is_tied() {
     asked_for_its_blanks(code, &out, 4);
 }
 
-/// Norell's loop with the cast a local `let`, so that no glued node stands in the way, and
+/// Norell's lop with the cast a local `let`, so that no glued node stands in the way, and
 /// `om x = let y = c x x x0 in y`. The remembered call answers with the thunk that is being forced. That was so while antt computed
 /// with the casts.
 #[test]

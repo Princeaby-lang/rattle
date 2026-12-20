@@ -18,7 +18,7 @@ from Rattle.o3_tracking.specs.Admitting use
     is_closed, place_is_closed, reads_are_closed, statement_is_closed
 from Rattle.o3_tracking.specs.Shared.Loans use AreAmong
 from Rattle.to_mid.specs.Internal.Control.Hiding use AreHideable, Test, statement_heads
-from Rattle.to_mid.specs.Internal.Control.Laying use HasRoot, PassesOn
+from Rattle.to_mid.specs.Internal.Control.Laying use HasRot, PassesOn
 from Rattle.to_mid.specs.Internal.Control.Walking use
     CoversNames, Hints, IsClosed, WalksLeaf, WalksLeaves
 from Rattle.to_mid.specs.Internal.Existing use named_by, named_by_leaf
@@ -35,14 +35,14 @@ from RattleLanguage.Options use all
 use RattleLanguage.Syntax as Mir
 from RattleLists.Cases use both_true, by_test
 from native.List use length
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use some as Some
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 mod _ {pass : Lowering} {shared : Shared} where
-  pub always : {passes : Bool} → Closes pass shared passes λ _. true
+  pub always : {passes : Bol} → Closes pass shared passes λ _. true
   always = record { holds = λ _ _ _. refl; finds = λ _ _ _ _. refl }
 
   pub never : {test : Test} → Closes pass shared false test
@@ -51,7 +51,7 @@ mod _ {pass : Lowering} {shared : Shared} where
     finds = λ impossible _ _ _. absurd (cc only impossible);
   }
 
-  pub both : {a b : Bool} {first second : Test}
+  pub both : {a b : Bol} {first second : Test}
       → Closes pass shared a first
       → Closes pass shared b second
       → Closes pass shared (a && b) λ is_open. first is_open && second is_open
@@ -63,7 +63,7 @@ mod _ {pass : Lowering} {shared : Shared} where
         second.finds (grind_qf only both) direct is_gone gone);
   }
 
-  pub second : (a : Bool) {b : Bool} {test : Test}
+  pub second : (a : Bol) {b : Bol} {test : Test}
       → Closes pass shared b test
       → Closes pass shared (a && b) test
   second _ closes = record {
@@ -71,8 +71,8 @@ mod _ {pass : Lowering} {shared : Shared} where
     finds = λ both. closes.finds (grind_qf only both);
   }
 
-  pub whole : {passes : Bool} (statement : Mir.Statement)
-      → ((is_open : ℕ → Bool)
+  pub whole : {passes : Bol} (statement : Mir.Statement)
+      → ((is_open : ℕ → Bol)
           → statement_is_closed is_open statement ≡ reads_are_closed is_open statement)
       → Closes pass shared passes (λ is_open. reads_are_closed is_open statement)
       → ClosesWhole pass shared passes statement
@@ -80,16 +80,16 @@ mod _ {pass : Lowering} {shared : Shared} where
     holds = λ passes it serves. same it.plan.is_open ∙ closes.holds passes it serves;
   }
 
-  pub closes_less : {passes : Bool} {test : Test} (wanted : Test)
+  pub closes_less : {passes : Bol} {test : Test} (wanted : Test)
       → Closes pass shared passes test
-      → ((is_open : ℕ → Bool) → test is_open ≡ true → wanted is_open ≡ true)
+      → ((is_open : ℕ → Bol) → test is_open ≡ true → wanted is_open ≡ true)
       → Closes pass shared passes wanted
   closes_less _ closes implies = record {
     holds = λ passes it serves. implies it.plan.is_open (closes.holds passes it serves);
     finds = λ passes direct is_gone gone. implies is_gone (closes.finds passes direct is_gone gone);
   }
 
-pub projected_is_closed : (is_open : ℕ → Bool) (place : Mir.Place) (steps : List Projection)
+pub projected_is_closed : (is_open : ℕ → Bol) (place : Mir.Place) (steps : List Projection)
     → place_is_closed is_open place && all (step_is_closed is_open) steps ≡ true
     → place_is_closed is_open (project place steps) ≡ true
 projected_is_closed _ _ [] closed = grind_qf only closed
@@ -182,11 +182,11 @@ mod _ (old : Lowering) (statement : Mir.Statement) where
 
   pub passes_on : (new : Lowering) (shared : Shared) (pointer : ℕ)
       → shared.is_generic ≡ false
-      → HasRoot statement pointer
+      → HasRot statement pointer
       → PassesOn old new pointer statement
       → WalksLeaf old new shared shared statement
-  passes_on new _ _ direct has_root (is_new, passes) may_write walking =
-      let (are_own, does) = passes may_write has_root (walking.may_lend direct) in
+  passes_on new _ _ direct has_rot (is_new, passes) may_write walking =
+      let (are_own, does) = passes may_write has_rot (walking.may_lend direct) in
       rw is_new (refl,
         arrive _ (relends walking (record old { loans = new.loans }) λ _. are_own) refl
           λ it graph from _ fits serves (stays, _) _.

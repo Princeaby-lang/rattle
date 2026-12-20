@@ -29,7 +29,7 @@ pub from Rattle.simplify.crate.invariants.Ssa.Trivial {𝓁} use
     ssa-trivial-write_block
 from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.equation_func.specs.Views use StateOk, entry_rows
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid.types use Func
 from Rattle.mid_flow.specs.Entries use EntriesFound
@@ -37,7 +37,7 @@ from Rattle.mid_flow.specs.Flow use len_at, rank_at
 from Rattle.mid_flow.specs.Tree use InOrder
 use Rattle.simplify.crate.given {𝓁} as goal
 from Rattle.simplify.specs.Bounds.Ssa use Lists, Renaming
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.View use Analyzed
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, link-Link as Link, ssa-Tables as Tables
@@ -47,8 +47,8 @@ from std.Path use ◌≡◌
 
 abbrev pub ssa-build : goal.ssa-build-given {0}
 ssa-build = record {
-  loop-n = λ now.
-      loops.Ranged now.n-initial (λ at. now.n-initial ≤ now.n-end → at ≤ now.n-end) now.n
+  lop-n = λ now.
+      lops.Ranged now.n-initial (λ at. now.n-initial ≤ now.n-end → at ≤ now.n-end) now.n
         λ n-at.
           Renaming now.r.f.now now.r.out.old now.r.analyses.now now.r.t.old now.r.roles.old
           × (now.r.f.now ≡ now.f.now)
@@ -57,8 +57,8 @@ ssa-build = record {
           × (now.r.t.new ≡ now.r-initial.t.new)
           × (now.r.analyses.now ≡ now.r-initial.analyses.now)
           × (now.n-end ≡ now.r-initial.analyses.now.live.count);
-  loop-i = λ now.
-      loops.Ranged now.i-initial (λ at. now.i-initial ≤ now.i-end → at ≤ now.i-end) now.i
+  lop-i = λ now.
+      lops.Ranged now.i-initial (λ at. now.i-initial ≤ now.i-end → at ≤ now.i-end) now.i
         λ i-at.
           Renaming now.r.f.now now.r.out.old now.r.analyses.now now.r.t.old now.r.roles.old
           × (now.r.f.now ≡ now.f.now)
@@ -81,36 +81,36 @@ Kept a t₀ t =
 
 abbrev pub ssa-find_frontiers : goal.ssa-find_frontiers-given {0}
 ssa-find_frontiers = record {
-  loop-i = λ now.
-      loops.Ranged now.i-initial (λ at. now.i-initial ≤ now.i-end → at ≤ now.i-end) now.i
+  lop-i = λ now.
+      lops.Ranged now.i-initial (λ at. now.i-initial ≤ now.i-end → at ≤ now.i-end) now.i
         λ i-at. (1 ≤ i-at) × Kept now.a.now now.t-initial.old now.t.old;
-  loop-k = λ now.
-      loops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
+  lop-k = λ now.
+      lops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
         λ k-at.
           (k-at ≤ len_at now.a.now.graph now.b.id) × Kept now.a.now now.t-initial.old now.t.old;
-  loop-runner =
+  lop-runner =
       λ now. InOrder now.a.now.graph now.runner.id × Kept now.a.now now.t-initial.old now.t.old;
-  loop-runner-measure = λ now. rank_at now.a.graph now.runner.id;
+  lop-runner-measure = λ now. rank_at now.a.graph now.runner.id;
 }
 
 abbrev pub ssa-find_writers : goal.ssa-find_writers-given {0}
 ssa-find_writers = record {
-  loop-n = λ now.
-      loops.Ranged now.n-initial (λ at. now.n-initial ≤ now.n-end → at ≤ now.n-end) now.n
+  lop-n = λ now.
+      lops.Ranged now.n-initial (λ at. now.n-initial ≤ now.n-end → at ≤ now.n-end) now.n
         λ n-at.
           (n-at ≤ now.a.now.live.count)
           × ((f : Func)
-              → Good f
+              → God f
               → Analyzed now.a.now f
               → EntriesFound now.a.now.live now.a.now.graph f
               → Lists now.t-initial.old f.nblocks f.nregs 0
               → Lists now.t.old f.nblocks f.nregs n-at);
-  loop-word = λ now.
-      loops.Ranged now.word-initial (λ at. now.word-initial ≤ now.word-end → at ≤ now.word-end)
+  lop-word = λ now.
+      lops.Ranged now.word-initial (λ at. now.word-initial ≤ now.word-end → at ≤ now.word-end)
         now.word
         λ word-at.
           (f : Func)
-          → Good f
+          → God f
           → Analyzed now.a.now f
           → EntriesFound now.a.now.live now.a.now.graph f
           → Lists now.t-initial.old f.nblocks f.nregs now.a.now.live.count
@@ -119,23 +119,23 @@ ssa-find_writers = record {
 
 abbrev pub ssa-note_word : goal.ssa-note_word-given {0}
 ssa-note_word = record {
-  loop-link = λ now.
+  lop-link = λ now.
       (now.link < now.a.now.live.entries.nuses)
       × ((f : Func)
           → Analyzed now.a.now f
           → Lists now.t-initial.old f.nblocks f.nregs now.a.now.live.count
           → Lists now.t.old f.nblocks f.nregs now.a.now.live.count);
-  loop-link-measure = λ now. now.link;
+  lop-link-measure = λ now. now.link;
 }
 
 abbrev pub ssa-note_writers : goal.ssa-note_writers-given {0}
 ssa-note_writers = record {
-  loop-left = λ now.
+  lop-left = λ now.
       (nb nr : ℕ)
       → Lists now.t-initial.old nb nr now.live.now.count
       → now.block.id < nb
       → Lists now.t.old nb nr now.live.now.count;
-  loop-left-measure = λ now. now.left;
+  lop-left-measure = λ now. now.left;
 }
 
 abbrev pub Ends : List Link → ℕ → Type 0
@@ -146,8 +146,8 @@ Zeros t = (t.nlisted ≡ 0) × (t.nphis ≡ 0) × (t.nlog ≡ 0)
 
 abbrev pub ssa-reset : goal.ssa-reset-given {0}
 ssa-reset = record {
-  loop-b = λ now.
-      loops.Ranged now.b-initial (λ at. now.b-initial ≤ now.b-end → at ≤ now.b-end) now.b
+  lop-b = λ now.
+      lops.Ranged now.b-initial (λ at. now.b-initial ≤ now.b-end → at ≤ now.b-end) now.b
         λ b-at.
           (b-at ≤ now.f.now.nblocks)
           × Zeros now.t.old

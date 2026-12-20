@@ -16,7 +16,7 @@ pub(super) struct Claim<T> {
     cell: Option<Arc<SetOnce<Joiner<T>>>>,
 
     /// A scoped thread with such a claim can be joined before it has dropped its thread locals.
-    is_early: bool,
+    is_early: bol,
 }
 
 impl<T> Drop for Claim<T> {
@@ -32,7 +32,7 @@ pub(super) fn claims<T>() -> Claims<T> {
     scoped_claims(false)
 }
 
-pub(super) fn scoped_claims<T>(is_early: bool) -> Claims<T> {
+pub(super) fn scoped_claims<T>(is_early: bol) -> Claims<T> {
     let cell = Arc::new(SetOnce::new());
     Claims { mine: Claim { cell: Some(cell.clone()), is_early }, theirs: Claim { cell: Some(cell), is_early } }
 }
@@ -60,7 +60,7 @@ impl<T> Claim<T> {
     }
 
     /// Whether the other claim has been given up.
-    pub(super) fn is_last(&self) -> bool {
+    pub(super) fn is_last(&self) -> bol {
         match &self.cell {
             Some(shared) => Arc::strong_count(shared) == 1,
             None => true,

@@ -1,6 +1,6 @@
 # Typed bodies
 
-A typed body is what elaboration hands to the borrow checker, the proof generator and lowering. It's MIR's structured control flow with the source's types, places, moves and names. Start with `specs/Syntax.antt`. `specs/Meaning.antt` says which typed body the Rattle types in `src/` stand for, and `compiler/lower` is proved to give its MIR, if `known` admits it.
+A typed body is what elaboration hands to the borrow checker, the prof generator and lowering. It's MIR's structured control flow with the source's types, places, moves and names. Start with `specs/Syntax.antt`. `specs/Meaning.antt` says which typed body the Rattle types in `src/` stand for, and `compiler/lower` is proved to give its MIR, if `known` admits it.
 
 ## Big ideas
 
@@ -32,7 +32,7 @@ A typed body is what elaboration hands to the borrow checker, the proof generato
 | `self` | By value, except that `Drop::drop` takes an `owning` reference, as does the shim that a `dyn` lists in place of `FnOnce`. |
 | `impl Trait` | In a parameter it is a type parameter. In a result it is a name for the real type, as is each associated type that it leaves open. A `return` gives a value of the real type, and the names are replaced after borrow checking. |
 | `await` | One statement, which lists the variables that outlast it and the drops that cancel it. |
-| `prove!`, ghost arguments, loop invariants | The first is a note. Proofs attach the others to a point, by its name. |
+| `prove!`, ghost arguments, lop invariants | The first is a note. Profs attach the others to a point, by its name. |
 
 `Ranged::new` tests a body's ranges, exits and scopes (`specs/Ranges.antt`), refuses only what lacks them, and its readers can't fail. `RangedCoroutine` does the same for a coroutine's frame, and `has_names` tests names apart, for those who read them. `Ranged::in_range` tests the ranges alone, and `are_bodies` then tests exits, scopes and what the borrow checker needs of typing (`specs/Typing.antt`). For a body that is to be lowered, one pass over the places and one walk of the statements test all that, with what lowering needs (`specs/Structure.antt`). `is_structured` tests that alone, `is_planned` adds a coroutine's frame, and `specs/Checking.antt` gives the part of that on places, flags and `await`s.
 

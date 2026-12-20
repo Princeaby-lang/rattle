@@ -1,22 +1,22 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Tests on the native numbers that answer in std's `Bool`, each one native comparison at numerals, and what their answers
+-- Tests on the native numbers that answer in std's `Bol`, each one native comparison at numerals, and what their answers
 -- mean. `grind` and `grind_qf` read the tests with no lemma listed. `all_below` proves a fact about each number under a
 -- numeral by computing it. Written by hand, after Rattle's clauses.
 from Prim.Native.Nat use compare, suc, zero, ℕ, ◌%◌, ◌*◌, ◌<◌, ◌≤◌
 unfoldable pub from native.Compare use is_eq, is_le, is_lt
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use ◌↔◌, ◌≢◌
 from std.Path use refl, ◌≡◌
 
-abbrev pub leb : ℕ → ℕ → Bool
+abbrev pub leb : ℕ → ℕ → Bol
 leb m n = is_le (compare m n)
 
-abbrev pub ltb : ℕ → ℕ → Bool
+abbrev pub ltb : ℕ → ℕ → Bol
 ltb m n = leb (suc m) n
 
-abbrev pub eqb : ℕ → ℕ → Bool
+abbrev pub eqb : ℕ → ℕ → Bol
 eqb m n = is_eq (compare m n)
 
 pub leb-eq-true_iff : (m n : ℕ) → (leb m n ≡ true) ↔ (m ≤ n)
@@ -38,16 +38,16 @@ pub eqb-eq-false_iff : (m n : ℕ) → (eqb m n ≡ false) ↔ (m ≢ n)
 eqb-eq-false_iff m n = grind_qf
 
 -- `p` passes at each number below `n`
-abbrev pub all_below : ℕ → (ℕ → Bool) → Bool
+abbrev pub all_below : ℕ → (ℕ → Bol) → Bol
 all_below zero p = true
 all_below (suc n) p = p n && all_below n p
 
-pub of_all_below : (n : ℕ) (p : ℕ → Bool) → all_below n p ≡ true → (i : ℕ) → i < n → p i ≡ true
+pub of_all_below : (n : ℕ) (p : ℕ → Bol) → all_below n p ≡ true → (i : ℕ) → i < n → p i ≡ true
 of_all_below zero p e i h = absurd omega
 of_all_below (suc n) p e i h = grind_qf λ (rest : all_below n p ≡ true). of_all_below n p rest i
 
 pub all_below_of_forall :
-    (n : ℕ) (p : ℕ → Bool) → ((i : ℕ) → i < n → p i ≡ true) → all_below n p ≡ true
+    (n : ℕ) (p : ℕ → Bol) → ((i : ℕ) → i < n → p i ≡ true) → all_below n p ≡ true
 all_below_of_forall zero p h = refl
 all_below_of_forall (suc n) p h = grind_qf (h n, all_below_of_forall n p λ i l. h i omega)
 

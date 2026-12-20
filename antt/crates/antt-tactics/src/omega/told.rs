@@ -21,11 +21,11 @@ use antt_tree::finding::Kind;
 use antt_values::{Cx, Machine, Tag, Tm, Val, View};
 
 pub const NOT_READ: &str = "omega-goal-is-not-read";
-pub const TOO_MANY_PARTS: &str = "omega-goal-has-too-many-parts";
+pub const TOO_MANY_PARTS: &str = "omega-goal-has-to-many-parts";
 /// How many atoms and premises are shown, and how many bytes of each.
 const SHOWN: [usize; 2] = [8, 3];
 const BYTES: u32 = 300;
-/// The nodes of a goal with no atom that is shown, and the steps of a look for advice.
+/// The nodes of a goal with no atom that is shown, and the steps of a lok for advice.
 const SHORT: u64 = 64;
 const A_LOOK: u64 = 20_000;
 
@@ -45,15 +45,15 @@ fn more(no: Box<No>, code: &'static str, fields: Fields) -> Box<No> {
     no.with("@more", Part::Form(code, fields))
 }
 
-pub fn too_many_parts(tc: &Tc) -> Box<No> {
+pub fn to_many_parts(tc: &Tc) -> Box<No> {
     no(Class::BoundMet, TOO_MANY_PARTS, tc.at)
         .with("parts", number(PARTS as usize))
         .with("steps", Part::Number(tc.more(super::SHARE).into()))
 }
 
-pub fn ill_typed(tc: &Tc, cx: Cx, proof: Tm, ty: Val) -> Box<No> {
+pub fn ill_typed(tc: &Tc, cx: Cx, prof: Tm, ty: Val) -> Box<No> {
     let code = "omega-built-what-the-kernel-refuses";
-    no(Class::KernelRefusedWhatWasBuilt, code, tc.at).with("refusal", Part::Kernel(cx, proof, ty))
+    no(Class::KernelRefusedWhatWasBuilt, code, tc.at).with("refusal", Part::Kernel(cx, prof, ty))
 }
 
 pub fn not_determined(
@@ -361,7 +361,7 @@ impl Call<'_, '_, '_> {
         let untied = heard
             .then(|| self.untied(cx, values, &it.seen.atoms))
             .flatten();
-        // (the host looks in the goal for definitions that do not unfold)
+        // (the host loks in the goal for definitions that do not unfold)
         quoted.extend(closed.clone());
         let vain = vec![
             ("goal", Part::Val(self.cx, self.goal)),
@@ -403,7 +403,7 @@ impl Call<'_, '_, '_> {
         Some(Part::Form("@written", vec![("", it)]))
     }
 
-    /// An atom that names a variable which is an atom too.
+    /// An atom that names a variable which is an atom to.
     fn untied(&mut self, cx: Cx, values: &[(Atom, Int)], all: &[Atom]) -> Option<Part> {
         let level = |tc: &Tc, v| match tc.m.view(v) {
             View::Var(l) if l < cx.depth => Some((l, v)),
@@ -412,13 +412,13 @@ impl Call<'_, '_, '_> {
         let shown = Vec::from_iter(all.iter().map(|&it| self.shown(it)));
         let variables = Vec::from_iter(shown.into_iter().filter_map(|v| level(self.tc, v)));
         // (what is known of an operation ties it to its operands, but for these; of a division, if it is by a numeral)
-        let loose = |it: Atom| match self.class(it).is {
+        let lose = |it: Atom| match self.class(it).is {
             Is::Plain | Is::Op(K::Mul | K::Pow, ..) => Some((it, None)),
             Is::Op(K::Div | K::Mod, _, by) => Some((it, Some(by))),
             _ => None,
         };
         let atoms = values.iter().map(|it| it.0).chain(all.iter().copied());
-        let atoms = Vec::from_iter(atoms.filter_map(loose));
+        let atoms = Vec::from_iter(atoms.filter_map(lose));
         let atoms = Vec::from_iter(atoms.into_iter().map(|it| (self.shown(it.0), it.1)));
         let (atom, variable) = self.for_words(|tc| {
             atoms.into_iter().find_map(|(atom, by)| {
@@ -450,17 +450,17 @@ impl Call<'_, '_, '_> {
         self.tc.has_refused(&no);
         if let Ended::Fails(values) = &it.ended {
             let atoms = Vec::from_iter(values.iter().map(|it| self.shown(it.0)));
-            let chooses = self.for_words(|tc| {
+            let choses = self.for_words(|tc| {
                 atoms
                     .into_iter()
-                    .find_map(|it| Some((it, chooses(tc, cx, it)?)))
+                    .find_map(|it| Some((it, choses(tc, cx, it)?)))
             });
-            if let Some((atom, on)) = chooses {
+            if let Some((atom, on)) = choses {
                 let [atom, on] =
                     [atom, on].map(|v| Part::Clipped(self.under_names(cx, v).into(), 120));
                 no = more(
                     no,
-                    "omega-chooses-by-a-term",
+                    "omega-choses-by-a-term",
                     vec![("atom", atom), ("on", on)],
                 );
             }
@@ -476,7 +476,7 @@ impl Call<'_, '_, '_> {
             no = more(no, "omega-found-no-levels", vec![("entry", entry)]);
         }
         if at_atoms.no_instance {
-            no = more(no, "looked-up-or-written", Vec::new());
+            no = more(no, "loked-up-or-written", Vec::new());
         }
         no
     }
@@ -513,7 +513,7 @@ impl Call<'_, '_, '_> {
 }
 
 /// What the atom takes apart, if that is of a type whose constructors have no fields.
-fn chooses(tc: &mut Tc, cx: Cx, atom: Val) -> Option<Val> {
+fn choses(tc: &mut Tc, cx: Cx, atom: Val) -> Option<Val> {
     let mut head = tc.m.force(atom);
     while let View::App(f, _) = tc.m.view(head) {
         head = tc.m.force(f);

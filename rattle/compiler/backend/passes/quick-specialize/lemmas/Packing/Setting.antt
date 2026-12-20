@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What each step's look-ups need, from the frame in which the code has a meaning.
+-- What each step's lok-ups need, from the frame in which the code has a meaning.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.mir.types use rvalue-Projection as Projection, ty-Ty as Ty
@@ -52,7 +52,7 @@ use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use Frame, at
 from RattleTables.Table use IsIn
 from native.List use get_elem?, get_or, get_or-map, length, length-map
-from std.Bool use Bool, false, false≢true, true, true≢false
+from std.Bol use Bol, false, false≢true, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some as Some
@@ -108,7 +108,7 @@ folds_at values value = get_or-map values unused value λ (it : Usage). it.is_fo
 
 -- ## Steps
 
-mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : List Bool}
+mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : List Bol}
     {P : Frame → Type 0} (it : IsSet store code terms graph folds P) where
   pub with_premise : (Q : Frame → Type 0) → Q it.job.frame → IsSet store code terms graph folds Q
   with_premise _ premise = record {
@@ -124,7 +124,7 @@ mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : Lis
 
   pub set_after :
       {later : Terms} {after : Graph} {values more : List Usage} {locals all : List Ty}
-      (same : List Bool)
+      (same : List Bol)
       → Keeps (state terms graph values locals) (state later after more all)
       → same ≡ folds
       → IsSet store code later after same P
@@ -211,17 +211,17 @@ mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} (values : Li
     base_is_access =
         let is = (row_at it.job.is_frame row.a is_inside stored).is in
         (row.a, (stored_row it.legible row.a is_inside stored).inside,
-          is_access_too _ (rw is at is_address_there))
+          is_access_to _ (rw is at is_address_there))
       where
-        is_access_too : (op : Op) → is_address op ≡ true → is_access op ≡ true
-        is_access_too Op.field _ = refl
-        is_access_too Op.element _ = refl
-        is_access_too Op.further _ = refl
-        is_access_too _ never = absurd (false≢true never)
+        is_access_to : (op : Op) → is_address op ≡ true → is_access op ≡ true
+        is_access_to Op.field _ = refl
+        is_access_to Op.element _ = refl
+        is_access_to Op.further _ = refl
+        is_access_to _ never = absurd (false≢true never)
 
 -- ## Rows
 
-mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : List Bool} {own : ℕ}
+mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : List Bol} {own : ℕ}
     {row : Instruction} (it : IsSet store code terms graph folds (IsAtRow store code own row)) where
   pub legible_at : IsLegibleAt store code own row
   legible_at = record {
@@ -230,11 +230,11 @@ mod _ {store : Store} {code : Code} {terms : Terms} {graph : Graph} {folds : Lis
     has_flags = it.premise.is.has_flags;
   }
 
-  pub has_room : (values : List Usage) → folds_of values ≡ folds → own < length values
-  has_room values same = omega (it.premise.inside.is_within, are_counted it values same)
+  pub has_rom : (values : List Usage) → folds_of values ≡ folds → own < length values
+  has_rom values same = omega (it.premise.inside.is_within, are_counted it values same)
 
   pub has_earlier : (values : List Usage) → folds_of values ≡ folds → own ≤ length values
-  has_earlier values same = omega (has_room values same)
+  has_earlier values same = omega (has_rom values same)
 
   here : (op : Op) → op_of row.op ≡ op → IsHere store code row own op it.job.frame
   here _ kind = (it.premise.is, it.premise.in_body, kind)

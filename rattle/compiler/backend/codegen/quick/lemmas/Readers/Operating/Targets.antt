@@ -10,21 +10,21 @@ from Rattle.flat.types use data-Type as Data-Type
 from Rattle.o3_tracking.specs.Floats use HasFormat
 from Rattle.o3_tracking.specs.Numbers use provenance_of
 from Rattle.x64_refinement.specs.Internal.Frame use
-    a_bool, a_float, an_int, repr_of_scalar, scalar_repr
+    a_bol, a_float, an_int, repr_of_scalar, scalar_repr
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Floats use rounds_to_of_rounded
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, cond_found, scalar_of_int
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Bits use of_bits
 from RattleIeee.Convert use to_signed
 from RattleIeee.Float use Float, Format, is_nan
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Floats use as_float, forget_nan, is_pattern
 from RattleLanguage.Operators use clamp, constant_value, exact, reinterpreted_value, saturated_value
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, bits_type, eqb_IntTy, fits, from_bits, no_provenance, width
-from native.Bool use eqb, ltb
-from std.Bool use cond, true
+from native.Bol use eqb, ltb
+from std.Bol use cond, true
 from std.Logic use inl, inr
 from std.Option use none, some, some-injective
 from std.Path use refl, ◌≡◌
@@ -77,8 +77,8 @@ an_integer ty a found (inr (inl (mode, it))) =
     absurd (cc only (rounds_to_of_rounded mode (Mir.int ty) a found it))
 an_integer ty (Value.int _ n) found (inl it) = (n, exactly ty n found it)
 an_integer _ (Value.int _ _) _ (inr (inr it)) = (_, some-injective _ _ it)
-an_integer _ (Value.bool _) _ (inl it) = (_, some-injective _ _ it)
-an_integer _ (Value.bool _) _ (inr (inr it)) = (_, some-injective _ _ it)
+an_integer _ (Value.bol _) _ (inl it) = (_, some-injective _ _ it)
+an_integer _ (Value.bol _) _ (inr (inr it)) = (_, some-injective _ _ it)
 an_integer ty (Value.float _ _) found (inl it) = (_, exactly ty _ found (cond_found _ _ it).1)
 an_integer ty (Value.maybe_nan _ _) found (inl it) = (_, exactly ty _ found (cond_found _ _ it).1)
 an_integer ty (Value.float format bits) found (inr (inr it)) =
@@ -152,9 +152,9 @@ pub constant_stands : (to : Data-Type) (own : Mir.Ty) (bits : ℕ) (found : Valu
     → StandsFor to own × (provenance_of found ≡ no_provenance) × (bits < 256 ^ to.size)
 constant_stands _ Mir.unit bits _ _ (_, never, _) is_found =
     absurd (cc only (rw (← (only_if_found (eqb bits 0) Value.unit is_found).1) at never))
-constant_stands _ Mir.bool bits _ _ (kind, is_kind, typed) is_found =
-    let (few, same) = only_if_found (ltb bits 2) (Value.bool (eqb bits 1)) is_found in
-    let own : kind ≡ a_bool = cc only (rw (← same) at is_kind) in
+constant_stands _ Mir.bol bits _ _ (kind, is_kind, typed) is_found =
+    let (few, same) = only_if_found (ltb bits 2) (Value.bol (eqb bits 1)) is_found in
+    let own : kind ≡ a_bol = cc only (rw (← same) at is_kind) in
     ((kind, rw own, typed), rw (← same), rw (typed, own) (grind_qf only few))
 constant_stands to (Mir.int ty) bits found _ (kind, is_kind, typed) is_found =
     let n = from_bits ty bits in

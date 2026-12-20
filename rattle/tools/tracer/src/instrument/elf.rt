@@ -55,21 +55,21 @@ pub struct Function {
     /// Where it lies in the file, with the padding after it.
     pub start: usize,
     pub end: usize,
-    ends_with_system_call: bool,
+    ends_with_system_call: bol,
 }
 
 impl Function {
     /// Whether it is the runtime's.
-    pub fn is_routine(&self) -> bool {
+    pub fn is_routine(&self) -> bol {
         self.name.starts_with('_') && !self.name.contains("::")
     }
 
-    pub fn is_system_call(&self) -> bool {
+    pub fn is_system_call(&self) -> bol {
         self.is_routine() && self.ends_with_system_call
     }
 
     /// Whether it was compiled from source, and isn't a mark. An adapter has foreign code's convention.
-    pub fn is_ordinary(&self) -> bool {
+    pub fn is_ordinary(&self) -> bol {
         self.name.contains("::")
             && !self.name.ends_with("::adapter")
             && !self.name.starts_with("trace::")
@@ -87,7 +87,7 @@ struct Section {
 
 pub struct Executable {
     pub entry: usize,
-    /// Only Rattle's own, if the program has foreign code too.
+    /// Only Rattle's own, if the program has foreign code to.
     pub functions: Vec<Function>,
     /// The first page above every segment.
     pub end: usize,
@@ -134,7 +134,7 @@ impl Executable {
         self.segments.len() + 2 * SEGMENT_BYTES
     }
 
-    /// The table of segments has no room to grow, so it moves to the start of the code's.
+    /// The table of segments has no rom to grow, so it moves to the start of the code's.
     pub fn extend(&self, file: &mut Vec<u8>, zeros: usize, code: &[u8], entry: usize) {
         let (offset, address) = (round_up(file.len(), PAGE_BYTES), self.end + zeros);
         let table = self.new_table_bytes();

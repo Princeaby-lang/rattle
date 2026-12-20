@@ -4,21 +4,21 @@
 -- A rough comparison of the exponential settles one of its curve.
 
 from Prim.Native.Nat use min, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Hyperbolic use gap-is
-use Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Marks as Marks
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Marks use place_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Series use real-neg
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Hyperbolic use gap-is
+use Rattle.core.crate.profs.Numbers.Elementary.Nearest.Marks as Marks
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Marks use place_mono
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Series use real-neg
 from Rattle.core.specs.Numbers.Elementary use signed
 from Rattle.core.specs.Numbers.Elementary.Curves use
     Curve, beside_one, exponential, gap, is_exp, of_cos, of_exp, of_exp_m1, of_sin, of_tan, of_tanh,
     turned
 from Rattle.core.specs.Numbers.Elementary.Marks use ExceedsWell, digits, dyadic, place, power, twos
 from Rattle.core.specs.Numbers.Elementary.Series use HasSign
-from RattleFloats.Proofs.Real use rat-mul, rat_mono
+from RattleFloats.Profs.Real use rat-mul, rat_mono
 use RattleFloats.Solve.Rat as S
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
 from native.Bits use two-pow-le-two-pow
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mul-le-mul, mul_assoc, pow-add
 from reals.Analysis.Exp use exp, exp-neg, exp_nonneg
 from reals.Dedekind use ℝ
@@ -28,7 +28,7 @@ from reals.Field.CompleteField use
 from reals.Field.Size use whole-add, whole_nonneg
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ℚ, ◌//◌
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 whole_units : (n k least : ℕ) → least ≤ k → n * 2 ^ (k - least) * 2 ^ least ≡ n * 2 ^ k
@@ -38,14 +38,14 @@ whole_units n k least h =
         (sym (pow-add 2 _ _) ∙ ap (λ (e : ℕ). 2 ^ e) {x = k - least + least} (omega only h))
 
 -- No step of `beside_one` overflows or saturates.
-is_exact : (s : Bool) (n k : ℕ)
+is_exact : (s : Bol) (n k : ℕ)
     → (n < 2 ^ 54) × (968 ≤ k) × (k < cond s 1022 1130)
     → let it = beside_one s n k in
       it.0 * 2 ^ it.1 + cond s (n * 2 ^ k) 0 ≡ 2 ^ 1075 + cond s 0 (n * 2 ^ k)
 is_exact s n k range =
     go s (min k 1075) omega range.2 (whole_units 1 1075 _ omega) (whole_units n k _ omega)
   where
-    go : (s : Bool) (least : ℕ)
+    go : (s : Bol) (least : ℕ)
         → least ≡ min k 1075
         → k < cond s 1022 1130
         → 1 * 2 ^ (1075 - least) * 2 ^ least ≡ 1 * 2 ^ 1075
@@ -88,7 +88,7 @@ is_place : (h : ℕ) → rat {R = ℝ} (dyadic (digits h, twos h)) ≡ rat (plac
 unfolding place
 is_place _ = refl
 
-is_beside : (s : Bool) (h : ℕ)
+is_beside : (s : Bol) (h : ℕ)
     → (0x7920000000000000 ≤ h) × (h < cond s 0x7fe0000000000000 0x8d60000000000000)
     → rat {R = ℝ} (dyadic (beside_one s (digits h) (twos h))) ≡ 𝟙 +ℝ signed s (rat (place h))
 is_beside false h range =
@@ -115,7 +115,7 @@ is_beside true h range =
         (reify atom) unfold follows in tt) in
     sum
 
-of_exponential : (s it : Bool) (t h : ℕ)
+of_exponential : (s it : Bol) (t h : ℕ)
     → ExceedsWell it (power s t) (dyadic (digits h, twos h))
     → HasSign it (gap of_exp s t h)
 unfolding ExceedsWell HasSign
@@ -139,7 +139,7 @@ of_exponential s it t h = by_cases s it
                 (of_≡ (ap (λ x. power false t *ℝ exp x) (real-neg (place t)) ∙ exp-neg _)))
           (reify atom) unfold follows in tt)
 
-    by_cases : (s it : Bool)
+    by_cases : (s it : Bol)
         → ExceedsWell it (power s t) (dyadic (digits h, twos h))
         → HasSign it (gap of_exp s t h)
     by_cases false true k =
@@ -153,7 +153,7 @@ of_exponential s it t h = by_cases s it
         lin (k & known & of_≡ scaled & g ✕ exp_nonneg (rat {R = ℝ} (Q.neg (place t)))) (reify atom)
           unfold follows in tt
 
-of_large : (it : Bool) (t h : ℕ)
+of_large : (it : Bol) (t h : ℕ)
     → 0x8d60000000000000 ≤ h
     → ExceedsWell it (power false t) (dyadic (digits h, twos h))
     → HasSign it (gap of_exp_m1 false t h)
@@ -171,7 +171,7 @@ of_large true t h large k =
               (reify atom) unfold follows in tt))
       (reify atom) unfold follows in tt
 
-above_one : (it : Bool) (t h : ℕ) (q : ℚ)
+above_one : (it : Bol) (t h : ℕ) (q : ℚ)
     → 𝟘 ≤ℝ rat {R = ℝ} q
     → rat {R = ℝ} q ≡ 𝟙 +ℝ rat (place h)
     → ExceedsWell it (power false t) q
@@ -182,7 +182,7 @@ above_one false t h _ _ e k =
 above_one true t h _ sign e k =
     lin (k & sign & of_≡ e & of_≡ (gap-is of_exp_m1 false t h)) (reify atom) unfold follows in tt
 
-below_one : (it : Bool) (t h : ℕ) (q : ℚ)
+below_one : (it : Bol) (t h : ℕ) (q : ℚ)
     → 𝟘 ≤ℝ rat {R = ℝ} q
     → rat {R = ℝ} q ≡ 𝟙 +ℝ neg (rat (place h))
     → ExceedsWell it (power true t) q
@@ -200,7 +200,7 @@ below_one it t h q sign e = by_cases it
           (reify atom) unfold follows in tt)
 
     by_cases :
-        (it : Bool) → ExceedsWell it (power true t) q → HasSign (not it) (gap of_exp_m1 true t h)
+        (it : Bol) → ExceedsWell it (power true t) q → HasSign (not it) (gap of_exp_m1 true t h)
     by_cases true k = λ g.
         lin (k & sign & of_≡ scaled & g ✕ exp_nonneg (rat {R = ℝ} (Q.neg (place t)))) (reify atom)
           unfold follows in tt
@@ -208,7 +208,7 @@ below_one it t h q sign e = by_cases it
         lin (k & of_≡ scaled & g ✕ exp_nonneg (rat {R = ℝ} (Q.neg (place t)))) (reify atom)
           unfold follows in tt
 
-less_one : (s it is_small : Bool) (t h : ℕ)
+less_one : (s it is_small : Bol) (t h : ℕ)
     → ltb h 0x8d60000000000000 ≡ is_small
     → is_exp of_exp_m1 s h ≡ true
     → ExceedsWell it
@@ -222,7 +222,7 @@ less_one false it true t h e asked =
 less_one true it true t h _ asked =
     below_one it t h _ (is_size _) (is_beside true h (grind only asked))
 
-pub by_rough : (curve : Curve) (s it : Bool) (t h : ℕ)
+pub by_rough : (curve : Curve) (s it : Bol) (t h : ℕ)
     → is_exp curve s h ≡ true
     → ExceedsWell it (power s t) (dyadic (exponential curve s h))
     → HasSign (turned curve s it) (gap curve s t h)
